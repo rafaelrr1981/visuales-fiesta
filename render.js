@@ -41,6 +41,36 @@ void main(){
   c = mix(c, 1.0 - c, invert);
   o = vec4(clamp(c, 0.0, 1.0) * master, 1.0);
 }`;
+const FS_BLEND = `#version 300 es
+precision highp float;
+uniform sampler2D B; uniform sampler2D T; uniform vec2 res; uniform vec4 fit; uniform float flipY, opacity, first; uniform int mode;
+out vec4 o;
+float ov(float b, float s){ return b < 0.5 ? 2.0 * b * s : 1.0 - 2.0 * (1.0 - b) * (1.0 - s); }
+float sl(float b, float s){ return s < 0.5 ? b - (1.0 - 2.0 * s) * b * (1.0 - b) : b + (2.0 * s - 1.0) * ((b < 0.25 ? ((16.0 * b - 12.0) * b + 4.0) * b : sqrt(b)) - b); }
+vec3 blend(vec3 b, vec3 s){
+  if (mode == 1) return min(b, s);                                   // oscurecer
+  if (mode == 2) return b * s;                                       // multiplicar
+  if (mode == 3) return 1.0 - min(vec3(1.0), (1.0 - b) / max(s, 1e-3)); // subexposición de color
+  if (mode == 4) return max(b, s);                                   // aclarar
+  if (mode == 5) return 1.0 - (1.0 - b) * (1.0 - s);                 // trama
+  if (mode == 6) return min(vec3(1.0), b / max(1.0 - s, 1e-3));      // sobreexposición de color
+  if (mode == 7) return min(vec3(1.0), b + s);                       // sobreexposición lineal (añadir)
+  if (mode == 8) return vec3(ov(b.r, s.r), ov(b.g, s.g), ov(b.b, s.b)); // superponer
+  if (mode == 9) return vec3(sl(b.r, s.r), sl(b.g, s.g), sl(b.b, s.b)); // luz suave
+  if (mode == 10) return vec3(ov(s.r, b.r), ov(s.g, b.g), ov(s.b, b.b)); // luz fuerte
+  if (mode == 11) return abs(b - s);                                 // diferencia
+  if (mode == 12) return b + s - 2.0 * b * s;                        // exclusión
+  if (mode == 13) return max(vec3(0.0), b - s);                      // restar
+  return s;                                                          // normal
+}
+void main(){
+  vec2 uv = gl_FragCoord.xy / res;
+  vec3 b = first > 0.5 ? vec3(0.0) : texture(B, uv).rgb;
+  vec2 q = (uv - fit.xy) / fit.zw; if (flipY > 0.5) q.y = 1.0 - q.y;
+  float inside = step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0);
+  vec3 s = texture(T, clamp(q, 0.0, 1.0)).rgb;
+  o = vec4(mix(b, blend(b, s), opacity * inside), 1.0);
+}`;
 const FX_MODES = { sculpt: 3, kinect: 4, dash: 5, liquid: 6, dots: 7, code: 8 };
 
 const HEAD = `#version 300 es
@@ -188,9 +218,12 @@ export class Renderer {
     this.sim = new Sim(gl, this);
   }
   ensureOut(W, H) {
-    const gl = this.gl;
     if (this.outT && this.outT.w === W && this.outT.h === H) return;
     if (this.outT) this.free(this.outT);
+    this.outT = this.mipTarget(W, H);
+  }
+  mipTarget(W, H) {
+    const gl = this.gl;
     const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
     const lv = Math.floor(Math.log2(Math.max(W, H))) + 1;
     gl.texStorage2D(gl.TEXTURE_2D, lv, gl.RGBA8, W, H);
@@ -198,12 +231,42 @@ export class Renderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    this.outT = { t, fb, w: W, h: H };
+    return { t, fb, w: W, h: H };
   }
-  post(P, W, H, t) {
-    const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, this.outT.t); if (P.bloom > 0) gl.generateMipmap(gl.TEXTURE_2D);
+  // compone las capas (de abajo arriba) y devuelve el destino final
+  composite(layers, W, H) {
+    const gl = this.gl;
+    if (!this.comp || this.comp[0].w !== W || this.comp[0].h !== H) {
+      if (this.comp) this.comp.forEach(c => this.free(c));
+      this.comp = [this.mipTarget(W, H), this.mipTarget(W, H)];
+    }
+    if (!this.pBlend) this.pBlend = compile(gl, FULLSCREEN_VS, FS_BLEND);
+    const u = this.pBlend.u; gl.useProgram(this.pBlend.p); gl.disable(gl.BLEND);
+    let i = 0, first = true;
+    for (const L of layers) {
+      if (!L.visible) continue;
+      let tex, fit, flip;
+      if (L.kind === 'main') { tex = this.outT.t; fit = [0, 0, 1, 1]; flip = 0; }
+      else {
+        if (!L.tex || !L.w) continue;
+        tex = L.tex; flip = 1;
+        const a = L.w / L.h, c = W / H; let fw = 1, fh = 1;
+        if (L.fit === 'contain') { if (a > c) fh = c / a; else fw = a / c; } else { if (a > c) fw = a / c; else fh = c / a; }
+        fit = [(1 - fw) / 2, (1 - fh) / 2, fw, fh];
+      }
+      const dst = this.comp[i % 2], src = this.comp[(i + 1) % 2];
+      this.bind(0, src.t, u.B); this.bind(1, tex, u.T);
+      gl.uniform2f(u.res, W, H); gl.uniform4fv(u.fit, fit); gl.uniform1f(u.flipY, flip); gl.uniform1f(u.opacity, L.opacity);
+      gl.uniform1f(u.first, first ? 1 : 0); gl.uniform1i(u.mode, L.mode || 0);
+      this.quad(this.pBlend, dst, W, H); first = false; i++;
+    }
+    if (first) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.comp[0].fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return this.comp[0]; }
+    return this.comp[(i - 1) % 2];
+  }
+  post(P, W, H, t, srcT = this.outT) {
+    const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, srcT.t); if (P.bloom > 0) gl.generateMipmap(gl.TEXTURE_2D);
     const u = this.pPost.u; gl.useProgram(this.pPost.p); gl.disable(gl.BLEND);
-    this.bind(0, this.outT.t, u.O); gl.uniform2f(u.res, W, H); gl.uniform1f(u.t, t);
+    this.bind(0, srcT.t, u.O); gl.uniform2f(u.res, W, H); gl.uniform1f(u.t, t);
     this.bind(1, this.video, u.V); gl.uniform4fv(u.fit, this.coverFit(W, H)); gl.uniform1f(u.mirror, P.mirror ? 1 : 0); gl.uniform1f(u.bgReal, P.bgReal || 0);
     gl.uniform1f(u.contrast, P.contrast); gl.uniform1f(u.sat, P.saturation); gl.uniform1f(u.hue, P.hue * Math.PI / 180); gl.uniform1f(u.temp, P.temp);
     gl.uniform1f(u.gammaOut, P.gammaOut); gl.uniform1f(u.bloom, P.bloom); gl.uniform1f(u.chroma, P.chroma); gl.uniform1f(u.vignette, P.vignette);
@@ -278,9 +341,13 @@ export class Renderer {
   }
 
   coverFit(W, H) { const vAsp = this.vw / this.vh, cAsp = W / H; let fw = 1, fh = 1; if (vAsp > cAsp) fw = vAsp / cAsp; else fh = cAsp / vAsp; return [(1 - fw) / 2, (1 - fh) / 2, fw, fh]; }
-  draw(P, W, H, t) {
-    const gl = this.gl; if (!this.grid) return;
-    this.ensureOut(W, H); this.drawScene(P, W, H, t); this.post(P, W, H, t);
+  draw(P, W, H, t, layers) {
+    const gl = this.gl;
+    this.ensureOut(W, H);
+    if (this.grid) this.drawScene(P, W, H, t);
+    else { gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+    const useLayers = layers && layers.some(L => L.kind !== 'main' && L.visible) || (layers && layers.some(L => L.kind === 'main' && (!L.visible || L.opacity < 1 || L.mode)));
+    this.post(P, W, H, t, useLayers ? this.composite([...layers].reverse(), W, H) : this.outT);
   }
   drawScene(P, W, H, t) {
     const gl = this.gl;

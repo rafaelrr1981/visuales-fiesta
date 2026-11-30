@@ -74,6 +74,17 @@ select{background:#1b1b1b;border:1px solid var(--line);border-radius:10px;min-he
 #err{color:#ff8a8a;font-size:14px;min-height:1em}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(20,20,20,.92);border:1px solid var(--line);padding:10px 16px;border-radius:12px;z-index:9;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
+.layer{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0;background:rgba(255,255,255,.04)}
+.layer.main{border-color:rgba(215,255,58,.45)}
+.layer.dragging{opacity:.6;border-color:var(--acc)}
+.layer .lh{display:flex;align-items:center;gap:8px}
+.layer .lh .grip{cursor:grab;font-size:20px;min-width:36px;padding:0;background:transparent;border:0;touch-action:none}
+.layer .lh .nm{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.layer .lh button{min-width:40px;padding:0 8px}
+.layer .lr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:6px;align-items:center}
+.layer .lr label{font-size:13px;color:var(--dim)}
+.layer input[type=range]{width:100%;accent-color:var(--acc)}
+.layer select{min-height:38px;font-size:14px}
 .chk{display:flex;align-items:center;gap:10px;min-height:44px}
 .chk input{width:22px;height:22px;accent-color:var(--acc)}
 body.panel .top{right:calc(min(380px,88vw) + 10px)}
@@ -96,7 +107,7 @@ body.panel .top{right:calc(min(380px,88vw) + 10px)}
 <div class="sheet ui closed" id="sheet">
   <div class="head"><strong>Panel de control</strong><button id="close" aria-label="Cerrar panel">✕</button></div>
   <div class="tabs" role="tablist">
-    <button data-tab="presets" class="on">Presets</button><button data-tab="params">Ajustes</button><button data-tab="audio">Audio</button><button data-tab="source">Fuente</button>
+    <button data-tab="presets" class="on">Presets</button><button data-tab="params">Ajustes</button><button data-tab="audio">Audio</button><button data-tab="layers">Capas</button><button data-tab="source">Fuente</button>
   </div>
   <div class="body">
     <section class="pane on" id="p-presets">
@@ -130,6 +141,12 @@ body.panel .top{right:calc(min(380px,88vw) + 10px)}
       <p class="note">Elige banda, parámetro y cantidad. «Ondulación de la malla» y «Vibración» mueven la malla con el sonido; la cantidad negativa invierte el efecto.</p>
       <div id="mods"></div>
       <button id="addmod">Añadir modulación</button>
+    </section>
+    <section class="pane" id="p-layers">
+      <div class="btns"><button id="addvid" class="primary">Añadir vídeo</button></div>
+      <input type="file" id="vidfile" accept="video/*,image/*" multiple hidden>
+      <div id="layers"></div>
+      <p class="note">Arrastra ⠿ para cambiar el orden: lo de arriba se pinta encima. Los vídeos se repiten en bucle sin fin. Los efectos tienen fondo negro: para ver lo de debajo usa Trama, Aclarar o Sobreexposición lineal. Las capas se pierden al cerrar la app porque los vídeos están en tu teléfono.</p>
     </section>
     <section class="pane" id="p-source">
       <h3>Cámara</h3>

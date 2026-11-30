@@ -208,6 +208,85 @@ canvas.addEventListener('pointerup', e => {
 });
 addEventListener('keydown', e => { if (e.key === 'ArrowRight') selectPreset(curIdx + 1); if (e.key === 'ArrowLeft') selectPreset(curIdx - 1); if (e.key === 'h') document.body.classList.toggle('hidden'); });
 
+// ---------- capas (como en Photoshop) ----------
+const BLENDS = ['Normal', 'Oscurecer', 'Multiplicar', 'Subexposición de color', 'Aclarar', 'Trama', 'Sobreexposición de color', 'Sobreexposición lineal (añadir)',
+  'Superponer', 'Luz suave', 'Luz fuerte', 'Diferencia', 'Exclusión', 'Restar'];
+let layers = [{ id: 'main', kind: 'main', name: 'Efecto principal', mode: 0, opacity: 1, visible: true }];
+let layerSeq = 0;
+function addLayerFromFile(f) {
+  const url = URL.createObjectURL(f); const isImg = f.type.startsWith('image/');
+  const el = isImg ? new Image() : document.createElement('video');
+  const L = { id: 'L' + (++layerSeq), kind: 'video', name: f.name.replace(/\.[^.]+$/, ''), mode: 5, opacity: 1, visible: true, fit: 'cover', sound: false, el, img: isImg, tex: gl.createTexture(), w: 0, h: 0 };
+  gl.bindTexture(gl.TEXTURE_2D, L.tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  if (isImg) { el.onload = () => { L.dirty = true; }; el.src = url; }
+  else { el.src = url; el.loop = true; el.muted = true; el.playsInline = true; el.play().catch(() => addEventListener('pointerdown', () => el.play().catch(() => {}), { once: true })); }
+  layers.unshift(L); renderLayers(); hideStart();
+}
+$('addvid').onclick = () => $('vidfile').click();
+$('vidfile').onchange = () => { for (const f of $('vidfile').files) addLayerFromFile(f); $('vidfile').value = ''; toast('Capa añadida'); };
+function renderLayers() {
+  const box = $('layers'); box.innerHTML = '';
+  for (const L of layers) {
+    const row = document.createElement('div'); row.className = 'layer' + (L.kind === 'main' ? ' main' : ''); row.dataset.id = L.id;
+    const head = document.createElement('div'); head.className = 'lh';
+    const grip = document.createElement('button'); grip.className = 'grip'; grip.textContent = '⠿'; grip.setAttribute('aria-label', 'Arrastrar para ordenar');
+    const eye = document.createElement('button'); eye.textContent = L.visible ? '👁' : '—'; eye.setAttribute('aria-label', 'Mostrar u ocultar');
+    eye.onclick = () => { L.visible = !L.visible; eye.textContent = L.visible ? '👁' : '—'; };
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = L.name;
+    head.append(grip, eye, nm);
+    if (L.kind !== 'main') { const del = document.createElement('button'); del.textContent = '×'; del.setAttribute('aria-label', 'Quitar capa');
+      del.onclick = () => { layers = layers.filter(x => x !== L); try { L.el.pause?.(); URL.revokeObjectURL(L.el.src); gl.deleteTexture(L.tex); } catch {} renderLayers(); }; head.append(del); }
+    const r1 = document.createElement('div'); r1.className = 'lr';
+    const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Modo de fusión');
+    BLENDS.forEach((b, i) => { const o = document.createElement('option'); o.value = i; o.textContent = b; sel.appendChild(o); }); sel.value = L.mode;
+    sel.onchange = () => { L.mode = +sel.value; };
+    const op = document.createElement('div');
+    const opl = document.createElement('label'); opl.textContent = 'Opacidad ' + Math.round(L.opacity * 100) + '%';
+    const opr = document.createElement('input'); opr.type = 'range'; opr.min = 0; opr.max = 1; opr.step = 0.01; opr.value = L.opacity; opr.setAttribute('aria-label', 'Opacidad');
+    opr.oninput = () => { L.opacity = +opr.value; opl.textContent = 'Opacidad ' + Math.round(L.opacity * 100) + '%'; };
+    op.append(opl, opr); r1.append(sel, op);
+    row.append(head, r1);
+    if (L.kind !== 'main') {
+      const r2 = document.createElement('div'); r2.className = 'lr';
+      const fit = document.createElement('select'); fit.setAttribute('aria-label', 'Encaje');
+      [['cover', 'Llenar pantalla'], ['contain', 'Ajustar sin recortar']].forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l; fit.appendChild(o); });
+      fit.value = L.fit; fit.onchange = () => { L.fit = fit.value; };
+      r2.append(fit);
+      if (!L.img) { const lab = document.createElement('label'); lab.className = 'chk'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = L.sound;
+        cb.onchange = () => { L.sound = cb.checked; L.el.muted = !cb.checked; L.el.play().catch(() => {}); }; lab.append(cb, document.createTextNode(' Sonido')); r2.append(lab); }
+      row.append(r2);
+    }
+    // arrastrar para ordenar (funciona con el dedo y con el ratón)
+    grip.addEventListener('pointerdown', e => {
+      e.preventDefault(); row.classList.add('dragging');
+      const move = ev => {
+        const rows = [...box.children].filter(x => x !== row);
+        let before = null; for (const x of rows) { const r = x.getBoundingClientRect(); if (ev.clientY < r.top + r.height / 2) { before = x; break; } }
+        if (before) box.insertBefore(row, before); else box.appendChild(row);
+      };
+      const up = () => { removeEventListener('pointermove', move); row.classList.remove('dragging');
+        const order = [...box.children].map(x => x.dataset.id); layers.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+        const mi = layers.findIndex(x => x.kind === 'main'), main = layers[mi];
+        if (main.mode === 0 && layers.slice(mi + 1).some(x => x.kind !== 'main')) { main.mode = 5; renderLayers(); toast('El efecto tiene fondo negro: lo paso a «Trama» para que se vean los vídeos de debajo'); } };
+      addEventListener('pointermove', move); addEventListener('pointerup', up, { once: true }); addEventListener('pointercancel', up, { once: true });
+    });
+    box.appendChild(row);
+  }
+}
+renderLayers();
+function uploadLayers() {
+  for (const L of layers) {
+    if (L.kind === 'main' || !L.visible) continue;
+    const el = L.el;
+    if (L.img) { if (!L.dirty) continue; L.dirty = false; L.w = el.naturalWidth; L.h = el.naturalHeight; }
+    else { if (el.readyState < 2) continue; L.w = el.videoWidth; L.h = el.videoHeight; }
+    gl.bindTexture(gl.TEXTURE_2D, L.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, el);
+  }
+}
+
 // ---------- modo AR (ARCore) ----------
 let ar = null, inAR = false, camWasOn = false, arHintT = null;
 async function enterAR() {
@@ -307,8 +386,9 @@ function frame(now) {
       if (w && h) { R.uploadVideo(el, w, h); if (P.useDetail) runDetail(el, w, h); R.updateDepth(P); depthN++; if (image) newFrame = true; }
     }
   }
-  if (!hasSource) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
-  else R.draw(P, W, H, now / 1000);
+  const hasLayers = layers.some(L => L.kind !== 'main');
+  if (!hasSource && !hasLayers) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+  else { uploadLayers(); R.draw(P, W, H, now / 1000, layers); }
   fpsAcc += dt; fpsN++;
   if (now - fpsT > 1000) { $('fps').textContent = Math.round(fpsN / fpsAcc) + ' fps · ' + (P.useDetail ? 'detalle ' + (detailN / fpsAcc).toFixed(1) : 'rápido ' + Math.round(depthN / fpsAcc)) + '/s'; fpsAcc = 0; fpsN = 0; depthN = 0; detailN = 0; fpsT = now; }
   window.__dbg = { lv: audio.levels.map(v => +v.toFixed(2)).concat(+audio.kick.toFixed(2)), fps: $('fps').textContent, range: R.range, grid: R.grid && [R.grid.w, R.grid.h] };
