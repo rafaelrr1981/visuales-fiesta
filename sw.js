@@ -1,5 +1,5 @@
 // Guarda la app para que funcione sin conexión en la fiesta y se actualice sola cuando hay red.
-const C = 'visuales-app-v11';
+const C = 'visuales-app-v12';
 const FILES = ['./', './index.html', './app.js', './depth.js', './render.js', './fx.js', './sim.js', './ar.js', './audio.js', './presets.js', './detail.js', './detail-worker.js', './model.json', './weights.js', './manifest.webmanifest', './icon.svg'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C && k.startsWith('visuales-app')).map(k => caches.delete(k)))).then(() => self.clients.claim())));

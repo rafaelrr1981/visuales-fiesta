@@ -3,7 +3,7 @@ import { DetailDepth } from './detail.js';
 import { ARMode } from './ar.js';
 import { Renderer } from './render.js';
 import { AudioEngine, SpectrumEditor, BAND_COLORS } from './audio.js';
-import { PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, TRIGGERS, applyMods } from './presets.js';
+import { PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -200,12 +200,32 @@ function buildMesa() {
   for (const k in knobUI) drawKnob(k);
   [...$('trigs').querySelectorAll('.auto')].forEach(a => a.classList.toggle('on', !!(cur.auto || {})[a.dataset.k]));
   $('mesaon').classList.toggle('on', !!cur.mesa); $('mesaon').textContent = cur.mesa ? 'MESA: encendida' : 'MESA: apagada';
-  $('keyon').checked = cur.keyOn !== false; $('tbar').value = cur.tbar ?? 1; $('bgcol').value = cur.bgColor || cur.palette[2];
+  $('keyon').checked = cur.keyOn !== false; $('tbar').value = cur.tbar ?? 1; $('bgcol').value = cur.bgColor || cur.palette[2]; $('edgecol').value = cur.edgeColor || cur.palette[3]; evoS.hue = 0; evoS.bgHue = 0;
 }
 $('mesaon').onclick = () => { cur.mesa = !cur.mesa; buildMesa(); dirty(); };
 $('keyon').onchange = () => { cur.keyOn = $('keyon').checked; dirty(); };
 $('tbar').oninput = () => { cur.tbar = +$('tbar').value; dirty(); };
 $('bgcol').oninput = () => { cur.bgColor = $('bgcol').value; dirty(); };
+$('edgecol').oninput = () => { cur.edgeColor = $('edgecol').value; dirty(); };
+// evolución automática: los mandos principales respiran despacio, el tono deriva y el fondo cambia de color con el bombo
+const evoS = { t: 0, hue: 0, bgHue: 0, kick: 0 };
+const hexRGB = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+function hueRot([r, g, b], f) { // gira el tono una fracción f de vuelta
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0;
+  if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = ((h / 6 + f) % 1 + 1) % 1; const s = mx ? d / mx : 0, v = mx;
+  const k = n => (n + h * 6) % 6, c = n => v - v * s * Math.max(0, Math.min(k(n), 4 - k(n), 1));
+  return [c(5), c(3), c(1)];
+}
+function evolve(P, dt, src) {
+  evoS.t += dt;
+  if (P.evo > 0) { const per = Math.max(1, P.evoPer || 12);
+    EVO_KEYS.forEach((k, i) => { if (P[k]) P[k] *= 1 - P.evo + P.evo * (0.5 + 0.5 * Math.sin(evoS.t * 2 * Math.PI / per * (0.7 + (i % 5) * 0.15) + i * 1.7)); }); }
+  if (P.hueDrift) { evoS.hue = (evoS.hue + dt * P.hueDrift) % 360; if (P.mesa) P.hueA = evoS.hue; else P.hue = (P.hue || 0) + evoS.hue; }
+  const edge = src.kick > 0.5 && evoS.kick <= 0.5; evoS.kick = src.kick;
+  if (P.bgCycle > 0) { if (edge) evoS.bgHue = (evoS.bgHue + 0.12 + 0.5 * P.bgCycle * Math.random()) % 1; P.bgRGB = hueRot(hexRGB(P.bgColor || P.palette[2]), evoS.bgHue); }
+  return P;
+}
 // aplica los disparos (a mano o con el bombo) sobre los parámetros de este fotograma
 function applyTriggers(P, dt, src) {
   const edge = src.kick > 0.5 && trig.kick <= 0.5; trig.kick = src.kick;
@@ -219,6 +239,7 @@ function applyTriggers(P, dt, src) {
   P.freeze = E.freeze > 0.5; P.neg = E.neg || 0;
   if (E.swap) mx('swap', E.swap); if (E.mosh) mx('mosh', E.mosh);
   if (E.snow) { mx('snow', E.snow * 0.8); mx('dropout', E.snow); mx('tracking', E.snow * 0.6); }
+  if (E.black) P.master = (P.master ?? 1) * (1 - E.black);
   if (E.bend) { trig.rt -= dt; if (trig.rt <= 0) { trig.rt = 0.08; trig.rnd = trig.rnd.map(Math.random); } const r = trig.rnd, e = E.bend;
     mx('tear', r[0] * e); P.conv = (P.conv || 0) + r[1] * e * 2; P.fbHue = (P.fbHue || 0) + (r[2] - 0.5) * e; P.foldKick = (r[3] - 0.5) * e * 0.4;
     mx('mosh', r[4] * e * 0.7); mx('swap', r[5] * e * 0.5); if (r[0] > 0.8) mx('roll', e); }
@@ -465,7 +486,7 @@ function tickParams(dt) {
   audio.update(dt);
   if (!$('sheet').classList.contains('closed') && document.querySelector('#p-audio.on')) spec.draw();
   const src = audio.sources; meters.forEach((m, i) => m.style.height = (2 + 20 * audio.levels[i]) + 'px'); $('kickdot').style.background = src.kick > 0.3 ? '#fff' : '#333';
-  const P = applyTriggers(applyMods({ ...DEFAULTS, ...cur }, cur.mods, src), dt, src); P.lv = [src.low, src.mid, src.high, src.kick];
+  const P = applyTriggers(evolve(applyMods({ ...DEFAULTS, ...cur }, cur.mods, src), dt, src), dt, src); P.lv = [src.low, src.mid, src.high, src.kick];
   return P;
 }
 let perfT = 0, perfN = 0, perfAcc = 0, cpuAcc = 0;

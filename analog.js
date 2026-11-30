@@ -16,9 +16,12 @@ uniform vec2 res; uniform float t, lines, hasG, keyCut, keyOn, rollOff, rollBar,
 uniform vec4 fit;
 uniform float fold, foldFreq, foldPhase, colorize, poster, bgFlat, bgTex, fb, fbZoom, fbRot, fbHue;
 uniform float tear, sync, tracking, dropout, bleed, ring, melt, mosh, swap, persist, neg;
+uniform float raster, rSpace, rAmp, foldX, foldY, rainbow, solar, bgNoise, bgDens, edges, edgeOnly, emboss, warp, vsmear;
+uniform vec3 edgeCol; uniform float hatch, hatchV, htone, hueA;
 uniform vec3 pal[4]; uniform vec3 bgCol;
 out vec4 o;
 vec3 PF(vec2 q){ return textureLod(F, q, 0.0).rgb; }
+vec3 hsv(float h){ return clamp(abs(fract(h + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0); }
 vec3 yiq(vec3 c){ return vec3(luma(c), dot(c, vec3(0.596, -0.274, -0.322)), dot(c, vec3(0.211, -0.523, 0.312))); }
 vec3 rgb(vec3 y){ return vec3(y.x + 0.956 * y.y + 0.621 * y.z, y.x - 0.272 * y.y - 0.647 * y.z, y.x - 1.106 * y.y + 1.703 * y.z); }
 vec3 palette(float x){ x = clamp(x, 0.0, 1.0) * 3.0;
@@ -45,6 +48,11 @@ void main(){
   float tp = fract(t * 0.13), inT = tracking * smoothstep(0.07, 0.0, abs((1.0 - y) - tp));
   dx += inT * (h1(L + fr) - 0.5) * 0.08;
   vec2 su = vec2(uv.x + dx, y);
+  // deformación líquida
+  if (warp > 0.0) su += vec2(sin(su.y * 7.0 + t * 0.9 + sin(su.x * 5.0 + t * 0.6) * 2.0), cos(su.x * 6.0 - t * 0.7 + sin(su.y * 4.0) * 2.0)) * warp * 0.03;
+  // estiramiento vertical: columnas cuyos píxeles se alargan desde un punto de corte
+  if (vsmear > 0.0) { float cx = floor(su.x * res.x / 2.0);
+    if (h1(cx * 1.37 + bs * 3.1) < vsmear * 0.8) { float cut = h1(cx + bs * 7.7); su.y = h1(cx * 5.3 + bs) > 0.5 ? max(su.y, cut) : min(su.y, cut); } }
   float px = 1.0 / res.x;
   vec3 Y = yiq(texture(S, su).rgb);
   if (ring > 0.0) { float yl = luma(texture(S, su - vec2(px * 2.5, 0.0)).rgb); Y.x += (Y.x - yl) * ring * 1.6; }
@@ -52,19 +60,54 @@ void main(){
     for (int k = 0; k < 5; k++) iq += yiq(texture(S, su - vec2(wd * (float(k) + 1.0), 0.0)).rgb).yz;
     Y.yz = mix(Y.yz, iq / 5.0, min(1.0, bleed * 1.5)) * (1.0 + bleed * 0.6); }
   vec3 c = rgb(Y);
+  // Rutt-Etra: líneas horizontales que se levantan con el brillo
+  if (raster > 0.0) {
+    float ypx = su.y * res.y, n0 = floor(ypx / rSpace); vec3 acc = vec3(0.0);
+    for (int k = -3; k <= 2; k++) {
+      float yl = (n0 + float(k) + 0.5) * rSpace;
+      vec3 cs = textureLod(S, vec2(su.x, yl / res.y), 1.0).rgb; float lq = luma(cs);
+      float yc = yl + lq * rAmp * rSpace * 3.0, w = rSpace * 0.2 * (0.4 + lq);
+      acc = max(acc, cs * 1.35 * smoothstep(w + 0.8, w * 0.3, abs(ypx - yc)) * smoothstep(0.03, 0.12, lq));
+    }
+    c = mix(c, acc, raster);
+  }
+  // trama de líneas: el grosor de cada línea depende del brillo y se ondula con el relieve
+  if (hatch > 0.0) { float lh = luma(textureLod(S, su, 1.5).rgb);
+    float d = abs(fract((hatchV > 0.5 ? gl_FragCoord.x : gl_FragCoord.y) / rSpace + lh * rAmp * 1.5) - 0.5) * 2.0;
+    c = mix(c, clamp(c / max(luma(c), 0.15), 0.0, 1.6) * 0.85 * smoothstep(lh + 0.12, lh - 0.12, d), hatch); }
+  // trama de puntos (LED / fósforo): el tamaño de cada punto depende del brillo
+  if (htone > 0.0) { vec2 cc = (floor(gl_FragCoord.xy / rSpace) + 0.5) * rSpace;
+    vec3 cs = textureLod(S, cc / res, 1.0).rgb; float lq = luma(cs), r = 0.5 * sqrt(lq);
+    float dt = smoothstep(r + 0.07, r - 0.07, length(gl_FragCoord.xy - cc) / rSpace) * step(0.05, lq);
+    c = mix(c, clamp(cs / max(lq, 0.2), 0.0, 1.6) * 0.85 * dt, htone); }
   float l = clamp(luma(c), 0.0, 1.0);
-  float m = keyOn > 0.5 ? keyAt(su) : 1.0;
+  float m = keyOn > 0.5 ? keyAt(su) * smoothstep(0.03, 0.14, luma(textureLod(S, su, 2.5).rgb)) : 1.0; // las zonas muy oscuras cuentan como fondo
   // sintetizador: plegado de luminancia (cebra) y coloreado, solo sobre las personas
   float z = l;
-  if (fold > 0.0) { float ls = clamp(luma(textureLod(S, su, 2.5).rgb) * 0.7 + l * 0.3, 0.0, 1.0); // luminosidad suavizada: bandas limpias que siguen el relieve
-    float f = ls * foldFreq + foldPhase; z = mix(l, smoothstep(0.38, 0.62, abs(fract(f) * 2.0 - 1.0)), fold); }
+  // luminosidad suavizada: bandas limpias que siguen el relieve; «Líneas H/V» las convierten en rayas onduladas
+  float ls = clamp(luma(textureLod(S, su, 2.5).rgb) * 0.7 + l * 0.3, 0.0, 1.0);
+  float f = ls * foldFreq + foldPhase + gl_FragCoord.y * 0.25 * foldY + gl_FragCoord.x * 0.25 * foldX;
+  if (fold > 0.0) z = mix(l, smoothstep(0.38, 0.62, abs(fract(f) * 2.0 - 1.0)), fold);
   vec3 pc = mix(mix(c, vec3(z), fold), palette(z), colorize);
+  if (rainbow > 0.0) pc = mix(pc, hsv(fract(f * 0.37 + t * 0.05)) * (0.25 + 0.85 * z), rainbow);
   if (poster > 0.0) { float lv = mix(24.0, 2.0, poster); pc = floor(pc * lv + 0.5) / lv; }
   vec3 bg = mix(c, bgCol * mix(1.0, 0.3 + 1.1 * l, bgTex), bgFlat);
+  if (bgNoise > 0.0) { float nz = h2(floor(gl_FragCoord.xy / 1.5) + fr * 1.31);
+    bg = mix(bg, bgCol * step(1.0 - (0.03 + 0.6 * bgDens), nz) * (0.6 + 0.8 * h2(gl_FragCoord.xy + fr)), bgNoise); }
   vec3 outc = mix(bg, pc, m);
   // cambio de canales por zonas
   vec2 blk = floor(su * vec2(6.0, 10.0));
   if (h2(blk + bs * 0.37) < swap * 0.35) outc = outc.gbr;
+  outc = mix(outc, 1.0 - abs(1.0 - 2.0 * outc), solar);
+  // bordes de neón y relieve
+  if (edges > 0.0 || emboss > 0.0 || edgeOnly > 0.0) {
+    vec2 e = vec2(1.2 / res.x, 1.2 / res.y);
+    float lx1 = luma(textureLod(S, su + vec2(e.x, 0.0), 1.5).rgb), lx0 = luma(textureLod(S, su - vec2(e.x, 0.0), 1.5).rgb);
+    float ly1 = luma(textureLod(S, su + vec2(0.0, e.y), 1.5).rgb), ly0 = luma(textureLod(S, su - vec2(0.0, e.y), 1.5).rgb);
+    float ed = smoothstep(0.14, 0.5, length(vec2(lx1 - lx0, ly1 - ly0)) * 3.0); ed *= ed; // líneas finas, no manchas
+    outc = mix(outc, outc * ed, edgeOnly) + edgeCol * ed * edges + ((lx0 - lx1) + (ly1 - ly0)) * emboss * 2.5;
+  }
+  if (hueA != 0.0) { vec3 q = yiq(outc); float ch = cos(hueA), sh = sin(hueA); q.yz = mat2(ch, -sh, sh, ch) * q.yz; outc = rgb(q); } // deriva de tono
   outc = mix(outc, 1.0 - outc, neg);
   // realimentación de vídeo (en el fondo): zoom, giro, ondulación y giro de tono
   if (fb > 0.0 && useF > 0.5) {
@@ -157,10 +200,10 @@ export class Analog {
       gl.uniform2f(u.res, dst.w, dst.h); gl.uniform1f(u.t, t); gl.uniform1f(u.lines, P.lines || 288);
       gl.uniform1f(u.hasG, hasG); gl.uniform1f(u.keyCut, P.keyCut); gl.uniform1f(u.keyOn, P.keyOn === false ? 0 : 1);
       gl.uniform1f(u.useF, this.fresh ? 0 : 1); if (this.fresh) this.fresh--; gl.uniform1f(u.rollOff, rollOff); gl.uniform1f(u.rollBar, rolling ? 1 : 0); gl.uniform4fv(u.fit, R.coverFit(W, H));
-      for (const k of ['fold', 'foldFreq', 'colorize', 'poster', 'bgFlat', 'bgTex', 'fb', 'fbZoom', 'fbRot', 'fbHue', 'tear', 'sync', 'tracking', 'dropout', 'bleed', 'ring', 'melt', 'mosh', 'swap', 'neg'])
+      for (const k of ['fold', 'foldFreq', 'colorize', 'poster', 'bgFlat', 'bgTex', 'fb', 'fbZoom', 'fbRot', 'fbHue', 'tear', 'sync', 'tracking', 'dropout', 'bleed', 'ring', 'melt', 'mosh', 'swap', 'neg', 'raster', 'rAmp', 'foldX', 'foldY', 'rainbow', 'solar', 'bgNoise', 'bgDens', 'edges', 'edgeOnly', 'emboss', 'warp', 'vsmear', 'hatch', 'hatchV', 'htone'])
         gl.uniform1f(u[k], +P[k] || 0);
-      gl.uniform1f(u.fbZoom, P.fbZoom || 1); gl.uniform1f(u.persist, +P.phos || 0); gl.uniform1f(u.foldPhase, this.fp);
-      gl.uniform3fv(u.pal, P.palette.flatMap(hex)); gl.uniform3fv(u.bgCol, hex(P.bgColor || P.palette[2]));
+      gl.uniform1f(u.fbZoom, P.fbZoom || 1); gl.uniform1f(u.hueA, (P.hueA || 0) * Math.PI / 180); gl.uniform1f(u.rSpace, (P.rSpace || 6) * dst.h / 540); gl.uniform3fv(u.edgeCol, hex(P.edgeColor || P.palette[3])); gl.uniform1f(u.persist, +P.phos || 0); gl.uniform1f(u.foldPhase, this.fp);
+      gl.uniform3fv(u.pal, P.palette.flatMap(hex)); gl.uniform3fv(u.bgCol, P.bgRGB || hex(P.bgColor || P.palette[2]));
       R.quad(this.pSig, dst, dst.w, dst.h);
       gl.bindTexture(gl.TEXTURE_2D, dst.t); gl.generateMipmap(gl.TEXTURE_2D);
     }
