@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<title>Visuales de fiesta</title>
+<style>
+/*
+VOICE: herramienta de VJ en directo, sobria, que deja todo el protagonismo a la imagen
+IDEA: una mesa de control de vídeo: lienzo negro a pantalla completa y un panel que se esconde
+PICTURE: la nube de puntos en vivo ocupa toda la pantalla
+COLOUR and TYPE: negro, tinta blanca, acento lima #d7ff3a; system-ui, 4 tamaños
+LAYOUT: lienzo completo, barra flotante arriba, panel inferior deslizable con pestañas
+*/
+:root{color-scheme:dark;--bg:#000;--ink:#f2f2f0;--dim:#9a9a96;--line:rgba(255,255,255,.12);--panel:rgba(14,14,14,.92);--acc:#d7ff3a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:none}
+#gl{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:block;background:#000}
+.ui{transition:opacity .35s}
+body.hidden .ui{opacity:0;pointer-events:none}
+button,select,input{font:inherit;color:inherit}
+button{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.on,button.primary{background:var(--acc);color:#111;border-color:var(--acc);font-weight:600}
+.top{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:flex;gap:8px;align-items:center;z-index:5}
+.top .name{flex:1;display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.55);border:1px solid var(--line);border-radius:12px;padding:4px;backdrop-filter:blur(8px)}
+.top .name span{flex:1;text-align:center;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .name button{min-width:44px;padding:0;border:0;background:transparent;font-size:20px}
+.top>button{background:rgba(0,0,0,.55);backdrop-filter:blur(8px);min-width:44px;padding:0 10px}
+#rec.live{background:#ff2e4d;border-color:#ff2e4d;color:#fff}
+.hud{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 56px);font-size:12px;color:var(--dim);display:flex;gap:10px;align-items:center;z-index:4;pointer-events:none}
+.meters{display:flex;gap:4px;align-items:flex-end;height:22px}
+.meters i{display:block;width:6px;border-radius:2px;height:2px}
+.kick{width:8px;height:8px;border-radius:50%;background:#333}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:62vh;max-height:62dvh;background:var(--panel);backdrop-filter:blur(14px);border-top:1px solid var(--line);border-radius:18px 18px 0 0;z-index:6;display:flex;flex-direction:column;transform:translateY(0);transition:transform .3s,opacity .35s;padding-bottom:env(safe-area-inset-bottom)}
+.sheet.closed{transform:translateY(calc(100% + 10px))}
+.tabs{display:flex;gap:6px;padding:10px 12px 6px;overflow-x:auto}
+.tabs button{flex:1;min-width:88px}
+.body{overflow-y:auto;padding:6px 14px 18px;overscroll-behavior:contain}
+.pane{display:none}.pane.on{display:block}
+h3{font-size:13px;font-weight:600;color:var(--dim);margin:16px 0 6px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:4px 10px;align-items:center;padding:4px 0}
+.row label{font-size:14px}
+.row output{font-size:13px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+.row input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.card{text-align:left;padding:10px 12px;min-height:64px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.card small{color:var(--dim);font-size:12px;font-weight:400}
+.card.on small{color:#333}
+.swatch{display:flex;height:8px;border-radius:4px;overflow:hidden}.swatch b{flex:1}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+select{background:#1b1b1b;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;font-size:16px;width:100%}
+#spec{width:100%;height:132px;border-radius:10px;touch-action:none;display:block}
+.mod{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.2fr) 40px;gap:8px;align-items:center;padding:4px 0}
+.mod span{font-size:14px}.mod output{font-size:12px;color:var(--dim);text-align:right}
+.mod input{accent-color:var(--acc);width:100%}
+.note{font-size:13px;color:var(--dim);margin:6px 0}
+.start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:8;background:radial-gradient(circle at 50% 40%,#10202a 0,#000 70%);padding:24px}
+.start .box{max-width:420px;width:100%;display:flex;flex-direction:column;gap:12px}
+.start h1{font-size:34px;line-height:1.05;margin:0 0 4px;text-wrap:balance}
+.start p{color:var(--dim);margin:0 0 8px}
+.start button{min-height:54px;font-size:17px}
+#err{color:#ff8a8a;font-size:14px;min-height:1em}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(20,20,20,.92);border:1px solid var(--line);padding:10px 16px;border-radius:12px;z-index:9;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px}
+.chk input{width:22px;height:22px;accent-color:var(--acc)}
+@media (min-width:900px){.sheet{left:auto;right:12px;bottom:12px;width:420px;border-radius:18px;max-height:calc(100vh - 90px);border:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div class="top ui">
+  <div class="name"><button id="prev" aria-label="Preset anterior">‹</button><span id="pname">—</span><button id="next" aria-label="Preset siguiente">›</button></div>
+  <button id="rec" aria-label="Grabar clip">● REC</button>
+  <button id="fs" aria-label="Pantalla completa">⛶</button>
+  <button id="menu" aria-label="Panel">☰</button>
+</div>
+<div class="hud ui"><div class="meters" id="meters"><i></i><i></i><i></i></div><div class="kick" id="kickdot"></div><span id="fps"></span></div>
+
+<div class="sheet ui closed" id="sheet">
+  <div class="tabs" role="tablist">
+    <button data-tab="presets" class="on">Presets</button><button data-tab="params">Ajustes</button><button data-tab="audio">Audio</button><button data-tab="source">Fuente</button>
+  </div>
+  <div class="body">
+    <section class="pane on" id="p-presets">
+      <div class="grid" id="plist"></div>
+      <div class="btns">
+        <button id="psave" class="primary">Guardar como nuevo</button><button id="pupd">Sobrescribir</button><button id="pdel">Borrar</button>
+      </div>
+      <h3>Paleta</h3>
+      <div class="grid" id="pals"></div>
+      <h3>Motor de profundidad</h3>
+      <div class="btns" id="engines"><button data-m="detail">Detalle (Depth Anything)</button><button data-m="fast">Rápido (FastDepth)</button></div>
+      <p class="note" id="engine">El modo detalle descarga unos 50 MB la primera vez y luego funciona sin conexión.</p>
+      <h3>Vista</h3>
+      <div class="btns" id="views"><button data-v="cloud">Nube 3D</button><button data-v="depth">Mapa de profundidad</button><button data-v="camera">Cámara</button></div>
+      <div class="btns"><button id="pcopy">Copiar presets</button><button id="ppaste">Pegar presets</button></div>
+      <p class="note">Desliza el dedo a izquierda o derecha sobre la imagen para cambiar de preset. Un toque oculta o muestra los controles.</p>
+    </section>
+    <section class="pane" id="p-params"></section>
+    <section class="pane" id="p-audio">
+      <div class="btns"><button id="amic">Micrófono</button><button id="amedia">Audio del vídeo</button></div>
+      <p class="note" id="alabel">Sin audio</p>
+      <canvas id="spec" aria-label="Espectro con las bandas de graves, medios y agudos"></canvas>
+      <p class="note">Arrastra los extremos de cada barra para fijar sus Hz. Arrastra el centro para moverla entera.</p>
+      <div class="row"><label for="sens">Sensibilidad</label><output id="sensv"></output><input type="range" id="sens" min="0.3" max="3" step="0.01"></div>
+      <h3>Qué mueve cada banda en este preset</h3>
+      <div id="mods"></div>
+      <button id="addmod">Añadir modulación</button>
+    </section>
+    <section class="pane" id="p-source">
+      <h3>Cámara</h3>
+      <select id="cams"><option value="">Cámara trasera (automática)</option></select>
+      <div class="btns"><button id="camgo" class="primary">Usar cámara</button><button id="filego">Abrir vídeo o imagen</button></div>
+      <input type="file" id="file" accept="video/*,image/*" hidden>
+      <label class="chk"><input type="checkbox" id="mirror"> Espejo horizontal</label>
+      <label class="chk"><input type="checkbox" id="tv"> Modo TV: ocultar controles a los 3 s</label>
+      <label class="chk"><input type="checkbox" id="hudchk" checked> Mostrar medidores y FPS</label>
+      <div class="row"><label for="quality">Resolución de salida</label><output id="qualityv"></output><input type="range" id="quality" min="0.4" max="1.5" step="0.05"></div>
+      <p class="note">Si la imagen va a saltos, baja la resolución de salida o la densidad de puntos.</p>
+      <p class="note">Modelos: FastDepth (MIT, incluido) y Depth Anything V2 Small (Apache-2.0, se descarga de Hugging Face). Motor de IA: ONNX Runtime Web (MIT).</p>
+    </section>
+  </div>
+</div>
+
+<div class="start" id="start">
+  <div class="box">
+    <h1>Visuales de fiesta</h1>
+    <p>Nube de puntos de profundidad en tiempo real, sincronizada con la música.</p>
+    <button class="primary" id="s-live">Cámara y micrófono</button>
+    <button id="s-file">Usar un vídeo del teléfono</button>
+    <div id="err"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

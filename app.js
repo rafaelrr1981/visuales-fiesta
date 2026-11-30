@@ -1,0 +1,289 @@
+import { DepthNet } from './depth.js';
+import { DetailDepth } from './detail.js';
+import { Renderer } from './render.js';
+import { AudioEngine, SpectrumEditor, BAND_COLORS } from './audio.js';
+import { PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, applyMods } from './presets.js';
+
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('vf.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('vf.' + k, JSON.stringify(v)); } catch {} },
+};
+let toastT; function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+const clone = o => JSON.parse(JSON.stringify(o));
+
+// ---------- estado ----------
+let userPresets = store.get('presets', []);
+const all = () => [...FACTORY.map(p => ({ ...clone(p), factory: true })), ...userPresets];
+let cur = clone(all()[0]); let curIdx = 0;
+const audio = new AudioEngine();
+audio.bands = store.get('bands', audio.bands); audio.sens = store.get('sens', 1);
+let quality = store.get('quality', 1);
+
+// ---------- WebGL ----------
+const canvas = $('gl');
+const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
+let net, R;
+async function initGL() {
+  if (!gl) throw new Error('Este navegador no tiene WebGL2.');
+  const model = await (await fetch('model.json')).json();
+  const b64 = (await import('./weights.js')).default; const bin = atob(b64); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const w = new Uint16Array(bytes.buffer);
+  net = new DepthNet(gl, model, w); R = new Renderer(gl, net);
+}
+const ready = initGL().catch(e => { $('err').textContent = 'No se pudo iniciar el motor: ' + e.message; throw e; });
+
+// ---------- fuentes ----------
+const video = document.createElement('video'); video.playsInline = true; video.muted = true; video.loop = true; video.crossOrigin = 'anonymous';
+let image = null, camStream = null, hasSource = false, newFrame = false, fileURL = null;
+function watchFrames() {
+  if ('requestVideoFrameCallback' in video) { const cb = () => { newFrame = true; video.requestVideoFrameCallback(cb); }; video.requestVideoFrameCallback(cb); }
+}
+watchFrames();
+function stopCam() { if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; } }
+
+async function listCams() {
+  try {
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    const sel = $('cams'), keep = sel.value; sel.innerHTML = '<option value="">Cámara trasera (automática)</option>';
+    devs.forEach((d, i) => { const o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || 'Cámara ' + (i + 1); sel.appendChild(o); });
+    sel.value = keep;
+  } catch {}
+}
+async function startCamera() {
+  await ready; stopCam(); image = null;
+  const id = $('cams').value;
+  const v = id ? { deviceId: { exact: id } } : { facingMode: { ideal: 'environment' } };
+  camStream = await navigator.mediaDevices.getUserMedia({ video: { ...v, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: false });
+  if (fileURL) { URL.revokeObjectURL(fileURL); fileURL = null; }
+  video.srcObject = camStream; video.muted = true; await video.play();
+  hasSource = true; listCams();
+  store.set('cam', id);
+}
+async function openFile(f) {
+  await ready; stopCam();
+  if (fileURL) URL.revokeObjectURL(fileURL); fileURL = URL.createObjectURL(f);
+  if (f.type.startsWith('image/')) {
+    image = new Image(); image.src = fileURL; await image.decode(); video.pause(); newFrame = true; hasSource = true; return;
+  }
+  image = null; video.srcObject = null; video.src = fileURL; video.muted = false; video.volume = 1;
+  try { await audio.useMedia(video, true); } catch (e) { console.warn(e); }
+  try { await video.play(); } catch { toast('Toca la pantalla para empezar'); addEventListener('pointerdown', () => { video.play().catch(() => {}); audio.ensure(); }, { once: true }); }
+  hasSource = true; updateAudioLabel();
+}
+
+// ---------- interfaz: presets ----------
+function presetName() { $('pname').textContent = cur.name + (cur.dirty ? ' •' : ''); }
+function selectPreset(i) {
+  const list = all(); curIdx = (i + list.length) % list.length; cur = clone(list[curIdx]);
+  renderPresetList(); buildParams(); buildMods(); markPal(); markView(); markEngine(); presetName(); $('mirror').checked = !!cur.mirror; store.set('last', curIdx);
+}
+function renderPresetList() {
+  const list = all(); const el = $('plist'); el.innerHTML = '';
+  list.forEach((p, i) => {
+    const b = document.createElement('button'); b.className = 'card' + (i === curIdx ? ' on' : '');
+    const n = document.createElement('span'); n.textContent = p.name; b.appendChild(n);
+    const s = document.createElement('div'); s.className = 'swatch'; p.palette.forEach(c => { const x = document.createElement('b'); x.style.background = c; s.appendChild(x); }); b.appendChild(s);
+    const sm = document.createElement('small'); sm.textContent = p.factory ? 'De fábrica' : 'Tuyo'; b.appendChild(sm);
+    b.onclick = () => selectPreset(i); el.appendChild(b);
+  });
+}
+function dirty() { cur.dirty = true; presetName(); }
+$('prev').onclick = () => selectPreset(curIdx - 1); $('next').onclick = () => selectPreset(curIdx + 1);
+$('psave').onclick = () => {
+  const p = clone(cur); delete p.factory; delete p.dirty;
+  p.name = (cur.factory ? cur.name.replace(/ \(\d+\)$/, '') : cur.name.replace(/ \(\d+\)$/, '')) + ' (' + (userPresets.length + 1) + ')';
+  userPresets.push(p); store.set('presets', userPresets); selectPreset(FACTORY.length + userPresets.length - 1); toast('Guardado como «' + p.name + '»');
+};
+$('pupd').onclick = () => {
+  if (cur.factory) { toast('Los presets de fábrica no se sobrescriben: usa «Guardar como nuevo»'); return; }
+  const i = curIdx - FACTORY.length; const p = clone(cur); delete p.dirty; userPresets[i] = p; store.set('presets', userPresets); cur.dirty = false; presetName(); toast('Preset actualizado');
+};
+$('pdel').onclick = () => {
+  if (cur.factory) { toast('Los presets de fábrica no se borran'); return; }
+  userPresets.splice(curIdx - FACTORY.length, 1); store.set('presets', userPresets); selectPreset(0); toast('Preset borrado');
+};
+$('pcopy').onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify({ presets: userPresets, bands: audio.bands }, null, 1)); toast('Presets copiados'); } catch { toast('No se pudo copiar'); } };
+$('ppaste').onclick = async () => {
+  try { const d = JSON.parse(await navigator.clipboard.readText()); if (Array.isArray(d.presets)) { userPresets = d.presets; store.set('presets', userPresets); } if (Array.isArray(d.bands)) { audio.bands = d.bands; store.set('bands', audio.bands); } selectPreset(0); toast('Presets importados'); }
+  catch { toast('No hay presets válidos en el portapapeles'); }
+};
+function markPal() { [...$('pals').children].forEach(b => b.classList.toggle('on', JSON.stringify(PALETTES[b.dataset.p]) === JSON.stringify(cur.palette))); }
+Object.entries(PALETTES).forEach(([n, cols]) => {
+  const b = document.createElement('button'); b.className = 'card'; b.dataset.p = n;
+  const t = document.createElement('span'); t.textContent = n; b.appendChild(t);
+  const s = document.createElement('div'); s.className = 'swatch'; cols.forEach(c => { const x = document.createElement('b'); x.style.background = c; s.appendChild(x); }); b.appendChild(s);
+  b.onclick = () => { cur.palette = [...cols]; markPal(); dirty(); }; $('pals').appendChild(b);
+});
+function markEngine() { [...$('engines').children].forEach(b => b.classList.toggle('on', b.dataset.m === (cur.model || 'fast'))); }
+[...document.querySelectorAll('#engines button')].forEach(b => b.onclick = () => { cur.model = b.dataset.m; markEngine(); dirty(); });
+function markView() { [...$('views').children].forEach(b => b.classList.toggle('on', b.dataset.v === cur.view)); }
+[...$('views').children].forEach(b => b.onclick = () => { cur.view = b.dataset.v; markView(); dirty(); });
+
+// ---------- interfaz: ajustes ----------
+function fmt(p, v) { return (p.step >= 1 ? Math.round(v) : (+v).toFixed(2)) + (p.u || ''); }
+function buildParams() {
+  const el = $('p-params'); el.innerHTML = ''; let g = null;
+  for (const p of PARAMS) {
+    if (p.g !== g) { g = p.g; const h = document.createElement('h3'); h.textContent = g; el.appendChild(h); }
+    const row = document.createElement('div'); row.className = 'row';
+    const id = 'prm-' + p.k;
+    const l = document.createElement('label'); l.htmlFor = id; l.textContent = p.l;
+    const o = document.createElement('output'); o.textContent = fmt(p, cur[p.k]);
+    const r = document.createElement('input'); r.type = 'range'; r.id = id; r.min = p.min; r.max = p.max; r.step = p.step; r.value = cur[p.k];
+    r.oninput = () => { cur[p.k] = +r.value; o.textContent = fmt(p, r.value); dirty(); };
+    row.append(l, o, r); el.appendChild(row);
+  }
+}
+
+// ---------- interfaz: audio ----------
+const spec = new SpectrumEditor($('spec'), audio, () => store.set('bands', audio.bands));
+function updateAudioLabel() { $('alabel').textContent = 'Fuente de audio: ' + audio.label; $('amic').classList.toggle('on', audio.label === 'Micrófono'); $('amedia').classList.toggle('on', audio.label === 'Audio del vídeo'); }
+$('amic').onclick = async () => { try { await audio.useMic(); updateAudioLabel(); toast('Escuchando el micrófono'); } catch (e) { toast('Micrófono no disponible: ' + e.message); } };
+$('amedia').onclick = async () => { if (!video.src) { toast('Abre antes un vídeo'); return; } try { await audio.useMedia(video, true); updateAudioLabel(); } catch (e) { toast(e.message); } };
+$('sens').value = audio.sens; $('sensv').textContent = audio.sens.toFixed(2);
+$('sens').oninput = () => { audio.sens = +$('sens').value; $('sensv').textContent = audio.sens.toFixed(2); store.set('sens', audio.sens); };
+function buildMods() {
+  const el = $('mods'); el.innerHTML = '';
+  (cur.mods || []).forEach((m, i) => {
+    const row = document.createElement('div'); row.className = 'mod';
+    const s1 = document.createElement('select'); SOURCES.forEach(([k, l]) => { const o = document.createElement('option'); o.value = k; o.textContent = l; s1.appendChild(o); }); s1.value = m.s; s1.setAttribute('aria-label', 'Banda');
+    const s2 = document.createElement('select'); TARGETS.forEach(t => { const o = document.createElement('option'); o.value = t.k; o.textContent = t.l; s2.appendChild(o); }); s2.value = m.t; s2.setAttribute('aria-label', 'Parámetro');
+    const r = document.createElement('input'); r.type = 'range'; r.min = -1; r.max = 1; r.step = 0.01; r.value = m.a; r.setAttribute('aria-label', 'Cantidad');
+    const o = document.createElement('output'); o.textContent = Math.round(m.a * 100) + '%';
+    const x = document.createElement('button'); x.textContent = '×'; x.setAttribute('aria-label', 'Quitar'); x.style.padding = '0';
+    s1.onchange = () => { m.s = s1.value; dirty(); }; s2.onchange = () => { m.t = s2.value; dirty(); };
+    r.oninput = () => { m.a = +r.value; o.textContent = Math.round(m.a * 100) + '%'; dirty(); };
+    x.onclick = () => { cur.mods.splice(i, 1); buildMods(); dirty(); };
+    const wrap = document.createElement('div'); wrap.style.display = 'grid'; wrap.style.gap = '2px'; wrap.append(r, o);
+    row.append(s1, s2, wrap, x); el.appendChild(row);
+  });
+}
+$('addmod').onclick = () => { (cur.mods ||= []).push({ t: 'sep', s: 'low', a: 0.4 }); buildMods(); dirty(); };
+
+// ---------- interfaz: fuente y panel ----------
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.tab));
+});
+$('menu').onclick = () => $('sheet').classList.toggle('closed');
+$('camgo').onclick = async () => { try { await startCamera(); toast('Cámara activa'); } catch (e) { toast('Cámara no disponible: ' + e.message); } };
+$('cams').onchange = () => { if (camStream) startCamera().catch(e => toast(e.message)); };
+$('filego').onclick = () => $('file').click();
+$('file').onchange = async () => { const f = $('file').files[0]; if (f) { try { await openFile(f); hideStart(); } catch (e) { toast('No se pudo abrir: ' + e.message); } } };
+$('mirror').onchange = () => { cur.mirror = $('mirror').checked; dirty(); };
+let tvMode = store.get('tv', false); $('tv').checked = tvMode; $('tv').onchange = () => { tvMode = $('tv').checked; store.set('tv', tvMode); poke(); };
+$('hudchk').onchange = () => { document.querySelector('.hud').style.display = $('hudchk').checked ? '' : 'none'; };
+$('quality').value = quality; $('qualityv').textContent = Math.round(quality * 100) + '%';
+$('quality').oninput = () => { quality = +$('quality').value; $('qualityv').textContent = Math.round(quality * 100) + '%'; store.set('quality', quality); };
+$('fs').onclick = async () => {
+  try { if (document.fullscreenElement) await document.exitFullscreen(); else { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); try { await screen.orientation.lock?.('landscape'); } catch {} } }
+  catch { toast('Pantalla completa no disponible aquí'); }
+};
+
+// ocultar controles (modo TV) y gestos sobre la imagen
+let idleT; function poke() { document.body.classList.remove('hidden'); clearTimeout(idleT); if (tvMode) idleT = setTimeout(() => { document.body.classList.add('hidden'); $('sheet').classList.add('closed'); }, 3000); }
+['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, poke, { passive: true }));
+let sx = null, sy = null, st = 0;
+canvas.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; st = performance.now(); });
+canvas.addEventListener('pointerup', e => {
+  if (sx == null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { selectPreset(curIdx + (dx < 0 ? 1 : -1)); toast(cur.name); return; }
+  if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && performance.now() - st < 300) {
+    if (!$('sheet').classList.contains('closed')) $('sheet').classList.add('closed');
+    else document.body.classList.toggle('hidden');
+  }
+});
+addEventListener('keydown', e => { if (e.key === 'ArrowRight') selectPreset(curIdx + 1); if (e.key === 'ArrowLeft') selectPreset(curIdx - 1); if (e.key === 'h') document.body.classList.toggle('hidden'); });
+
+// ---------- grabación de clips ----------
+let rec = null, chunks = [];
+let downloads = null; try { window.claude?.use?.('downloads').then(d => downloads = d).catch(() => {}); } catch {}
+$('rec').onclick = async () => {
+  if (rec) { rec.stop(); return; }
+  try {
+    const vs = canvas.captureStream(30); const tracks = [...vs.getVideoTracks()];
+    if (audio.dest && audio.src) tracks.push(...audio.dest.stream.getAudioTracks());
+    const types = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
+    const mime = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
+    rec = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: 12e6 }); chunks = [];
+    rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+    rec.onstop = async () => {
+      const blob = new Blob(chunks, { type: rec.mimeType }); rec = null; $('rec').classList.remove('live'); $('rec').textContent = '● REC';
+      const ext = blob.type.includes('mp4') ? 'mp4' : 'webm'; const name = 'visuales-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.' + ext;
+      try {
+        if (downloads) { await downloads.save({ filename: name, data: blob }); }
+        else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
+        toast('Clip guardado: ' + name);
+      } catch (e) { toast('No se pudo guardar el clip'); }
+    };
+    rec.start(1000); $('rec').classList.add('live'); $('rec').textContent = '■ STOP';
+  } catch (e) { rec = null; toast('No se puede grabar aquí: ' + e.message); }
+};
+
+// ---------- pantalla de inicio ----------
+function hideStart() { $('start')?.remove(); }
+$('s-live').onclick = async () => {
+  $('err').textContent = '';
+  try { await startCamera(); } catch (e) { $('err').textContent = 'No se pudo abrir la cámara (' + e.message + '). Prueba con un vídeo del teléfono.'; return; }
+  try { await audio.useMic(); } catch (e) { toast('Sin micrófono: ' + e.message); }
+  updateAudioLabel(); hideStart();
+};
+$('s-file').onclick = () => $('file').click();
+
+// ---------- bucle principal ----------
+const FIT = new URLSearchParams(location.search).get('fit') || 'stretch';
+const DSIGN = +(new URLSearchParams(location.search).get('dsign') || -1);
+const detail = new DetailDepth(); let detailN = 0, detailWarned = false;
+async function wantDetail() {
+  if (detail.state !== 'off') return;
+  $('engine').textContent = 'Descargando el modelo de detalle…';
+  try { await detail.load((f, b) => { $('engine').textContent = 'Descargando el modelo de detalle: ' + (f ? Math.round(f * 100) + ' %' : Math.round(b / 1e6) + ' MB'); }); $('engine').textContent = 'Detalle activo (' + detail.ep.toUpperCase() + ')'; toast('Modo detalle listo'); }
+  catch (e) { $('engine').textContent = 'Modo detalle no disponible aquí: se usa el rápido (' + detail.msg + ')'; if (!detailWarned) { detailWarned = true; toast('Modo detalle no disponible: uso el rápido'); } }
+}
+function runDetail(el, w, h) {
+  if (detail.state !== 'ready' || detail.busy) return;
+  detail.busy = true;
+  detail.infer(el, w, h, cur.mirror).then(r => { R.setDetail(r, DSIGN); detailN++; }).catch(e => { console.warn(e); }).finally(() => { detail.busy = false; });
+}
+const meters = [...$('meters').children]; meters.forEach((m, i) => m.style.background = BAND_COLORS[i]);
+let last = performance.now(), fpsAcc = 0, fpsN = 0, depthN = 0, fpsT = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  audio.update(dt);
+  if (!$('sheet').classList.contains('closed') && document.querySelector('#p-audio.on')) spec.draw();
+  const src = audio.sources; meters.forEach((m, i) => m.style.height = (2 + 20 * audio.levels[i]) + 'px'); $('kickdot').style.background = src.kick > 0.3 ? '#fff' : '#333';
+  if (!R) return;
+  const dpr = Math.min(devicePixelRatio || 1, 2) * quality;
+  const W = Math.max(2, Math.round(canvas.clientWidth * dpr)), H = Math.max(2, Math.round(canvas.clientHeight * dpr));
+  if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+  const P = applyMods(cur, cur.mods, src); P.fit = FIT; P.useDetail = cur.model === 'detail' && detail.state === 'ready';
+  if (cur.model === 'detail' && detail.state === 'off') wantDetail();
+  if (hasSource) {
+    const el = image || video;
+    const ok = image ? image.complete : video.readyState >= 2;
+    if (!('requestVideoFrameCallback' in video) && !image) newFrame = true;
+    if (ok && newFrame) {
+      newFrame = false;
+      const w = image ? image.naturalWidth : video.videoWidth, h = image ? image.naturalHeight : video.videoHeight;
+      if (w && h) { R.uploadVideo(el, w, h); if (P.useDetail) runDetail(el, w, h); R.updateDepth(P); depthN++; if (image) newFrame = true; }
+    }
+  }
+  if (!hasSource) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+  else R.draw(P, W, H, now / 1000);
+  fpsAcc += dt; fpsN++;
+  if (now - fpsT > 1000) { $('fps').textContent = Math.round(fpsN / fpsAcc) + ' fps · ' + (P.useDetail ? 'detalle ' + (detailN / fpsAcc).toFixed(1) : 'rápido ' + Math.round(depthN / fpsAcc)) + '/s'; fpsAcc = 0; fpsN = 0; depthN = 0; detailN = 0; fpsT = now; }
+  window.__dbg = { lv: audio.levels.map(v => +v.toFixed(2)).concat(+audio.kick.toFixed(2)), fps: $('fps').textContent, range: R.range, grid: R.grid && [R.grid.w, R.grid.h] };
+}
+requestAnimationFrame(frame);
+
+// arranque
+try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
+selectPreset(Math.min(store.get('last', 0), all().length - 1));
+updateAudioLabel(); listCams();
+if (store.get('cam', '')) setTimeout(() => { $('cams').value = store.get('cam', ''); }, 500);
+poke();
+// modo de prueba automática: ?test=archivo.mp4
+const q = new URLSearchParams(location.search).get('test');
+if (q) ready.then(async () => { const b = await (await fetch(q)).blob(); await openFile(new File([b], q, { type: b.type || (q.endsWith('.png') ? 'image/png' : 'video/mp4') })); hideStart(); const pi = new URLSearchParams(location.search).get('p'); if (pi) selectPreset(+pi); });
