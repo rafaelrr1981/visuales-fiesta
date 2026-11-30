@@ -317,13 +317,25 @@ export class Renderer {
       dTex = this.net.run(this.video, this.crop, mirror);
     }
     gl.disable(gl.BLEND);
-    // rango automático cada 3 fotogramas
-    if (this.frame++ % 3 === 0) {
+    // rango automático: lectura asíncrona (PBO + fence) para no parar la GPU esperando
+    if (!this.pbo) { this.pbo = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo); gl.bufferData(gl.PIXEL_PACK_BUFFER, 32 * 32 * 16, gl.STREAM_READ); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); }
+    if (this.fence) {
+      const st = gl.clientWaitSync(this.fence, 0, 0);
+      if (st === gl.ALREADY_SIGNALED || st === gl.CONDITION_SATISFIED) {
+        gl.deleteSync(this.fence); this.fence = null; this.justRead = true;
+        gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, this.smallBuf); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+        const v = []; for (let i = 0; i < 1024; i++) { const x = this.smallBuf[i * 4]; if (Number.isFinite(x)) v.push(x); }
+        if (v.length > 100) { v.sort((a, b) => a - b);
+          const lo = v[Math.floor(v.length * 0.02)], hi = v[Math.floor(v.length * 0.98)];
+          const k = 0.25; this.range[0] += (lo - this.range[0]) * k; this.range[1] += (Math.max(hi, lo + 0.05) - this.range[1]) * k; }
+      }
+    }
+    if (this.justRead) this.justRead = false;
+    else if (!this.fence && this.frame++ % 2 === 0) {
       gl.useProgram(this.pSmall.p); this.bind(0, dTex, this.pSmall.u.D); this.quad(this.pSmall, this.small, 32, 32);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, this.small.fb); gl.readPixels(0, 0, 32, 32, gl.RGBA, gl.FLOAT, this.smallBuf);
-      const v = []; for (let i = 0; i < 1024; i++) v.push(this.smallBuf[i * 4]); v.sort((a, b) => a - b);
-      const lo = v[Math.floor(1024 * 0.02)], hi = v[Math.floor(1024 * 0.98)];
-      const k = 0.15; this.range[0] += (lo - this.range[0]) * k; this.range[1] += (Math.max(hi, lo + 0.05) - this.range[1]) * k;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.small.fb); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo);
+      gl.readPixels(0, 0, 32, 32, gl.RGBA, gl.FLOAT, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      this.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
     }
     const src = this.prox[this.pi], dst = this.prox[1 - this.pi]; this.pi = 1 - this.pi;
     const u = this.pProx.u; gl.useProgram(this.pProx.p);

@@ -156,8 +156,12 @@ body.panel .top{right:calc(min(380px,88vw) + 10px)}
       <label class="chk"><input type="checkbox" id="mirror"> Espejo horizontal</label>
       <label class="chk"><input type="checkbox" id="tv"> Modo TV: ocultar controles a los 3 s</label>
       <label class="chk"><input type="checkbox" id="hudchk" checked> Mostrar medidores y FPS</label>
+      <h3>Rendimiento</h3>
+      <div class="row"><label for="fpscap">Límite de fotogramas</label><span></span>
+        <select id="fpscap" style="grid-column:1/-1"><option value="30">30 fps (máxima estabilidad)</option><option value="60">60 fps (recomendado)</option><option value="0">Sin límite (120 Hz)</option></select></div>
+      <label class="chk"><input type="checkbox" id="autoq"> Calidad automática: baja la resolución sola si va lento</label>
       <div class="row"><label for="quality">Resolución de salida</label><output id="qualityv"></output><input type="range" id="quality" min="0.4" max="1.5" step="0.05"></div>
-      <p class="note">Si la imagen va a saltos, baja la resolución de salida o la densidad de puntos.</p>
+      <p class="note">Si va a saltos: usa el motor «Rápido» en Presets, baja la densidad de puntos o limita a 30 fps. El indicador de arriba muestra fps, resolución real y tiempo de CPU por fotograma.</p>
       <p class="note">Modelos: FastDepth (MIT, incluido) y Depth Anything V2 Small (Apache-2.0, se descarga de Hugging Face). Motor de IA: ONNX Runtime Web (MIT).</p>
     </section>
   </div>

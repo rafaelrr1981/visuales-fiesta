@@ -19,7 +19,9 @@ const all = () => [...FACTORY.map(p => ({ ...clone(p), factory: true })), ...use
 let cur = clone(all()[0]); let curIdx = 0;
 const audio = new AudioEngine();
 audio.bands = store.get('bands', audio.bands); audio.sens = store.get('sens', 1);
-let quality = store.get('quality', 1);
+const isPhone = matchMedia('(pointer: coarse)').matches;
+let quality = store.get('quality', isPhone ? 0.7 : 1);
+let fpsCap = store.get('fpsCap', 60), autoQ = store.get('autoQ', true), qAuto = 1;
 
 // ---------- WebGL ----------
 const canvas = $('gl');
@@ -186,6 +188,8 @@ $('file').onchange = async () => { const f = $('file').files[0]; if (f) { try { 
 $('mirror').onchange = () => { cur.mirror = $('mirror').checked; dirty(); };
 let tvMode = store.get('tv', false); $('tv').checked = tvMode; $('tv').onchange = () => { tvMode = $('tv').checked; store.set('tv', tvMode); poke(); };
 $('hudchk').onchange = () => { document.querySelector('.hud').style.display = $('hudchk').checked ? '' : 'none'; };
+$('fpscap').value = String(fpsCap); $('fpscap').onchange = () => { fpsCap = +$('fpscap').value; store.set('fpsCap', fpsCap); };
+$('autoq').checked = autoQ; $('autoq').onchange = () => { autoQ = $('autoq').checked; qAuto = 1; store.set('autoQ', autoQ); };
 $('quality').value = quality; $('qualityv').textContent = Math.round(quality * 100) + '%';
 $('quality').oninput = () => { quality = +$('quality').value; $('qualityv').textContent = Math.round(quality * 100) + '%'; store.set('quality', quality); };
 $('fs').onclick = async () => {
@@ -365,13 +369,17 @@ function tickParams(dt) {
   const P = applyMods({ ...DEFAULTS, ...cur }, cur.mods, src); P.lv = [src.low, src.mid, src.high, src.kick];
   return P;
 }
+let perfT = 0, perfN = 0, perfAcc = 0, cpuAcc = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  // límite de fotogramas: en pantallas de 120 Hz evita hacer el doble de trabajo
+  if (fpsCap && now - last < 1000 / fpsCap - 2) return;
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (inAR) return;
+  const c0 = performance.now();
   const P0 = tickParams(dt);
   if (!R) return;
-  const dpr = Math.min(devicePixelRatio || 1, 2) * quality;
+  const dpr = Math.min(devicePixelRatio || 1, 2) * quality * (autoQ ? qAuto : 1);
   const W = Math.max(2, Math.round(canvas.clientWidth * dpr)), H = Math.max(2, Math.round(canvas.clientHeight * dpr));
   if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
   const P = P0; P.fit = FIT; P.useDetail = cur.model === 'detail' && detail.state === 'ready';
@@ -389,8 +397,15 @@ function frame(now) {
   const hasLayers = layers.some(L => L.kind !== 'main');
   if (!hasSource && !hasLayers) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
   else { uploadLayers(); R.draw(P, W, H, now / 1000, layers); }
+  cpuAcc += performance.now() - c0; perfAcc += dt; perfN++;
+  if (now - perfT > 2000) { // calidad automática: baja o sube la resolución para mantener la fluidez
+    const fpsNow = perfN / perfAcc, target = Math.min(fpsCap || 60, 60);
+    if (autoQ && perfT) { if (fpsNow < target * 0.85) qAuto = Math.max(0.45, qAuto - 0.1); else if (fpsNow > target * 0.95) qAuto = Math.min(1, qAuto + 0.05); }
+    window.__perf = { fps: fpsNow, cpu: cpuAcc / perfN, q: qAuto, W, H };
+    perfT = now; perfN = 0; perfAcc = 0; cpuAcc = 0;
+  }
   fpsAcc += dt; fpsN++;
-  if (now - fpsT > 1000) { $('fps').textContent = Math.round(fpsN / fpsAcc) + ' fps · ' + (P.useDetail ? 'detalle ' + (detailN / fpsAcc).toFixed(1) : 'rápido ' + Math.round(depthN / fpsAcc)) + '/s'; fpsAcc = 0; fpsN = 0; depthN = 0; detailN = 0; fpsT = now; }
+  if (now - fpsT > 1000) { $('fps').textContent = Math.round(fpsN / fpsAcc) + ' fps · ' + (P.useDetail ? 'detalle ' + (detailN / fpsAcc).toFixed(1) : 'rápido ' + Math.round(depthN / fpsAcc)) + '/s · ' + W + '×' + H + (window.__perf ? ' · CPU ' + window.__perf.cpu.toFixed(1) + ' ms' : ''); fpsAcc = 0; fpsN = 0; depthN = 0; detailN = 0; fpsT = now; }
   window.__dbg = { lv: audio.levels.map(v => +v.toFixed(2)).concat(+audio.kick.toFixed(2)), fps: $('fps').textContent, range: R.range, grid: R.grid && [R.grid.w, R.grid.h] };
 }
 requestAnimationFrame(frame);
