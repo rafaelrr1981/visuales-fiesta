@@ -23,7 +23,7 @@ jobs:
           pip install onnx numpy
           mkdir -p /tmp/m && cd /tmp/m && npm pack com.bonjour-lab.monoculardepth@1.0.8-preview --silent && tar xzf *.tgz
           cd "$GITHUB_WORKSPACE" && python tools/build_weights.py /tmp/m/package/ONNX/fastdepth_7.onnx
-          mkdir -p _site && cp -r index.html app.js depth.js render.js fx.js sim.js ar.js audio.js presets.js detail.js detail-worker.js sw.js manifest.webmanifest icon.svg model.json weights.js _site/
+          mkdir -p _site && cp -r index.html app.js depth.js render.js fx.js sim.js analog.js ar.js audio.js presets.js detail.js detail-worker.js sw.js manifest.webmanifest icon.svg model.json weights.js _site/
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

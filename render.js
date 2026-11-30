@@ -1,6 +1,7 @@
 // Render de la nube de puntos de profundidad + estelas + presentación.
 import { compile, makeTarget, FULLSCREEN_VS } from './depth.js';
 import { Sim } from './sim.js';
+import { Analog } from './analog.js';
 import { FS_FX, VS_LINES, FS_LINES, VS_VOX, FS_VOX, FS_SCAN, makeGlyphAtlas } from './fx.js';
 const FS_POST = `#version 300 es
 precision highp float;
@@ -263,7 +264,7 @@ export class Renderer {
     if (first) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.comp[0].fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return this.comp[0]; }
     return this.comp[(i - 1) % 2];
   }
-  post(P, W, H, t, srcT = this.outT) {
+  post(P, W, H, t, srcT = this.outT, dst = null) {
     const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, srcT.t); if (P.bloom > 0) gl.generateMipmap(gl.TEXTURE_2D);
     const u = this.pPost.u; gl.useProgram(this.pPost.p); gl.disable(gl.BLEND);
     this.bind(0, srcT.t, u.O); gl.uniform2f(u.res, W, H); gl.uniform1f(u.t, t);
@@ -272,7 +273,7 @@ export class Renderer {
     gl.uniform1f(u.gammaOut, P.gammaOut); gl.uniform1f(u.bloom, P.bloom); gl.uniform1f(u.chroma, P.chroma); gl.uniform1f(u.vignette, P.vignette);
     gl.uniform1f(u.grain, P.grain); gl.uniform1f(u.strobe, P.strobe * (P.lv ? P.lv[3] : 0)); gl.uniform1f(u.invert, P.invert);
     gl.uniform1f(u.kaleido, Math.round(P.kaleido)); gl.uniform1f(u.master, P.master);
-    this.quad(this.pPost, null, W, H);
+    this.quad(this.pPost, dst, W, H);
   }
   uploadVideo(el, w, h) {
     const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, this.video);
@@ -359,7 +360,11 @@ export class Renderer {
     if (this.grid) this.drawScene(P, W, H, t);
     else { gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
     const useLayers = layers && layers.some(L => L.kind !== 'main' && L.visible) || (layers && layers.some(L => L.kind === 'main' && (!L.visible || L.opacity < 1 || L.mode)));
-    this.post(P, W, H, t, useLayers ? this.composite([...layers].reverse(), W, H) : this.outT);
+    const src = useLayers ? this.composite([...layers].reverse(), W, H) : this.outT;
+    if (P.mesa) { // mesa analógica: el posprocesado va a un destino intermedio y la mesa pinta la pantalla
+      if (!this.analog) this.analog = new Analog(this.gl, this);
+      this.post(P, W, H, t, src, this.analog.target(W, H)); this.analog.run(P, W, H, t);
+    } else this.post(P, W, H, t, src);
   }
   drawScene(P, W, H, t) {
     const gl = this.gl;

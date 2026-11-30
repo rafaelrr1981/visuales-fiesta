@@ -89,6 +89,24 @@ select{background:#1b1b1b;border:1px solid var(--line);border-radius:10px;min-he
 .chk input{width:22px;height:22px;accent-color:var(--acc)}
 body.panel .top{right:calc(min(380px,88vw) + 10px)}
 .tabs button{min-width:72px}
+.mtop{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
+#mesaon.on{background:#ff8a1a;border-color:#ff8a1a;color:#111}
+.trigwrap{display:flex;gap:10px;align-items:stretch}
+#trigs{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.trig{display:flex;gap:4px}
+.trig .fire{flex:1;min-height:48px;padding:0 6px;font-weight:600;font-size:13px;background:#2a1414;border-color:#5a2424;user-select:none;-webkit-user-select:none;touch-action:none}
+.trig .fire.held{background:#ff3b3b;color:#fff;border-color:#ff3b3b;box-shadow:0 0 14px #ff3b3b}
+.trig .auto{min-width:38px;padding:0;font-size:16px}
+.trig .auto.on{background:var(--acc);color:#111}
+.tbar{display:flex;flex-direction:column;align-items:center;gap:4px;width:52px}
+.tbar input{writing-mode:vertical-lr;direction:rtl;height:210px;width:44px;accent-color:#ff8a1a}
+.tbar span{font-size:11px;color:var(--dim);font-weight:600}
+.kgrp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 4px;margin-bottom:6px}
+.knob{display:flex;flex-direction:column;align-items:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:ns-resize;padding:2px 0}
+.knob svg{width:58px;height:58px}
+.knob b{font-size:11.5px;font-weight:500;text-align:center;line-height:1.15}
+.knob i{font-style:normal;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+.knob:focus-visible{outline:2px solid var(--acc);border-radius:8px}
 </style>
 </head>
 <body>
@@ -107,7 +125,7 @@ body.panel .top{right:calc(min(380px,88vw) + 10px)}
 <div class="sheet ui closed" id="sheet">
   <div class="head"><strong>Panel de control</strong><button id="close" aria-label="Cerrar panel">✕</button></div>
   <div class="tabs" role="tablist">
-    <button data-tab="presets" class="on">Presets</button><button data-tab="params">Ajustes</button><button data-tab="audio">Audio</button><button data-tab="layers">Capas</button><button data-tab="source">Fuente</button>
+    <button data-tab="presets" class="on">Presets</button><button data-tab="params">Ajustes</button><button data-tab="mesa">Mesa</button><button data-tab="audio">Audio</button><button data-tab="layers">Capas</button><button data-tab="source">Fuente</button>
   </div>
   <div class="body">
     <section class="pane on" id="p-presets">
@@ -128,6 +146,16 @@ body.panel .top{right:calc(min(380px,88vw) + 10px)}
       <p class="note">Desliza el dedo a izquierda o derecha sobre la imagen para cambiar de preset. Un toque oculta o muestra los controles.</p>
     </section>
     <section class="pane" id="p-params"></section>
+    <section class="pane" id="p-mesa">
+      <div class="mtop"><button id="mesaon">MESA: apagada</button><label class="chk"><input type="checkbox" id="keyon"> Solo personas</label></div>
+      <h3>Disparos</h3>
+      <div class="trigwrap"><div id="trigs"></div>
+        <div class="tbar"><input type="range" id="tbar" min="0" max="1" step="0.01" aria-label="T-BAR: limpio abajo, mesa arriba"><span>T-BAR</span></div></div>
+      <p class="note">Mantén pulsado un disparo para el glitch a mano. ♪ lo hace saltar solo con cada golpe de bombo. La T-BAR mezcla la imagen limpia (abajo) con la mesa (arriba).</p>
+      <div id="knobs"></div>
+      <div class="row"><label for="bgcol">Color del fondo</label><span></span><input type="color" id="bgcol" style="grid-column:1/-1;width:100%;height:40px;border:0;background:none"></div>
+      <p class="note">Gira cada mando arrastrando el dedo arriba o abajo. Doble toque: valor por defecto. Todo se guarda en el preset, y en Audio puedes asignar cualquier mando de la mesa a graves, medios, agudos o golpe.</p>
+    </section>
     <section class="pane" id="p-audio">
       <div class="btns"><button id="amic">Micrófono</button><button id="amedia">Audio del vídeo</button></div>
       <p class="note" id="alabel">Sin audio</p>

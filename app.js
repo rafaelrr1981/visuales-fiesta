@@ -3,7 +3,7 @@ import { DetailDepth } from './detail.js';
 import { ARMode } from './ar.js';
 import { Renderer } from './render.js';
 import { AudioEngine, SpectrumEditor, BAND_COLORS } from './audio.js';
-import { PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, applyMods } from './presets.js';
+import { PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, TRIGGERS, applyMods } from './presets.js';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -79,7 +79,7 @@ async function openFile(f) {
 function presetName() { $('pname').textContent = cur.name + (cur.dirty ? ' •' : ''); }
 function selectPreset(i) {
   const list = all(); curIdx = (i + list.length) % list.length; cur = { ...clone(DEFAULTS), ...clone(list[curIdx]) };
-  renderPresetList(); buildParams(); buildMods(); markPal(); markView(); markEngine(); markBlend(); presetName();
+  renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName();
   if (cur.view.startsWith('ar-') && !inAR && typeof inAR !== 'undefined') toast('Efecto AR: pulsa «AR» y mueve el móvil por la sala'); $('mirror').checked = !!cur.mirror; store.set('last', curIdx);
 }
 function renderPresetList() {
@@ -141,6 +141,88 @@ function buildParams() {
     r.oninput = () => { cur[p.k] = +r.value; o.textContent = fmt(p, r.value); dirty(); };
     row.append(l, o, r); el.appendChild(row);
   }
+}
+
+// ---------- interfaz: mesa analógica ----------
+const knobUI = {};
+function kfmt(p, v) { return p.opts ? p.opts[Math.round(v)] : p.step === 1 ? String(Math.round(v)) : (+v).toFixed(2); }
+function drawKnob(k) {
+  const { p, path, ptr, val } = knobUI[k]; const v = cur[k] ?? p.d; const f = (v - p.min) / (p.max - p.min);
+  const a0 = -225, a = a0 + 270 * f, rad = d => d * Math.PI / 180, R = 22;
+  const x0 = 29 + R * Math.cos(rad(a0)), y0 = 29 + R * Math.sin(rad(a0)), x1 = 29 + R * Math.cos(rad(a)), y1 = 29 + R * Math.sin(rad(a));
+  path.setAttribute('d', f <= 0.001 ? '' : `M${x0} ${y0} A${R} ${R} 0 ${270 * f > 180 ? 1 : 0} 1 ${x1} ${y1}`);
+  ptr.setAttribute('x2', 29 + 13 * Math.cos(rad(a))); ptr.setAttribute('y2', 29 + 13 * Math.sin(rad(a)));
+  val.textContent = kfmt(p, v);
+}
+function setKnob(p, v) { v = Math.min(p.max, Math.max(p.min, v)); if (p.step === 1) v = Math.round(v); cur[p.k] = v; drawKnob(p.k); dirty(); }
+function buildKnobs() {
+  const box = $('knobs'); box.innerHTML = ''; let g = null, grp;
+  const NS = 'http://www.w3.org/2000/svg';
+  for (const p of MESA_PARAMS) {
+    if (p.g !== g) { g = p.g; const h = document.createElement('h3'); h.textContent = g; box.appendChild(h); grp = document.createElement('div'); grp.className = 'kgrp'; box.appendChild(grp); }
+    const el = document.createElement('div'); el.className = 'knob'; el.tabIndex = 0; el.setAttribute('role', 'slider'); el.setAttribute('aria-label', p.l);
+    const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 58 58');
+    const mk = (tag, at) => { const e = document.createElementNS(NS, tag); for (const [a, b] of Object.entries(at)) e.setAttribute(a, b); svg.appendChild(e); return e; };
+    mk('path', { d: 'M13.44 44.56 A22 22 0 1 1 44.56 44.56', fill: 'none', stroke: '#333', 'stroke-width': 4, 'stroke-linecap': 'round' });
+    const path = mk('path', { fill: 'none', stroke: '#ff8a1a', 'stroke-width': 4, 'stroke-linecap': 'round' });
+    mk('circle', { cx: 29, cy: 29, r: 16, fill: '#1d1d1d', stroke: '#444' });
+    const ptr = mk('line', { x1: 29, y1: 29, x2: 29, y2: 16, stroke: '#f2f2f0', 'stroke-width': 2.5, 'stroke-linecap': 'round' });
+    const name = document.createElement('b'); name.textContent = p.l; const val = document.createElement('i');
+    el.append(svg, name, val); grp.appendChild(el);
+    knobUI[p.k] = { p, path, ptr, val }; drawKnob(p.k);
+    let sy = 0, sv = 0, lastTap = 0;
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault(); el.setPointerCapture(e.pointerId); sy = e.clientY; sv = cur[p.k] ?? p.d;
+      const now = performance.now(); if (now - lastTap < 300) setKnob(p, p.d); lastTap = now;
+    });
+    el.addEventListener('pointermove', e => { if (!el.hasPointerCapture(e.pointerId)) return; setKnob(p, sv + (sy - e.clientY) / 170 * (p.max - p.min)); });
+    el.addEventListener('keydown', e => { const st = p.step === 1 ? 1 : (p.max - p.min) / 50;
+      if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { setKnob(p, (cur[p.k] ?? p.d) + st); e.preventDefault(); }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { setKnob(p, (cur[p.k] ?? p.d) - st); e.preventDefault(); } });
+  }
+}
+const trig = { held: {}, env: {}, rnd: [0, 0, 0, 0, 0, 0], rt: 0, kick: 0 };
+function buildTriggers() {
+  const box = $('trigs'); box.innerHTML = '';
+  for (const [k, l] of TRIGGERS) {
+    const row = document.createElement('div'); row.className = 'trig';
+    const f = document.createElement('button'); f.className = 'fire'; f.textContent = l; f.setAttribute('aria-label', 'Disparar ' + l);
+    const on = e => { e.preventDefault(); trig.held[k] = true; f.classList.add('held'); try { f.setPointerCapture(e.pointerId); } catch {} };
+    const off = () => { trig.held[k] = false; f.classList.remove('held'); };
+    f.addEventListener('pointerdown', on); f.addEventListener('pointerup', off); f.addEventListener('pointercancel', off); f.addEventListener('contextmenu', e => e.preventDefault());
+    const a = document.createElement('button'); a.className = 'auto'; a.textContent = '♪'; a.setAttribute('aria-label', l + ' con el bombo');
+    a.dataset.k = k; a.onclick = () => { cur.auto = { ...(cur.auto || {}) }; cur.auto[k] = !cur.auto[k]; a.classList.toggle('on', cur.auto[k]); dirty(); };
+    row.append(f, a); box.appendChild(row);
+  }
+}
+buildTriggers(); buildKnobs();
+function buildMesa() {
+  for (const k in knobUI) drawKnob(k);
+  [...$('trigs').querySelectorAll('.auto')].forEach(a => a.classList.toggle('on', !!(cur.auto || {})[a.dataset.k]));
+  $('mesaon').classList.toggle('on', !!cur.mesa); $('mesaon').textContent = cur.mesa ? 'MESA: encendida' : 'MESA: apagada';
+  $('keyon').checked = cur.keyOn !== false; $('tbar').value = cur.tbar ?? 1; $('bgcol').value = cur.bgColor || cur.palette[2];
+}
+$('mesaon').onclick = () => { cur.mesa = !cur.mesa; buildMesa(); dirty(); };
+$('keyon').onchange = () => { cur.keyOn = $('keyon').checked; dirty(); };
+$('tbar').oninput = () => { cur.tbar = +$('tbar').value; dirty(); };
+$('bgcol').oninput = () => { cur.bgColor = $('bgcol').value; dirty(); };
+// aplica los disparos (a mano o con el bombo) sobre los parámetros de este fotograma
+function applyTriggers(P, dt, src) {
+  const edge = src.kick > 0.5 && trig.kick <= 0.5; trig.kick = src.kick;
+  const auto = cur.auto || {}, E = trig.env; let any = false;
+  for (const [k] of TRIGGERS) { E[k] = trig.held[k] ? 1 : edge && auto[k] ? 1 : Math.max(0, (E[k] || 0) - dt * 4); if (E[k] > 0) any = true; }
+  if (!any) return P;
+  if (!P.mesa) { P.mesa = true; for (const k of ['scanl', 'mask', 'curve', 'halo', 'conv', 'flicker', 'bleed', 'ring', 'fold', 'colorize', 'bgFlat', 'fb', 'melt', 'stutter', 'phos']) P[k] = 0; P.tbar = 1; }
+  const mx = (k, v) => { P[k] = Math.max(P[k] || 0, v); };
+  if (E.tear) { mx('tear', E.tear); mx('sync', E.tear * 0.6); }
+  if (E.roll) mx('roll', E.roll * 1.2);
+  P.freeze = E.freeze > 0.5; P.neg = E.neg || 0;
+  if (E.swap) mx('swap', E.swap); if (E.mosh) mx('mosh', E.mosh);
+  if (E.snow) { mx('snow', E.snow * 0.8); mx('dropout', E.snow); mx('tracking', E.snow * 0.6); }
+  if (E.bend) { trig.rt -= dt; if (trig.rt <= 0) { trig.rt = 0.08; trig.rnd = trig.rnd.map(Math.random); } const r = trig.rnd, e = E.bend;
+    mx('tear', r[0] * e); P.conv = (P.conv || 0) + r[1] * e * 2; P.fbHue = (P.fbHue || 0) + (r[2] - 0.5) * e; P.foldKick = (r[3] - 0.5) * e * 0.4;
+    mx('mosh', r[4] * e * 0.7); mx('swap', r[5] * e * 0.5); if (r[0] > 0.8) mx('roll', e); }
+  return P;
 }
 
 // ---------- interfaz: audio ----------
@@ -383,7 +465,7 @@ function tickParams(dt) {
   audio.update(dt);
   if (!$('sheet').classList.contains('closed') && document.querySelector('#p-audio.on')) spec.draw();
   const src = audio.sources; meters.forEach((m, i) => m.style.height = (2 + 20 * audio.levels[i]) + 'px'); $('kickdot').style.background = src.kick > 0.3 ? '#fff' : '#333';
-  const P = applyMods({ ...DEFAULTS, ...cur }, cur.mods, src); P.lv = [src.low, src.mid, src.high, src.kick];
+  const P = applyTriggers(applyMods({ ...DEFAULTS, ...cur }, cur.mods, src), dt, src); P.lv = [src.low, src.mid, src.high, src.kick];
   return P;
 }
 let perfT = 0, perfN = 0, perfAcc = 0, cpuAcc = 0;

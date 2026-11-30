@@ -65,7 +65,53 @@ export const TARGETS = [
   { k: 'vignette', l: 'Viñeta', r: 0.6 }, { k: 'bgReal', l: 'Imagen real de fondo', r: 0.8 }, { k: 'master', l: 'Intensidad general', r: 0.5 },
   { k: 'flowForce', l: 'Fuerza del movimiento', r: 1.5 }, { k: 'vorticity', l: 'Remolinos del fluido', r: 0.6 }, { k: 'gravity', l: 'Gravedad', r: 1.5 },
   { k: 'cell', l: 'Tamaño de celda', r: 12 }, { k: 'scan', l: 'Líneas de fondo', r: 0.8 }, { k: 'edgeGlow', l: 'Brillo de contornos', r: 2 },
+  { k: 'fold', l: 'MESA · Cebra', r: 1 }, { k: 'foldFreq', l: 'MESA · Bandas', r: 10 }, { k: 'colorize', l: 'MESA · Colorear', r: 1 },
+  { k: 'fb', l: 'MESA · Realimentación', r: 0.6 }, { k: 'fbHue', l: 'MESA · Tono realim.', r: 0.4 },
+  { k: 'tear', l: 'MESA · Desgarro', r: 1 }, { k: 'sync', l: 'MESA · Sincronía', r: 1 }, { k: 'roll', l: 'MESA · Rodado', r: 1 },
+  { k: 'tracking', l: 'MESA · Tracking', r: 1 }, { k: 'dropout', l: 'MESA · Dropouts', r: 1 }, { k: 'bleed', l: 'MESA · Corrimiento de color', r: 1 },
+  { k: 'melt', l: 'MESA · Derretir', r: 1 }, { k: 'mosh', l: 'MESA · Datamosh', r: 1 }, { k: 'swap', l: 'MESA · Canales', r: 1 },
+  { k: 'conv', l: 'MESA · Convergencia', r: 1 }, { k: 'curve', l: 'MESA · Curvatura', r: 0.6 }, { k: 'snow', l: 'MESA · Nieve', r: 0.8 },
+  { k: 'halo', l: 'MESA · Halo', r: 1 }, { k: 'tbar', l: 'MESA · T-BAR', r: 1 },
 ];
+// MESA analógica: potenciómetros por sección (g), con su valor por defecto (d)
+export const MESA_PARAMS = [
+  { g: 'Sintetizador (solo personas)', k: 'fold', l: 'Cebra', min: 0, max: 1, d: 0 },
+  { g: 'Sintetizador (solo personas)', k: 'foldFreq', l: 'Bandas', min: 1, max: 20, d: 6 },
+  { g: 'Sintetizador (solo personas)', k: 'foldSpeed', l: 'Deriva', min: -3, max: 3, d: 0.5 },
+  { g: 'Sintetizador (solo personas)', k: 'colorize', l: 'Colorear', min: 0, max: 1, d: 0 },
+  { g: 'Sintetizador (solo personas)', k: 'poster', l: 'Pintura', min: 0, max: 1, d: 0 },
+  { g: 'Sintetizador (solo personas)', k: 'keyCut', l: 'Recorte', min: 0, max: 1, d: 0.5 },
+  { g: 'Fondo', k: 'bgFlat', l: 'Fondo color', min: 0, max: 1, d: 0 },
+  { g: 'Fondo', k: 'bgTex', l: 'Textura', min: 0, max: 1, d: 0.3 },
+  { g: 'Fondo', k: 'fb', l: 'Realiment.', min: 0, max: 0.97, d: 0 },
+  { g: 'Fondo', k: 'fbZoom', l: 'Zoom real.', min: 0.9, max: 1.15, d: 1.02 },
+  { g: 'Fondo', k: 'fbRot', l: 'Giro real.', min: -0.1, max: 0.1, d: 0 },
+  { g: 'Fondo', k: 'fbHue', l: 'Tono real.', min: -0.5, max: 0.5, d: 0.06 },
+  { g: 'Glitch de señal', k: 'tear', l: 'Desgarro', min: 0, max: 1, d: 0 },
+  { g: 'Glitch de señal', k: 'sync', l: 'Sincronía', min: 0, max: 1, d: 0 },
+  { g: 'Glitch de señal', k: 'roll', l: 'Rodado', min: 0, max: 1.5, d: 0 },
+  { g: 'Glitch de señal', k: 'tracking', l: 'Tracking', min: 0, max: 1, d: 0 },
+  { g: 'Glitch de señal', k: 'dropout', l: 'Dropouts', min: 0, max: 1, d: 0 },
+  { g: 'Glitch de señal', k: 'bleed', l: 'Corrim. color', min: 0, max: 1, d: 0.25 },
+  { g: 'Glitch de señal', k: 'ring', l: 'Halo bordes', min: 0, max: 1, d: 0.2 },
+  { g: 'Glitch de señal', k: 'melt', l: 'Derretir', min: 0, max: 1, d: 0 },
+  { g: 'Glitch de señal', k: 'mosh', l: 'Datamosh', min: 0, max: 1, d: 0 },
+  { g: 'Glitch de señal', k: 'swap', l: 'Canales', min: 0, max: 1, d: 0 },
+  { g: 'Glitch de señal', k: 'stutter', l: 'Estrobo', min: 0, max: 1, d: 0 },
+  { g: 'Glitch de señal', k: 'phos', l: 'Persistencia', min: 0, max: 1, d: 0 },
+  { g: 'Monitor CRT', k: 'scanl', l: 'Barrido', min: 0, max: 1, d: 0.35 },
+  { g: 'Monitor CRT', k: 'lines', l: 'Nº líneas', min: 120, max: 600, d: 288, step: 1 },
+  { g: 'Monitor CRT', k: 'beam', l: 'Haz', min: 0, max: 1, d: 0.6 },
+  { g: 'Monitor CRT', k: 'mask', l: 'Máscara', min: 0, max: 1, d: 0.25 },
+  { g: 'Monitor CRT', k: 'maskType', l: 'Tipo másc.', min: 0, max: 2, d: 0, step: 1, opts: ['Rejilla', 'Ranuras', 'Puntos'] },
+  { g: 'Monitor CRT', k: 'curve', l: 'Curvatura', min: 0, max: 1, d: 0.2 },
+  { g: 'Monitor CRT', k: 'halo', l: 'Halo', min: 0, max: 1, d: 0.25 },
+  { g: 'Monitor CRT', k: 'conv', l: 'Convergencia', min: 0, max: 1, d: 0.2 },
+  { g: 'Monitor CRT', k: 'flicker', l: 'Parpadeo', min: 0, max: 1, d: 0.1 },
+  { g: 'Monitor CRT', k: 'snow', l: 'Nieve', min: 0, max: 1, d: 0 },
+];
+// disparos de glitch: se mantienen pulsados a mano o saltan solos con el golpe de bombo
+export const TRIGGERS = [['tear', 'Desgarro'], ['roll', 'Rodar'], ['freeze', 'Congelar'], ['neg', 'Negativo'], ['swap', 'Canales'], ['mosh', 'Datamosh'], ['snow', 'Nieve'], ['bend', 'Locura']];
 export const SOURCES = [['', '—'], ['low', 'Graves'], ['mid', 'Medios'], ['high', 'Agudos'], ['kick', 'Golpe']];
 
 export const PALETTES = {
@@ -82,6 +128,10 @@ export const PALETTES = {
   Aurora: ['#01140f', '#06544a', '#19c9a0', '#e9ffb0'],
   Violeta: ['#05001a', '#3b1bd6', '#b04dff', '#ffb0f5'],
   Código: ['#000000', '#0a3a5a', '#1fae7a', '#9dffcf'],
+  Cebra: ['#000000', '#2a1a10', '#f2ede4', '#ffffff'],
+  'Ácido': ['#000000', '#0b4a0b', '#2ee82e', '#f0fff0'],
+  VHS: ['#06021a', '#1b2cff', '#ff5a3c', '#ffe0c8'],
+  Sangre: ['#1a0004', '#7a0014', '#e01b3c', '#ff8a9a'],
 };
 export const VIEWS = [['cloud', 'Nube 3D'], ['voxel', 'Vóxeles'], ['lines', 'Líneas'], ['sculpt', 'Escultura'], ['kinect', 'Kinect'], ['dash', 'Mosaico'],
   ['liquid', 'Líquido'], ['dots', 'Puntos'], ['code', 'Código'], ['fluid', 'Humo fluido'], ['particles', 'Partículas vivas'],
@@ -96,7 +146,9 @@ const BASE = {
   fov: 40, wave: 0, waveFreq: 3, jitter: 0, contrast: 1, saturation: 1, hue: 0, temp: 0, gammaOut: 1,
   bloom: 0.3, chroma: 0, vignette: 0.3, grain: 0, kaleido: 0, strobe: 0, invert: 0, master: 1, blend: 'add', bgReal: 0,
   flowForce: 1, vorticity: 0.4, persist: 0.7, life: 3, follow: 0.8, gravity: 0,
+  mesa: false, keyOn: true, tbar: 1, bgColor: '', auto: {},
 };
+for (const p of MESA_PARAMS) BASE[p.k] = p.d;
 export const DEFAULTS = BASE;
 
 export const FACTORY = [
@@ -149,6 +201,27 @@ export const FACTORY = [
     mods: [{ t: 'wave', s: 'low', a: 0.6 }, { t: 'bright', s: 'kick', a: 0.4 }] },
   { name: 'AR · Lluvia que choca', ...BASE, view: 'ar-rain', palette: PALETTES.Cobalto, density: 1, expl: 1, gravity: 0,
     mods: [{ t: 'gravity', s: 'low', a: 0.3 }] },
+  // MESA analógica (vídeos de referencia de glitch y CRT)
+  { name: 'Mesa · Cebra naranja', ...BASE, view: 'camera', mesa: true, palette: PALETTES.Cebra, bgColor: '#ff9614', bloom: 0.15, vignette: 0.2,
+    fold: 0.95, foldFreq: 7, foldSpeed: 0.6, colorize: 0.12, bgFlat: 1, bgTex: 0.12, ring: 0.85, bleed: 0.45, stutter: 0.43,
+    scanl: 0.35, lines: 240, mask: 0.2, curve: 0.15, halo: 0.3, conv: 0.35, flicker: 0.1, auto: { tear: true },
+    mods: [{ t: 'foldFreq', s: 'low', a: 0.35 }, { t: 'halo', s: 'kick', a: 0.3 }] },
+  { name: 'Mesa · VHS roto', ...BASE, view: 'camera', mesa: true, palette: PALETTES.VHS, saturation: 1.6, contrast: 1.15, temp: -0.25, bloom: 0.2, vignette: 0.25,
+    tear: 0.35, sync: 0.4, tracking: 0.5, dropout: 0.5, bleed: 0.75, ring: 0.4, scanl: 0.3, lines: 288, curve: 0.2, mask: 0.25, conv: 0.5, flicker: 0.3, halo: 0.3,
+    auto: { tear: true, roll: true, snow: true },
+    mods: [{ t: 'tear', s: 'low', a: 0.45 }, { t: 'dropout', s: 'high', a: 0.5 }, { t: 'sync', s: 'mid', a: 0.3 }] },
+  { name: 'Mesa · Ácido verde', ...BASE, view: 'camera', mesa: true, palette: PALETTES['Ácido'], bgColor: '#1fbf1f', bloom: 0.2, vignette: 0.2,
+    fold: 0.85, foldFreq: 9, foldSpeed: 1.2, colorize: 0.85, bgFlat: 0.75, bgTex: 0.9, bleed: 0.5, ring: 0.3, swap: 0.08,
+    scanl: 0.75, lines: 240, beam: 0.8, mask: 0.3, curve: 0.2, halo: 0.4, conv: 0.6, flicker: 0.15, auto: { swap: true, mosh: true },
+    mods: [{ t: 'fold', s: 'low', a: 0.15 }, { t: 'foldFreq', s: 'mid', a: 0.4 }, { t: 'conv', s: 'kick', a: 0.6 }] },
+  { name: 'Mesa · Realimentación líquida', ...BASE, view: 'camera', mesa: true, palette: PALETTES.Neón, saturation: 1.5, bloom: 0.25, vignette: 0.15,
+    fb: 0.9, fbZoom: 1.03, fbRot: 0.02, fbHue: 0.09, fold: 0.6, foldFreq: 11, foldSpeed: 0.3, colorize: 0, tear: 0.12, bleed: 0.6, ring: 0.3,
+    scanl: 0.25, lines: 288, curve: 0.3, halo: 0.5, conv: 0.3, flicker: 0.1, auto: { tear: true, neg: false },
+    mods: [{ t: 'fbHue', s: 'mid', a: 0.4 }, { t: 'fb', s: 'low', a: 0.1 }, { t: 'halo', s: 'kick', a: 0.4 }] },
+  { name: 'Mesa · Derretido', ...BASE, view: 'camera', mesa: true, palette: PALETTES.Sangre, bgColor: '#12a81e', bloom: 0.1, vignette: 0.2,
+    colorize: 1, poster: 0.35, bgFlat: 0.85, bgTex: 1, melt: 0.85, mosh: 0.15, tear: 0.12, bleed: 0.2, ring: 0.1,
+    scanl: 0.15, lines: 360, mask: 0.1, curve: 0.05, halo: 0.2, conv: 0.1, flicker: 0, auto: { mosh: true, tear: true },
+    mods: [{ t: 'melt', s: 'low', a: 0.15 }, { t: 'tear', s: 'kick', a: 0.5 }] },
   { name: 'Matriz de puntos', ...BASE, view: 'dots', palette: PALETTES.Blanco, cell: 9, cut: 0.2, sparkle: 0, exposure: 1.2,
     mods: [{ t: 'bright', s: 'low', a: 0.25 }] },
 ];
@@ -162,6 +235,8 @@ export function applyMods(base, mods, src) {
   P.trail = Math.min(0.97, Math.max(0, P.trail)); P.expl = Math.max(0, P.expl); P.size = Math.max(0.3, P.size);
   P.bgReal = Math.min(1, Math.max(0, P.bgReal)); P.master = Math.min(1, Math.max(0, P.master)); P.saturation = Math.max(0, P.saturation); P.contrast = Math.max(0.1, P.contrast);
   P.wave = Math.max(0, P.wave); P.jitter = Math.max(0, P.jitter); P.bloom = Math.max(0, P.bloom); P.strobe = Math.max(0, P.strobe); P.chroma = Math.max(0, P.chroma);
-  P.cut = Math.min(0.95, Math.max(0, P.cut)); P.sparkle = Math.min(0.5, Math.max(0, P.sparkle)); P.zoom = Math.max(0.2, P.zoom);
+  P.cut = Math.min(0.95, Math.max(0, P.cut));
+  for (const k of ['fold', 'colorize', 'fb', 'tear', 'sync', 'roll', 'tracking', 'dropout', 'bleed', 'melt', 'mosh', 'swap', 'conv', 'curve', 'snow', 'halo', 'tbar']) P[k] = Math.min(k === 'fb' ? 0.97 : k === 'roll' ? 1.5 : 1, Math.max(0, P[k] || 0));
+  P.foldFreq = Math.max(1, P.foldFreq || 1); P.sparkle = Math.min(0.5, Math.max(0, P.sparkle)); P.zoom = Math.max(0.2, P.zoom);
   return P;
 }
