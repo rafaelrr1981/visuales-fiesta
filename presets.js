@@ -31,6 +31,12 @@ export const PARAMS = [
   { g: 'Posprocesado', k: 'kaleido', l: 'Caleidoscopio (segmentos)', min: 0, max: 12, step: 1 },
   { g: 'Posprocesado', k: 'strobe', l: 'Destello con el golpe', min: 0, max: 1, step: 0.01 },
   { g: 'Posprocesado', k: 'invert', l: 'Invertir', min: 0, max: 1, step: 0.01 },
+  { g: 'Fluido y partículas', k: 'flowForce', l: 'Fuerza del movimiento', min: 0, max: 3, step: 0.01 },
+  { g: 'Fluido y partículas', k: 'vorticity', l: 'Remolinos del fluido', min: 0, max: 1, step: 0.01 },
+  { g: 'Fluido y partículas', k: 'persist', l: 'Persistencia del humo', min: 0, max: 1, step: 0.01 },
+  { g: 'Fluido y partículas', k: 'life', l: 'Vida de las partículas', min: 0.5, max: 10, step: 0.1, u: ' s' },
+  { g: 'Fluido y partículas', k: 'follow', l: 'Arrastre del fluido', min: 0, max: 2, step: 0.01 },
+  { g: 'Fluido y partículas', k: 'gravity', l: 'Gravedad (− sube, + cae)', min: -2, max: 2, step: 0.01 },
   { g: 'Movimiento', k: 'trail', l: 'Estela de movimiento', min: 0, max: 0.97, step: 0.01 },
   { g: 'Movimiento', k: 'expl', l: 'Explosión', min: 0, max: 1.5, step: 0.01 },
   { g: 'Movimiento', k: 'swirl', l: 'Remolino', min: -1, max: 1, step: 0.01 },
@@ -57,6 +63,7 @@ export const TARGETS = [
   { k: 'hue', l: 'Tono', r: 90 }, { k: 'saturation', l: 'Saturación', r: 1 }, { k: 'contrast', l: 'Contraste', r: 0.8 },
   { k: 'bloom', l: 'Resplandor', r: 1.5 }, { k: 'chroma', l: 'Aberración cromática', r: 1 }, { k: 'strobe', l: 'Destello', r: 1 },
   { k: 'vignette', l: 'Viñeta', r: 0.6 }, { k: 'bgReal', l: 'Imagen real de fondo', r: 0.8 }, { k: 'master', l: 'Intensidad general', r: 0.5 },
+  { k: 'flowForce', l: 'Fuerza del movimiento', r: 1.5 }, { k: 'vorticity', l: 'Remolinos del fluido', r: 0.6 }, { k: 'gravity', l: 'Gravedad', r: 1.5 },
   { k: 'cell', l: 'Tamaño de celda', r: 12 }, { k: 'scan', l: 'Líneas de fondo', r: 0.8 }, { k: 'edgeGlow', l: 'Brillo de contornos', r: 2 },
 ];
 export const SOURCES = [['', '—'], ['low', 'Graves'], ['mid', 'Medios'], ['high', 'Agudos'], ['kick', 'Golpe']];
@@ -77,7 +84,8 @@ export const PALETTES = {
   Código: ['#000000', '#0a3a5a', '#1fae7a', '#9dffcf'],
 };
 export const VIEWS = [['cloud', 'Nube 3D'], ['voxel', 'Vóxeles'], ['lines', 'Líneas'], ['sculpt', 'Escultura'], ['kinect', 'Kinect'], ['dash', 'Mosaico'],
-  ['liquid', 'Líquido'], ['dots', 'Puntos'], ['code', 'Código'], ['depth', 'Mapa de profundidad'], ['camera', 'Cámara']];
+  ['liquid', 'Líquido'], ['dots', 'Puntos'], ['code', 'Código'], ['fluid', 'Humo fluido'], ['particles', 'Partículas vivas'],
+  ['ar-scan', 'AR · Escaneo'], ['ar-rain', 'AR · Lluvia'], ['depth', 'Mapa de profundidad'], ['camera', 'Cámara']];
 
 const BASE = {
   view: 'cloud', model: 'detail', palette: PALETTES.Hielo, mirror: false,
@@ -87,6 +95,7 @@ const BASE = {
   cell: 10, scan: 0, edgeGlow: 0,
   fov: 40, wave: 0, waveFreq: 3, jitter: 0, contrast: 1, saturation: 1, hue: 0, temp: 0, gammaOut: 1,
   bloom: 0.3, chroma: 0, vignette: 0.3, grain: 0, kaleido: 0, strobe: 0, invert: 0, master: 1, blend: 'add', bgReal: 0,
+  flowForce: 1, vorticity: 0.4, persist: 0.7, life: 3, follow: 0.8, gravity: 0,
 };
 export const DEFAULTS = BASE;
 
@@ -123,6 +132,23 @@ export const FACTORY = [
     mods: [{ t: 'sep', s: 'low', a: 0.5 }, { t: 'rotate', s: 'mid', a: 0.1 }, { t: 'wave', s: 'mid', a: 0.4 }] },
   { name: 'Código vivo', ...BASE, view: 'code', palette: PALETTES.Código, cell: 14, cut: 0.3, swirl: 0.2, sparkle: 0, exposure: 1.3,
     mods: [{ t: 'bright', s: 'low', a: 0.3 }, { t: 'swirl', s: 'high', a: 0.5 }] },
+  // fluido y partículas con física (trípode)
+  { name: 'Humo de movimiento', ...BASE, view: 'fluid', palette: PALETTES.Violeta, realMix: 0.45, flowForce: 1.3, vorticity: 0.55, persist: 0.75, expl: 0.6,
+    bloom: 0.7, vignette: 0.35, exposure: 1.3, cut: 0.1,
+    mods: [{ t: 'flowForce', s: 'low', a: 0.4 }, { t: 'hue', s: 'mid', a: 0.15 }] },
+  { name: 'Fluido de color real', ...BASE, view: 'fluid', palette: PALETTES.Ámbar, realMix: 1, flowForce: 1, vorticity: 0.35, persist: 0.88, bloom: 0.5, exposure: 1.2, cut: 0.05,
+    mods: [{ t: 'flowForce', s: 'low', a: 0.3 }, { t: 'bgReal', s: 'kick', a: 0.25 }] },
+  { name: 'Partículas vivas', ...BASE, view: 'particles', palette: PALETTES.Magenta, density: 1, size: 1.7, life: 3, follow: 1, swirl: 0.3, trail: 0.6, expl: 0.8,
+    realMix: 0.3, sparkle: 0.03, bloom: 0.8, cut: 0.15, flowForce: 1.2,
+    mods: [{ t: 'flowForce', s: 'low', a: 0.5 }, { t: 'sparkle', s: 'high', a: 0.4 }] },
+  { name: 'Polvo de estrellas', ...BASE, view: 'particles', palette: PALETTES.Hielo, density: 1.2, size: 1.2, life: 6, follow: 0.6, swirl: 0.6, gravity: -0.7, trail: 0.82,
+    expl: 0.5, realMix: 0, bloom: 1, cut: 0.15, flowForce: 0.8,
+    mods: [{ t: 'gravity', s: 'low', a: -0.4 }, { t: 'bloom', s: 'kick', a: 0.5 }] },
+  // modo AR con el móvil en mano (ARCore)
+  { name: 'AR · Escaneo de la sala', ...BASE, view: 'ar-scan', palette: PALETTES.Hielo, density: 1, size: 2, wave: 0.4, waveFreq: 2,
+    mods: [{ t: 'wave', s: 'low', a: 0.6 }, { t: 'bright', s: 'kick', a: 0.4 }] },
+  { name: 'AR · Lluvia que choca', ...BASE, view: 'ar-rain', palette: PALETTES.Cobalto, density: 1, expl: 1, gravity: 0,
+    mods: [{ t: 'gravity', s: 'low', a: 0.3 }] },
   { name: 'Matriz de puntos', ...BASE, view: 'dots', palette: PALETTES.Blanco, cell: 9, cut: 0.2, sparkle: 0, exposure: 1.2,
     mods: [{ t: 'bright', s: 'low', a: 0.25 }] },
 ];

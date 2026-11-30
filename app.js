@@ -1,5 +1,6 @@
 import { DepthNet } from './depth.js';
 import { DetailDepth } from './detail.js';
+import { ARMode } from './ar.js';
 import { Renderer } from './render.js';
 import { AudioEngine, SpectrumEditor, BAND_COLORS } from './audio.js';
 import { PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, applyMods } from './presets.js';
@@ -76,7 +77,8 @@ async function openFile(f) {
 function presetName() { $('pname').textContent = cur.name + (cur.dirty ? ' •' : ''); }
 function selectPreset(i) {
   const list = all(); curIdx = (i + list.length) % list.length; cur = { ...clone(DEFAULTS), ...clone(list[curIdx]) };
-  renderPresetList(); buildParams(); buildMods(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; store.set('last', curIdx);
+  renderPresetList(); buildParams(); buildMods(); markPal(); markView(); markEngine(); markBlend(); presetName();
+  if (cur.view.startsWith('ar-') && !inAR && typeof inAR !== 'undefined') toast('Efecto AR: pulsa «AR» y mueve el móvil por la sala'); $('mirror').checked = !!cur.mirror; store.set('last', curIdx);
 }
 function renderPresetList() {
   const list = all(); const el = $('plist'); el.innerHTML = '';
@@ -206,11 +208,30 @@ canvas.addEventListener('pointerup', e => {
 });
 addEventListener('keydown', e => { if (e.key === 'ArrowRight') selectPreset(curIdx + 1); if (e.key === 'ArrowLeft') selectPreset(curIdx - 1); if (e.key === 'h') document.body.classList.toggle('hidden'); });
 
+// ---------- modo AR (ARCore) ----------
+let ar = null, inAR = false, camWasOn = false, arHintT = null;
+async function enterAR() {
+  if (!(await ARMode.supported())) { toast('Este navegador no ofrece AR. Usa Chrome en el S23 Ultra con Servicios de Google Play para RA.'); return; }
+  await ready;
+  if (!ar) ar = new ARMode(gl, $('overlay'), dt => tickParams(dt), () => {
+    inAR = false; document.body.classList.remove('inar'); $('ar').classList.remove('on'); clearInterval(arHintT);
+    if (camWasOn) startCamera().catch(() => {});
+  });
+  if (!cur.view.startsWith('ar-')) { const i = all().findIndex(p => p.view === 'ar-scan'); if (i >= 0) selectPreset(i); }
+  camWasOn = !!camStream; stopCam();
+  try {
+    await ar.start(); inAR = true; document.body.classList.add('inar'); $('ar').classList.add('on'); hideStart();
+    arHintT = setInterval(() => { $('arhint').textContent = ar.status || ''; $('arhint').style.display = ar.status ? '' : 'none'; }, 400);
+  } catch (e) { toast('No se pudo iniciar AR: ' + e.message); if (camWasOn) startCamera().catch(() => {}); }
+}
+$('ar').onclick = () => inAR ? ar.stop() : enterAR();
+
 // ---------- grabación de clips ----------
 let rec = null, chunks = [];
 let downloads = null; try { window.claude?.use?.('downloads').then(d => downloads = d).catch(() => {}); } catch {}
 $('rec').onclick = async () => {
   if (rec) { rec.stop(); return; }
+  if (inAR) { toast('En modo AR no se puede grabar desde la app: usa la grabación de pantalla del móvil'); return; }
   try {
     const vs = canvas.captureStream(30); const tracks = [...vs.getVideoTracks()];
     if (audio.dest && audio.src) tracks.push(...audio.dest.stream.getAudioTracks());
@@ -258,17 +279,23 @@ function runDetail(el, w, h) {
 }
 const meters = [...$('meters').children]; meters.forEach((m, i) => m.style.background = BAND_COLORS[i]);
 let last = performance.now(), fpsAcc = 0, fpsN = 0, depthN = 0, fpsT = 0;
-function frame(now) {
-  requestAnimationFrame(frame);
-  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+function tickParams(dt) {
   audio.update(dt);
   if (!$('sheet').classList.contains('closed') && document.querySelector('#p-audio.on')) spec.draw();
   const src = audio.sources; meters.forEach((m, i) => m.style.height = (2 + 20 * audio.levels[i]) + 'px'); $('kickdot').style.background = src.kick > 0.3 ? '#fff' : '#333';
+  const P = applyMods({ ...DEFAULTS, ...cur }, cur.mods, src); P.lv = [src.low, src.mid, src.high, src.kick];
+  return P;
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (inAR) return;
+  const P0 = tickParams(dt);
   if (!R) return;
   const dpr = Math.min(devicePixelRatio || 1, 2) * quality;
   const W = Math.max(2, Math.round(canvas.clientWidth * dpr)), H = Math.max(2, Math.round(canvas.clientHeight * dpr));
   if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-  const P = applyMods({ ...DEFAULTS, ...cur }, cur.mods, src); P.fit = FIT; P.lv = [src.low, src.mid, src.high, src.kick]; P.useDetail = cur.model === 'detail' && detail.state === 'ready';
+  const P = P0; P.fit = FIT; P.useDetail = cur.model === 'detail' && detail.state === 'ready';
   if (cur.model === 'detail' && detail.state === 'off') wantDetail();
   if (hasSource) {
     const el = image || video;

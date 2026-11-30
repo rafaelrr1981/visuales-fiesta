@@ -1,5 +1,6 @@
 // Render de la nube de puntos de profundidad + estelas + presentación.
 import { compile, makeTarget, FULLSCREEN_VS } from './depth.js';
+import { Sim } from './sim.js';
 import { FS_FX, VS_LINES, FS_LINES, VS_VOX, FS_VOX, FS_SCAN, makeGlyphAtlas } from './fx.js';
 const FS_POST = `#version 300 es
 precision highp float;
@@ -184,6 +185,7 @@ export class Renderer {
     this.pVox = compile(gl, VS_VOX, FS_VOX); this.pScan = compile(gl, FULLSCREEN_VS, FS_SCAN);
     this.atlas = makeGlyphAtlas(gl);
     this.pPost = compile(gl, FULLSCREEN_VS, FS_POST); this.outT = null;
+    this.sim = new Sim(gl, this);
   }
   ensureOut(W, H) {
     const gl = this.gl;
@@ -272,6 +274,7 @@ export class Renderer {
     this.bind(0, dst.t, uu.P); this.bind(1, this.net.tex.input.t, uu.C); this.bind(2, this.video, uu.V);
     gl.uniform2f(uu.gridSize, g.w, g.h); gl.uniform1f(uu.sharp, P.sharp * 40); gl.uniform1f(uu.mirror, mirror);
     this.quad(this.pUps, g, g.w, g.h);
+    if (P.view === 'fluid' || P.view === 'particles') this.sim.onFrame(P);
   }
 
   coverFit(W, H) { const vAsp = this.vw / this.vh, cAsp = W / H; let fw = 1, fh = 1; if (vAsp > cAsp) fw = vAsp / cAsp; else fh = cAsp / vAsp; return [(1 - fw) / 2, (1 - fh) / 2, fw, fh]; }
@@ -281,6 +284,9 @@ export class Renderer {
   }
   drawScene(P, W, H, t) {
     const gl = this.gl;
+    if (P.view && P.view.startsWith('ar-')) P = { ...P, view: 'camera' };
+    if (P.view === 'fluid' || P.view === 'particles') this.sim.step(P, t);
+    if (P.view === 'fluid') { if (!this.sim.drawFluid(P, this.outT, W, H)) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); } return; }
     const pal = P.palette.flatMap(hex);
     const vAsp = this.vw / this.vh, cAsp = W / H;
     const lv = P.lv || [0, 0, 0, 0];
@@ -324,7 +330,10 @@ export class Renderer {
     const mvp = mul(persp(fov, cAsp, 0.05, 50), mul(trans(0, 0, -dist), mul(rotX(pitch), rotY(yaw))));
     gl.bindVertexArray(this.vao);
     gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fb); gl.viewport(0, 0, W, H);
-    if (P.view === 'lines') {
+    if (P.view === 'particles') {
+      this.sim.drawParticles(P, dst, W, H, t);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fb);
+    } else if (P.view === 'lines') {
       const u = this.pLines.u; gl.useProgram(this.pLines.p);
       this.bind(0, this.grid.t, u.G); this.bind(1, this.video, u.V);
       const rows = Math.round(40 + 160 * P.density), segs = 360;
