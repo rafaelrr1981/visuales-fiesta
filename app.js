@@ -396,7 +396,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // arranque
-try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
+try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {}); } catch {}
 selectPreset(Math.min(store.get('last', 0), all().length - 1));
 updateAudioLabel(); listCams();
 if (store.get('cam', '')) setTimeout(() => { $('cams').value = store.get('cam', ''); }, 500);

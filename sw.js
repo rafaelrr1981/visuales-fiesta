@@ -1,10 +1,13 @@
-// Guarda la app para que funcione sin conexión en la fiesta.
-const C = 'visuales-app-v6';
+// Guarda la app para que funcione sin conexión en la fiesta y se actualice sola cuando hay red.
+const C = 'visuales-app-v7';
 const FILES = ['./', './index.html', './app.js', './depth.js', './render.js', './fx.js', './sim.js', './ar.js', './audio.js', './presets.js', './detail.js', './model.json', './weights.js', './manifest.webmanifest', './icon.svg'];
-self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
+self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C && k.startsWith('visuales-app')).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  const u = new URL(e.request.url); if (u.origin !== location.origin && u.host !== 'cdn.jsdelivr.net') return;
-  e.respondWith(fetch(e.request).then(r => { const cp = r.clone(); caches.open(C).then(c => c.put(e.request, cp)); return r; }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+  const u = new URL(e.request.url); const same = u.origin === location.origin;
+  if (!same && u.host !== 'cdn.jsdelivr.net') return;
+  // la red primero y sin caché HTTP antigua, para que todos los archivos sean de la misma versión
+  const req = same ? (e.request.mode === 'navigate' ? fetch(e.request.url, { cache: 'no-cache' }) : fetch(e.request, { cache: 'no-cache' })) : fetch(e.request);
+  e.respondWith(req.then(r => { const cp = r.clone(); caches.open(C).then(c => c.put(e.request, cp)).catch(() => {}); return r; }).catch(() => caches.match(e.request, { ignoreSearch: true })));
 });
