@@ -43,7 +43,7 @@ function watchFrames() {
   if ('requestVideoFrameCallback' in video) { const cb = () => { newFrame = true; video.requestVideoFrameCallback(cb); }; video.requestVideoFrameCallback(cb); }
 }
 watchFrames();
-function stopCam() { if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; } }
+function stopCam() { if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; } document.body.classList.remove('cam'); }
 
 async function listCams() {
   try {
@@ -60,7 +60,7 @@ async function startCamera() {
   camStream = await navigator.mediaDevices.getUserMedia({ video: { ...v, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: false });
   if (fileURL) { URL.revokeObjectURL(fileURL); fileURL = null; }
   video.srcObject = camStream; video.muted = true; await video.play();
-  hasSource = true; listCams(); setupFocus();
+  hasSource = true; listCams(); setupCamCtl();
   store.set('cam', id);
 }
 async function openFile(f) {
@@ -75,65 +75,109 @@ async function openFile(f) {
   hasSource = true; updateAudioLabel();
 }
 
-// ---------- enfoque manual de la cámara (50 cm … infinito) ----------
-// la barra va en dioptrías (1/distancia): así el recorrido se reparte como en un objetivo real
-let focusPos = store.get('focus', null), focusCaps = null, focusBusy = false, focusWant = null;
-const focusDist = p => { const D = 2 * (1 - p / 1000); return D <= 0.001 ? Infinity : 1 / D; };
-function focusLabel(p) { const d = focusDist(p); return d === Infinity ? '∞' : d < 1 ? Math.round(d * 100) + ' cm' : d.toFixed(d < 3 ? 1 : 0).replace('.', ',') + ' m'; }
+// ---------- controles de cámara en el visor: objetivo 1×/3×, enfoque y exposición ----------
 function camTrack() { return camStream && camStream.getVideoTracks()[0]; }
-async function applyFocus(pos) {
-  const tr = camTrack(); if (!tr || !focusCaps) return;
-  focusWant = pos; if (focusBusy) return; focusBusy = true;
-  try {
-    while (focusWant !== undefined) {
-      const p = focusWant; focusWant = undefined;
-      if (p === null) await tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
-      else { const fd = focusCaps.focusDistance, d = focusDist(p);
-        // si el mínimo es 0, la cámara usa dioptrías (0 = infinito, más = más cerca); si no, metros
-        const raw = fd.min === 0 ? (d === Infinity ? 0 : 1 / d) : (d === Infinity ? fd.max : d);
-        const v = Math.min(fd.max, Math.max(fd.min, raw));
-        await tr.applyConstraints({ advanced: [{ focusMode: 'manual', focusDistance: v }] }); }
-    }
-  } catch (e) { $('focusnote').textContent = 'La cámara no aceptó el enfoque: ' + e.message; }
-  focusBusy = false;
+function camCaps() { try { const t = camTrack(); return t && t.getCapabilities ? t.getCapabilities() : {}; } catch { return {}; } }
+// aplica restricciones sin atascarse: si llegan varias seguidas, solo se envía la última
+const camQ = {};
+async function camApply(key, cons) {
+  const tr = camTrack(); if (!tr) return;
+  const q = camQ[key] ||= { busy: false, want: null }; q.want = cons; if (q.busy) return; q.busy = true;
+  try { while (q.want) { const c = q.want; q.want = null; await tr.applyConstraints({ advanced: [c] }); } }
+  catch (e) { toast('La cámara no aceptó el ajuste: ' + e.message); }
+  q.busy = false;
 }
-function showFocus() {
-  $('focusv').textContent = focusPos === null ? 'Auto' : focusLabel(focusPos);
-  $('focusauto').classList.toggle('on', focusPos === null); if (focusPos !== null) $('focus').value = focusPos;
+// enfoque: 7 marcas repartidas por igual (0,5 · 1 · 2 · 3 · 5 · 10 · ∞); entre marcas se interpola en dioptrías
+const FT = [0.5, 1, 2, 3, 5, 10, Infinity];
+let focusPos = store.get('focus2', null);
+function focusDist(p) { const k = Math.min(5, Math.floor(p / 100)), f = p / 100 - k; if (p >= 600) return Infinity;
+  const d0 = 1 / FT[k], d1 = FT[k + 1] === Infinity ? 0 : 1 / FT[k + 1], D = d0 + (d1 - d0) * f; return D <= 1e-4 ? Infinity : 1 / D; }
+function focusLabel(p) { const d = focusDist(p); return d === Infinity ? '∞' : d < 1 ? Math.round(d * 100) + ' cm' : d.toFixed(d < 3 ? 1 : 0).replace('.', ',') + ' m'; }
+function showFocus() { $('focusv').textContent = focusPos === null ? 'AF' : focusLabel(focusPos); $('afbtn').classList.toggle('on', focusPos === null); if (focusPos !== null) $('focus').value = focusPos; }
+function applyFocus() {
+  const c = camCaps(); if (!c.focusDistance) return;
+  if (focusPos === null) { camApply('focus', { focusMode: 'continuous' }); return; }
+  const fd = c.focusDistance, d = focusDist(focusPos);
+  // si el mínimo es 0, la cámara usa dioptrías (0 = infinito, más = más cerca); si no, metros
+  const raw = fd.min === 0 ? (d === Infinity ? 0 : 1 / d) : (d === Infinity ? fd.max : d);
+  camApply('focus', { focusMode: 'manual', focusDistance: Math.min(fd.max, Math.max(fd.min, raw)) });
 }
-function setupFocus() {
-  const tr = camTrack(); focusCaps = null;
-  let caps = {}; try { caps = tr && tr.getCapabilities ? tr.getCapabilities() : {}; } catch {}
-  const ok = caps.focusDistance && (caps.focusMode || []).includes('manual');
-  $('focus').disabled = !ok; ['focusinf', 'focusnear'].forEach(id => $(id).disabled = !ok);
-  if (!tr) { $('focusnote').textContent = 'Abre la cámara para ajustar el enfoque.'; return; }
-  if (!ok) { $('focusnote').textContent = 'Esta cámara o este navegador no permiten el enfoque manual desde la web. Usa Chrome en Android.'; return; }
-  focusCaps = caps; const fd = caps.focusDistance, near = fd.min === 0 ? 1 / Math.max(fd.max, 0.01) : fd.min;
-  $('focusnote').textContent = 'Enfoque manual disponible (lo más cerca que enfoca esta cámara: ' + (near < 1 ? Math.round(near * 100) + ' cm' : near.toFixed(1).replace('.', ',') + ' m') + '). La barra se guarda para la próxima vez.';
-  showFocus(); if (focusPos !== null) applyFocus(focusPos);
+$('focus').oninput = () => { focusPos = +$('focus').value; showFocus(); store.set('focus2', focusPos); applyFocus(); };
+$('afbtn').onclick = () => { focusPos = null; showFocus(); store.set('focus2', null); applyFocus(); };
+// exposición (compensación en EV, manteniendo la exposición automática)
+let expo = store.get('expo', 0);
+function showExpo() { $('expov').textContent = (expo > 0 ? '+' : expo < 0 ? '−' : '') + Math.abs(expo).toFixed(1).replace('.', ',') + ' EV'; $('expo').value = expo; }
+function applyExpo() { if (camCaps().exposureCompensation) camApply('expo', { exposureMode: 'continuous', exposureCompensation: expo }); }
+$('expo').oninput = () => { expo = +$('expo').value; showExpo(); store.set('expo', expo); applyExpo(); };
+$('expo').ondblclick = () => { expo = 0; showExpo(); store.set('expo', 0); applyExpo(); };
+// objetivo: 3× usa el zoom de la cámara si lo permite (en muchos Android cambia solo al teleobjetivo);
+// si no, prueba las otras cámaras traseras de una en una y recuerda la que elijas
+let lens = 1, teleId = store.get('teleId', '');
+function markLens() { $('lens1').classList.toggle('on', lens === 1); $('lens3').classList.toggle('on', lens === 3); }
+async function setLens(n) {
+  if (!camTrack()) { toast('Abre antes la cámara'); return; }
+  const c = camCaps(), cur = camTrack().getSettings().deviceId;
+  if (c.zoom && c.zoom.max >= n && !(n === 1 && teleId && cur === teleId)) {
+    lens = n; markLens(); camApply('zoom', { zoom: Math.max(c.zoom.min, n) }); toast(n + '× (zoom de la cámara)'); return;
+  }
+  if (n === 1) { lens = 1; markLens(); $('cams').value = store.get('mainId', ''); await startCamera(); toast('Objetivo principal 1×'); return; }
+  const backs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput' && !/front|frontal|user|delantera/i.test(d.label));
+  if (backs.length < 2) { toast('Este navegador no deja elegir el 3× en este teléfono'); return; }
+  if (cur !== teleId) store.set('mainId', store.get('mainId', '') || cur);
+  let next = cur === teleId || !teleId ? backs[(backs.findIndex(d => d.deviceId === cur) + 1) % backs.length] : backs.find(d => d.deviceId === teleId) || backs[0];
+  if (next.deviceId === store.get('mainId', '')) next = backs[(backs.indexOf(next) + 1) % backs.length];
+  teleId = next.deviceId; store.set('teleId', teleId); lens = 3; markLens();
+  $('cams').value = teleId; await startCamera();
+  toast('Objetivo: ' + (next.label || 'cámara trasera') + ' · si no es el 3×, vuelve a pulsar 3×');
 }
-$('focus').oninput = () => { focusPos = +$('focus').value; showFocus(); store.set('focus', focusPos); applyFocus(focusPos); };
-$('focusauto').onclick = () => { focusPos = null; showFocus(); store.set('focus', null); applyFocus(null); };
-$('focusinf').onclick = () => { focusPos = 1000; showFocus(); store.set('focus', focusPos); applyFocus(focusPos); };
-$('focusnear').onclick = () => { focusPos = 0; showFocus(); store.set('focus', focusPos); applyFocus(focusPos); };
-showFocus(); setupFocus();
+$('lens1').onclick = () => setLens(1).catch(e => toast(e.message));
+$('lens3').onclick = () => setLens(3).catch(e => toast(e.message));
+function setupCamCtl() {
+  const tr = camTrack(); document.body.classList.toggle('cam', !!tr); if (!tr) return;
+  const c = camCaps();
+  const okF = !!(c.focusDistance && (c.focusMode || []).includes('manual'));
+  $('focus').disabled = !okF; $('afbtn').disabled = !okF; if (!okF) $('focusv').textContent = '—';
+  const ec = c.exposureCompensation; $('expo').disabled = !ec;
+  if (ec) { $('expo').min = ec.min; $('expo').max = ec.max; $('expo').step = ec.step || 0.1; expo = Math.min(ec.max, Math.max(ec.min, expo)); } else $('expov').textContent = '—';
+  if (okF) { showFocus(); if (focusPos !== null) applyFocus(); }
+  if (ec) { showExpo(); if (expo) applyExpo(); }
+  if (lens === 3 && c.zoom && c.zoom.max >= 3 && tr.getSettings().deviceId !== teleId) camApply('zoom', { zoom: 3 });
+  markLens();
+}
+showFocus(); showExpo();
 
 // ---------- interfaz: presets ----------
 function presetName() { $('pname').textContent = cur.name + (cur.dirty ? ' •' : ''); }
 function selectPreset(i) {
   const list = all(); curIdx = (i + list.length) % list.length; cur = { ...clone(DEFAULTS), ...clone(list[curIdx]) };
-  renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName();
+  thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName();
   if (cur.view.startsWith('ar-') && !inAR && typeof inAR !== 'undefined') toast('Efecto AR: pulsa «AR» y mueve el móvil por la sala'); $('mirror').checked = !!cur.mirror; store.set('last', curIdx);
 }
+// miniaturas: las de fábrica vienen hechas (thumbs/); las tuyas se capturan solas de la pantalla al usarlas
+const slug = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+let liveThumbs = store.get('thumbs', {});
+const isMesa = p => !!p.mesa && !(p.view || '').startsWith('ar-');
+function thumbOf(p) { return liveThumbs[p.name] || (p.factory && !(p.view || '').startsWith('ar-') ? 'thumbs/' + slug(p.name) + '.webp' : ''); }
 function renderPresetList() {
-  const list = all(); const el = $('plist'); el.innerHTML = '';
+  const list = all(); $('plist').innerHTML = ''; $('mplist').innerHTML = '';
   list.forEach((p, i) => {
-    const b = document.createElement('button'); b.className = 'card' + (i === curIdx ? ' on' : '');
-    const n = document.createElement('span'); n.textContent = p.name; b.appendChild(n);
-    const s = document.createElement('div'); s.className = 'swatch'; p.palette.forEach(c => { const x = document.createElement('b'); x.style.background = c; s.appendChild(x); }); b.appendChild(s);
-    const sm = document.createElement('small'); sm.textContent = p.factory ? 'De fábrica' : 'Tuyo'; b.appendChild(sm);
-    b.onclick = () => selectPreset(i); el.appendChild(b);
+    const b = document.createElement('button'); b.className = 'tcard' + (i === curIdx ? ' on' : ''); b.setAttribute('aria-label', p.name);
+    const th = thumbOf(p);
+    if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.onerror = () => im.remove(); b.appendChild(im); }
+    else { const s = document.createElement('div'); s.className = 'tsw'; p.palette.forEach(c => { const x = document.createElement('b'); x.style.background = c; s.appendChild(x); }); b.appendChild(s); }
+    const n = document.createElement('span'); n.textContent = p.name.replace(/^Mesa · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
+    b.onclick = () => selectPreset(i); (isMesa(p) ? $('mplist') : $('plist')).appendChild(b);
   });
+}
+// captura la miniatura de un preset tuyo (o AR) tras unos segundos en pantalla
+let thumbWant = 0;
+function grabThumb() {
+  if (!thumbWant || performance.now() < thumbWant || !hasSource || inAR) return; thumbWant = 0;
+  if (cur.factory && !(cur.view || '').startsWith('ar-')) return;
+  try { const c = document.createElement('canvas'); c.width = 192; c.height = 144; const x = c.getContext('2d');
+    const a = canvas.width / canvas.height, sw = a > 4 / 3 ? canvas.height * 4 / 3 : canvas.width, sh = sw * 3 / 4;
+    x.drawImage(canvas, (canvas.width - sw) / 2, (canvas.height - sh) / 2, sw, sh, 0, 0, 192, 144);
+    liveThumbs[cur.name] = c.toDataURL('image/jpeg', 0.7); store.set('thumbs', liveThumbs); renderPresetList(); } catch {}
 }
 function dirty() { cur.dirty = true; presetName(); }
 $('prev').onclick = () => selectPreset(curIdx - 1); $('next').onclick = () => selectPreset(curIdx + 1);
@@ -173,7 +217,7 @@ function markView() { [...$('views').children].forEach(b => b.classList.toggle('
 // ---------- interfaz: ajustes ----------
 function fmt(p, v) { return (p.step >= 1 ? Math.round(v) : (+v).toFixed(2)) + (p.u || ''); }
 function buildParams() {
-  const el = $('params-list'); el.innerHTML = ''; let g = null;
+  const el = $('p-params'); el.innerHTML = ''; let g = null;
   for (const p of PARAMS) {
     if (p.g !== g) { g = p.g; const h = document.createElement('h3'); h.textContent = g; el.appendChild(h); }
     const row = document.createElement('div'); row.className = 'row';
@@ -559,7 +603,7 @@ function frame(now) {
   }
   const hasLayers = layers.some(L => L.kind !== 'main');
   if (!hasSource && !hasLayers) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
-  else { uploadLayers(); R.draw(P, W, H, now / 1000, layers); }
+  else { uploadLayers(); R.draw(P, W, H, now / 1000, layers); grabThumb(); }
   cpuAcc += performance.now() - c0; perfAcc += dt; perfN++;
   if (now - perfT > 2000) { // calidad automática: baja o sube la resolución para mantener la fluidez
     const fpsNow = perfN / perfAcc, target = Math.min(fpsCap || 60, 60);
