@@ -23,6 +23,7 @@ export const PARAMS = [
   { g: 'Color', k: 'hue', l: 'Tono', min: -180, max: 180, step: 1, u: '°' },
   { g: 'Color', k: 'temp', l: 'Temperatura (frío ↔ cálido)', min: -1, max: 1, step: 0.01 },
   { g: 'Color', k: 'gammaOut', l: 'Gamma', min: 0.4, max: 2.5, step: 0.01 },
+  { g: 'Posprocesado', k: 'bgReal', l: 'Imagen real de fondo', min: 0, max: 1, step: 0.01 },
   { g: 'Posprocesado', k: 'bloom', l: 'Resplandor (bloom)', min: 0, max: 2, step: 0.01 },
   { g: 'Posprocesado', k: 'chroma', l: 'Aberración cromática', min: 0, max: 1, step: 0.01 },
   { g: 'Posprocesado', k: 'vignette', l: 'Viñeta', min: 0, max: 1, step: 0.01 },
@@ -55,7 +56,7 @@ export const TARGETS = [
   { k: 'wave', l: 'Ondulación de la malla', r: 0.8 }, { k: 'jitter', l: 'Vibración', r: 0.8 }, { k: 'fov', l: 'Ángulo de cámara', r: 30 },
   { k: 'hue', l: 'Tono', r: 90 }, { k: 'saturation', l: 'Saturación', r: 1 }, { k: 'contrast', l: 'Contraste', r: 0.8 },
   { k: 'bloom', l: 'Resplandor', r: 1.5 }, { k: 'chroma', l: 'Aberración cromática', r: 1 }, { k: 'strobe', l: 'Destello', r: 1 },
-  { k: 'vignette', l: 'Viñeta', r: 0.6 }, { k: 'master', l: 'Intensidad general', r: 0.5 },
+  { k: 'vignette', l: 'Viñeta', r: 0.6 }, { k: 'bgReal', l: 'Imagen real de fondo', r: 0.8 }, { k: 'master', l: 'Intensidad general', r: 0.5 },
   { k: 'cell', l: 'Tamaño de celda', r: 12 }, { k: 'scan', l: 'Líneas de fondo', r: 0.8 }, { k: 'edgeGlow', l: 'Brillo de contornos', r: 2 },
 ];
 export const SOURCES = [['', '—'], ['low', 'Graves'], ['mid', 'Medios'], ['high', 'Agudos'], ['kick', 'Golpe']];
@@ -85,7 +86,7 @@ const BASE = {
   trail: 0.35, expl: 0, swirl: 0, edge: 0.6, cut: 0.06, gamma: 1, near: 0, far: 0, smooth: 0.55, sharp: 0.6,
   cell: 10, scan: 0, edgeGlow: 0,
   fov: 40, wave: 0, waveFreq: 3, jitter: 0, contrast: 1, saturation: 1, hue: 0, temp: 0, gammaOut: 1,
-  bloom: 0.3, chroma: 0, vignette: 0.3, grain: 0, kaleido: 0, strobe: 0, invert: 0, master: 1, blend: 'add',
+  bloom: 0.3, chroma: 0, vignette: 0.3, grain: 0, kaleido: 0, strobe: 0, invert: 0, master: 1, blend: 'add', bgReal: 0,
 };
 export const DEFAULTS = BASE;
 
@@ -133,7 +134,7 @@ export function applyMods(base, mods, src) {
     P[m.t] = (P[m.t] ?? 0) + (src[m.s] || 0) * m.a * T.r;
   }
   P.trail = Math.min(0.97, Math.max(0, P.trail)); P.expl = Math.max(0, P.expl); P.size = Math.max(0.3, P.size);
-  P.master = Math.min(1, Math.max(0, P.master)); P.saturation = Math.max(0, P.saturation); P.contrast = Math.max(0.1, P.contrast);
+  P.bgReal = Math.min(1, Math.max(0, P.bgReal)); P.master = Math.min(1, Math.max(0, P.master)); P.saturation = Math.max(0, P.saturation); P.contrast = Math.max(0.1, P.contrast);
   P.wave = Math.max(0, P.wave); P.jitter = Math.max(0, P.jitter); P.bloom = Math.max(0, P.bloom); P.strobe = Math.max(0, P.strobe); P.chroma = Math.max(0, P.chroma);
   P.cut = Math.min(0.95, Math.max(0, P.cut)); P.sparkle = Math.min(0.5, Math.max(0, P.sparkle)); P.zoom = Math.max(0.2, P.zoom);
   return P;

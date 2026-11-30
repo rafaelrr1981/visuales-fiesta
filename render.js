@@ -3,7 +3,7 @@ import { compile, makeTarget, FULLSCREEN_VS } from './depth.js';
 import { FS_FX, VS_LINES, FS_LINES, VS_VOX, FS_VOX, FS_SCAN, makeGlyphAtlas } from './fx.js';
 const FS_POST = `#version 300 es
 precision highp float;
-uniform sampler2D O; uniform vec2 res; uniform float t;
+uniform sampler2D O; uniform sampler2D V; uniform vec2 res; uniform float t; uniform vec4 fit; uniform float mirror, bgReal;
 uniform float contrast, sat, hue, temp, gammaOut, bloom, chroma, vignette, grain, strobe, invert, kaleido, master;
 out vec4 o;
 float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -19,6 +19,11 @@ void main(){
     c = r * vec2(cos(a), sin(a)); c.x /= res.x / res.y; uv = clamp(c + 0.5, 0.0, 1.0);
   }
   vec3 c = samp(uv);
+  if (bgReal > 0.0) { // imagen real de la cámara por debajo del efecto (mezcla «trama»)
+    vec2 q = (uv - fit.xy) / fit.zw; q.y = 1.0 - q.y; if (mirror > 0.5) q.x = 1.0 - q.x;
+    vec3 cam = texture(V, clamp(q, 0.0, 1.0)).rgb * bgReal;
+    c = 1.0 - (1.0 - c) * (1.0 - cam);
+  }
   if (bloom > 0.0) c += (textureLod(O, uv, 2.0).rgb * 0.5 + textureLod(O, uv, 4.0).rgb * 0.8 + textureLod(O, uv, 6.0).rgb) * bloom * 0.45;
   float y = dot(c, vec3(0.299, 0.587, 0.114));
   // tono (rotación en YIQ)
@@ -197,6 +202,7 @@ export class Renderer {
     const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, this.outT.t); if (P.bloom > 0) gl.generateMipmap(gl.TEXTURE_2D);
     const u = this.pPost.u; gl.useProgram(this.pPost.p); gl.disable(gl.BLEND);
     this.bind(0, this.outT.t, u.O); gl.uniform2f(u.res, W, H); gl.uniform1f(u.t, t);
+    this.bind(1, this.video, u.V); gl.uniform4fv(u.fit, this.coverFit(W, H)); gl.uniform1f(u.mirror, P.mirror ? 1 : 0); gl.uniform1f(u.bgReal, P.bgReal || 0);
     gl.uniform1f(u.contrast, P.contrast); gl.uniform1f(u.sat, P.saturation); gl.uniform1f(u.hue, P.hue * Math.PI / 180); gl.uniform1f(u.temp, P.temp);
     gl.uniform1f(u.gammaOut, P.gammaOut); gl.uniform1f(u.bloom, P.bloom); gl.uniform1f(u.chroma, P.chroma); gl.uniform1f(u.vignette, P.vignette);
     gl.uniform1f(u.grain, P.grain); gl.uniform1f(u.strobe, P.strobe * (P.lv ? P.lv[3] : 0)); gl.uniform1f(u.invert, P.invert);
