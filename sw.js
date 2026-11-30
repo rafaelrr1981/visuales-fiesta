@@ -1,6 +1,6 @@
 // Guarda la app para que funcione sin conexión en la fiesta.
-const C = 'visuales-app-v2';
-const FILES = ['./', './index.html', './app.js', './depth.js', './render.js', './audio.js', './presets.js', './detail.js', './model.json', './weights.js', './manifest.webmanifest', './icon.svg'];
+const C = 'visuales-app-v3';
+const FILES = ['./', './index.html', './app.js', './depth.js', './render.js', './fx.js', './audio.js', './presets.js', './detail.js', './model.json', './weights.js', './manifest.webmanifest', './icon.svg'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C && k.startsWith('visuales-app')).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
