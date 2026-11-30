@@ -75,7 +75,9 @@ export const TARGETS = [
   { k: 'raster', l: 'MESA · Rutt-Etra', r: 1 }, { k: 'rAmp', l: 'MESA · Alzado de líneas', r: 1.5 }, { k: 'rainbow', l: 'MESA · Arcoíris', r: 1 },
   { k: 'edges', l: 'MESA · Bordes neón', r: 1.2 }, { k: 'emboss', l: 'MESA · Relieve', r: 1 }, { k: 'warp', l: 'MESA · Líquido', r: 0.6 },
   { k: 'vsmear', l: 'MESA · Estirar vertical', r: 1 }, { k: 'bgNoise', l: 'MESA · Estática de fondo', r: 1 }, { k: 'solar', l: 'MESA · Solarizar', r: 1 },
-  { k: 'foldY', l: 'MESA · Líneas H', r: 0.6 }, { k: 'hatch', l: 'MESA · Trama de líneas', r: 1 }, { k: 'htone', l: 'MESA · Trama de puntos', r: 1 },
+  { k: 'foldY', l: 'MESA · Líneas H', r: 0.6 },
+  { k: 'vAmp', l: 'VECTORS · Amplitud', r: 1.5 }, { k: 'vSpeed', l: 'VECTORS · Velocidad', r: 2 }, { k: 'vBright', l: 'VECTORS · Brillo', r: 1.5 },
+  { k: 'vRot', l: 'VECTORS · Giro 3D', r: 2 }, { k: 'vCam', l: 'VECTORS · Cámara', r: 1 }, { k: 'vScale', l: 'VECTORS · Escala ruido', r: 1 }, { k: 'hatch', l: 'MESA · Trama de líneas', r: 1 }, { k: 'htone', l: 'MESA · Trama de puntos', r: 1 },
 ];
 // MESA analógica: potenciómetros por sección (g), con su valor por defecto (d)
 export const MESA_PARAMS = [
@@ -138,6 +140,24 @@ export const MESA_PARAMS = [
 // parámetros que la «Evolución» hace respirar lentamente (cada uno con su propio desfase)
 export const EVO_KEYS = ['hatch', 'htone', 'fold', 'colorize', 'rainbow', 'raster', 'tear', 'bleed', 'fb', 'edges', 'edgeOnly', 'vsmear', 'warp', 'bgNoise', 'swap', 'melt', 'mosh', 'solar', 'emboss', 'sync', 'snow'];
 // disparos de glitch: se mantienen pulsados a mano o saltan solos con el golpe de bombo
+// VECTORS: mandos específicos de los visuales de líneas y partículas
+export const VEC_PARAMS = [
+  { g: 'Geometría', k: 'vCount', l: 'Nº de líneas', min: 2, max: 400, d: 40, step: 1 },
+  { g: 'Geometría', k: 'vNodes', l: 'Nº de fuentes', min: 1, max: 16, d: 6, step: 1 },
+  { g: 'Geometría', k: 'vSteps', l: 'Longitud', min: 20, max: 500, d: 240, step: 1 },
+  { g: 'Geometría', k: 'vSeed', l: 'Semilla', min: 1, max: 999, d: 1, step: 1 },
+  { g: 'Movimiento', k: 'vSpeed', l: 'Velocidad', min: 0, max: 4, d: 1 },
+  { g: 'Movimiento', k: 'vAmp', l: 'Amplitud', min: 0, max: 3, d: 1 },
+  { g: 'Movimiento', k: 'vScale', l: 'Escala ruido', min: 0.2, max: 4, d: 1 },
+  { g: 'Movimiento', k: 'vGrow', l: 'Ciclo (s)', min: 2, max: 60, d: 12, step: 1 },
+  { g: 'Movimiento', k: 'vRot', l: 'Giro 3D', min: -3, max: 3, d: 0.6 },
+  { g: 'Movimiento', k: 'vCam', l: 'Cámara', min: 0, max: 1, d: 0.5 },
+  { g: 'Aspecto', k: 'vBright', l: 'Brillo', min: 0, max: 3, d: 1 },
+  { g: 'Aspecto', k: 'vColor', l: 'Color', min: 0, max: 1, d: 1 },
+  { g: 'Aspecto', k: 'vDots', l: 'Puntos', min: 0, max: 1, d: 0.6 },
+  { g: 'Aspecto', k: 'vDotSize', l: 'Tam. punto', min: 0.5, max: 4, d: 1.6 },
+  { g: 'Aspecto', k: 'vArrows', l: 'Flechas', min: 0, max: 1, d: 1, step: 1, opts: ['No', 'Sí'] },
+];
 export const TRIGGERS = [['tear', 'Desgarro'], ['roll', 'Rodar'], ['freeze', 'Congelar'], ['neg', 'Negativo'], ['swap', 'Canales'], ['mosh', 'Datamosh'], ['snow', 'Nieve'], ['black', 'Apagón'], ['bend', 'Locura']];
 export const SOURCES = [['', '—'], ['low', 'Graves'], ['mid', 'Medios'], ['high', 'Agudos'], ['kick', 'Golpe']];
 
@@ -176,6 +196,8 @@ const BASE = {
   mesa: false, keyOn: true, tbar: 1, bgColor: '', auto: {},
 };
 for (const p of MESA_PARAMS) BASE[p.k] = p.d;
+for (const p of VEC_PARAMS) BASE[p.k] = p.d;
+Object.assign(BASE, { vmode: 'field', vBg: '#050507', vAutoPulse: false, vAutoSeed: false });
 export const DEFAULTS = BASE;
 
 export const FACTORY = [
@@ -309,6 +331,21 @@ export const FACTORY = [
     colorize: 0.85, edges: 0.8, edgeColor: '#5dffc0', vsmear: 0.3, melt: 0.3, warp: 0.1, conv: 0.4, bgFlat: 0.5, bgColor: '#5a10a0', bgTex: 0.6,
     scanl: 0.2, halo: 0.35, evo: 0.5, evoPer: 10, auto: { mosh: true },
     mods: [{ t: 'warp', s: 'low', a: 0.2 }, { t: 'edges', s: 'kick', a: 0.5 }] },
+  // VECTORS (líneas, campos y partículas simples)
+  { name: 'Vec · Cubo erosionado', ...BASE, view: 'vec', vmode: 'erode', palette: PALETTES.Blanco, vBg: '#000000', vCount: 46, vScale: 1, vGrow: 14, vRot: 0.6, vDotSize: 1.4, vBright: 1, bloom: 0.3, vignette: 0.35,
+    mods: [{ t: 'vRot', s: 'mid', a: 0.25 }, { t: 'vBright', s: 'kick', a: 0.3 }] },
+  { name: 'Vec · Venas', ...BASE, view: 'vec', vmode: 'veins', palette: ['#000000', '#3a0a1a', '#d8336e', '#c9c9c9'], vBg: '#000000', vCount: 70, vNodes: 3, vGrow: 10, vRot: 0.4, vDotSize: 1.3, bloom: 0.35, vignette: 0.3, vAutoSeed: false,
+    mods: [{ t: 'vBright', s: 'mid', a: 0.35 }, { t: 'vRot', s: 'low', a: 0.2 }] },
+  { name: 'Vec · Red celular', ...BASE, view: 'vec', vmode: 'cells', palette: PALETTES.Blanco, vBg: '#000000', vScale: 1, vCam: 1, vGrow: 20, vSpeed: 0.5, vBright: 1, bloom: 0.25, vignette: 0.2,
+    mods: [{ t: 'vBright', s: 'high', a: 0.3 }, { t: 'vScale', s: 'low', a: 0.15 }] },
+  { name: 'Vec · Campo eléctrico', ...BASE, view: 'vec', vmode: 'field', palette: PALETTES.Blanco, vBg: '#0b0b0d', vCount: 16, vNodes: 8, vSteps: 260, vColor: 1, vArrows: 1, vSpeed: 1, vAmp: 1, vCam: 0.6, vAutoPulse: true, bloom: 0.15, vignette: 0.1,
+    mods: [{ t: 'vAmp', s: 'low', a: 0.4 }, { t: 'vSpeed', s: 'mid', a: 0.3 }] },
+  { name: 'Vec · Cintas senoidales', ...BASE, view: 'vec', vmode: 'ribbons', palette: PALETTES.Blanco, vBg: '#000000', vCount: 26, vScale: 1, vAmp: 1.4, vDots: 0.6, vSpeed: 1, vCam: 0.4, vAutoPulse: true, bloom: 0.2, vignette: 0.15,
+    mods: [{ t: 'vAmp', s: 'low', a: 0.4 }] },
+  { name: 'Vec · Líneas espaciadas', ...BASE, view: 'vec', vmode: 'spaced', palette: PALETTES.Blanco, vBg: '#121214', vCount: 46, vAmp: 1, vScale: 1, vSpeed: 1, vCam: 0.3, chroma: 0.35, vignette: 0.35, grain: 0.08, bloom: 0.2,
+    mods: [{ t: 'vAmp', s: 'low', a: 0.5 }, { t: 'vSpeed', s: 'mid', a: 0.4 }] },
+  { name: 'Vec · Flujo turbulento', ...BASE, view: 'vec', vmode: 'flow', palette: ['#000000', '#0a1a3a', '#2a4f9a', '#bfe3ff'], vBg: '#02040a', vCount: 170, vSteps: 230, vAmp: 1, vScale: 1, vSpeed: 1, vCam: 0.5, bloom: 0.4, vignette: 0.2,
+    mods: [{ t: 'vAmp', s: 'low', a: 0.5 }, { t: 'vBright', s: 'kick', a: 0.3 }] },
   { name: 'Matriz de puntos', ...BASE, view: 'dots', palette: PALETTES.Blanco, cell: 9, cut: 0.2, sparkle: 0, exposure: 1.2,
     mods: [{ t: 'bright', s: 'low', a: 0.25 }] },
 ];

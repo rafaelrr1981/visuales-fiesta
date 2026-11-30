@@ -3,7 +3,8 @@ import { DetailDepth } from './detail.js';
 import { ARMode } from './ar.js';
 import { Renderer } from './render.js';
 import { AudioEngine, SpectrumEditor, BAND_COLORS } from './audio.js';
-import { PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
+import { PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
+import { VMODES } from './vectors.js';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -156,17 +157,18 @@ function selectPreset(i) {
 // miniaturas: las de fábrica vienen hechas (thumbs/); las tuyas se capturan solas de la pantalla al usarlas
 const slug = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 let liveThumbs = store.get('thumbs', {});
-const isMesa = p => !!p.mesa && !(p.view || '').startsWith('ar-');
+const isVec = p => p.view === 'vec';
+const isMesa = p => !!p.mesa && !(p.view || '').startsWith('ar-') && !isVec(p);
 function thumbOf(p) { return liveThumbs[p.name] || (p.factory && !(p.view || '').startsWith('ar-') ? 'thumbs/' + slug(p.name) + '.webp' : ''); }
 function renderPresetList() {
-  const list = all(); $('plist').innerHTML = ''; $('mplist').innerHTML = '';
+  const list = all(); $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = '';
   list.forEach((p, i) => {
     const b = document.createElement('button'); b.className = 'tcard' + (i === curIdx ? ' on' : ''); b.setAttribute('aria-label', p.name);
     const th = thumbOf(p);
     if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.onerror = () => im.remove(); b.appendChild(im); }
     else { const s = document.createElement('div'); s.className = 'tsw'; p.palette.forEach(c => { const x = document.createElement('b'); x.style.background = c; s.appendChild(x); }); b.appendChild(s); }
-    const n = document.createElement('span'); n.textContent = p.name.replace(/^Mesa · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
-    b.onclick = () => selectPreset(i); (isMesa(p) ? $('mplist') : $('plist')).appendChild(b);
+    const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
+    b.onclick = () => selectPreset(i); (isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist')).appendChild(b);
   });
 }
 // captura la miniatura de un preset tuyo (o AR) tras unos segundos en pantalla
@@ -242,10 +244,10 @@ function drawKnob(k) {
   val.textContent = kfmt(p, v);
 }
 function setKnob(p, v) { v = Math.min(p.max, Math.max(p.min, v)); if (p.step === 1) v = Math.round(v); cur[p.k] = v; drawKnob(p.k); dirty(); }
-function buildKnobs() {
-  const box = $('knobs'); box.innerHTML = ''; let g = null, grp;
+function buildKnobs(boxId = 'knobs', list = MESA_PARAMS) {
+  const box = $(boxId); box.innerHTML = ''; let g = null, grp;
   const NS = 'http://www.w3.org/2000/svg';
-  for (const p of MESA_PARAMS) {
+  for (const p of list) {
     if (p.g !== g) { g = p.g; const h = document.createElement('h3'); h.textContent = g; box.appendChild(h); grp = document.createElement('div'); grp.className = 'kgrp'; box.appendChild(grp); }
     const el = document.createElement('div'); el.className = 'knob'; el.tabIndex = 0; el.setAttribute('role', 'slider'); el.setAttribute('aria-label', p.l);
     const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 58 58');
@@ -282,9 +284,22 @@ function buildTriggers() {
     row.append(f, a); box.appendChild(row);
   }
 }
-buildTriggers(); buildKnobs();
+buildTriggers(); buildKnobs(); buildKnobs('vknobs', VEC_PARAMS);
+// pestaña Vectors: algoritmo, semilla, reinicio, pulso y disparos con el bombo
+VMODES.forEach(([k, l]) => { const b = document.createElement('button'); b.dataset.m = k; b.textContent = l; b.onclick = () => { cur.view = 'vec'; cur.vmode = k; markVec(); markView(); dirty(); }; $('vmodes').appendChild(b); });
+function markVec() {
+  [...$('vmodes').children].forEach(b => b.classList.toggle('on', cur.view === 'vec' && b.dataset.m === cur.vmode));
+  $('vapulse').classList.toggle('on', !!cur.vAutoPulse); $('vaseed').classList.toggle('on', !!cur.vAutoSeed); $('vbg').value = cur.vBg || '#050507';
+}
+$('vseed').onclick = () => { cur.vSeed = 1 + Math.floor(Math.random() * 999); drawKnob('vSeed'); dirty(); };
+$('vrestart').onclick = () => R && R.vec && R.vec.restart();
+$('vpulse').onclick = () => R && R.vec && R.vec.pulse();
+$('vapulse').onclick = () => { cur.vAutoPulse = !cur.vAutoPulse; markVec(); dirty(); };
+$('vaseed').onclick = () => { cur.vAutoSeed = !cur.vAutoSeed; markVec(); dirty(); };
+$('vbg').oninput = () => { cur.vBg = $('vbg').value; dirty(); };
+let vKick = 0;
 function buildMesa() {
-  for (const k in knobUI) drawKnob(k);
+  for (const k in knobUI) drawKnob(k); markVec();
   [...$('trigs').querySelectorAll('.auto')].forEach(a => a.classList.toggle('on', !!(cur.auto || {})[a.dataset.k]));
   $('mesaon').classList.toggle('on', !!cur.mesa); $('mesaon').textContent = cur.mesa ? 'MESA: encendida' : 'MESA: apagada';
   $('keyon').checked = cur.keyOn !== false; $('tbar').value = cur.tbar ?? 1; $('bgcol').value = cur.bgColor || cur.palette[2]; $('edgecol').value = cur.edgeColor || cur.palette[3]; evoS.hue = 0; evoS.bgHue = 0;
@@ -306,6 +321,7 @@ function hueRot([r, g, b], f) { // gira el tono una fracción f de vuelta
 }
 function evolve(P, dt, src) {
   evoS.t += dt;
+  if (cur.view === 'vec' && cur.vAutoSeed && src.kick > 0.5 && vKick <= 0.5) { cur.vSeed = 1 + Math.floor(Math.random() * 999); P.vSeed = cur.vSeed; } vKick = src.kick;
   if (P.evo > 0) { const per = Math.max(1, P.evoPer || 12);
     EVO_KEYS.forEach((k, i) => { if (P[k]) P[k] *= 1 - P.evo + P.evo * (0.5 + 0.5 * Math.sin(evoS.t * 2 * Math.PI / per * (0.7 + (i % 5) * 0.15) + i * 1.7)); }); }
   if (P.hueDrift) { evoS.hue = (evoS.hue + dt * P.hueDrift) % 360; if (P.mesa) P.hueA = evoS.hue; else P.hue = (P.hue || 0) + evoS.hue; }

@@ -2,6 +2,7 @@
 import { compile, makeTarget, FULLSCREEN_VS } from './depth.js';
 import { Sim } from './sim.js';
 import { Analog } from './analog.js';
+import { Vectors } from './vectors.js';
 import { FS_FX, VS_LINES, FS_LINES, VS_VOX, FS_VOX, FS_SCAN, makeGlyphAtlas } from './fx.js';
 const FS_POST = `#version 300 es
 precision highp float;
@@ -369,6 +370,7 @@ export class Renderer {
   drawScene(P, W, H, t) {
     const gl = this.gl;
     if (P.view && P.view.startsWith('ar-')) P = { ...P, view: 'camera' };
+    if (P.view === 'vec') { if (!this.vec) this.vec = new Vectors(gl, this); this.vec.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'fluid' || P.view === 'particles') this.sim.step(P, t);
     if (P.view === 'fluid') { if (!this.sim.drawFluid(P, this.outT, W, H)) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); } return; }
     const pal = P.palette.flatMap(hex);

@@ -111,6 +111,7 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 .tcard span{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 4px;font-size:11.5px;font-weight:600;line-height:1.15;text-align:left;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.85))}
 .tcard.on{outline:3px solid var(--acc);outline-offset:-3px}
 .tcard.on span{color:var(--acc)}
+#vapulse.on,#vaseed.on{background:var(--acc);color:#111;border-color:var(--acc)}
 .mtop{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
 #mesaon.on{background:#ff8a1a;border-color:#ff8a1a;color:#111}
 .trigwrap{display:flex;gap:10px;align-items:stretch}
@@ -154,7 +155,7 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 <div class="sheet ui closed" id="sheet">
   <div class="head"><strong>Panel de control</strong><button id="close" aria-label="Cerrar panel">✕</button></div>
   <div class="tabs" role="tablist">
-    <button data-tab="presets" class="on">Presets</button><button data-tab="params">Ajustes</button><button data-tab="mesa">Mesa</button><button data-tab="audio">Audio</button><button data-tab="layers">Capas</button><button data-tab="source">Fuente</button>
+    <button data-tab="presets" class="on">Presets</button><button data-tab="params">Ajustes</button><button data-tab="mesa">Mesa</button><button data-tab="vec">Vectors</button><button data-tab="audio">Audio</button><button data-tab="layers">Capas</button><button data-tab="source">Fuente</button>
   </div>
   <div class="body">
     <section class="pane on" id="p-presets">
@@ -188,6 +189,17 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
       <div class="row"><label for="bgcol">Color del fondo</label><span></span><input type="color" id="bgcol" style="grid-column:1/-1;width:100%;height:40px;border:0;background:none"></div>
       <div class="row"><label for="edgecol">Color de los bordes neón</label><span></span><input type="color" id="edgecol" style="grid-column:1/-1;width:100%;height:40px;border:0;background:none"></div>
       <p class="note">Gira cada mando arrastrando el dedo arriba o abajo. Doble toque: valor por defecto. Todo se guarda en el preset, y en Audio puedes asignar cualquier mando de la mesa a graves, medios, agudos o golpe.</p>
+    </section>
+    <section class="pane" id="p-vec">
+      <h3>Presets de vectores</h3>
+      <div class="tgrid" id="vplist"></div>
+      <h3>Algoritmo</h3>
+      <div class="btns" id="vmodes"></div>
+      <div class="btns"><button id="vseed" class="primary">Nueva semilla</button><button id="vrestart">Reiniciar</button><button id="vpulse">Pulso</button></div>
+      <div class="btns"><button id="vapulse" class="auto">♪ Pulso con el bombo</button><button id="vaseed" class="auto">♪ Semilla con el bombo</button></div>
+      <div id="vknobs"></div>
+      <div class="row"><label for="vbg">Color de fondo</label><span></span><input type="color" id="vbg" style="grid-column:1/-1;width:100%;height:40px;border:0;background:none"></div>
+      <p class="note">«Cámara» hace que tu cuerpo actúe sobre las líneas: arrastra una carga del campo, desvía el flujo, levanta las líneas espaciadas o abre las cintas. «Pulso» lanza la onda de las cintas o invierte un instante una carga del campo. El color principal sale de la paleta (pestaña Presets); el fondo, de aquí.</p>
     </section>
     <section class="pane" id="p-audio">
       <div class="btns"><button id="amic">Micrófono</button><button id="amedia">Audio del vídeo</button></div>
