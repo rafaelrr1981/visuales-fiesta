@@ -145,7 +145,13 @@ body.panel .top{right:calc(min(380px,88vw) + 10px)}
       <div class="btns"><button id="pcopy">Copiar presets</button><button id="ppaste">Pegar presets</button></div>
       <p class="note">Desliza el dedo a izquierda o derecha sobre la imagen para cambiar de preset. Un toque oculta o muestra los controles.</p>
     </section>
-    <section class="pane" id="p-params"></section>
+    <section class="pane" id="p-params">
+      <h3>Enfoque de la cámara</h3>
+      <div class="row"><label for="focus">Distancia de enfoque</label><output id="focusv">Auto</output><input type="range" id="focus" min="0" max="1000" step="1" value="1000"></div>
+      <div class="btns"><button id="focusauto" class="on">Automático</button><button id="focusinf">Infinito</button><button id="focusnear">50 cm</button></div>
+      <p class="note" id="focusnote">Abre la cámara para ajustar el enfoque.</p>
+      <div id="params-list"></div>
+    </section>
     <section class="pane" id="p-mesa">
       <div class="mtop"><button id="mesaon">MESA: apagada</button><label class="chk"><input type="checkbox" id="keyon"> Solo personas</label></div>
       <h3>Disparos</h3>

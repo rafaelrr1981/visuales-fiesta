@@ -60,7 +60,7 @@ async function startCamera() {
   camStream = await navigator.mediaDevices.getUserMedia({ video: { ...v, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: false });
   if (fileURL) { URL.revokeObjectURL(fileURL); fileURL = null; }
   video.srcObject = camStream; video.muted = true; await video.play();
-  hasSource = true; listCams();
+  hasSource = true; listCams(); setupFocus();
   store.set('cam', id);
 }
 async function openFile(f) {
@@ -74,6 +74,49 @@ async function openFile(f) {
   try { await video.play(); } catch { toast('Toca la pantalla para empezar'); addEventListener('pointerdown', () => { video.play().catch(() => {}); audio.ensure(); }, { once: true }); }
   hasSource = true; updateAudioLabel();
 }
+
+// ---------- enfoque manual de la cámara (50 cm … infinito) ----------
+// la barra va en dioptrías (1/distancia): así el recorrido se reparte como en un objetivo real
+let focusPos = store.get('focus', null), focusCaps = null, focusBusy = false, focusWant = null;
+const focusDist = p => { const D = 2 * (1 - p / 1000); return D <= 0.001 ? Infinity : 1 / D; };
+function focusLabel(p) { const d = focusDist(p); return d === Infinity ? '∞' : d < 1 ? Math.round(d * 100) + ' cm' : d.toFixed(d < 3 ? 1 : 0).replace('.', ',') + ' m'; }
+function camTrack() { return camStream && camStream.getVideoTracks()[0]; }
+async function applyFocus(pos) {
+  const tr = camTrack(); if (!tr || !focusCaps) return;
+  focusWant = pos; if (focusBusy) return; focusBusy = true;
+  try {
+    while (focusWant !== undefined) {
+      const p = focusWant; focusWant = undefined;
+      if (p === null) await tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+      else { const fd = focusCaps.focusDistance, d = focusDist(p);
+        // si el mínimo es 0, la cámara usa dioptrías (0 = infinito, más = más cerca); si no, metros
+        const raw = fd.min === 0 ? (d === Infinity ? 0 : 1 / d) : (d === Infinity ? fd.max : d);
+        const v = Math.min(fd.max, Math.max(fd.min, raw));
+        await tr.applyConstraints({ advanced: [{ focusMode: 'manual', focusDistance: v }] }); }
+    }
+  } catch (e) { $('focusnote').textContent = 'La cámara no aceptó el enfoque: ' + e.message; }
+  focusBusy = false;
+}
+function showFocus() {
+  $('focusv').textContent = focusPos === null ? 'Auto' : focusLabel(focusPos);
+  $('focusauto').classList.toggle('on', focusPos === null); if (focusPos !== null) $('focus').value = focusPos;
+}
+function setupFocus() {
+  const tr = camTrack(); focusCaps = null;
+  let caps = {}; try { caps = tr && tr.getCapabilities ? tr.getCapabilities() : {}; } catch {}
+  const ok = caps.focusDistance && (caps.focusMode || []).includes('manual');
+  $('focus').disabled = !ok; ['focusinf', 'focusnear'].forEach(id => $(id).disabled = !ok);
+  if (!tr) { $('focusnote').textContent = 'Abre la cámara para ajustar el enfoque.'; return; }
+  if (!ok) { $('focusnote').textContent = 'Esta cámara o este navegador no permiten el enfoque manual desde la web. Usa Chrome en Android.'; return; }
+  focusCaps = caps; const fd = caps.focusDistance, near = fd.min === 0 ? 1 / Math.max(fd.max, 0.01) : fd.min;
+  $('focusnote').textContent = 'Enfoque manual disponible (lo más cerca que enfoca esta cámara: ' + (near < 1 ? Math.round(near * 100) + ' cm' : near.toFixed(1).replace('.', ',') + ' m') + '). La barra se guarda para la próxima vez.';
+  showFocus(); if (focusPos !== null) applyFocus(focusPos);
+}
+$('focus').oninput = () => { focusPos = +$('focus').value; showFocus(); store.set('focus', focusPos); applyFocus(focusPos); };
+$('focusauto').onclick = () => { focusPos = null; showFocus(); store.set('focus', null); applyFocus(null); };
+$('focusinf').onclick = () => { focusPos = 1000; showFocus(); store.set('focus', focusPos); applyFocus(focusPos); };
+$('focusnear').onclick = () => { focusPos = 0; showFocus(); store.set('focus', focusPos); applyFocus(focusPos); };
+showFocus(); setupFocus();
 
 // ---------- interfaz: presets ----------
 function presetName() { $('pname').textContent = cur.name + (cur.dirty ? ' •' : ''); }
@@ -130,7 +173,7 @@ function markView() { [...$('views').children].forEach(b => b.classList.toggle('
 // ---------- interfaz: ajustes ----------
 function fmt(p, v) { return (p.step >= 1 ? Math.round(v) : (+v).toFixed(2)) + (p.u || ''); }
 function buildParams() {
-  const el = $('p-params'); el.innerHTML = ''; let g = null;
+  const el = $('params-list'); el.innerHTML = ''; let g = null;
   for (const p of PARAMS) {
     if (p.g !== g) { g = p.g; const h = document.createElement('h3'); h.textContent = g; el.appendChild(h); }
     const row = document.createElement('div'); row.className = 'row';
