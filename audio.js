@@ -6,7 +6,7 @@ export class AudioEngine {
   constructor() {
     this.ctx = null; this.an = null; this.src = null; this.stream = null; this.media = null;
     this.bands = [[30, 150], [150, 2000], [2000, 12000]];
-    this.sens = 1; this.levels = [0, 0, 0]; this.kick = 0;
+    this.sens = 1; this.levels = [0, 0, 0]; this.kick = 0; this.attack = 0.6; this.release = 0.6; this.gate = 0.05;
     this.max = [1e-6, 1e-6, 1e-6]; this.min = [1, 1, 1]; this.avg = [0, 0, 0]; this.prev = [0, 0, 0];
     this.lastKick = 0; this.spec = null; this.label = 'Sin audio';
     this.dest = null; this.mediaNodes = new WeakMap();
@@ -56,7 +56,8 @@ export class AudioEngine {
       this.min[i] = Math.min(r, this.min[i] + (r - this.min[i]) * Math.min(1, dt * 0.3));
       let v = (r - this.min[i]) / Math.max(this.max[i] - this.min[i], 1e-6);
       v = Math.min(1, Math.max(0, v * this.sens));
-      const k = v > this.levels[i] ? 0.6 : 0.12;
+      v = v < this.gate ? 0 : (v - this.gate) / (1 - this.gate);
+      const k = v > this.levels[i] ? 0.1 + 0.9 * this.attack : 0.01 + 0.35 * (1 - this.release);
       this.levels[i] += (v - this.levels[i]) * k;
       this.avg[i] += (r - this.avg[i]) * Math.min(1, dt * 2);
     }

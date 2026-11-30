@@ -2,7 +2,7 @@ import { DepthNet } from './depth.js';
 import { DetailDepth } from './detail.js';
 import { Renderer } from './render.js';
 import { AudioEngine, SpectrumEditor, BAND_COLORS } from './audio.js';
-import { PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, applyMods } from './presets.js';
+import { PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, applyMods } from './presets.js';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -75,8 +75,8 @@ async function openFile(f) {
 // ---------- interfaz: presets ----------
 function presetName() { $('pname').textContent = cur.name + (cur.dirty ? ' •' : ''); }
 function selectPreset(i) {
-  const list = all(); curIdx = (i + list.length) % list.length; cur = clone(list[curIdx]);
-  renderPresetList(); buildParams(); buildMods(); markPal(); markView(); markEngine(); presetName(); $('mirror').checked = !!cur.mirror; store.set('last', curIdx);
+  const list = all(); curIdx = (i + list.length) % list.length; cur = { ...clone(DEFAULTS), ...clone(list[curIdx]) };
+  renderPresetList(); buildParams(); buildMods(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; store.set('last', curIdx);
 }
 function renderPresetList() {
   const list = all(); const el = $('plist'); el.innerHTML = '';
@@ -117,6 +117,9 @@ Object.entries(PALETTES).forEach(([n, cols]) => {
 });
 function markEngine() { [...$('engines').children].forEach(b => b.classList.toggle('on', b.dataset.m === (cur.model || 'fast'))); }
 [...document.querySelectorAll('#engines button')].forEach(b => b.onclick = () => { cur.model = b.dataset.m; markEngine(); dirty(); });
+VIEWS.forEach(([v, l]) => { const b = document.createElement('button'); b.dataset.v = v; b.textContent = l; $('views').appendChild(b); });
+function markBlend() { [...$('blends').children].forEach(b => b.classList.toggle('on', b.dataset.b === (cur.blend || 'add'))); }
+[...$('blends').children].forEach(b => b.onclick = () => { cur.blend = b.dataset.b; markBlend(); dirty(); });
 function markView() { [...$('views').children].forEach(b => b.classList.toggle('on', b.dataset.v === cur.view)); }
 [...$('views').children].forEach(b => b.onclick = () => { cur.view = b.dataset.v; markView(); dirty(); });
 
@@ -166,7 +169,14 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.tab));
 });
-$('menu').onclick = () => $('sheet').classList.toggle('closed');
+function syncPanel() { document.body.classList.toggle('panel', !$('sheet').classList.contains('closed')); }
+$('menu').onclick = () => { $('sheet').classList.toggle('closed'); syncPanel(); };
+$('close').onclick = () => { $('sheet').classList.add('closed'); syncPanel(); };
+new MutationObserver(syncPanel).observe($('sheet'), { attributes: true, attributeFilter: ['class'] });
+for (const [id, key, def] of [['atk', 'attack', 0.6], ['rel', 'release', 0.6], ['gate', 'gate', 0.05]]) {
+  audio[key] = store.get(key, def); $(id).value = audio[key]; $(id + 'v').textContent = (+audio[key]).toFixed(2);
+  $(id).oninput = () => { audio[key] = +$(id).value; $(id + 'v').textContent = audio[key].toFixed(2); store.set(key, audio[key]); };
+}
 $('camgo').onclick = async () => { try { await startCamera(); toast('Cámara activa'); } catch (e) { toast('Cámara no disponible: ' + e.message); } };
 $('cams').onchange = () => { if (camStream) startCamera().catch(e => toast(e.message)); };
 $('filego').onclick = () => $('file').click();
@@ -258,7 +268,7 @@ function frame(now) {
   const dpr = Math.min(devicePixelRatio || 1, 2) * quality;
   const W = Math.max(2, Math.round(canvas.clientWidth * dpr)), H = Math.max(2, Math.round(canvas.clientHeight * dpr));
   if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-  const P = applyMods(cur, cur.mods, src); P.fit = FIT; P.useDetail = cur.model === 'detail' && detail.state === 'ready';
+  const P = applyMods({ ...DEFAULTS, ...cur }, cur.mods, src); P.fit = FIT; P.lv = [src.low, src.mid, src.high, src.kick]; P.useDetail = cur.model === 'detail' && detail.state === 'ready';
   if (cur.model === 'detail' && detail.state === 'off') wantDetail();
   if (hasSource) {
     const el = image || video;
@@ -286,4 +296,4 @@ if (store.get('cam', '')) setTimeout(() => { $('cams').value = store.get('cam', 
 poke();
 // modo de prueba automática: ?test=archivo.mp4
 const q = new URLSearchParams(location.search).get('test');
-if (q) ready.then(async () => { const b = await (await fetch(q)).blob(); await openFile(new File([b], q, { type: b.type || (q.endsWith('.png') ? 'image/png' : 'video/mp4') })); hideStart(); const pi = new URLSearchParams(location.search).get('p'); if (pi) selectPreset(+pi); });
+if (q) ready.then(async () => { const pv = new URLSearchParams(location.search).get('p'); if (pv) selectPreset(+pv); const b = await (await fetch(q)).blob(); await openFile(new File([b], q, { type: b.type || (q.endsWith('.png') ? 'image/png' : 'video/mp4') })); hideStart(); const pi = new URLSearchParams(location.search).get('p'); if (pi) selectPreset(+pi); });
