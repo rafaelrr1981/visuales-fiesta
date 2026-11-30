@@ -25,7 +25,7 @@ let fpsCap = store.get('fpsCap', 60), autoQ = store.get('autoQ', true), qAuto = 
 
 // ---------- WebGL ----------
 const canvas = $('gl');
-const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
+const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance', xrCompatible: true });
 let net, R;
 async function initGL() {
   if (!gl) throw new Error('Este navegador no tiene WebGL2.');
@@ -293,19 +293,34 @@ function uploadLayers() {
 
 // ---------- modo AR (ARCore) ----------
 let ar = null, inAR = false, camWasOn = false, arHintT = null;
-async function enterAR() {
-  if (!(await ARMode.supported())) { toast('Este navegador no ofrece AR. Usa Chrome en el S23 Ultra con Servicios de Google Play para RA.'); return; }
-  await ready;
-  if (!ar) ar = new ARMode(gl, $('overlay'), dt => tickParams(dt), () => {
+function arError(msg) {
+  $('arhint').textContent = msg; $('arhint').style.display = ''; document.body.classList.add('inar-msg');
+  toast(msg); setTimeout(() => { if (!inAR) { $('arhint').style.display = 'none'; document.body.classList.remove('inar-msg'); } }, 9000);
+}
+function enterAR() {
+  if (!navigator.xr) { arError('Este navegador no tiene WebXR. Abre la app en Chrome (no en Samsung Internet).'); return; }
+  if (!R) { arError('El motor aún se está cargando. Espera un segundo y vuelve a pulsar AR.'); return; }
+  // liberar la cámara para ARCore y pedir la sesión en el mismo toque (Chrome lo exige)
+  camWasOn = !!camStream; stopCam(); video.srcObject = null;
+  let req;
+  try { req = ARMode.request(navigator.xr, $('overlay')); } catch (e) { arError('No se pudo pedir la sesión AR: ' + e.message); return; }
+  if (!cur.view.startsWith('ar-')) { const i = all().findIndex(p => p.view === 'ar-scan'); if (i >= 0) selectPreset(i); }
+  if (!ar) ar = new ARMode(gl, dt => tickParams(dt), () => {
     inAR = false; document.body.classList.remove('inar'); $('ar').classList.remove('on'); clearInterval(arHintT);
     if (camWasOn) startCamera().catch(() => {});
   });
-  if (!cur.view.startsWith('ar-')) { const i = all().findIndex(p => p.view === 'ar-scan'); if (i >= 0) selectPreset(i); }
-  camWasOn = !!camStream; stopCam();
-  try {
-    await ar.start(); inAR = true; document.body.classList.add('inar'); $('ar').classList.add('on'); hideStart();
+  ar.start(req).then(() => {
+    inAR = true; document.body.classList.add('inar'); $('ar').classList.add('on'); hideStart();
     arHintT = setInterval(() => { $('arhint').textContent = ar.status || ''; $('arhint').style.display = ar.status ? '' : 'none'; }, 400);
-  } catch (e) { toast('No se pudo iniciar AR: ' + e.message); if (camWasOn) startCamera().catch(() => {}); }
+  }).catch(e => {
+    const n = e && e.name, m = (e && e.message) || String(e);
+    let hint = '';
+    if (n === 'NotSupportedError') hint = ' · Instala o actualiza «Servicios de Google Play para RA» en la Play Store.';
+    else if (n === 'SecurityError' || n === 'NotAllowedError') hint = ' · Acepta el permiso de cámara y de RA, y vuelve a pulsar AR.';
+    else if (/camera|cámara|busy/i.test(m)) hint = ' · La cámara estaba ocupada: vuelve a pulsar AR.';
+    arError('No se pudo iniciar AR (' + (n || 'error') + '): ' + m + hint);
+    if (camWasOn) startCamera().catch(() => {});
+  });
 }
 $('ar').onclick = () => inAR ? ar.stop() : enterAR();
 

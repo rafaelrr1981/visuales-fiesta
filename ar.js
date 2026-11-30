@@ -44,25 +44,30 @@ function invert(m) {
 const mulv = (m, x, y, z, w) => [m[0] * x + m[4] * y + m[8] * z + m[12] * w, m[1] * x + m[5] * y + m[9] * z + m[13] * w, m[2] * x + m[6] * y + m[10] * z + m[14] * w, m[3] * x + m[7] * y + m[11] * z + m[15] * w];
 
 export class ARMode {
-  constructor(gl, overlay, tick, onEnd) {
-    this.gl = gl; this.overlay = overlay; this.tick = tick; this.onEnd = onEnd; this.session = null;
+  constructor(gl, tick, onEnd) {
+    this.gl = gl; this.tick = tick; this.onEnd = onEnd; this.session = null;
     this.prog = compile(gl, VS, FS);
     this.vao = gl.createVertexArray(); this.buf = gl.createBuffer();
     this.max = 0; this.head = 0; this.count = 0;
   }
-  static async supported() { try { return !!navigator.xr && await navigator.xr.isSessionSupported('immersive-ar'); } catch { return false; } }
-  async start() {
-    const gl = this.gl;
-    await gl.makeXRCompatible();
-    const s = await navigator.xr.requestSession('immersive-ar', {
-      requiredFeatures: ['depth-sensing'], optionalFeatures: ['dom-overlay', 'local-floor'], domOverlay: { root: this.overlay },
-      depthSensing: { usagePreference: ['cpu-optimized'], dataFormatPreference: ['luminance-alpha', 'float32'] },
+  // se llama directamente dentro del toque del usuario, sin esperas previas
+  static request(xr, overlay) {
+    return xr.requestSession('immersive-ar', {
+      optionalFeatures: ['depth-sensing', 'dom-overlay', 'local-floor'], domOverlay: { root: overlay },
+      depthSensing: { usagePreference: ['cpu-optimized', 'gpu-optimized'], dataFormatPreference: ['luminance-alpha', 'float32'] },
     });
+  }
+  async start(req) {
+    const gl = this.gl;
+    const s = await req;
+    try { await gl.makeXRCompatible(); } catch {}
     this.session = s;
+    this.cpuDepth = !s.depthUsage || s.depthUsage === 'cpu-optimized';
     s.updateRenderState({ baseLayer: new XRWebGLLayer(s, gl, { alpha: true, antialias: false }) });
     try { this.ref = await s.requestReferenceSpace('local-floor'); } catch { this.ref = await s.requestReferenceSpace('local'); }
     s.addEventListener('end', () => { this.session = null; this.onEnd?.(); });
     this.last = 0; this.points = null; this.rain = null; this.status = 'Mueve el móvil despacio para que ARCore calcule la profundidad';
+    this.noDepth = s.enabledFeatures ? !s.enabledFeatures.includes('depth-sensing') : false;
     s.requestAnimationFrame((t, f) => this.frame(t, f));
   }
   stop() { this.session?.end().catch(() => {}); }
@@ -80,12 +85,12 @@ export class ARMode {
     gl.bindFramebuffer(gl.FRAMEBUFFER, layer.framebuffer); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     if (!pose) return;
     const view = pose.views[0]; const vp = layer.getViewport(view);
-    let depth = null; try { depth = frame.getDepthInformation(view); } catch { depth = null; }
+    let depth = null; if (!this.noDepth && this.cpuDepth) { try { depth = frame.getDepthInformation(view); } catch { depth = null; } }
     const mode = P.view === 'ar-rain' ? 1 : 0;
     const proj = view.projectionMatrix, viewM = view.transform.inverse.matrix, camM = view.transform.matrix, invP = invert(proj);
     if (mode === 0) this.scan(P, depth, invP, camM, lv);
     else this.updateRain(P, depth, proj, viewM, camM, dt, lv);
-    this.status = depth ? '' : 'Mueve el móvil despacio para que ARCore calcule la profundidad';
+    this.status = this.noDepth ? 'AR activo, pero Chrome no ha dado la profundidad de ARCore: la lluvia caerá sin chocar' : !this.cpuDepth ? 'Profundidad solo en GPU: actualiza Chrome' : depth ? '' : 'Mueve el móvil despacio para que ARCore calcule la profundidad';
     gl.viewport(vp.x, vp.y, vp.width, vp.height);
     const u = this.prog.u; gl.useProgram(this.prog.p);
     gl.uniformMatrix4fv(u.proj, false, proj); gl.uniformMatrix4fv(u.view, false, viewM);
