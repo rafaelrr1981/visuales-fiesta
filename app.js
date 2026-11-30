@@ -305,10 +305,12 @@ function enterAR() {
   let req;
   try { req = ARMode.request(navigator.xr, $('overlay')); } catch (e) { arError('No se pudo pedir la sesión AR: ' + e.message); return; }
   if (!cur.view.startsWith('ar-')) { const i = all().findIndex(p => p.view === 'ar-scan'); if (i >= 0) selectPreset(i); }
-  if (!ar) ar = new ARMode(gl, dt => tickParams(dt), () => {
-    inAR = false; document.body.classList.remove('inar'); $('ar').classList.remove('on'); clearInterval(arHintT);
-    if (camWasOn) startCamera().catch(() => {});
-  });
+  try {
+    if (!ar) ar = new ARMode(gl, dt => tickParams(dt), () => {
+      inAR = false; document.body.classList.remove('inar'); $('ar').classList.remove('on'); clearInterval(arHintT);
+      if (camWasOn) startCamera().catch(() => {});
+    });
+  } catch (e) { req.then(s => s.end()).catch(() => {}); arError('Error interno del modo AR: ' + e.message); return; }
   ar.start(req).then(() => {
     inAR = true; document.body.classList.add('inar'); $('ar').classList.add('on'); hideStart();
     arHintT = setInterval(() => { $('arhint').textContent = ar.status || ''; $('arhint').style.display = ar.status ? '' : 'none'; }, 400);

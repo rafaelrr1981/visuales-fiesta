@@ -3,7 +3,7 @@
 import { compile } from './depth.js';
 
 const VS = `#version 300 es
-precision highp float;
+precision highp float; precision highp int;
 layout(location = 0) in vec4 a; // xyz + info
 uniform mat4 proj, view; uniform float psize, viewH, t, low, high, wave, waveFreq, bright; uniform vec3 pal[4]; uniform int mode;
 out vec3 vCol;
@@ -24,7 +24,7 @@ void main(){
   }
 }`;
 const FS = `#version 300 es
-precision highp float; in vec3 vCol; out vec4 o; uniform int mode;
+precision highp float; precision highp int; in vec3 vCol; out vec4 o; uniform int mode;
 void main(){ if (mode == 0) { vec2 d = gl_PointCoord - 0.5; float r = dot(d, d) * 4.0; if (r > 1.0) discard; o = vec4(vCol * (1.0 - r), 1.0); }
   else o = vec4(vCol, 1.0); }`;
 
