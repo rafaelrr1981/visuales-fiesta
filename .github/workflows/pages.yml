@@ -26,8 +26,6 @@ jobs:
           mkdir -p _site && cp -r index.html app.js depth.js render.js audio.js presets.js detail.js sw.js manifest.webmanifest icon.svg model.json weights.js _site/
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
-        with:
-          enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
