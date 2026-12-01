@@ -77,6 +77,11 @@ export const TARGETS = [
   { k: 'vsmear', l: 'MESA · Estirar vertical', r: 1 }, { k: 'bgNoise', l: 'MESA · Estática de fondo', r: 1 }, { k: 'solar', l: 'MESA · Solarizar', r: 1 },
   { k: 'foldY', l: 'MESA · Líneas H', r: 0.6 },
   { k: 'vAmp', l: 'VECTORS · Amplitud', r: 1.5 }, { k: 'vSpeed', l: 'VECTORS · Velocidad', r: 2 }, { k: 'vBright', l: 'VECTORS · Brillo', r: 1.5 },
+  { k: 'm2t', l: 'MESA 2 · T-BAR', r: 1 }, { k: 'w1amt', l: 'MESA 2 · Realimentación 1', r: 1 }, { k: 'w2amt', l: 'MESA 2 · Realimentación 2', r: 1 },
+  { k: 'w1zoom', l: 'MESA 2 · Zoom realim. 1', r: 0.15 }, { k: 'w1rot', l: 'MESA 2 · Giro realim. 1', r: 0.15 }, { k: 'w1hue', l: 'MESA 2 · Tono realim. 1', r: 0.4 },
+  { k: 'w2hue', l: 'MESA 2 · Tono realim. 2', r: 0.4 }, { k: 'nHead', l: 'MESA 2 · Cabezal', r: 1 }, { k: 'nTrack', l: 'MESA 2 · Tracking', r: 1 },
+  { k: 'nRing', l: 'MESA 2 · Ringing', r: 1 }, { k: 'nComp', l: 'MESA 2 · Ruido de señal', r: 0.4 }, { k: 'nEdge', l: 'MESA 2 · Onda de borde', r: 1.5 },
+  { k: 'nChroma', l: 'MESA 2 · Ruido de croma', r: 0.5 }, { k: 'm2oFreq', l: 'MESA 2 · Bandas del oscilador', r: 30 }, { k: 'm2mos', l: 'MESA 2 · Mosaico B', r: 1 },
   { k: 'vRot', l: 'VECTORS · Giro 3D', r: 2 }, { k: 'vCam', l: 'VECTORS · Cámara', r: 1 }, { k: 'vScale', l: 'VECTORS · Escala ruido', r: 1 }, { k: 'hatch', l: 'MESA · Trama de líneas', r: 1 }, { k: 'htone', l: 'MESA · Trama de puntos', r: 1 },
 ];
 // MESA analógica: potenciómetros por sección (g), con su valor por defecto (d)
@@ -158,6 +163,67 @@ export const VEC_PARAMS = [
   { g: 'Aspecto', k: 'vDotSize', l: 'Tam. punto', min: 0.5, max: 4, d: 1.6 },
   { g: 'Aspecto', k: 'vArrows', l: 'Flechas', min: 0, max: 1, d: 1, step: 1, opts: ['No', 'Sí'] },
 ];
+// MESA 2: mezclador A/B (MX50), realimentación con retardo (Waaave) y señal NTSC/VHS (ntsc-rs)
+export const MESA2_PARAMS = [
+  { g: 'Mezclador A/B', k: 'm2soft', l: 'Suavidad', min: 0, max: 0.5, d: 0.02 },
+  { g: 'Mezclador A/B', k: 'm2border', l: 'Borde', min: 0, max: 0.05, d: 0 },
+  { g: 'Mezclador A/B', k: 'm2kthr', l: 'Nivel key', min: 0, max: 1, d: 0.35 },
+  { g: 'Mezclador A/B', k: 'm2ksoft', l: 'Suav. key', min: 0, max: 0.3, d: 0.05 },
+  { g: 'Mezclador A/B', k: 'm2ksim', l: 'Similitud', min: 0, max: 1, d: 0.3 },
+  { g: 'Mezclador A/B', k: 'm2fade', l: 'Fundido', min: 0, max: 1, d: 0 },
+  { g: 'Mezclador A/B', k: 'm2auto', l: 'Auto (s)', min: 0.2, max: 6, d: 1.5 },
+  { g: 'Bus B', k: 'm2mos', l: 'Mosaico', min: 0, max: 1, d: 0 },
+  { g: 'Bus B', k: 'm2paint', l: 'Pintura', min: 0, max: 1, d: 0 },
+  { g: 'Bus B', k: 'm2strobe', l: 'Estrobo', min: 0, max: 1, d: 0 },
+  { g: 'Bus B', k: 'm2oFreq', l: 'Osc. bandas', min: 1, max: 60, d: 8 },
+  { g: 'Bus B', k: 'm2oSync', l: 'Osc. veloc.', min: -3, max: 3, d: 0.3 },
+  { g: 'Bus B', k: 'm2oOff', l: 'Osc. color', min: 0, max: 1, d: 0.1 },
+  { g: 'Bus B', k: 'm2oRot', l: 'Osc. ángulo', min: -3.14, max: 3.14, d: 0 },
+  { g: 'Realimentación 1', k: 'w1amt', l: 'Cantidad', min: 0, max: 1, d: 0 },
+  { g: 'Realimentación 1', k: 'w1del', l: 'Retardo (s)', min: 0, max: 4, d: 0 },
+  { g: 'Realimentación 1', k: 'w1zoom', l: 'Zoom', min: 0.8, max: 1.25, d: 1.02 },
+  { g: 'Realimentación 1', k: 'w1rot', l: 'Giro', min: -0.2, max: 0.2, d: 0 },
+  { g: 'Realimentación 1', k: 'w1x', l: 'Despl. X', min: -0.1, max: 0.1, d: 0 },
+  { g: 'Realimentación 1', k: 'w1y', l: 'Despl. Y', min: -0.1, max: 0.1, d: 0 },
+  { g: 'Realimentación 1', k: 'w1hue', l: 'Tono', min: -0.5, max: 0.5, d: 0.02 },
+  { g: 'Realimentación 1', k: 'w1sat', l: 'Saturación', min: 0, max: 2, d: 1 },
+  { g: 'Realimentación 1', k: 'w1bri', l: 'Brillo', min: 0, max: 1.5, d: 1 },
+  { g: 'Realimentación 2', k: 'w2amt', l: 'Cantidad', min: 0, max: 1, d: 0 },
+  { g: 'Realimentación 2', k: 'w2del', l: 'Retardo (s)', min: 0, max: 4, d: 1 },
+  { g: 'Realimentación 2', k: 'w2zoom', l: 'Zoom', min: 0.8, max: 1.25, d: 0.98 },
+  { g: 'Realimentación 2', k: 'w2rot', l: 'Giro', min: -0.2, max: 0.2, d: 0 },
+  { g: 'Realimentación 2', k: 'w2x', l: 'Despl. X', min: -0.1, max: 0.1, d: 0 },
+  { g: 'Realimentación 2', k: 'w2y', l: 'Despl. Y', min: -0.1, max: 0.1, d: 0 },
+  { g: 'Realimentación 2', k: 'w2hue', l: 'Tono', min: -0.5, max: 0.5, d: 0 },
+  { g: 'Realimentación 2', k: 'w2sat', l: 'Saturación', min: 0, max: 2, d: 1 },
+  { g: 'Realimentación 2', k: 'w2bri', l: 'Brillo', min: 0, max: 1.5, d: 1 },
+  { g: 'Realimentación 2', k: 'wthr', l: 'Umbral key', min: 0, max: 1, d: 0.4 },
+  { g: 'Señal NTSC/VHS (ntsc-rs)', k: 'nHead', l: 'Cabezal', min: 0, max: 1, d: 0.5 },
+  { g: 'Señal NTSC/VHS (ntsc-rs)', k: 'nTrack', l: 'Tracking', min: 0, max: 1, d: 0 },
+  { g: 'Señal NTSC/VHS (ntsc-rs)', k: 'nRing', l: 'Ringing', min: 0, max: 1, d: 0.5 },
+  { g: 'Señal NTSC/VHS (ntsc-rs)', k: 'nEdge', l: 'Onda borde', min: 0, max: 2, d: 0.5 },
+  { g: 'Señal NTSC/VHS (ntsc-rs)', k: 'nComp', l: 'Ruido señal', min: 0, max: 0.5, d: 0.05 },
+  { g: 'Señal NTSC/VHS (ntsc-rs)', k: 'nSnow', l: 'Nieve', min: 0, max: 1, d: 0.05 },
+  { g: 'Señal NTSC/VHS (ntsc-rs)', k: 'nChroma', l: 'Ruido croma', min: 0, max: 0.6, d: 0.1 },
+  { g: 'Señal NTSC/VHS (ntsc-rs)', k: 'nLumN', l: 'Ruido luma', min: 0, max: 0.3, d: 0.01 },
+  { g: 'Señal NTSC/VHS (ntsc-rs)', k: 'nSmear', l: 'Emborronado', min: 0, max: 1, d: 0.5 },
+  { g: 'Señal NTSC/VHS (ntsc-rs)', k: 'nSharp', l: 'Nitidez', min: 0, max: 3, d: 1 },
+  { g: 'Señal NTSC/VHS (ntsc-rs)', k: 'nPhase', l: 'Error fase', min: -0.5, max: 0.5, d: 0 },
+  { g: 'Señal NTSC/VHS (ntsc-rs)', k: 'nPhaseN', l: 'Fase/línea', min: 0, max: 0.2, d: 0.001 },
+  { g: 'Señal NTSC/VHS (ntsc-rs)', k: 'nDelay', l: 'Retraso croma', min: -10, max: 10, d: 0 },
+  { g: 'Señal NTSC/VHS (ntsc-rs)', k: 'nLoss', l: 'Pérdida croma', min: 0, max: 1, d: 0 },
+  { g: 'Señal NTSC/VHS (ntsc-rs)', k: 'nSat', l: 'Saturación', min: 0, max: 2, d: 1 },
+  { g: 'Señal NTSC/VHS (ntsc-rs)', k: 'nSeed', l: 'Semilla', min: 0, max: 99, d: 0, step: 1 },
+];
+export const M2_OPTS = {
+  m2src: ['Vídeo B', 'Cámara limpia', 'Oscilador', 'Retardo'],
+  m2mode: ['Mezcla', 'Cortinilla', 'Luma key', 'Chroma key', 'NAM', 'Suma', 'Diferencia'],
+  m2wipe: ['Horizontal', 'Vertical', 'Diagonal', 'Caja', 'Círculo', 'Rombo', 'Reloj', 'Persiana'],
+  wmode: ['Mezcla', 'Key claro', 'Key oscuro', 'Suma', 'Diferencia'],
+  wmirror: ['Sin espejo', 'Espejo H', 'Espejo V', 'Espejo HV'],
+  nTape: ['Emisión', 'Cinta SP', 'Cinta LP', 'Cinta EP'],
+  nLines: ['240 líneas', '480 líneas'],
+};
 export const TRIGGERS = [['tear', 'Desgarro'], ['roll', 'Rodar'], ['freeze', 'Congelar'], ['neg', 'Negativo'], ['swap', 'Canales'], ['mosh', 'Datamosh'], ['snow', 'Nieve'], ['black', 'Apagón'], ['bend', 'Locura']];
 export const SOURCES = [['', '—'], ['low', 'Graves'], ['mid', 'Medios'], ['high', 'Agudos'], ['kick', 'Golpe']];
 
@@ -197,6 +263,9 @@ const BASE = {
 };
 for (const p of MESA_PARAMS) BASE[p.k] = p.d;
 for (const p of VEC_PARAMS) BASE[p.k] = p.d;
+for (const p of MESA2_PARAMS) BASE[p.k] = p.d;
+Object.assign(BASE, { mesa2: false, ntsc: false, m2t: 0, m2src: 2, m2mode: 0, m2wipe: 4, wmode: 0, wmirror: 0, nTape: 2, nLines: 0, nVBlend: 1,
+  m2nega: 0, m2mono: 0, m2still: 0, m2fadeW: 0, m2kinv: 0, m2bcol: '#ffffff', m2kcol: '#00ff00', m2autoKick: false });
 Object.assign(BASE, { vmode: 'field', vBg: '#050507', vAutoPulse: false, vAutoSeed: false });
 export const DEFAULTS = BASE;
 
@@ -331,6 +400,21 @@ export const FACTORY = [
     colorize: 0.85, edges: 0.8, edgeColor: '#5dffc0', vsmear: 0.3, melt: 0.3, warp: 0.1, conv: 0.4, bgFlat: 0.5, bgColor: '#5a10a0', bgTex: 0.6,
     scanl: 0.2, halo: 0.35, evo: 0.5, evoPer: 10, auto: { mosh: true },
     mods: [{ t: 'warp', s: 'low', a: 0.2 }, { t: 'edges', s: 'kick', a: 0.5 }] },
+  // MESA 2 (mezclador MX50, realimentación con retardo, señal NTSC/VHS)
+  { name: 'M2 · Cortinilla círculo', ...BASE, view: 'camera', mesa2: true, m2src: 2, m2mode: 1, m2wipe: 4, m2t: 0.45, m2soft: 0.01, m2border: 0.012, m2bcol: '#ffffff',
+    m2oFreq: 14, m2oSync: 0.5, m2oOff: 0.15, m2oRot: 0.6, m2auto: 0.8, m2autoKick: true, mods: [{ t: 'm2oFreq', s: 'low', a: 10 }] },
+  { name: 'M2 · Luma key sobre oscilador', ...BASE, view: 'camera', mesa2: true, m2src: 2, m2mode: 2, m2t: 1, m2kthr: 0.3, m2ksoft: 0.06, m2oFreq: 6, m2oSync: 0.4, m2oOff: 0.22, m2oRot: 0.8,
+    ntsc: true, nTape: 1, nHead: 0.3, nRing: 0.4, mods: [{ t: 'm2oFreq', s: 'low', a: 8 }, { t: 'nHead', s: 'kick', a: 0.6 }] },
+  { name: 'M2 · Túnel Waaave', ...BASE, view: 'camera', mesa2: true, m2t: 0, w1amt: 0.85, w1del: 0, w1zoom: 1.06, w1rot: 0.04, w1hue: 0.03, w1sat: 1.08, w1bri: 0.98,
+    w2amt: 0.4, w2del: 1, w2zoom: 0.96, w2rot: -0.02, w2hue: -0.05, wmode: 1, wthr: 0.55, mods: [{ t: 'w1rot', s: 'mid', a: 0.08 }, { t: 'w1hue', s: 'high', a: 0.15 }] },
+  { name: 'M2 · Eco de 2 segundos', ...BASE, view: 'camera', mesa2: true, w2amt: 0.55, w2del: 2, w2zoom: 1, w2hue: 0.25, w2sat: 1.3, wmode: 0, w1amt: 0.3, w1del: 0.5, w1hue: -0.15, w1zoom: 1.0,
+    mods: [{ t: 'w2amt', s: 'low', a: 0.25 }] },
+  { name: 'M2 · VHS auténtico', ...BASE, view: 'camera', mesa2: true, ntsc: true, nTape: 2, nHead: 0.5, nTrack: 0.25, nRing: 0.5, nEdge: 0.6, nComp: 0.08, nChroma: 0.15, nSnow: 0.1,
+    mods: [{ t: 'nTrack', s: 'kick', a: 0.5 }, { t: 'nEdge', s: 'low', a: 0.6 }] },
+  { name: 'M2 · Emisión NTSC', ...BASE, view: 'camera', mesa2: true, ntsc: true, nTape: 0, nHead: 0, nRing: 0.3, nComp: 0.15, nPhaseN: 0.02, nSharp: 1.5, nVBlend: 0, nLines: 1,
+    mods: [{ t: 'nComp', s: 'high', a: 0.3 }] },
+  { name: 'M2 · Retardo en cinta', ...BASE, view: 'camera', mesa2: true, w2amt: 0.5, w2del: 1.5, w2hue: 0.1, wmode: 3, ntsc: true, nTape: 3, nTrack: 0.5, nHead: 0.7, nEdge: 1,
+    mods: [{ t: 'w2amt', s: 'low', a: 0.3 }, { t: 'nTrack', s: 'kick', a: 0.4 }] },
   // VECTORS (líneas, campos y partículas simples)
   { name: 'Vec · Cubo erosionado', ...BASE, view: 'vec', vmode: 'erode', palette: PALETTES.Blanco, vBg: '#000000', vCount: 46, vScale: 1, vGrow: 14, vRot: 0.6, vDotSize: 1.4, vBright: 1, bloom: 0.3, vignette: 0.35,
     mods: [{ t: 'vRot', s: 'mid', a: 0.25 }, { t: 'vBright', s: 'kick', a: 0.3 }] },

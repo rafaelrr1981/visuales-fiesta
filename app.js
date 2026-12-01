@@ -3,7 +3,7 @@ import { DetailDepth } from './detail.js';
 import { ARMode } from './ar.js';
 import { Renderer } from './render.js';
 import { AudioEngine, SpectrumEditor, BAND_COLORS } from './audio.js';
-import { PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
+import { PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
 import { VMODES } from './vectors.js';
 
 const $ = id => document.getElementById(id);
@@ -158,17 +158,18 @@ function selectPreset(i) {
 const slug = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 let liveThumbs = store.get('thumbs', {});
 const isVec = p => p.view === 'vec';
+const isM2 = p => !!p.mesa2;
 const isMesa = p => !!p.mesa && !(p.view || '').startsWith('ar-') && !isVec(p);
 function thumbOf(p) { return liveThumbs[p.name] || (p.factory && !(p.view || '').startsWith('ar-') ? 'thumbs/' + slug(p.name) + '.webp' : ''); }
 function renderPresetList() {
-  const list = all(); $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = '';
+  const list = all(); $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = '';
   list.forEach((p, i) => {
     const b = document.createElement('button'); b.className = 'tcard' + (i === curIdx ? ' on' : ''); b.setAttribute('aria-label', p.name);
     const th = thumbOf(p);
     if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.onerror = () => im.remove(); b.appendChild(im); }
     else { const s = document.createElement('div'); s.className = 'tsw'; p.palette.forEach(c => { const x = document.createElement('b'); x.style.background = c; s.appendChild(x); }); b.appendChild(s); }
-    const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
-    b.onclick = () => selectPreset(i); (isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist')).appendChild(b);
+    const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
+    b.onclick = () => selectPreset(i); (isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist')).appendChild(b);
   });
 }
 // captura la miniatura de un preset tuyo (o AR) tras unos segundos en pantalla
@@ -298,8 +299,47 @@ $('vapulse').onclick = () => { cur.vAutoPulse = !cur.vAutoPulse; markVec(); dirt
 $('vaseed').onclick = () => { cur.vAutoSeed = !cur.vAutoSeed; markVec(); dirty(); };
 $('vbg').oninput = () => { cur.vBg = $('vbg').value; dirty(); };
 let vKick = 0;
+// ---------- pestaña Mesa 2 ----------
+buildKnobs('m2knobs', MESA2_PARAMS);
+const m2groups = {};
+for (const [key, opts] of Object.entries(M2_OPTS)) { const box = $(key); m2groups[key] = box;
+  opts.forEach((l, i) => { const b = document.createElement('button'); b.textContent = l; b.onclick = () => { cur[key] = i; markM2(); dirty(); }; box.appendChild(b); }); }
+const M2_TOGGLES = ['m2nega', 'm2mono', 'm2still', 'm2kinv', 'm2fadeW', 'nVBlend'];
+M2_TOGGLES.forEach(k => { $(k).onclick = () => { cur[k] = cur[k] ? 0 : 1; markM2(); dirty(); }; });
+function markM2() {
+  for (const [key, box] of Object.entries(m2groups)) [...box.children].forEach((b, i) => b.classList.toggle('on', Math.round(cur[key] || 0) === i));
+  M2_TOGGLES.forEach(k => $(k).classList.toggle('on', !!cur[k]));
+  $('m2on').classList.toggle('on', !!cur.mesa2); $('m2on').textContent = cur.mesa2 ? 'MESA 2: encendida' : 'MESA 2: apagada';
+  $('ntscon').classList.toggle('on', !!cur.ntsc); $('ntscon').textContent = cur.ntsc ? 'Señal NTSC/VHS: sí' : 'Señal NTSC/VHS: no';
+  $('m2t').value = cur.m2t ?? 0; $('m2takek').classList.toggle('on', !!cur.m2autoKick);
+  $('m2bcol').value = cur.m2bcol || '#ffffff'; $('m2kcol').value = cur.m2kcol || '#00ff00';
+}
+$('m2on').onclick = () => { cur.mesa2 = !cur.mesa2; markM2(); dirty(); };
+$('ntscon').onclick = () => { cur.ntsc = !cur.ntsc; if (cur.ntsc) cur.mesa2 = true; markM2(); dirty(); };
+$('m2t').oninput = () => { cur.m2t = +$('m2t').value; take = null; dirty(); };
+$('m2bcol').oninput = () => { cur.m2bcol = $('m2bcol').value; dirty(); };
+$('m2kcol').oninput = () => { cur.m2kcol = $('m2kcol').value; dirty(); };
+// AUTO TAKE: la T-BAR viaja sola de A a B (o al revés) en «Auto (s)» segundos
+let take = null;
+function startTake() { const from = cur.m2t ?? 0; take = { from, to: from < 0.5 ? 1 : 0, t0: performance.now(), dur: Math.max(0.2, cur.m2auto || 1.5) * 1000 }; }
+function stepTake() { if (!take) return; const k = Math.min(1, (performance.now() - take.t0) / take.dur), e = k * k * (3 - 2 * k);
+  cur.m2t = take.from + (take.to - take.from) * e; $('m2t').value = cur.m2t; if (k >= 1) take = null; }
+$('m2take').onclick = () => { if (!cur.mesa2) { cur.mesa2 = true; markM2(); } startTake(); };
+$('m2takek').onclick = () => { cur.m2autoKick = !cur.m2autoKick; markM2(); dirty(); };
+// vídeo (o imagen) para el bus B
+let vidBImg = null;
+$('m2vid').onclick = () => $('m2file').click();
+$('m2file').onchange = () => { const f = $('m2file').files[0]; if (!f) return; const url = URL.createObjectURL(f);
+  if (f.type.startsWith('image/')) { vidBImg = new Image(); vidBImg.onload = () => { vidBImg.dirty = true; }; vidBImg.src = url; $('vidB').removeAttribute('src'); }
+  else { vidBImg = null; const v = $('vidB'); v.src = url; v.play().catch(() => {}); }
+  cur.m2src = 0; cur.mesa2 = true; markM2(); dirty(); toast('Vídeo B cargado: ' + f.name); };
+function uploadB() {
+  if (!cur.mesa2 || Math.round(cur.m2src || 0) !== 0 || !R || !R.mesa2) return;
+  if (vidBImg) { if (vidBImg.dirty && vidBImg.complete) { vidBImg.dirty = false; R.mesa2.uploadB(Object.assign(vidBImg, { readyState: 4 })); } }
+  else if ($('vidB').src) R.mesa2.uploadB($('vidB'));
+}
 function buildMesa() {
-  for (const k in knobUI) drawKnob(k); markVec();
+  for (const k in knobUI) drawKnob(k); markVec(); markM2(); take = null;
   [...$('trigs').querySelectorAll('.auto')].forEach(a => a.classList.toggle('on', !!(cur.auto || {})[a.dataset.k]));
   $('mesaon').classList.toggle('on', !!cur.mesa); $('mesaon').textContent = cur.mesa ? 'MESA: encendida' : 'MESA: apagada';
   $('keyon').checked = cur.keyOn !== false; $('tbar').value = cur.tbar ?? 1; $('bgcol').value = cur.bgColor || cur.palette[2]; $('edgecol').value = cur.edgeColor || cur.palette[3]; evoS.hue = 0; evoS.bgHue = 0;
@@ -321,6 +361,8 @@ function hueRot([r, g, b], f) { // gira el tono una fracción f de vuelta
 }
 function evolve(P, dt, src) {
   evoS.t += dt;
+  if (cur.mesa2 && cur.m2autoKick && src.kick > 0.5 && vKick <= 0.5 && !take) startTake();
+  if (take) { stepTake(); P.m2t = cur.m2t; }
   if (cur.view === 'vec' && cur.vAutoSeed && src.kick > 0.5 && vKick <= 0.5) { cur.vSeed = 1 + Math.floor(Math.random() * 999); P.vSeed = cur.vSeed; } vKick = src.kick;
   if (P.evo > 0) { const per = Math.max(1, P.evoPer || 12);
     EVO_KEYS.forEach((k, i) => { if (P[k]) P[k] *= 1 - P.evo + P.evo * (0.5 + 0.5 * Math.sin(evoS.t * 2 * Math.PI / per * (0.7 + (i % 5) * 0.15) + i * 1.7)); }); }
@@ -619,7 +661,7 @@ function frame(now) {
   }
   const hasLayers = layers.some(L => L.kind !== 'main');
   if (!hasSource && !hasLayers) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
-  else { uploadLayers(); R.draw(P, W, H, now / 1000, layers); grabThumb(); }
+  else { uploadLayers(); uploadB(); R.draw(P, W, H, now / 1000, layers); grabThumb(); }
   cpuAcc += performance.now() - c0; perfAcc += dt; perfN++;
   if (now - perfT > 2000) { // calidad automática: baja o sube la resolución para mantener la fluidez
     const fpsNow = perfN / perfAcc, target = Math.min(fpsCap || 60, 60);

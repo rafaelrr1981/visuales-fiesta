@@ -3,6 +3,7 @@ import { compile, makeTarget, FULLSCREEN_VS } from './depth.js';
 import { Sim } from './sim.js';
 import { Analog } from './analog.js';
 import { Vectors } from './vectors.js';
+import { Mesa2 } from './mesa2.js';
 import { FS_FX, VS_LINES, FS_LINES, VS_VOX, FS_VOX, FS_SCAN, makeGlyphAtlas } from './fx.js';
 const FS_POST = `#version 300 es
 precision highp float;
@@ -362,10 +363,13 @@ export class Renderer {
     else { gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
     const useLayers = layers && layers.some(L => L.kind !== 'main' && L.visible) || (layers && layers.some(L => L.kind === 'main' && (!L.visible || L.opacity < 1 || L.mode)));
     const src = useLayers ? this.composite([...layers].reverse(), W, H) : this.outT;
-    if (P.mesa) { // mesa analógica: el posprocesado va a un destino intermedio y la mesa pinta la pantalla
-      if (!this.analog) this.analog = new Analog(this.gl, this);
-      this.post(P, W, H, t, src, this.analog.target(W, H)); this.analog.run(P, W, H, t);
-    } else this.post(P, W, H, t, src);
+    // cadena: posprocesado → Mesa 2 (mezclador, realimentación, señal NTSC) → Mesa (CRT y glitch) → pantalla
+    if (P.mesa && !this.analog) this.analog = new Analog(this.gl, this);
+    if (P.mesa2 && !this.mesa2) this.mesa2 = new Mesa2(this.gl, this);
+    const aT = P.mesa ? this.analog.target(W, H) : null;
+    this.post(P, W, H, t, src, P.mesa2 ? this.mesa2.target(W, H) : aT);
+    if (P.mesa2) this.mesa2.run(P, W, H, t, aT);
+    if (P.mesa) this.analog.run(P, W, H, t);
   }
   drawScene(P, W, H, t) {
     const gl = this.gl;
