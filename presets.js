@@ -82,6 +82,9 @@ export const TARGETS = [
   { k: 'w2hue', l: 'MESA 2 · Tono realim. 2', r: 0.4 }, { k: 'nHead', l: 'MESA 2 · Cabezal', r: 1 }, { k: 'nTrack', l: 'MESA 2 · Tracking', r: 1 },
   { k: 'nRing', l: 'MESA 2 · Ringing', r: 1 }, { k: 'nComp', l: 'MESA 2 · Ruido de señal', r: 0.4 }, { k: 'nEdge', l: 'MESA 2 · Onda de borde', r: 1.5 },
   { k: 'nChroma', l: 'MESA 2 · Ruido de croma', r: 0.5 }, { k: 'm2oFreq', l: 'MESA 2 · Bandas del oscilador', r: 30 }, { k: 'm2mos', l: 'MESA 2 · Mosaico B', r: 1 },
+  { k: 'bDepth', l: 'CUERPO · Profundidad 3D', r: 1.5 }, { k: 'bDelay', l: 'CUERPO · Retardo', r: 1.5 }, { k: 'bYaw', l: 'CUERPO · Ángulo', r: 1 },
+  { k: 'bRelease', l: 'CUERPO · Sensibilidad', r: 1 }, { k: 'bFlock', l: 'CUERPO · Vuelo', r: 2 }, { k: 'bLift', l: 'CUERPO · Ascenso', r: 1.5 },
+  { k: 'bDrift', l: 'CUERPO · Deriva fantasmas', r: 0.04 }, { k: 'bBird', l: 'CUERPO · Tamaño pájaro', r: 6 }, { k: 'bSize', l: 'CUERPO · Tamaño punto', r: 2 },
   { k: 'vRot', l: 'VECTORS · Giro 3D', r: 2 }, { k: 'vCam', l: 'VECTORS · Cámara', r: 1 }, { k: 'vScale', l: 'VECTORS · Escala ruido', r: 1 }, { k: 'hatch', l: 'MESA · Trama de líneas', r: 1 }, { k: 'htone', l: 'MESA · Trama de puntos', r: 1 },
 ];
 // MESA analógica: potenciómetros por sección (g), con su valor por defecto (d)
@@ -224,6 +227,30 @@ export const M2_OPTS = {
   nTape: ['Emisión', 'Cinta SP', 'Cinta LP', 'Cinta EP'],
   nLines: ['240 líneas', '480 líneas'],
 };
+// CUERPO: efectos basados en la profundidad del cuerpo (slit-scan 3D, bandada, enjambre, fantasmas)
+export const BODY_PARAMS = [
+  { g: 'Cuerpo', k: 'bCut', l: 'Recorte', min: 0, max: 1, d: 0.45 },
+  { g: 'Cuerpo', k: 'bDepth', l: 'Profund. 3D', min: 0, max: 2.5, d: 1 },
+  { g: 'Cuerpo', k: 'bRot', l: 'Vaivén', min: 0, max: 3, d: 0.6 },
+  { g: 'Cuerpo', k: 'bYaw', l: 'Ángulo', min: 0, max: 1.5, d: 0.5 },
+  { g: 'Cuerpo', k: 'bDens', l: 'Densidad', min: 0.2, max: 1.5, d: 0.7 },
+  { g: 'Cuerpo', k: 'bSize', l: 'Tam. punto', min: 0.5, max: 4, d: 1.6 },
+  { g: 'Cuerpo', k: 'bColor', l: 'Color real', min: 0, max: 1, d: 1 },
+  { g: 'Tiempo (slit-scan y fantasmas)', k: 'bDelay', l: 'Retardo (s)', min: 0.1, max: 3, d: 1.5 },
+  { g: 'Tiempo (slit-scan y fantasmas)', k: 'bGhosts', l: 'Fantasmas', min: 1, max: 12, d: 6, step: 1 },
+  { g: 'Tiempo (slit-scan y fantasmas)', k: 'bSpacing', l: 'Separación (s)', min: 0.03, max: 0.5, d: 0.12 },
+  { g: 'Tiempo (slit-scan y fantasmas)', k: 'bDecay', l: 'Persistencia', min: 0.3, max: 1, d: 0.8 },
+  { g: 'Tiempo (slit-scan y fantasmas)', k: 'bDrift', l: 'Deriva', min: -0.05, max: 0.05, d: 0.01 },
+  { g: 'Tiempo (slit-scan y fantasmas)', k: 'bTint', l: 'Teñido', min: 0, max: 1, d: 0.7 },
+  { g: 'Tiempo (slit-scan y fantasmas)', k: 'bBg', l: 'Fondo real', min: 0, max: 1, d: 0.25 },
+  { g: 'Partículas y bandada', k: 'bCount', l: 'Partíc. (miles)', min: 1, max: 64, d: 24, step: 1 },
+  { g: 'Partículas y bandada', k: 'bRelease', l: 'Sensibilidad', min: 0, max: 1, d: 0.5 },
+  { g: 'Partículas y bandada', k: 'bReturn', l: 'Retorno', min: 0.1, max: 3, d: 0.8 },
+  { g: 'Partículas y bandada', k: 'bFlock', l: 'Vuelo', min: 0, max: 3, d: 1 },
+  { g: 'Partículas y bandada', k: 'bLift', l: 'Ascenso', min: -1, max: 2, d: 0.6 },
+  { g: 'Partículas y bandada', k: 'bBird', l: 'Tam. pájaro', min: 2, max: 14, d: 6 },
+  { g: 'Partículas y bandada', k: 'bSil', l: 'Sombra', min: 0, max: 1, d: 0.9 },
+];
 export const TRIGGERS = [['tear', 'Desgarro'], ['roll', 'Rodar'], ['freeze', 'Congelar'], ['neg', 'Negativo'], ['swap', 'Canales'], ['mosh', 'Datamosh'], ['snow', 'Nieve'], ['black', 'Apagón'], ['bend', 'Locura']];
 export const SOURCES = [['', '—'], ['low', 'Graves'], ['mid', 'Medios'], ['high', 'Agudos'], ['kick', 'Golpe']];
 
@@ -264,6 +291,8 @@ const BASE = {
 for (const p of MESA_PARAMS) BASE[p.k] = p.d;
 for (const p of VEC_PARAMS) BASE[p.k] = p.d;
 for (const p of MESA2_PARAMS) BASE[p.k] = p.d;
+for (const p of BODY_PARAMS) BASE[p.k] = p.d;
+Object.assign(BASE, { bmode: 'slit', bAxis: 0, bBgCol: '#000000', bInk: '', bAutoRel: false, bBodyOnly: 1 });
 Object.assign(BASE, { mesa2: false, ntsc: false, m2t: 0, m2src: 2, m2mode: 0, m2wipe: 4, wmode: 0, wmirror: 0, nTape: 2, nLines: 0, nVBlend: 1,
   m2nega: 0, m2mono: 0, m2still: 0, m2fadeW: 0, m2kinv: 0, m2bcol: '#ffffff', m2kcol: '#00ff00', m2autoKick: false });
 Object.assign(BASE, { vmode: 'field', vBg: '#050507', vAutoPulse: false, vAutoSeed: false });
@@ -400,6 +429,24 @@ export const FACTORY = [
     colorize: 0.85, edges: 0.8, edgeColor: '#5dffc0', vsmear: 0.3, melt: 0.3, warp: 0.1, conv: 0.4, bgFlat: 0.5, bgColor: '#5a10a0', bgTex: 0.6,
     scanl: 0.2, halo: 0.35, evo: 0.5, evoPer: 10, auto: { mosh: true },
     mods: [{ t: 'warp', s: 'low', a: 0.2 }, { t: 'edges', s: 'kick', a: 0.5 }] },
+  // CUERPO (inspirados en piezas con Kinect: Memo Akten, Chris Milk, Kinect Flock, Sneaky Ghosts)
+  { name: 'Cuerpo · Slit-scan volumétrico', ...BASE, view: 'body', bmode: 'slit', bAxis: 0, bDelay: 1.5, bRot: 0.6, bYaw: 0.6, bDepth: 1.2, bColor: 1, palette: PALETTES.Hielo, bloom: 0.2, vignette: 0.25,
+    mods: [{ t: 'bYaw', s: 'mid', a: 0.3 }, { t: 'bDepth', s: 'kick', a: 0.5 }] },
+  { name: 'Cuerpo · Ola de tiempo radial', ...BASE, view: 'body', bmode: 'slit', bAxis: 3, bDelay: 2, bColor: 0.3, bDepth: 1.4, palette: PALETTES.Neón, bloom: 0.35, vignette: 0.2,
+    mods: [{ t: 'bDelay', s: 'low', a: 0.6 }] },
+  { name: 'Cuerpo · Tiempo por profundidad', ...BASE, view: 'body', bmode: 'slit', bAxis: 2, bDelay: 1, bColor: 1, bDepth: 1.6, bYaw: 0.8, palette: PALETTES.Térmico, bloom: 0.2,
+    mods: [{ t: 'bYaw', s: 'low', a: 0.3 }] },
+  { name: 'Cuerpo · Bandada (Sanctuary)', ...BASE, view: 'body', bmode: 'flock', bBgCol: '#f1eee8', bInk: '#0b0b0b', bSil: 0.95, bBird: 7, bCount: 12, bLift: 0.7, bRelease: 0.55, bAutoRel: true,
+    bloom: 0, vignette: 0.3, grain: 0.05, mods: [{ t: 'bFlock', s: 'mid', a: 0.6 }] },
+  { name: 'Cuerpo · Pájaros de luz', ...BASE, view: 'body', bmode: 'flock', bBgCol: '#000000', bInk: '#ffffff', bSil: 0.25, bBird: 6, bCount: 20, bAutoRel: true, bloom: 0.5, vignette: 0.2,
+    mods: [{ t: 'bLift', s: 'low', a: 0.6 }] },
+  { name: 'Cuerpo · Enjambre', ...BASE, view: 'body', bmode: 'swarm', bCount: 32, bSize: 1.6, bColor: 1, bFlock: 1, bRelease: 0.6, bSil: 0, bloom: 0.3,
+    mods: [{ t: 'bFlock', s: 'low', a: 0.8 }] },
+  { name: 'Cuerpo · Enjambre neón', ...BASE, view: 'body', bmode: 'swarm', bColor: 0, bInk: '#3df5ff', bCount: 48, bSize: 1.2, bSil: 0, palette: PALETTES.Neón, bloom: 0.6, bAutoRel: true,
+    mods: [{ t: 'bSize', s: 'mid', a: 1 }] },
+  { name: 'Cuerpo · Fantasmas', ...BASE, view: 'body', bmode: 'ghosts', bGhosts: 7, bSpacing: 0.12, bDecay: 0.8, bDrift: 0.012, bTint: 0.8, bBg: 0.2, palette: PALETTES.Neón, bloom: 0.3,
+    mods: [{ t: 'bDrift', s: 'low', a: 0.02 }] },
+  { name: 'Cuerpo · Eco blanco', ...BASE, view: 'body', bmode: 'ghosts', bGhosts: 10, bSpacing: 0.06, bDecay: 0.85, bDrift: 0, bTint: 1, bBg: 0, palette: PALETTES.Blanco, bloom: 0.4 },
   // MESA 2 (mezclador MX50, realimentación con retardo, señal NTSC/VHS)
   { name: 'M2 · Cortinilla círculo', ...BASE, view: 'camera', mesa2: true, m2src: 2, m2mode: 1, m2wipe: 4, m2t: 0.45, m2soft: 0.01, m2border: 0.012, m2bcol: '#ffffff',
     m2oFreq: 14, m2oSync: 0.5, m2oOff: 0.15, m2oRot: 0.6, m2auto: 0.8, m2autoKick: true, mods: [{ t: 'm2oFreq', s: 'low', a: 10 }] },

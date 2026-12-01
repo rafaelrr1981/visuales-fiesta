@@ -3,8 +3,9 @@ import { DetailDepth } from './detail.js';
 import { ARMode } from './ar.js';
 import { Renderer } from './render.js';
 import { AudioEngine, SpectrumEditor, BAND_COLORS } from './audio.js';
-import { PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
+import { PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
 import { VMODES } from './vectors.js';
+import { BMODES, BAXES } from './bodyfx.js';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -159,17 +160,18 @@ const slug = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase
 let liveThumbs = store.get('thumbs', {});
 const isVec = p => p.view === 'vec';
 const isM2 = p => !!p.mesa2;
+const isBody = p => p.view === 'body';
 const isMesa = p => !!p.mesa && !(p.view || '').startsWith('ar-') && !isVec(p);
 function thumbOf(p) { return liveThumbs[p.name] || (p.factory && !(p.view || '').startsWith('ar-') ? 'thumbs/' + slug(p.name) + '.webp' : ''); }
 function renderPresetList() {
-  const list = all(); $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = '';
+  const list = all(); $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = '';
   list.forEach((p, i) => {
     const b = document.createElement('button'); b.className = 'tcard' + (i === curIdx ? ' on' : ''); b.setAttribute('aria-label', p.name);
     const th = thumbOf(p);
     if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.onerror = () => im.remove(); b.appendChild(im); }
     else { const s = document.createElement('div'); s.className = 'tsw'; p.palette.forEach(c => { const x = document.createElement('b'); x.style.background = c; s.appendChild(x); }); b.appendChild(s); }
-    const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
-    b.onclick = () => selectPreset(i); (isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist')).appendChild(b);
+    const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
+    b.onclick = () => selectPreset(i); (isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist')).appendChild(b);
   });
 }
 // captura la miniatura de un preset tuyo (o AR) tras unos segundos en pantalla
@@ -299,6 +301,24 @@ $('vapulse').onclick = () => { cur.vAutoPulse = !cur.vAutoPulse; markVec(); dirt
 $('vaseed').onclick = () => { cur.vAutoSeed = !cur.vAutoSeed; markVec(); dirty(); };
 $('vbg').oninput = () => { cur.vBg = $('vbg').value; dirty(); };
 let vKick = 0;
+// ---------- pestaña Cuerpo ----------
+buildKnobs('bknobs', BODY_PARAMS);
+BMODES.forEach(([k, l]) => { const b = document.createElement('button'); b.dataset.m = k; b.textContent = l; b.onclick = () => { cur.view = 'body'; cur.bmode = k; markBody(); markView(); dirty(); }; $('bmodes').appendChild(b); });
+BAXES.forEach((l, i) => { const b = document.createElement('button'); b.textContent = l; b.onclick = () => { cur.bAxis = i; if (cur.view === 'body') cur.bmode = 'slit'; markBody(); dirty(); }; $('baxes').appendChild(b); });
+function markBody() {
+  [...$('bmodes').children].forEach(b => b.classList.toggle('on', cur.view === 'body' && b.dataset.m === cur.bmode));
+  [...$('baxes').children].forEach((b, i) => b.classList.toggle('on', Math.round(cur.bAxis || 0) === i));
+  $('bauto').classList.toggle('on', !!cur.bAutoRel); $('bonly').classList.toggle('on', cur.bBodyOnly !== 0);
+  $('bbg').value = cur.bBgCol || '#000000'; $('bink').value = cur.bInk || cur.palette[3];
+}
+const relOn = e => { e.preventDefault(); bodyHold = true; $('brel').classList.add('held'); }, relOff = () => { bodyHold = false; $('brel').classList.remove('held'); };
+let bodyHold = false;
+$('brel').addEventListener('pointerdown', relOn); $('brel').addEventListener('pointerup', relOff); $('brel').addEventListener('pointercancel', relOff); $('brel').addEventListener('pointerleave', relOff);
+$('bgather').onclick = () => R && R.body && R.body.regroup();
+$('bauto').onclick = () => { cur.bAutoRel = !cur.bAutoRel; markBody(); dirty(); };
+$('bonly').onclick = () => { cur.bBodyOnly = cur.bBodyOnly === 0 ? 1 : 0; markBody(); dirty(); };
+$('bbg').oninput = () => { cur.bBgCol = $('bbg').value; dirty(); };
+$('bink').oninput = () => { cur.bInk = $('bink').value; dirty(); };
 // ---------- pestaña Mesa 2 ----------
 buildKnobs('m2knobs', MESA2_PARAMS);
 const m2groups = {};
@@ -339,7 +359,7 @@ function uploadB() {
   else if ($('vidB').src) R.mesa2.uploadB($('vidB'));
 }
 function buildMesa() {
-  for (const k in knobUI) drawKnob(k); markVec(); markM2(); take = null;
+  for (const k in knobUI) drawKnob(k); markVec(); markM2(); markBody(); take = null;
   [...$('trigs').querySelectorAll('.auto')].forEach(a => a.classList.toggle('on', !!(cur.auto || {})[a.dataset.k]));
   $('mesaon').classList.toggle('on', !!cur.mesa); $('mesaon').textContent = cur.mesa ? 'MESA: encendida' : 'MESA: apagada';
   $('keyon').checked = cur.keyOn !== false; $('tbar').value = cur.tbar ?? 1; $('bgcol').value = cur.bgColor || cur.palette[2]; $('edgecol').value = cur.edgeColor || cur.palette[3]; evoS.hue = 0; evoS.bgHue = 0;
@@ -363,6 +383,7 @@ function evolve(P, dt, src) {
   evoS.t += dt;
   if (cur.mesa2 && cur.m2autoKick && src.kick > 0.5 && vKick <= 0.5 && !take) startTake();
   if (take) { stepTake(); P.m2t = cur.m2t; }
+  if (bodyHold && R && R.body) R.body.release();
   if (cur.view === 'vec' && cur.vAutoSeed && src.kick > 0.5 && vKick <= 0.5) { cur.vSeed = 1 + Math.floor(Math.random() * 999); P.vSeed = cur.vSeed; } vKick = src.kick;
   if (P.evo > 0) { const per = Math.max(1, P.evoPer || 12);
     EVO_KEYS.forEach((k, i) => { if (P[k]) P[k] *= 1 - P.evo + P.evo * (0.5 + 0.5 * Math.sin(evoS.t * 2 * Math.PI / per * (0.7 + (i % 5) * 0.15) + i * 1.7)); }); }
