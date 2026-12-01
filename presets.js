@@ -85,6 +85,10 @@ export const TARGETS = [
   { k: 'bDepth', l: 'CUERPO · Profundidad 3D', r: 1.5 }, { k: 'bDelay', l: 'CUERPO · Retardo', r: 1.5 }, { k: 'bYaw', l: 'CUERPO · Ángulo', r: 1 },
   { k: 'bRelease', l: 'CUERPO · Sensibilidad', r: 1 }, { k: 'bFlock', l: 'CUERPO · Vuelo', r: 2 }, { k: 'bLift', l: 'CUERPO · Ascenso', r: 1.5 },
   { k: 'bDrift', l: 'CUERPO · Deriva fantasmas', r: 0.04 }, { k: 'bBird', l: 'CUERPO · Tamaño pájaro', r: 6 }, { k: 'bSize', l: 'CUERPO · Tamaño punto', r: 2 },
+  { k: 'fAmount', l: 'FLOR · Peso', r: 1 }, { k: 'fRotX', l: 'FLOR · Rotar X', r: 120 }, { k: 'fRotZ', l: 'FLOR · Rotar Z', r: 120 },
+  { k: 'fScale', l: 'FLOR · Escala', r: 2 }, { k: 'fRings', l: 'FLOR · Anillos', r: 2 }, { k: 'fTwist', l: 'FLOR · Torsión', r: 2 },
+  { k: 'fNoise', l: 'FLOR · Ruido', r: 0.3 }, { k: 'fExpo', l: 'FLOR · Exposición', r: 1.5 }, { k: 'fQuant', l: 'FLOR · Píxel 3D', r: 0.1 },
+  { k: 'fOrbit', l: 'FLOR · Órbita', r: 1 }, { k: 'fZoom', l: 'FLOR · Zoom', r: 1 },
   { k: 'vRot', l: 'VECTORS · Giro 3D', r: 2 }, { k: 'vCam', l: 'VECTORS · Cámara', r: 1 }, { k: 'vScale', l: 'VECTORS · Escala ruido', r: 1 }, { k: 'hatch', l: 'MESA · Trama de líneas', r: 1 }, { k: 'htone', l: 'MESA · Trama de puntos', r: 1 },
 ];
 // MESA analógica: potenciómetros por sección (g), con su valor por defecto (d)
@@ -251,6 +255,53 @@ export const BODY_PARAMS = [
   { g: 'Partículas y bandada', k: 'bBird', l: 'Tam. pájaro', min: 2, max: 14, d: 6 },
   { g: 'Partículas y bandada', k: 'bSil', l: 'Sombra', min: 0, max: 1, d: 0.9 },
 ];
+// FLOR 3D: réplica de una red de POPs de TouchDesigner (transformación ponderada por un falloff animado)
+const FG = { s: 'Forma', f: 'Falloff (rampas animadas)', x: 'Transformación ponderada', r: 'Render y luz', c: 'Cámara', m: 'Movimiento y música' };
+export const FLOWER_PARAMS = [
+  { g: FG.s, k: 'fRes', l: 'Resolución', min: 48, max: 400, d: 240, step: 1 },
+  { g: FG.s, k: 'fTwist', l: 'Torsión', min: -3, max: 3, d: 0.8 },
+  { g: FG.s, k: 'fNoise', l: 'Ruido', min: 0, max: 0.5, d: 0.05 },
+  { g: FG.s, k: 'fNFreq', l: 'Frec. ruido', min: 0.5, max: 8, d: 2.5 },
+  { g: FG.s, k: 'fNSpeed', l: 'Veloc. ruido', min: 0, max: 2, d: 0.3 },
+  { g: FG.s, k: 'fMorph', l: 'Morph formas', min: 0, max: 1, d: 0 },
+  { g: FG.s, k: 'fDepth', l: 'Relieve cuerpo', min: 0, max: 3, d: 1.2 },
+  { g: FG.s, k: 'fCut', l: 'Recorte cuerpo', min: 0, max: 1, d: 0.4 },
+  { g: FG.f, k: 'fRings', l: 'Anillos', min: 0.3, max: 6, d: 1.6 },
+  { g: FG.f, k: 'fRays', l: 'Pétalos', min: 0, max: 24, d: 10, step: 1 },
+  { g: FG.f, k: 'fRayMix', l: 'Mezcla pét.', min: 0, max: 1, d: 0.85 },
+  { g: FG.f, k: 'fPhaseSpd', l: 'Anillos (vel.)', min: -1, max: 1, d: 0.15 },
+  { g: FG.f, k: 'fSoft', l: 'Desenfoque', min: 0.02, max: 0.5, d: 0.45 },
+  { g: FG.f, k: 'fContrast', l: 'Contraste', min: 0.2, max: 4, d: 1.1 },
+  { g: FG.f, k: 'fLevel', l: 'Nivel', min: -0.5, max: 0.5, d: 0 },
+  { g: FG.f, k: 'fRadius', l: 'Radio', min: 0.3, max: 3, d: 1.2 },
+  { g: FG.f, k: 'fCirc', l: 'Centro', min: 0, max: 1, d: 0.4 },
+  { g: FG.f, k: 'fSpin', l: 'Pétalos (vel.)', min: -0.5, max: 0.5, d: 0.05 },
+  { g: FG.x, k: 'fAmount', l: 'Peso', min: 0, max: 1.5, d: 1 },
+  { g: FG.x, k: 'fRotX', l: 'Rotar X°', min: -200, max: 200, d: 190 },
+  { g: FG.x, k: 'fRotY', l: 'Rotar Y°', min: -90, max: 90, d: 0 },
+  { g: FG.x, k: 'fRotZ', l: 'Rotar Z°', min: -200, max: 200, d: -148 },
+  { g: FG.x, k: 'fScale', l: 'Escala', min: 0.3, max: 8, d: 5.27 },
+  { g: FG.x, k: 'fTx', l: 'Mover X', min: -2, max: 2, d: 0 },
+  { g: FG.x, k: 'fTy', l: 'Mover Y', min: -2, max: 2, d: 0 },
+  { g: FG.x, k: 'fTz', l: 'Mover Z', min: -4, max: 4, d: 3 },
+  { g: FG.x, k: 'fQuant', l: 'Píxel 3D', min: 0, max: 0.15, d: 0 },
+  { g: FG.r, k: 'fPSize', l: 'Tam. punto', min: 0.5, max: 5, d: 1.5 },
+  { g: FG.r, k: 'fFiber', l: 'Fibras', min: 0, max: 2, d: 0.5 },
+  { g: FG.r, k: 'fStreak', l: 'Vetas', min: 0, max: 1, d: 0.6 },
+  { g: FG.r, k: 'fRough', l: 'Rugosidad', min: 0, max: 1, d: 0.4 },
+  { g: FG.r, k: 'fLightSpd', l: 'Giro luces', min: 0, max: 3, d: 1 },
+  { g: FG.r, k: 'fExpo', l: 'Exposición', min: 0.3, max: 3, d: 1.2 },
+  { g: FG.r, k: 'fCamCol', l: 'Color cámara', min: 0, max: 1, d: 0 },
+  { g: FG.r, k: 'fTrail', l: 'Estela', min: 0, max: 1, d: 0 },
+  { g: FG.c, k: 'fOrbit', l: 'Órbita', min: -1, max: 1, d: 0.06 },
+  { g: FG.c, k: 'fPitch', l: 'Altura', min: -1.2, max: 1.2, d: 0.08 },
+  { g: FG.c, k: 'fYaw', l: 'Ángulo', min: -3.14, max: 3.14, d: 0 },
+  { g: FG.c, k: 'fZoom', l: 'Zoom', min: 0.4, max: 3, d: 1 },
+  { g: FG.m, k: 'fEvo', l: 'Evolución', min: 0, max: 1, d: 0.4 },
+  { g: FG.m, k: 'fBass', l: 'Graves→fase', min: 0, max: 3, d: 1 },
+  { g: FG.m, k: 'fHigh', l: 'Agudos→ruido', min: 0, max: 3, d: 1 },
+  { g: FG.m, k: 'fKick', l: 'Bombo→pulso', min: 0, max: 3, d: 1 },
+];
 export const TRIGGERS = [['tear', 'Desgarro'], ['roll', 'Rodar'], ['freeze', 'Congelar'], ['neg', 'Negativo'], ['swap', 'Canales'], ['mosh', 'Datamosh'], ['snow', 'Nieve'], ['black', 'Apagón'], ['bend', 'Locura']];
 export const SOURCES = [['', '—'], ['low', 'Graves'], ['mid', 'Medios'], ['high', 'Agudos'], ['kick', 'Golpe']];
 
@@ -266,6 +317,7 @@ export const PALETTES = {
   Neón: ['#1a0010', '#5b0a3c', '#d81b72', '#ffd6f0'],
   Cobalto: ['#02030a', '#0a2a6e', '#2f6bff', '#e8f0ff'],
   Aurora: ['#01140f', '#06544a', '#19c9a0', '#e9ffb0'],
+  'Orquídea': ['#0a0418', '#5a2fc0', '#ff5fa8', '#fff4fb'],
   Violeta: ['#05001a', '#3b1bd6', '#b04dff', '#ffb0f5'],
   Código: ['#000000', '#0a3a5a', '#1fae7a', '#9dffcf'],
   Cebra: ['#000000', '#2a1a10', '#f2ede4', '#ffffff'],
@@ -292,6 +344,8 @@ for (const p of MESA_PARAMS) BASE[p.k] = p.d;
 for (const p of VEC_PARAMS) BASE[p.k] = p.d;
 for (const p of MESA2_PARAMS) BASE[p.k] = p.d;
 for (const p of BODY_PARAMS) BASE[p.k] = p.d;
+for (const p of FLOWER_PARAMS) BASE[p.k] = p.d;
+Object.assign(BASE, { fShape: 0, fRender: 0, fComp: 0, fBg: '#000000', fL1: '', fL2: '', fL3: '', fMutKick: false });
 Object.assign(BASE, { bmode: 'slit', bAxis: 0, bBgCol: '#000000', bInk: '', bAutoRel: false, bBodyOnly: 1 });
 Object.assign(BASE, { mesa2: false, ntsc: false, m2t: 0, m2src: 2, m2mode: 0, m2wipe: 4, wmode: 0, wmirror: 0, nTape: 2, nLines: 0, nVBlend: 1,
   m2nega: 0, m2mono: 0, m2still: 0, m2fadeW: 0, m2kinv: 0, m2bcol: '#ffffff', m2kcol: '#00ff00', m2autoKick: false });
@@ -429,6 +483,16 @@ export const FACTORY = [
     colorize: 0.85, edges: 0.8, edgeColor: '#5dffc0', vsmear: 0.3, melt: 0.3, warp: 0.1, conv: 0.4, bgFlat: 0.5, bgColor: '#5a10a0', bgTex: 0.6,
     scanl: 0.2, halo: 0.35, evo: 0.5, evoPer: 10, auto: { mosh: true },
     mods: [{ t: 'warp', s: 'low', a: 0.2 }, { t: 'edges', s: 'kick', a: 0.5 }] },
+  // FLOR 3D (red de POPs de TouchDesigner: transformación ponderada por un falloff animado)
+  { name: 'Flor · Torsión orquídea', ...BASE, view: 'flor', fRotX: 60, fRays: 8, palette: PALETTES['Orquídea'], bloom: 0.45, vignette: 0.25 },
+  { name: 'Flor · Torsión 190°', ...BASE, view: 'flor', palette: PALETTES['Orquídea'], bloom: 0.45, vignette: 0.25 },
+  { name: 'Flor · Remolino blanco', ...BASE, view: 'flor', fShape: 3, palette: PALETTES['Orquídea'], fExpo: 2.2, fRings: 2.4, fRays: 12, fRender: 0, fPitch: 0.9, fZoom: 1.6, bloom: 0.6, vignette: 0.15 },
+  { name: 'Flor · Pétalos violeta', ...BASE, view: 'flor', fShape: 1, palette: ['#06030f', '#3a1f9a', '#8f6bff', '#efe6ff'], fRays: 6, fExpo: 1, fRotX: 120, fRotZ: -90, fScale: 3.5, bloom: 0.4, vignette: 0.3 },
+  { name: 'Flor · Fibras de luz', ...BASE, view: 'flor', fRender: 1, fFiber: 0.45, fRes: 280, fExpo: 0.9, palette: PALETTES['Orquídea'], bloom: 0.5 },
+  { name: 'Flor · Erizo', ...BASE, view: 'flor', fNoise: 0.25, fNFreq: 5, fAmount: 0.7, fScale: 3, fRays: 14, palette: PALETTES['Orquídea'], fPitch: 0.1, bloom: 0.35 },
+  { name: 'Flor · Cuerpo en flor', ...BASE, view: 'flor', fShape: 4, fCamCol: 0.85, fRender: 2, fAmount: 0.6, fScale: 2.5, fTz: 1, fRotX: 90, fRotZ: -110, fOrbit: 0.05, fPitch: 0.05, palette: PALETTES['Orquídea'], bloom: 0.35 },
+  { name: 'Flor · Píxel 3D', ...BASE, view: 'flor', fQuant: 0.05, fRender: 3, fPSize: 3, palette: PALETTES['Orquídea'], bloom: 0.4 },
+  { name: 'Flor · Metamorfosis', ...BASE, view: 'flor', fMorph: 0.6, fEvo: 0.9, fMutKick: true, palette: PALETTES['Orquídea'], bloom: 0.45 },
   // CUERPO (inspirados en piezas con Kinect: Memo Akten, Chris Milk, Kinect Flock, Sneaky Ghosts)
   { name: 'Cuerpo · Slit-scan volumétrico', ...BASE, view: 'body', bmode: 'slit', bAxis: 0, bDelay: 1.5, bRot: 0.6, bYaw: 0.6, bDepth: 1.2, bColor: 1, palette: PALETTES.Hielo, bloom: 0.2, vignette: 0.25,
     mods: [{ t: 'bYaw', s: 'mid', a: 0.3 }, { t: 'bDepth', s: 'kick', a: 0.5 }] },
