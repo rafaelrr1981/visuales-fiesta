@@ -16,6 +16,7 @@ import { GR_PALS, GR_PATTERNS } from './grow.js';
 import { Head3D, HD_PALS, HD_MODES } from './head3d.js';
 import { LM_PALS } from './longmovie.js';
 import { analyzeVideo, planMontage, Player, SCRIPT } from './montage.js';
+import { projects, media, collectGarbage, exportProject, importProject, storageInfo, askPersist } from './projects.js';
 import { CLOUD_ENGINES, cloudHead } from './cloud3d.js';
 
 const $ = id => document.getElementById(id);
@@ -51,7 +52,7 @@ const ready = initGL().catch(e => { $('err').textContent = 'No se pudo iniciar e
 
 // ---------- fuentes ----------
 const video = document.createElement('video'); video.playsInline = true; video.muted = true; video.loop = true; video.crossOrigin = 'anonymous';
-let image = null, camStream = null, hasSource = false, newFrame = false, fileURL = null;
+let image = null, camStream = null, hasSource = false, newFrame = false, fileURL = null, srcKind = 'none', srcFile = null;
 function watchFrames() {
   if ('requestVideoFrameCallback' in video) { const cb = () => { newFrame = true; video.requestVideoFrameCallback(cb); }; video.requestVideoFrameCallback(cb); }
 }
@@ -73,12 +74,12 @@ async function startCamera() {
   camStream = await navigator.mediaDevices.getUserMedia({ video: { ...v, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: false });
   if (fileURL) { URL.revokeObjectURL(fileURL); fileURL = null; }
   video.srcObject = camStream; video.muted = true; await video.play();
-  hasSource = true; listCams(); setupCamCtl();
+  hasSource = true; srcKind = 'camera'; srcFile = null; listCams(); setupCamCtl();
   store.set('cam', id);
 }
 async function openFile(f) {
   await ready; stopCam();
-  if (fileURL) URL.revokeObjectURL(fileURL); fileURL = URL.createObjectURL(f);
+  if (fileURL) URL.revokeObjectURL(fileURL); fileURL = URL.createObjectURL(f); srcKind = 'file'; srcFile = f;
   if (f.type.startsWith('image/')) {
     image = new Image(); image.src = fileURL; await image.decode(); video.pause(); newFrame = true; hasSource = true; return;
   }
@@ -178,9 +179,10 @@ $('fav').onclick = e => { e.stopPropagation(); toggleFav(); }; $('fav2').onclick
 addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) toggleFav(); });
 function selectPreset(i) {
   const list = all(); curIdx = (i + list.length) % list.length; cur = { ...clone(DEFAULTS), ...clone(list[curIdx]) };
-  thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName();
-  if (cur.view.startsWith('ar-') && !inAR && typeof inAR !== 'undefined') toast('Efecto AR: pulsa «AR» y mueve el móvil por la sala'); $('mirror').checked = !!cur.mirror; store.set('last', curIdx);
+  refreshUI();
+  if (cur.view.startsWith('ar-') && !inAR && typeof inAR !== 'undefined') toast('Efecto AR: pulsa «AR» y mueve el móvil por la sala'); store.set('last', curIdx);
 }
+function refreshUI() { thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; }
 // miniaturas: las de fábrica vienen hechas (thumbs/); las tuyas se capturan solas de la pantalla al usarlas
 const slug = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 let liveThumbs = store.get('thumbs', {});
@@ -511,7 +513,10 @@ async function lmLoad(file, cachedA) {
   lm.busy = false; $('lmup').classList.remove('on'); markLong();
 }
 // el vídeo y su análisis se guardan en el teléfono: al volver a abrir la app no hay que analizar otra vez
-async function lmSave() { try { const tb = await new Promise(r => lm.A.thumbs.toBlob(r, 'image/webp', 0.8)); await kv.set('lm_A', { ...lm.A, thumbs: tb }); await kv.set('lm_file', lm.file); } catch (e) { console.warn(e); } }
+async function bitmapBlob(src) { if (!src) return null; let c = src; if (!c.toBlob) { c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); }
+  const b = await new Promise(r => c.toBlob(r, 'image/webp', 0.8)); return b && new File([b], 'tira.webp', { type: 'image/webp' }); }
+async function lmSave() { try { const tb = await bitmapBlob(lm.A.thumbs), id = await media.put(lm.file), tid = await media.put(tb);
+  lm.ref = { id, tid }; await kv.set('lm_A', { ...lm.A, thumbs: null }); await kv.set('lm_ref', lm.ref); await kv.set('lm_file', null); } catch (e) { console.warn(e); } }
 $('lmup').onclick = () => $('lmf').click();
 $('lmf').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) lmLoad(f); };
 [...$('lmorder').children].forEach(b => b.onclick = () => { lm.order = b.dataset.v; store.set('lmOrder', lm.order); if (lm.A) { lmPlan(); lmStart(); } markLong(); });
@@ -545,9 +550,11 @@ function drawHead() { const c = $('lmtl'), x = c.getContext('2d'); if (tlBase) x
   if (lm.M && lm.player) { const px = Math.round(lm.player.lastTau / lm.M.total * c.width); x.fillStyle = '#fff'; x.fillRect(px - 1, 0, 3, c.height); } }
 drawTL(); markLong();
 setInterval(() => { if (lm.A && lm.opt && !lm.busy && (cur.lmLen !== lm.opt.len || cur.lmVar !== lm.opt.vari) && cur.view === 'long') { lmPlan(); if (lm.player && lm.player.playing) lmStart(); } }, 800);
-(async () => { const f = await kv.get('lm_file'), A = await kv.get('lm_A'); if (!f || !A || !A.S) return;
-  try { A.thumbs = A.thumbs ? await createImageBitmap(A.thumbs) : null; } catch { A.thumbs = null; }
-  lm.file = f; lm.A = A; await ready; lmPlan(); })();
+(async () => { const A = await kv.get('lm_A'), ref = await kv.get('lm_ref'); let f = null, tb = A && A.thumbs;
+  if (ref) { f = await media.get(ref.id); tb = await media.get(ref.tid); lm.ref = ref; } else { f = await kv.get('lm_file'); }
+  if (!f || !A || !A.S) return;
+  try { A.thumbs = tb ? await createImageBitmap(tb) : null; } catch { A.thumbs = null; }
+  lm.file = f; lm.A = A; await ready; lmPlan(); if (!ref) lmSave(); })();
 // ---------- pestaña Rostro 3D ----------
 buildKnobs('faknobs', FACE_PARAMS);
 Object.keys(FA_PALS).forEach(name => { const b = document.createElement('button'); b.dataset.p = name;
@@ -793,10 +800,19 @@ function buildMods() {
 $('addmod').onclick = () => { (cur.mods ||= []).push({ t: 'sep', s: 'low', a: 0.4 }); buildMods(); dirty(); };
 
 // ---------- interfaz: fuente y panel ----------
-document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
-  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.tab));
-});
+// panel en tres secciones (Biblioteca · Efectos · Escena); cada una recuerda su última subpestaña
+const secLast = { lib: 'presets', fx: 'params', scene: 'layers', ...store.get('secLast', {}) };
+function openTab(tab) {
+  const b = document.querySelector(`.tabs button[data-tab="${tab}"]`); if (!b) return; const sec = b.dataset.sec; secLast[sec] = tab; store.set('secLast', secLast);
+  document.querySelectorAll('.secs button').forEach(x => x.classList.toggle('on', x.dataset.sec === sec));
+  document.querySelectorAll('.tabs button').forEach(x => { x.hidden = x.dataset.sec !== sec; x.classList.toggle('on', x === b); });
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + tab));
+  if (tab === 'projects') renderProjects();
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => openTab(b.dataset.tab));
+document.querySelectorAll('.secs button').forEach(b => b.onclick = () => openTab(secLast[b.dataset.sec]));
+openTab(store.get('lastTab', 'presets'));
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => store.set('lastTab', b.dataset.tab)));
 function syncPanel() { document.body.classList.toggle('panel', !$('sheet').classList.contains('closed')); }
 $('menu').onclick = () => { $('sheet').classList.toggle('closed'); syncPanel(); };
 $('close').onclick = () => { $('sheet').classList.add('closed'); syncPanel(); };
@@ -835,24 +851,26 @@ canvas.addEventListener('pointerup', e => {
     else document.body.classList.toggle('hidden');
   }
 });
-addEventListener('keydown', e => { if (e.key === 'ArrowRight') selectPreset(curIdx + 1); if (e.key === 'ArrowLeft') selectPreset(curIdx - 1); if (e.key === 'h') document.body.classList.toggle('hidden'); });
+addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '') || $('dlg').open) return; if (e.key === 'ArrowRight') selectPreset(curIdx + 1); if (e.key === 'ArrowLeft') selectPreset(curIdx - 1); if (e.key === 'h') document.body.classList.toggle('hidden'); });
 
 // ---------- capas (como en Photoshop) ----------
 const BLENDS = ['Normal', 'Oscurecer', 'Multiplicar', 'Subexposición de color', 'Aclarar', 'Trama', 'Sobreexposición de color', 'Sobreexposición lineal (añadir)',
   'Superponer', 'Luz suave', 'Luz fuerte', 'Diferencia', 'Exclusión', 'Restar'];
 let layers = [{ id: 'main', kind: 'main', name: 'Efecto principal', mode: 0, opacity: 1, visible: true }];
 let layerSeq = 0;
-function addLayerFromFile(f) {
+function addLayerFromFile(f, quiet) {
   const url = URL.createObjectURL(f); const isImg = f.type.startsWith('image/');
   const el = isImg ? new Image() : document.createElement('video');
-  const L = { id: 'L' + (++layerSeq), kind: 'video', name: f.name.replace(/\.[^.]+$/, ''), mode: 5, opacity: 1, visible: true, fit: 'cover', sound: false, el, img: isImg, tex: gl.createTexture(), w: 0, h: 0 };
+  const L = { id: 'L' + (++layerSeq), kind: 'video', name: f.name.replace(/\.[^.]+$/, ''), mode: 5, opacity: 1, visible: true, fit: 'cover', sound: false, el, img: isImg, tex: gl.createTexture(), w: 0, h: 0, file: f };
   gl.bindTexture(gl.TEXTURE_2D, L.tex);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   if (isImg) { el.onload = () => { L.dirty = true; }; el.src = url; }
   else { el.src = url; el.loop = true; el.muted = true; el.playsInline = true; el.play().catch(() => addEventListener('pointerdown', () => el.play().catch(() => {}), { once: true })); }
-  layers.unshift(L); renderLayers(); hideStart();
+  if (quiet) return L;
+  layers.unshift(L); renderLayers(); hideStart(); return L;
 }
+function disposeLayer(L) { try { L.el.pause?.(); URL.revokeObjectURL(L.el.src); L.el.removeAttribute('src'); gl.deleteTexture(L.tex); if (L.maskTex) gl.deleteTexture(L.maskTex); } catch {} }
 $('addvid').onclick = () => $('vidfile').click();
 $('vidfile').onchange = () => { for (const f of $('vidfile').files) addLayerFromFile(f); $('vidfile').value = ''; toast('Capa añadida'); };
 function renderLayers() {
@@ -978,7 +996,7 @@ function editMask(M) {
   $('mkw').value = M.width; $('mkwv').textContent = M.width + ' px'; drawMkEdit(); updateMasks();
 }
 function mkDone() { if (!mkEd) return; mkEd = null; $('mkedit').hidden = true; renderLayers(); $('sheet').classList.remove('closed');
-  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'layers')); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-layers')); }
+  openTab('layers'); }
 function drawMkEdit() {
   const M = mkEd; if (!M) return; const r = canvas.getBoundingClientRect(), svg = $('mksvg'), NS = 'http://www.w3.org/2000/svg';
   svg.setAttribute('viewBox', `0 0 ${innerWidth} ${innerHeight}`); svg.innerHTML = '';
@@ -1024,6 +1042,149 @@ function uploadLayers() {
   }
 }
 
+// ---------- proyectos (disquete): la escena entera guardada en el dispositivo ----------
+let curProject = null, savedSig = '', projThumbWant = null;
+const FLOPPY = 'M0 0h7l1 1v7H0zM2 0h4v3H2zM4 1h1v1H4zM1 5h6v3H1zM2 6h4v1H2z';
+for (const id of ['save', 'save2']) $(id).innerHTML = `<svg viewBox="0 0 8 8" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${FLOPPY}"/></svg>`;
+function ask({ title, msg = '', value = null, ok = 'Aceptar', cancel = 'Cancelar' }) {
+  const d = $('dlg'); $('dlgt').textContent = title; $('dlgm').textContent = msg; $('dlgi').hidden = value == null; $('dlgi').value = value ?? '';
+  $('dlgo').textContent = ok; $('dlgc').textContent = cancel || ''; $('dlgc').hidden = !cancel; d.returnValue = ''; d.showModal();
+  if (value != null) setTimeout(() => { $('dlgi').focus(); $('dlgi').select(); }, 60);
+  return new Promise(res => { d.onclose = () => res(d.returnValue === 'ok' ? (value == null ? true : ($('dlgi').value.trim() || value)) : null); });
+}
+const asFile = (b, name) => b ? (b instanceof File ? b : new File([b], b.name || name, { type: b.type || '' })) : null;
+// lo que define la escena (para saber si hay cambios sin guardar)
+function sceneSig() {
+  try { const c = { ...cur }; delete c.dirty;
+    return JSON.stringify([c, layers.map(L => L.kind === 'video' ? [L.kind, L.file && L.file.size, L.file && L.file.name, L.mode, L.opacity, L.visible, L.fit, L.sound] : L.kind === 'mask' ? [L.kind, L.nodes, L.closed, L.invert, L.width, L.feather, L.visible] : [L.kind, L.mode, L.opacity, L.visible]),
+      srcKind, srcKind === 'camera' ? $('cams').value : srcFile && [srcFile.name, srcFile.size], lm.file && [lm.file.size, lm.seed, lm.order, lm.sync, lm.src], [headFront && headFront.size, headSide && headSide.size, headGLB && headGLB.size, headKind, headRot, headFlip, headSrc]]); } catch { return ''; }
+}
+function markSave() { const d = !!curProject && sceneSig() !== savedSig; for (const id of ['save', 'save2']) { $(id).classList.toggle('dirty', d); $(id).title = curProject ? 'Guardar «' + curProject.name + '»' + (d ? ' (cambios sin guardar)' : '') : 'Guardar como proyecto'; }
+  $('prcur').textContent = curProject ? 'Proyecto abierto: «' + curProject.name + '»' + (d ? ' · cambios sin guardar' : ' · guardado') : 'Ningún proyecto abierto: el disquete guarda la escena actual como proyecto nuevo.'; }
+setInterval(markSave, 1500);
+// foto de la escena para la galería de proyectos
+function grabProjThumb() { if (!projThumbWant) return; const done = projThumbWant; projThumbWant = null;
+  try { const c = document.createElement('canvas'); c.width = 320; c.height = 240; const x = c.getContext('2d'), a = canvas.width / canvas.height, sw = a > 4 / 3 ? canvas.height * 4 / 3 : canvas.width, sh = sw * 3 / 4;
+    x.drawImage(canvas, (canvas.width - sw) / 2, (canvas.height - sh) / 2, sw, sh, 0, 0, 320, 240); c.toBlob(b => done(b), 'image/webp', 0.8); } catch { done(null); } }
+const sceneThumb = () => new Promise(res => { projThumbWant = res; setTimeout(() => { if (projThumbWant === res) { projThumbWant = null; res(null); } }, 1500); });
+async function captureState() {
+  const ids = new Set(), put = async (b, name) => { const f = asFile(b, name); if (!f) return null; const id = await media.put(f); ids.add(id); return id; };
+  const c = clone(cur); delete c.dirty;
+  const opt = $('cams').selectedOptions[0];
+  const st = { v: 1, cur: c,
+    source: srcKind === 'camera' ? { kind: 'camera', id: $('cams').value, label: opt ? opt.textContent : '' } : srcKind === 'file' && srcFile ? { kind: 'file', media: await put(srcFile) } : { kind: 'none' },
+    layers: [] };
+  for (const L of layers) {
+    if (L.kind === 'main') st.layers.push({ kind: 'main', mode: L.mode, opacity: L.opacity, visible: L.visible });
+    else if (L.kind === 'video') st.layers.push({ kind: 'video', name: L.name, mode: L.mode, opacity: L.opacity, visible: L.visible, fit: L.fit, sound: L.sound, media: await put(L.file) });
+    else if (L.kind === 'mask') st.layers.push({ kind: 'mask', nodes: L.nodes, closed: L.closed, invert: L.invert, width: L.width, feather: L.feather, visible: L.visible });
+  }
+  if (lm.file && lm.A) st.long = { media: await put(lm.file), thumbs: await put(await bitmapBlob(lm.A.thumbs), 'tira.webp'), A: { ...lm.A, thumbs: null }, seed: lm.seed, order: lm.order, sync: lm.sync, src: lm.src };
+  if (headFront || headGLB) st.head = { front: await put(headFront, 'frente.jpg'), side: await put(headSide, 'perfil.jpg'), glb: await put(headGLB, 'cabeza.glb'), kind: headKind, rot: headRot, flip: headFlip, src: headSrc };
+  const parts = [st.source.kind === 'camera' ? (/front|frontal|user/i.test(st.source.label) ? 'cámara frontal' : 'cámara') : st.source.kind === 'file' ? (srcFile.type.startsWith('image/') ? 'foto' : 'vídeo') : null,
+    (n => n ? n + (n === 1 ? ' capa' : ' capas') : null)(layers.filter(L => L.kind === 'video').length), layers.some(L => L.kind === 'mask') ? 'máscaras' : null, st.long ? 'Long Movie' : null, st.head ? 'Cara 3D' : null].filter(Boolean);
+  return { st, ids: [...ids], summary: [cur.name, ...parts].join(' · ') };
+}
+async function saveProject(asNew) {
+  let name = curProject && !asNew ? curProject.name : null;
+  if (!name) { name = await ask({ title: asNew && curProject ? 'Guardar como' : 'Guardar proyecto', msg: 'Nombre del proyecto', value: (curProject ? curProject.name + ' (2)' : cur.name.replace(/^[^·]*· /, '') + ' · ' + new Date().toLocaleDateString('es', { day: 'numeric', month: 'short' })), ok: 'Guardar' }); if (!name) return; }
+  toast('Guardando…');
+  try { const [{ st, ids, summary }, thumb] = await Promise.all([captureState(), sceneThumb()]);
+    const P = { ...(curProject && !asNew ? curProject : { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: Date.now() }), name, updated: Date.now(), state: st, media: ids, summary, thumb: thumb || (curProject && !asNew ? curProject.thumb : null) };
+    P.bytes = 0; for (const id of ids) { const m = await media.meta(id); if (m) P.bytes += m.size; }
+    await projects.put(P); curProject = P; savedSig = sceneSig(); store.set('lastProject', P.id); askPersist();
+    collectGarbage([lm.ref && lm.ref.id, lm.ref && lm.ref.tid]).catch(() => {});
+    toast('💾 Guardado «' + name + '»'); for (const id of ['save', 'save2']) { const b = $(id); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+    markSave(); renderProjects();
+  } catch (e) { toast('No se pudo guardar: ' + (e.message || e)); console.warn(e); }
+}
+async function openProject(id) {
+  if (curProject && sceneSig() !== savedSig && !(await ask({ title: 'Cambios sin guardar', msg: '«' + curProject.name + '» tiene cambios sin guardar. ¿Abrir el otro proyecto igualmente?', ok: 'Abrir' }))) return;
+  const P = await projects.get(id); if (!P) { toast('Ese proyecto ya no existe'); return; }
+  toast('Abriendo «' + P.name + '»…'); await ready; const st = P.state;
+  try {
+    // 1) efecto y ajustes
+    const i = all().findIndex(p => p.name === st.cur.name); if (i >= 0) curIdx = i; cur = { ...clone(DEFAULTS), ...clone(st.cur) }; refreshUI();
+    // 2) capas y máscaras
+    layers.forEach(L => L.kind === 'video' && disposeLayer(L)); layers = [];
+    for (const d of st.layers || []) {
+      if (d.kind === 'main') layers.push({ id: 'main', kind: 'main', name: 'Efecto principal', mode: d.mode, opacity: d.opacity, visible: d.visible });
+      else if (d.kind === 'video') { const f = await media.get(d.media); if (!f) continue; const L = addLayerFromFile(f, true); Object.assign(L, { name: d.name, mode: d.mode, opacity: d.opacity, visible: d.visible, fit: d.fit, sound: d.sound }); if (!L.img) { L.el.muted = !d.sound; } layers.push(L); }
+      else if (d.kind === 'mask') layers.push({ id: 'M' + (++maskSeq), kind: 'mask', name: 'Máscara', visible: d.visible, nodes: d.nodes, closed: d.closed, invert: d.invert, width: d.width, feather: d.feather });
+    }
+    if (!layers.some(L => L.kind === 'main')) layers.push({ id: 'main', kind: 'main', name: 'Efecto principal', mode: 0, opacity: 1, visible: true });
+    renderLayers();
+    // 3) Cara 3D
+    if (st.head) { headFront = await media.get(st.head.front); headSide = await media.get(st.head.side); headGLB = await media.get(st.head.glb); headKind = st.head.kind; headRot = st.head.rot || 0; headFlip = !!st.head.flip;
+      for (const [k, v] of [['hd_front', headFront], ['hd_side', headSide], ['hd_glb', headGLB], ['hdKind', headKind], ['hdRot', headRot], ['hdFlip', headFlip]]) kv.set(k, v);
+      headThumbs(); if (st.head.src !== headSrc) setHeadSrc(!!st.head.src, true); if (headFront || headGLB) buildHead(); }
+    else if (headSrc) setHeadSrc(false, true);
+    // 4) fuente: la misma cámara (o la frontal/trasera equivalente) o el archivo guardado
+    const s = st.source || { kind: 'none' };
+    if (s.kind === 'camera') { await listCams(); const sel = $('cams'), opts = [...sel.options];
+      const o = opts.find(x => x.value && x.value === s.id) || (/front|frontal|user/i.test(s.label) ? opts.find(x => /front|frontal|user/i.test(x.textContent)) : null);
+      sel.value = o ? o.value : ''; try { await startCamera(); } catch (e) { toast('Cámara no disponible: ' + e.message); } }
+    else if (s.kind === 'file') { const f = await media.get(s.media); if (f) await openFile(f); }
+    // 5) Long Movie con su montaje
+    if (st.long) { const f = await media.get(st.long.media), tb = await media.get(st.long.thumbs);
+      if (f) { const A = { ...st.long.A }; try { A.thumbs = tb ? await createImageBitmap(tb) : null; } catch { A.thumbs = null; }
+        lm.order = st.long.order || 'impacto'; lm.sync = st.long.sync !== false; lm.src = !!st.long.src; lm.ref = { id: st.long.media, tid: st.long.thumbs };
+        await lmLoad(f, A); lm.seed = st.long.seed || 1; lmPlan(); if (lm.player) lmStart(); kv.set('lm_A', { ...st.long.A }); kv.set('lm_ref', lm.ref); } }
+    // Rostro 3D sobre un archivo: se vuelve a capturar
+    if (cur.view === 'face' && s.kind === 'file' && srcFile) setTimeout(async () => { let crop = null; try { const det = await detectFace(image || video); if (det) crop = faceCrop(det); } catch {} faCapture(crop); }, 600);
+    hideStart(); curProject = P; store.set('lastProject', P.id); markView(); markLong(); markHead();
+    setTimeout(() => { savedSig = sceneSig(); markSave(); }, 300); renderProjects(); toast('Abierto «' + P.name + '»');
+  } catch (e) { toast('No se pudo abrir del todo: ' + (e.message || e)); console.warn(e); }
+}
+const fmtBytes = n => n > 1e9 ? (n / 1e9).toFixed(1) + ' GB' : n > 1e6 ? Math.round(n / 1e6) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
+async function renderProjects() {
+  const box = $('prlist'); if (!box) return; let list = [];
+  try { list = (await projects.list()).sort((x, y) => y.updated - x.updated); } catch { box.textContent = 'No se pueden guardar proyectos en este navegador.'; return; }
+  box.innerHTML = list.length ? '' : '<p class="note">Todavía no hay proyectos. Monta una escena y pulsa el disquete.</p>';
+  for (const P of list) {
+    const row = document.createElement('div'); row.className = 'prj' + (curProject && curProject.id === P.id ? ' on' : '');
+    const im = document.createElement('img'); im.className = 'pth'; im.alt = ''; if (P.thumb) { im.src = URL.createObjectURL(P.thumb); im.onload = () => URL.revokeObjectURL(im.src); } im.onclick = () => openProject(P.id);
+    const info = document.createElement('div'), nm = document.createElement('b'), sm = document.createElement('small'), pa = document.createElement('div'); pa.className = 'pa';
+    nm.textContent = P.name; nm.onclick = () => openProject(P.id);
+    sm.textContent = new Date(P.updated).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · ' + fmtBytes(P.bytes || 0) + (P.summary ? '\n' + P.summary : ''); sm.style.whiteSpace = 'pre-line';
+    const btn = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; pa.appendChild(b); };
+    btn('Abrir', () => openProject(P.id));
+    btn('Exportar', async () => { toast('Preparando el archivo…');
+      try { const { blob, name } = await exportProject(P, f => $('prstore').textContent = 'Exportando… ' + Math.round(f * 100) + '%'); await saveBlob(blob, name); toast('Exportado: ' + name); }
+      catch (e) { toast('No se pudo exportar: ' + e.message); } renderStore(); });
+    btn('Renombrar', async () => { const n = await ask({ title: 'Renombrar', value: P.name, ok: 'Guardar' }); if (!n) return; P.name = n; await projects.put(P); if (curProject && curProject.id === P.id) curProject.name = n; renderProjects(); markSave(); });
+    btn('Duplicar', async () => { const Q = { ...P, id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: P.name + ' (copia)', created: Date.now(), updated: Date.now() }; await projects.put(Q); renderProjects(); });
+    btn('Borrar', async () => { if (!(await ask({ title: 'Borrar proyecto', msg: '¿Borrar «' + P.name + '»? No se puede deshacer (si lo exportaste, el archivo sigue sirviendo).', ok: 'Borrar' }))) return;
+      await projects.del(P.id); if (curProject && curProject.id === P.id) { curProject = null; markSave(); } await collectGarbage([lm.ref && lm.ref.id, lm.ref && lm.ref.tid]); renderProjects(); });
+    info.append(nm, sm, pa); row.append(im, info); box.appendChild(row);
+  }
+  renderStore();
+}
+async function renderStore() { const e = await storageInfo(); let per = false; try { per = await navigator.storage.persisted(); } catch {}
+  $('prstore').textContent = e ? 'Espacio usado por la app: ' + fmtBytes(e.usage || 0) + ' de ' + fmtBytes(e.quota || 0) + ' disponibles' + (per ? ' · protegido para que el sistema no lo borre' : '') + '.' : ''; }
+async function saveBlob(blob, name) {
+  if (downloads) { await downloads.save({ filename: name, data: blob }); return; }
+  try { if (navigator.canShare && /Android|iPhone|iPad/i.test(navigator.userAgent)) { const f = new File([blob], name, { type: 'application/zip' }); if (navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return; } } } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 8000);
+}
+// disquete: toque = guardar; pulsación larga (o clic derecho) = guardar como
+for (const id of ['save', 'save2']) { const b = $(id); let t = null, long = false;
+  b.addEventListener('pointerdown', () => { long = false; t = setTimeout(() => { long = true; saveProject(true); }, 550); });
+  const clear = () => clearTimeout(t); b.addEventListener('pointerup', clear); b.addEventListener('pointerleave', clear); b.addEventListener('pointercancel', clear);
+  b.addEventListener('contextmenu', e => { e.preventDefault(); clear(); if (!long) { long = true; saveProject(true); } });
+  b.onclick = e => { e.stopPropagation(); if (long) { long = false; return; } saveProject(false); }; }
+addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveProject(e.shiftKey); } });
+$('prsave').onclick = () => saveProject(false); $('prsaveas').onclick = () => saveProject(true);
+$('prnew').onclick = async () => {
+  if (curProject && sceneSig() !== savedSig && !(await ask({ title: 'Cambios sin guardar', msg: '«' + curProject.name + '» tiene cambios sin guardar. ¿Empezar uno nuevo igualmente?', ok: 'Nuevo' }))) return;
+  layers.forEach(L => L.kind === 'video' && disposeLayer(L)); layers = [{ id: 'main', kind: 'main', name: 'Efecto principal', mode: 0, opacity: 1, visible: true }]; renderLayers();
+  curProject = null; savedSig = ''; markSave(); renderProjects(); toast('Escena nueva: sin capas ni máscaras');
+};
+$('primport').onclick = () => $('primportf').click();
+$('primportf').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; toast('Importando…');
+  try { const P = await importProject(f, p => $('prstore').textContent = 'Importando… ' + Math.round(p * 100) + '%'); toast('Importado «' + P.name + '»'); renderProjects(); }
+  catch (err) { toast(err.message); renderStore(); } };
+markSave();
 // ---------- modo AR (ARCore) ----------
 let ar = null, inAR = false, camWasOn = false, arHintT = null;
 function arError(msg) {
@@ -1155,7 +1316,7 @@ function frame(now) {
   }
   const hasLayers = layers.some(L => L.kind === 'video');
   if (!hasSource && !hasLayers && !headOn && !lmOn && cur.view !== 'head') { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
-  else { uploadLayers(); uploadB(); R.draw(P, W, H, now / 1000, layers); grabThumb(); }
+  else { uploadLayers(); uploadB(); R.draw(P, W, H, now / 1000, layers); grabThumb(); grabProjThumb(); }
   cpuAcc += performance.now() - c0; perfAcc += dt; perfN++;
   if (now - perfT > 2000) { // calidad automática: baja o sube la resolución para mantener la fluidez
     const fpsNow = perfN / perfAcc, target = Math.min(fpsCap || 60, 60);
