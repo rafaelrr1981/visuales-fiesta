@@ -236,7 +236,7 @@ input[type=color]{box-shadow:var(--pxb)}
 <div class="sheet ui closed" id="sheet">
   <div class="head"><strong>Panel de control</strong><button id="close" aria-label="Cerrar panel">✕</button></div>
   <div class="tabs" role="tablist">
-    <button data-tab="presets" class="on">Presets</button><button data-tab="params">Ajustes</button><button data-tab="mesa">Mesa</button><button data-tab="mesa2">Mesa 2</button><button data-tab="vec">Vectors</button><button data-tab="body">Cuerpo</button><button data-tab="flor">Flor 3D</button><button data-tab="strata">Estratos</button><button data-tab="face">Rostro 3D</button><button data-tab="phys">Física</button><button data-tab="mosaic">Mosaico LED</button><button data-tab="cflow">Flujo de color</button><button data-tab="audio">Audio</button><button data-tab="layers">Capas</button><button data-tab="source">Fuente</button>
+    <button data-tab="presets" class="on">Presets</button><button data-tab="params">Ajustes</button><button data-tab="mesa">Mesa</button><button data-tab="mesa2">Mesa 2</button><button data-tab="vec">Vectors</button><button data-tab="body">Cuerpo</button><button data-tab="flor">Flor 3D</button><button data-tab="strata">Estratos</button><button data-tab="grow">Crecimiento</button><button data-tab="face">Rostro 3D</button><button data-tab="phys">Física</button><button data-tab="mosaic">Mosaico LED</button><button data-tab="cflow">Flujo de color</button><button data-tab="audio">Audio</button><button data-tab="layers">Capas</button><button data-tab="source">Fuente</button>
   </div>
   <div class="body">
     <section class="pane on" id="p-presets">
@@ -295,6 +295,17 @@ input[type=color]{box-shadow:var(--pxb)}
       <div class="btns" id="nTape"></div><div class="btns" id="nLines"></div><div class="btns"><button id="nVBlend">Mezcla vertical de croma</button></div>
       <div id="m2knobs"></div>
       <p class="note">El orden es: imagen → mezclador A/B → realimentación → señal NTSC/VHS → Mesa (CRT y glitch). La T-BAR va de A (abajo, tu imagen) a B (arriba). En luma key, las zonas oscuras de A se sustituyen por B; en chroma key, el color elegido. «Retardo» como fuente B mezcla la imagen de hace unos segundos (usa el retardo de la realimentación 2). La señal NTSC/VHS es una adaptación a la GPU del procesado de ntsc-rs (© valadaptive, licencia MIT).</p>
+    </section>
+    <section class="pane" id="p-grow">
+      <h3>Presets de Crecimiento</h3>
+      <div class="tgrid" id="grplist"></div>
+      <div class="btns"><button id="grsurprise" class="primary">Sorpréndeme</button><button id="grclear">Lienzo nuevo</button><button id="grburst">Brotar</button><button id="grinv">Invertir</button></div>
+      <p class="note" style="margin:6px 0 4px">Patrón</p><div class="btns" id="grpats"></div>
+      <p class="note" style="margin:6px 0 4px">Paleta</p><div class="btns" id="grpals"></div>
+      <p class="note" style="margin:6px 0 4px">Dibujar sobre una fuente</p><div class="btns" id="grsrc"><button data-v="music">Solo música</button><button data-v="relief">Sobre el relieve</button><button data-v="trace">Calcar</button><button data-v="details">Detalles</button></div>
+      <p class="note" style="margin:6px 0 4px">Cámara</p><div class="btns" id="grcam"><button data-v="framed">Encuadre</button><button data-v="orbit">Órbita</button><button data-v="director">Director</button><button data-v="flight">Vuelo</button><button data-v="still">Quieta</button></div>
+      <div id="grknobs"></div>
+      <p class="note">Los organismos crecen solos con la música: los graves hacen brotar troncos nuevos, los medios los ramifican, los agudos sacan raicillas finas, el bombo lanza un brote y el volumen marca la velocidad. «Profundidad» limita cuántas veces se ramifica cada uno; «Detalles↔todo» decide si nacen donde la imagen tiene detalle o en cualquier sitio; «Desvanecer» borra lo antiguo poco a poco. «Sobre el relieve» y «Calcar» hacen crecer las raíces encima de la cámara, el vídeo o la foto (pestaña Fuente).</p>
     </section>
     <section class="pane" id="p-face">
       <h3>Presets de Rostro 3D</h3>

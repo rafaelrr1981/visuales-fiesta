@@ -11,6 +11,7 @@ import { ColorFlow } from './colorflow.js';
 import { Mosaic } from './mosaic.js';
 import { Physics } from './physics.js';
 import { FaceScan } from './face.js';
+import { Growth } from './grow.js';
 import { FS_FX, VS_LINES, FS_LINES, VS_VOX, FS_VOX, FS_SCAN, makeGlyphAtlas } from './fx.js';
 const FS_POST = `#version 300 es
 precision highp float;
@@ -381,6 +382,7 @@ export class Renderer {
   drawScene(P, W, H, t) {
     const gl = this.gl;
     if (P.view && P.view.startsWith('ar-')) P = { ...P, view: 'camera' };
+    if (P.view === 'grow') { if (!this.grow) this.grow = new Growth(gl, this); this.grow.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'face') { if (!this.face) this.face = new FaceScan(gl, this); this.face.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'phys') { if (!this.phys) this.phys = new Physics(gl, this); this.phys.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'mosaic') { if (!this.mosaic) this.mosaic = new Mosaic(gl, this); this.mosaic.draw(P, W, H, t, this.outT); return; }

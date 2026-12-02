@@ -604,6 +604,38 @@ export const FACE_PARAMS = [
   { g: FAG.m, k: 'faHigh', l: 'Agudos→iris', min: 0, max: 3, d: 1 },
   { g: FAG.m, k: 'faKick', l: 'Bombo→tirón', min: 0, max: 2, d: 1 },
 ];
+// CRECIMIENTO: organismos que crecen con la música (graves, medios, agudos y bombo en vez de un piano)
+const GRG = { f: 'Forma', a: 'Aspecto', r: 'Respuesta a la música', s: 'Fuente y cámara' };
+export const GROW_PARAMS = [
+  { g: GRG.f, k: 'grSize', l: 'Tamaño', min: 4, max: 60, d: 22, step: 1 },
+  { g: GRG.f, k: 'grDepth', l: 'Profundidad', min: 1, max: 12, d: 8, step: 1 },
+  { g: GRG.f, k: 'grSpread', l: 'Detalles↔todo', min: 0, max: 1, d: 0.7 },
+  { g: GRG.f, k: 'grBranch', l: 'Ramificación', min: 0, max: 3, d: 1 },
+  { g: GRG.f, k: 'grAngle', l: 'Ángulo rama', min: 0.2, max: 2, d: 1 },
+  { g: GRG.f, k: 'grCurl', l: 'Curvatura', min: 0, max: 3, d: 1 },
+  { g: GRG.f, k: 'grGrav', l: 'Tropismo', min: -2, max: 2, d: 1 },
+  { g: GRG.f, k: 'grTaper', l: 'Afinado', min: 0.3, max: 3, d: 1 },
+  { g: GRG.f, k: 'grThick', l: 'Grosor', min: 0.2, max: 4, d: 1 },
+  { g: GRG.f, k: 'grScale', l: 'Escala ruido', min: 0.3, max: 3, d: 1 },
+  { g: GRG.f, k: 'grFolds', l: 'Simetría', min: 1, max: 8, d: 1, step: 1 },
+  { g: GRG.a, k: 'grZoom', l: 'Zoom', min: 0.4, max: 3, d: 1 },
+  { g: GRG.a, k: 'grDecay', l: 'Desvanecer', min: 0, max: 3, d: 0.25 },
+  { g: GRG.a, k: 'grGlow', l: 'Halo', min: 0, max: 3, d: 1 },
+  { g: GRG.a, k: 'grBright', l: 'Brillo', min: 0.2, max: 4, d: 1 },
+  { g: GRG.a, k: 'grWidth', l: 'Ancho trazo', min: 0.3, max: 4, d: 1 },
+  { g: GRG.a, k: 'grFog', l: 'Niebla', min: 0, max: 2, d: 0.35 },
+  { g: GRG.a, k: 'grFov', l: 'Perspectiva', min: 20, max: 100, d: 50 },
+  { g: GRG.r, k: 'grResp', l: 'Respuesta', min: 0, max: 1, d: 0.5 },
+  { g: GRG.r, k: 'grSpeed', l: 'Velocidad', min: 0, max: 4, d: 1 },
+  { g: GRG.r, k: 'grIdle', l: 'Crecer en silencio', min: 0, max: 1, d: 0.3 },
+  { g: GRG.r, k: 'grBass', l: 'Graves→troncos', min: 0, max: 3, d: 1 },
+  { g: GRG.r, k: 'grMid', l: 'Medios→ramas', min: 0, max: 3, d: 1 },
+  { g: GRG.r, k: 'grHigh', l: 'Agudos→raicillas', min: 0, max: 3, d: 1 },
+  { g: GRG.r, k: 'grKick', l: 'Bombo→brotes', min: 0, max: 3, d: 1 },
+  { g: GRG.s, k: 'grRelief', l: 'Relieve', min: 0, max: 1, d: 0.35 },
+  { g: GRG.s, k: 'grFollow', l: 'Pegarse', min: 0, max: 3, d: 1 },
+  { g: GRG.s, k: 'grCamSpeed', l: 'Vel. cámara', min: 0, max: 3, d: 1 },
+];
 export const TRIGGERS = [['tear', 'Desgarro'], ['roll', 'Rodar'], ['freeze', 'Congelar'], ['neg', 'Negativo'], ['swap', 'Canales'], ['mosh', 'Datamosh'], ['snow', 'Nieve'], ['black', 'Apagón'], ['bend', 'Locura']];
 export const SOURCES = [['', '—'], ['low', 'Graves'], ['mid', 'Medios'], ['high', 'Agudos'], ['kick', 'Golpe']];
 
@@ -653,6 +685,8 @@ for (const p of MOSAIC_PARAMS) BASE[p.k] = p.d;
 for (const p of PHYS_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { phMode: 'memb' });
 for (const p of FACE_PARAMS) BASE[p.k] = p.d;
+for (const p of GROW_PARAMS) BASE[p.k] = p.d;
+Object.assign(BASE, { grPat: 0, grPal: 'Hueso', grCam: 'framed', grSrc: 'music' });
 Object.assign(BASE, { faPal: 'Violeta', faDir: 0, faLoop: 0, faInv: false, faStill: false });
 Object.assign(BASE, { mzPal: 'Original', mzKick: false });
 Object.assign(BASE, { cfPal: 'Original', cfBg: '#050505', cfFinger: false });
@@ -795,6 +829,15 @@ export const FACTORY = [
     colorize: 0.85, edges: 0.8, edgeColor: '#5dffc0', vsmear: 0.3, melt: 0.3, warp: 0.1, conv: 0.4, bgFlat: 0.5, bgColor: '#5a10a0', bgTex: 0.6,
     scanl: 0.2, halo: 0.35, evo: 0.5, evoPer: 10, auto: { mosh: true },
     mods: [{ t: 'warp', s: 'low', a: 0.2 }, { t: 'edges', s: 'kick', a: 0.5 }] },
+  // CRECIMIENTO (organismos que crecen con la música)
+  { name: 'Crecer · Raíces', ...BASE, view: 'grow', grPat: 0, grPal: 'Hueso', bloom: 0.35, vignette: 0.25 },
+  { name: 'Crecer · Coral', ...BASE, view: 'grow', grPat: 1, grPal: 'Coral', grThick: 1.4, bloom: 0.35, vignette: 0.25 },
+  { name: 'Crecer · Neuronas', ...BASE, view: 'grow', grPat: 2, grPal: 'Bioluz', grCam: 'orbit', grBright: 1.5, bloom: 0.45, vignette: 0.25 },
+  { name: 'Crecer · Micelio', ...BASE, view: 'grow', grPat: 3, grPal: 'Hueso', grDecay: 0.3, grSize: 30, grBright: 2.2, grThick: 1.6, grCam: 'director', bloom: 0.3, vignette: 0.25 },
+  { name: 'Crecer · Espiral', ...BASE, view: 'grow', grPat: 4, grPal: 'Oro', grCam: 'orbit', bloom: 0.4, vignette: 0.25 },
+  { name: 'Crecer · Mandala', ...BASE, view: 'grow', grPat: 2, grPal: 'Neón', grFolds: 6, grCam: 'still', grSize: 14, bloom: 0.45, vignette: 0.25 },
+  { name: 'Crecer · Retrato', ...BASE, view: 'grow', grPat: 0, grPal: 'Hueso', grSrc: 'relief', grSpread: 0.6, grGrav: 0.1, grCurl: 0.6, grCam: 'still', grSize: 30, grBright: 1.4, bloom: 0.35, vignette: 0.2 },
+  { name: 'Crecer · Calco', ...BASE, view: 'grow', grPat: 3, grPal: 'Neón', grSrc: 'trace', grSpread: 0.1, grCam: 'still', grSize: 30, bloom: 0.4, vignette: 0.2 },
   // ROSTRO 3D (relieve de líneas extruidas sobre un rostro capturado, en bucle)
   { name: 'Rostro · Bloque violeta', ...BASE, view: 'face', faDistC: 1.2, faYaw: -28, faPitch: 52, faRoll: 38, faLines: 70, faCurt: 0.85, faAmp: 0.55, faWave: 0.35, faIris: 0.12, bloom: 0.25 },
   { name: 'Rostro · Iridiscente', ...BASE, view: 'face', faDistC: 1.25, faPal: 'Iridiscente', faYaw: 25, faPitch: 45, faRoll: -42, faLines: 180, faCurt: 0.12, faLineW: 0.9, faIris: 0.85, faAber: 1.8, faMask: 0.8, faBgThr: 0.08, faAmp: 0.5, bloom: 0.3 },

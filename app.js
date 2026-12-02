@@ -3,7 +3,7 @@ import { DetailDepth } from './detail.js';
 import { ARMode } from './ar.js';
 import { Renderer } from './render.js';
 import { AudioEngine, SpectrumEditor, BAND_COLORS } from './audio.js';
-import { PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
+import { PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
 import { VMODES } from './vectors.js';
 import { BMODES, BAXES } from './bodyfx.js';
 import { FSHAPES, FRENDER, FCOMP } from './flower.js';
@@ -12,6 +12,7 @@ import { CF_PALS } from './colorflow.js';
 import { MZ_PALS } from './mosaic.js';
 import { PH_MODES } from './physics.js';
 import { FA_PALS } from './face.js';
+import { GR_PALS, GR_PATTERNS } from './grow.js';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -173,17 +174,18 @@ const isCflow = p => p.view === 'cflow';
 const isMosaic = p => p.view === 'mosaic';
 const isPhys = p => p.view === 'phys';
 const isFace = p => p.view === 'face';
+const isGrow = p => p.view === 'grow';
 const isMesa = p => !!p.mesa && !(p.view || '').startsWith('ar-') && !isVec(p);
 function thumbOf(p) { return liveThumbs[p.name] || (p.factory && !(p.view || '').startsWith('ar-') ? 'thumbs/' + slug(p.name) + '.webp' : ''); }
 function renderPresetList() {
-  const list = all(); $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = '';
+  const list = all(); $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = ''; $('grplist').innerHTML = '';
   list.forEach((p, i) => {
     const b = document.createElement('button'); b.className = 'tcard' + (i === curIdx ? ' on' : ''); b.setAttribute('aria-label', p.name);
     const th = thumbOf(p);
     if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.onerror = () => im.remove(); b.appendChild(im); }
     else { const s = document.createElement('div'); s.className = 'tsw'; p.palette.forEach(c => { const x = document.createElement('b'); x.style.background = c; s.appendChild(x); }); b.appendChild(s); }
-    const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
-    b.onclick = () => selectPreset(i); (isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist')).appendChild(b);
+    const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
+    b.onclick = () => selectPreset(i); (isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist')).appendChild(b);
   });
 }
 // captura la miniatura de un preset tuyo (o AR) tras unos segundos en pantalla
@@ -346,6 +348,31 @@ function markFlor() {
 $('fmut').onclick = () => { if (cur.view !== 'flor') { toast('Elige antes un preset de Flor 3D'); return; } R && R.flower && R.flower.mutate(); };
 $('fmutk').onclick = () => { cur.fMutKick = !cur.fMutKick; markFlor(); dirty(); };
 $('freset').onclick = () => { if (R && R.flower) { R.flower.off = {}; R.flower.mut = null; } };
+// ---------- pestaña Crecimiento ----------
+buildKnobs('grknobs', GROW_PARAMS);
+GR_PATTERNS.forEach((pt, i) => { const b = document.createElement('button'); b.textContent = (i + 1) + ' ' + pt.name; b.dataset.v = i; b.onclick = () => { cur.view = 'grow'; cur.grPat = i; markGrow(); markView(); dirty(); }; $('grpats').appendChild(b); });
+Object.keys(GR_PALS).forEach(name => { const b = document.createElement('button'); b.dataset.p = name;
+  b.innerHTML = GR_PALS[name].slice(1).map(c => `<i style="display:inline-block;width:7px;height:12px;background:${c}"></i>`).join('') + ' ' + name;
+  b.onclick = () => { cur.grPal = name; markGrow(); dirty(); }; $('grpals').appendChild(b); });
+for (const [id, key] of [['grsrc', 'grSrc'], ['grcam', 'grCam']]) [...$(id).children].forEach(b => { b.onclick = () => { cur[key] = b.dataset.v; markGrow(); dirty(); }; });
+function markGrow() {
+  [...$('grpats').children].forEach(b => b.classList.toggle('on', +b.dataset.v === (cur.grPat || 0)));
+  [...$('grpals').children].forEach(b => b.classList.toggle('on', (cur.grPal || 'Hueso') === b.dataset.p));
+  [...$('grsrc').children].forEach(b => b.classList.toggle('on', (cur.grSrc || 'music') === b.dataset.v));
+  [...$('grcam').children].forEach(b => b.classList.toggle('on', (cur.grCam || 'framed') === b.dataset.v));
+  $('grinv').classList.toggle('on', !!cur.invert);
+}
+$('grclear').onclick = () => R && R.grow && R.grow.clear();
+$('grburst').onclick = () => R && R.grow && R.grow.burst(2);
+$('grinv').onclick = () => { cur.invert = cur.invert ? 0 : 1; markGrow(); dirty(); };
+$('grsurprise').onclick = () => {   // combinación al azar, dentro de rangos que siempre quedan bien
+  const r = (a, b) => a + Math.random() * (b - a);
+  Object.assign(cur, { view: 'grow', grPat: (Math.random() * 5) | 0, grPal: Object.keys(GR_PALS)[(Math.random() * Object.keys(GR_PALS).length) | 0],
+    grSize: Math.round(r(10, 40)), grDepth: Math.round(r(4, 11)), grSpread: r(0.2, 1), grBranch: r(0.5, 2), grAngle: r(0.6, 1.5), grCurl: r(0.4, 2), grGrav: r(-1, 1.6),
+    grThick: r(0.6, 2), grDecay: r(0.1, 0.8), grGlow: r(0.5, 1.8), grFolds: Math.random() < 0.25 ? Math.round(r(3, 7)) : 1,
+    grCam: ['framed', 'orbit', 'director', 'flight'][(Math.random() * 4) | 0] });
+  R && R.grow && R.grow.clear(); markGrow(); markView(); dirty(); for (const k in knobUI) drawKnob(k);
+};
 // ---------- pestaña Rostro 3D ----------
 buildKnobs('faknobs', FACE_PARAMS);
 Object.keys(FA_PALS).forEach(name => { const b = document.createElement('button'); b.dataset.p = name;
@@ -512,7 +539,7 @@ function uploadB() {
   else if ($('vidB').src) R.mesa2.uploadB($('vidB'));
 }
 function buildMesa() {
-  for (const k in knobUI) drawKnob(k); markVec(); markM2(); markBody(); markFlor(); markStrata(); markCflow(); markMosaic(); markPhys(); markFace(); if (R && R.flower) { R.flower.off = {}; R.flower.mut = null; } take = null;
+  for (const k in knobUI) drawKnob(k); markVec(); markM2(); markBody(); markFlor(); markStrata(); markCflow(); markMosaic(); markPhys(); markFace(); markGrow(); if (R && R.flower) { R.flower.off = {}; R.flower.mut = null; } take = null;
   [...$('trigs').querySelectorAll('.auto')].forEach(a => a.classList.toggle('on', !!(cur.auto || {})[a.dataset.k]));
   $('mesaon').classList.toggle('on', !!cur.mesa); $('mesaon').textContent = cur.mesa ? 'MESA: encendida' : 'MESA: apagada';
   $('keyon').checked = cur.keyOn !== false; $('tbar').value = cur.tbar ?? 1; $('bgcol').value = cur.bgColor || cur.palette[2]; $('edgecol').value = cur.edgeColor || cur.palette[3]; evoS.hue = 0; evoS.bgHue = 0;
