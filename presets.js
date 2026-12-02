@@ -396,6 +396,48 @@ export const CFLOW_PARAMS = [
   { g: CG.m, k: 'cfHigh', l: 'Agudos→puntos', min: 0, max: 3, d: 1 },
   { g: CG.m, k: 'cfKickJump', l: 'Bombo→salto', min: 0, max: 3, d: 1 },
 ];
+// MOSAICO LED: pantalla de LEDs con columnas de filamentos enredados y teselas de ondas (réplica de vídeo)
+const MG = { b: 'Bloques', f: 'Filamentos y destellos', c: 'Color', t: 'Teselas', l: 'LEDs', m: 'Cámara y música' };
+export const MOSAIC_PARAMS = [
+  { g: MG.b, k: 'mzUnits', l: 'Rejilla', min: 6, max: 40, d: 18, step: 1 },
+  { g: MG.b, k: 'mzCols', l: 'Columnas', min: 0.05, max: 1, d: 0.22 },
+  { g: MG.b, k: 'mzRows', l: 'Cortes horiz.', min: 0, max: 0.3, d: 0.03 },
+  { g: MG.b, k: 'mzDark', l: 'Col. oscuras', min: 0, max: 0.9, d: 0.35 },
+  { g: MG.b, k: 'mzRate', l: 'Cambio bloques', min: 0, max: 1, d: 0.08 },
+  { g: MG.b, k: 'mzStagger', l: 'Escalonado', min: 0, max: 8, d: 4 },
+  { g: MG.f, k: 'mzFil', l: 'Filamentos', min: 0, max: 1.5, d: 1 },
+  { g: MG.f, k: 'mzThick', l: 'Grosor', min: 0.02, max: 0.4, d: 0.08 },
+  { g: MG.f, k: 'mzWarp', l: 'Enredo', min: 0, max: 2, d: 0.7 },
+  { g: MG.f, k: 'mzCrawl', l: 'Reptar', min: 0, max: 0.4, d: 0.04 },
+  { g: MG.f, k: 'mzSpark', l: 'Destellos', min: 0, max: 3, d: 1 },
+  { g: MG.f, k: 'mzStreak', l: 'Estela', min: 1, max: 8, d: 2, step: 1 },
+  { g: MG.f, k: 'mzFall', l: 'Caída', min: -1, max: 2, d: 0.3 },
+  { g: MG.c, k: 'mzGrad', l: 'Degradado', min: 0, max: 3, d: 0.4 },
+  { g: MG.c, k: 'mzColVar', l: 'Color por columna', min: 0, max: 1, d: 0.15 },
+  { g: MG.c, k: 'mzFlow', l: 'Flujo color', min: -0.3, max: 0.3, d: 0.025 },
+  { g: MG.c, k: 'mzFade', l: 'Fundidos', min: 0, max: 1, d: 0.12 },
+  { g: MG.c, k: 'mzHue', l: 'Tono (°)', min: -180, max: 180, d: 0 },
+  { g: MG.c, k: 'mzSat', l: 'Saturación', min: 0, max: 2, d: 1 },
+  { g: MG.c, k: 'mzGain', l: 'Brillo', min: 0.2, max: 3, d: 1 },
+  { g: MG.t, k: 'mzTiles', l: 'Teselas', min: 0, max: 1, d: 0.3 },
+  { g: MG.t, k: 'mzClus', l: 'Agrupar', min: 0, max: 1, d: 0.6 },
+  { g: MG.t, k: 'mzWaves', l: 'Ondas', min: 0.5, max: 8, d: 2.6 },
+  { g: MG.t, k: 'mzWaveCol', l: 'Col. de ondas', min: 0, max: 1, d: 0.2 },
+  { g: MG.t, k: 'mzLine', l: 'Grosor onda', min: 0, max: 0.8, d: 0.3 },
+  { g: MG.t, k: 'mzTB', l: 'Brillo tesela', min: 0, max: 2, d: 0.9 },
+  { g: MG.t, k: 'mzTRate', l: 'Cambio tesela', min: 0, max: 3, d: 0.35 },
+  { g: MG.t, k: 'mzTStag', l: 'Desorden', min: 0, max: 6, d: 2 },
+  { g: MG.l, k: 'mzLeds', l: 'LEDs (ancho)', min: 40, max: 360, d: 180, step: 1 },
+  { g: MG.l, k: 'mzLedSize', l: 'Tamaño LED', min: 0.3, max: 2, d: 1 },
+  { g: MG.l, k: 'mzRound', l: 'Redondez', min: 0, max: 1, d: 0.3 },
+  { g: MG.l, k: 'mzElong', l: 'Alargado', min: 0, max: 2, d: 0.9 },
+  { g: MG.l, k: 'mzHalo', l: 'Halo', min: 0, max: 1.5, d: 0.35 },
+  { g: MG.l, k: 'mzBright', l: 'Intensidad', min: 0.3, max: 4, d: 1.5 },
+  { g: MG.l, k: 'mzFlick', l: 'Parpadeo', min: 0, max: 1, d: 0.4 },
+  { g: MG.m, k: 'mzCam', l: 'Cámara', min: 0, max: 1, d: 0 },
+  { g: MG.m, k: 'mzBass', l: 'Graves→brillo', min: 0, max: 3, d: 1 },
+  { g: MG.m, k: 'mzHigh', l: 'Agudos→destellos', min: 0, max: 3, d: 1 },
+];
 export const TRIGGERS = [['tear', 'Desgarro'], ['roll', 'Rodar'], ['freeze', 'Congelar'], ['neg', 'Negativo'], ['swap', 'Canales'], ['mosh', 'Datamosh'], ['snow', 'Nieve'], ['black', 'Apagón'], ['bend', 'Locura']];
 export const SOURCES = [['', '—'], ['low', 'Graves'], ['mid', 'Medios'], ['high', 'Agudos'], ['kick', 'Golpe']];
 
@@ -441,6 +483,8 @@ for (const p of BODY_PARAMS) BASE[p.k] = p.d;
 for (const p of FLOWER_PARAMS) BASE[p.k] = p.d;
 for (const p of STRATA_PARAMS) BASE[p.k] = p.d;
 for (const p of CFLOW_PARAMS) BASE[p.k] = p.d;
+for (const p of MOSAIC_PARAMS) BASE[p.k] = p.d;
+Object.assign(BASE, { mzPal: 'Original', mzKick: false });
 Object.assign(BASE, { cfPal: 'Original', cfBg: '#050505', cfFinger: false });
 Object.assign(BASE, { sSrc: 0, sTint: '#ffffff', sBg: '#000000', sKickLvl: false });
 Object.assign(BASE, { fShape: 0, fRender: 0, fComp: 0, fBg: '#000000', fL1: '', fL2: '', fL3: '', fMutKick: false });
@@ -581,6 +625,14 @@ export const FACTORY = [
     colorize: 0.85, edges: 0.8, edgeColor: '#5dffc0', vsmear: 0.3, melt: 0.3, warp: 0.1, conv: 0.4, bgFlat: 0.5, bgColor: '#5a10a0', bgTex: 0.6,
     scanl: 0.2, halo: 0.35, evo: 0.5, evoPer: 10, auto: { mosh: true },
     mods: [{ t: 'warp', s: 'low', a: 0.2 }, { t: 'edges', s: 'kick', a: 0.5 }] },
+  // MOSAICO LED (columnas de filamentos y teselas en una pantalla de LEDs)
+  { name: 'Mosaico · Original', ...BASE, view: 'mosaic', bloom: 0.35, vignette: 0.1 },
+  { name: 'Mosaico · Lluvia dorada', ...BASE, view: 'mosaic', mzPal: 'Cálida', mzSpark: 2.4, mzStreak: 4, mzFall: 0.9, mzTiles: 0.2, mzDark: 0.2, mzGain: 1.2, bloom: 0.45 },
+  { name: 'Mosaico · Matriz', ...BASE, view: 'mosaic', mzPal: 'Matriz', mzTiles: 0.7, mzWaves: 9, mzCols: 0.55, mzLeds: 150, mzFall: 0.6, mzStreak: 3, bloom: 0.4 },
+  { name: 'Mosaico · Cuerpo LED', ...BASE, view: 'mosaic', mzCam: 0.85, mzDark: 0.15, mzTiles: 0.3, mzLeds: 140, mzFlow: 0.05, bloom: 0.35, mzKick: true },
+  { name: 'Mosaico · Neón', ...BASE, view: 'mosaic', mzPal: 'Neón', mzUnits: 12, mzRate: 0.3, mzTRate: 0.9, mzGrad: 1.6, mzFlow: 0.06, mzKick: true, bloom: 0.5 },
+  { name: 'Mosaico · Pantalla gigante', ...BASE, view: 'mosaic', mzLeds: 72, mzLedSize: 1.2, mzRound: 1, mzElong: 0, mzHalo: 0.8, mzUnits: 9, mzSpark: 0.6, mzDark: 0.12, mzGain: 1.3, bloom: 0.6 },
+  { name: 'Mosaico · Frío', ...BASE, view: 'mosaic', mzPal: 'Fría', mzDark: 0.25, mzGain: 1.2, mzTiles: 0.35, mzWarp: 1.2, mzCrawl: 0.08, bloom: 0.4 },
   // FLUJO DE COLOR (retícula de puntos en crestas)
   { name: 'Flujo · Original', ...BASE, view: 'cflow', bloom: 0.25, vignette: 0.15 },
   { name: 'Flujo · Cámara sutil', ...BASE, view: 'cflow', cfCam: 1, cfLift: 0.45, cfWave: 1.3, cfRing: 0.8, cfWaveCol: 0.8, bloom: 0.25, vignette: 0.15 },

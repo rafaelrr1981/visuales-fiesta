@@ -159,7 +159,7 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 <div class="sheet ui closed" id="sheet">
   <div class="head"><strong>Panel de control</strong><button id="close" aria-label="Cerrar panel">✕</button></div>
   <div class="tabs" role="tablist">
-    <button data-tab="presets" class="on">Presets</button><button data-tab="params">Ajustes</button><button data-tab="mesa">Mesa</button><button data-tab="mesa2">Mesa 2</button><button data-tab="vec">Vectors</button><button data-tab="body">Cuerpo</button><button data-tab="flor">Flor 3D</button><button data-tab="strata">Estratos</button><button data-tab="cflow">Flujo de color</button><button data-tab="audio">Audio</button><button data-tab="layers">Capas</button><button data-tab="source">Fuente</button>
+    <button data-tab="presets" class="on">Presets</button><button data-tab="params">Ajustes</button><button data-tab="mesa">Mesa</button><button data-tab="mesa2">Mesa 2</button><button data-tab="vec">Vectors</button><button data-tab="body">Cuerpo</button><button data-tab="flor">Flor 3D</button><button data-tab="strata">Estratos</button><button data-tab="mosaic">Mosaico LED</button><button data-tab="cflow">Flujo de color</button><button data-tab="audio">Audio</button><button data-tab="layers">Capas</button><button data-tab="source">Fuente</button>
   </div>
   <div class="body">
     <section class="pane on" id="p-presets">
@@ -218,6 +218,14 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
       <div class="btns" id="nTape"></div><div class="btns" id="nLines"></div><div class="btns"><button id="nVBlend">Mezcla vertical de croma</button></div>
       <div id="m2knobs"></div>
       <p class="note">El orden es: imagen → mezclador A/B → realimentación → señal NTSC/VHS → Mesa (CRT y glitch). La T-BAR va de A (abajo, tu imagen) a B (arriba). En luma key, las zonas oscuras de A se sustituyen por B; en chroma key, el color elegido. «Retardo» como fuente B mezcla la imagen de hace unos segundos (usa el retardo de la realimentación 2). La señal NTSC/VHS es una adaptación a la GPU del procesado de ntsc-rs (© valadaptive, licencia MIT).</p>
+    </section>
+    <section class="pane" id="p-mosaic">
+      <h3>Presets de Mosaico LED</h3>
+      <div class="tgrid" id="mzplist"></div>
+      <p class="note" style="margin:6px 0 4px">Paleta (columnas · teselas)</p><div class="btns" id="mzpals"></div>
+      <div class="btns"><button id="mzshuffle" class="primary">Barajar bloques</button><button id="mzkick" class="auto">♪ Barajar con el bombo</button></div>
+      <div id="mzknobs"></div>
+      <p class="note">Una pantalla de LEDs dividida en columnas y teselas sobre una rejilla. Cada columna lleva filamentos enredados y destellos, con un degradado vertical que fluye y se funde despacio; las teselas son bloques con ondas horizontales que aparecen y desaparecen a saltos. «Rejilla» fija el tamaño de los bloques, «LEDs» la resolución de la pantalla y «Cámara» hace que tu imagen encienda la pantalla: la gente se dibuja en LEDs.</p>
     </section>
     <section class="pane" id="p-cflow">
       <h3>Presets de Flujo de color</h3>
