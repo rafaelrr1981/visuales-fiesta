@@ -206,9 +206,11 @@ const isGrow = p => p.view === 'grow';
 const isHead = p => p.view === 'head';
 const isLong = p => p.view === 'long';
 const isMesa = p => !!p.mesa && !(p.view || '').startsWith('ar-') && !isVec(p);
+const FAMS = ['Nube 3D', 'Mesa', 'Mesa 2', 'Vectors', 'Cuerpo', 'Flor 3D', 'Estratos', 'Long Movie', 'Cara 3D', 'Crecer', 'Rostro 3D', 'Física', 'Mosaico LED', 'Flujo de color'];
+function famOf(p) { return isLong(p) ? 'Long Movie' : isHead(p) ? 'Cara 3D' : isGrow(p) ? 'Crecer' : isFace(p) ? 'Rostro 3D' : isPhys(p) ? 'Física' : isMosaic(p) ? 'Mosaico LED' : isCflow(p) ? 'Flujo de color' : isStrata(p) ? 'Estratos' : isFlor(p) ? 'Flor 3D' : isBody(p) ? 'Cuerpo' : isM2(p) ? 'Mesa 2' : isVec(p) ? 'Vectors' : isMesa(p) ? 'Mesa' : 'Nube 3D'; }
 function thumbOf(p) { return liveThumbs[p.name] || (p.factory && !(p.view || '').startsWith('ar-') ? 'thumbs/' + slug(p.name) + '.webp' : ''); }
 function renderPresetList() {
-  const list = all(), favCards = []; $('favlist').innerHTML = ''; $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = ''; $('grplist').innerHTML = ''; $('hdplist').innerHTML = ''; $('lmplist').innerHTML = '';
+  const list = all(), favCards = [], lib = {}; $('favlist').innerHTML = ''; $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = ''; $('grplist').innerHTML = ''; $('hdplist').innerHTML = ''; $('lmplist').innerHTML = '';
   list.forEach((p, i) => {
     const b = document.createElement('button'); b.className = 'tcard' + (i === curIdx ? ' on' : ''); b.setAttribute('aria-label', p.name);
     const th = thumbOf(p);
@@ -218,9 +220,12 @@ function renderPresetList() {
     if (isFav(p.name)) b.classList.add('isfav');
     b.onclick = () => selectPreset(i);
     if (isFav(p.name)) { const f = b.cloneNode(true); f.onclick = () => selectPreset(i); favCards[favs.indexOf(p.name)] = f; }
+    { const fam = famOf(p), c = b.cloneNode(true); c.onclick = () => selectPreset(i); (lib[fam] ||= []).push(c); }
     (isLong(p) ? $('lmplist') : isHead(p) ? $('hdplist') : isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist')).appendChild(b);
   });
   favCards.forEach(f => f && $('favlist').appendChild(f));
+  const al = $('alllist'); al.innerHTML = '';
+  for (const fam of FAMS) { const cs = lib[fam]; if (!cs) continue; const h = document.createElement('h3'); h.textContent = fam + ' · ' + cs.length; const g = document.createElement('div'); g.className = 'tgrid'; cs.forEach(c => g.appendChild(c)); al.append(h, g); }
   $('favnote').textContent = favCards.some(Boolean) ? '' : 'Pulsa el corazón junto al nombre de un efecto y aparecerá aquí, sea de la pestaña que sea.';
 }
 // captura la miniatura de un preset tuyo (o AR) tras unos segundos en pantalla
@@ -270,10 +275,16 @@ function markView() { [...$('views').children].forEach(b => b.classList.toggle('
 
 // ---------- interfaz: ajustes ----------
 function fmt(p, v) { return (p.step >= 1 ? Math.round(v) : (+v).toFixed(2)) + (p.u || ''); }
+const FINISH_G = ['Color', 'Posprocesado', 'Master'], DEPTH_K = ['near', 'far', 'gamma', 'smooth', 'sharp'];
+const CLOUD_PARAMS = PARAMS.filter(p => !FINISH_G.includes(p.g) && !DEPTH_K.includes(p.k)).map(p => ({ ...p, g: p.k === 'cut' ? 'Recorte' : p.g, d: DEFAULTS[p.k] }));
 function buildParams() {
-  const el = $('p-params'); el.innerHTML = ''; let g = null;
-  for (const p of PARAMS) {
-    if (p.g !== g) { g = p.g; const h = document.createElement('h3'); h.textContent = g; el.appendChild(h); }
+  sliderRows('p-params', PARAMS.filter(p => FINISH_G.includes(p.g)), true);
+  sliderRows('depthparams', PARAMS.filter(p => DEPTH_K.includes(p.k)), false);
+}
+function sliderRows(boxId, list, heads) {
+  const el = $(boxId); if (!el) return; el.innerHTML = ''; let g = null;
+  for (const p of list) {
+    if (heads && p.g !== g) { g = p.g; const h = document.createElement('h3'); h.textContent = g; el.appendChild(h); }
     const row = document.createElement('div'); row.className = 'row';
     const id = 'prm-' + p.k;
     const l = document.createElement('label'); l.htmlFor = id; l.textContent = p.l;
@@ -286,7 +297,7 @@ function buildParams() {
 
 // ---------- interfaz: mesa analógica ----------
 const knobUI = {};
-function kfmt(p, v) { return p.opts ? p.opts[Math.round(v)] : p.step === 1 ? String(Math.round(v)) : (+v).toFixed(2); }
+function kfmt(p, v) { return p.opts ? p.opts[Math.round(v)] : (p.step >= 1 ? String(Math.round(v)) : (+v).toFixed(2)) + (p.u || ''); }
 function drawKnob(k) {
   const { p, path, ptr, val } = knobUI[k]; const v = cur[k] ?? p.d; const f = (v - p.min) / (p.max - p.min);
   const a0 = -225, a = a0 + 270 * f, rad = d => d * Math.PI / 180, R = 22;
@@ -384,6 +395,7 @@ $('fmut').onclick = () => { if (cur.view !== 'flor') { toast('Elige antes un pre
 $('fmutk').onclick = () => { cur.fMutKick = !cur.fMutKick; markFlor(); dirty(); };
 $('freset').onclick = () => { if (R && R.flower) { R.flower.off = {}; R.flower.mut = null; } };
 // ---------- pestaña Cara 3D ----------
+buildKnobs('cloudknobs', CLOUD_PARAMS);
 buildKnobs('hdknobs', HEAD_PARAMS);
 HD_MODES.forEach(([m, l]) => { const b = document.createElement('button'); b.textContent = l; b.dataset.m = m; b.onclick = () => { cur.hdMode = m; if (cur.view !== 'head') { const i = all().findIndex(isHead); if (i >= 0) selectPreset(i); cur.hdMode = m; } markHead(); dirty(); }; $('hdmodes').appendChild(b); });
 Object.keys(HD_PALS).forEach(name => { const b = document.createElement('button'); b.dataset.p = name;
@@ -808,7 +820,7 @@ $('addmod').onclick = () => { (cur.mods ||= []).push({ t: 'sep', s: 'low', a: 0.
 
 // ---------- interfaz: fuente y panel ----------
 // panel en tres secciones (Biblioteca · Efectos · Escena); cada una recuerda su última subpestaña
-const secLast = { lib: 'presets', fx: 'mesa', scene: 'layers' };
+const secLast = { lib: 'presets', fx: 'cloud', scene: 'layers' };
 for (const [s, t] of Object.entries(store.get('secLast', {}))) { const b = document.querySelector(`.tabs button[data-tab="${t}"]`); if (b && b.dataset.sec === s) secLast[s] = t; }
 function openTab(tab) {
   const b = document.querySelector(`.tabs button[data-tab="${tab}"]`); if (!b) return; const sec = b.dataset.sec; secLast[sec] = tab; store.set('secLast', secLast);

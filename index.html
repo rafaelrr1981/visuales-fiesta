@@ -316,7 +316,7 @@ input[type=range]:disabled{opacity:.35;cursor:default}
   </div>
   <div class="tabs" role="tablist">
     <button class="ib" data-sec="lib" data-tab="projects" data-ico="folder" aria-label="Proyectos"></button><button class="ib" data-sec="lib" data-tab="favs" data-ico="heart" aria-label="Favoritos"></button><button class="ib on" data-sec="lib" data-tab="presets" data-ico="grid" aria-label="Presets"></button>
-    <button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button>
+    <button data-sec="fx" data-tab="cloud">Nube 3D</button><button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button>
     <button class="ib" data-sec="scene" data-tab="layers" data-ico="layers" aria-label="Capas"></button><button class="ib" data-sec="scene" data-tab="source" data-ico="camera" aria-label="Fuente"></button><button class="ib" data-sec="scene" data-tab="audio" data-ico="speaker" aria-label="Audio"></button><button class="ib" data-sec="scene" data-tab="params" data-ico="sliders" aria-label="Ajustes"></button>
   </div>
   <div class="body">
@@ -333,22 +333,22 @@ input[type=range]:disabled{opacity:.35;cursor:default}
       <p class="note" id="favnote">Pulsa el corazón junto al nombre de un efecto y aparecerá aquí, sea de la pestaña que sea.</p>
     </section>
     <section class="pane on" id="p-presets">
+      <div class="btns"><button id="psave" class="primary">Guardar como nuevo</button><button id="pupd">Sobrescribir</button><button id="pdel">Borrar</button></div>
+      <div id="alllist"></div>
+      <div class="btns"><button id="pcopy">Copiar presets</button><button id="ppaste">Pegar presets</button></div>
+      <p class="note">Todos los presets de la app, agrupados por efecto (★ = tuyos). Desliza el dedo a izquierda o derecha sobre la imagen para pasar de uno a otro; un toque oculta o muestra los controles.</p>
+    </section>
+    <section class="pane" id="p-cloud">
+      <h3>Presets de Nube 3D</h3>
       <div class="tgrid" id="plist"></div>
-      <p class="note">Los presets de glitch y CRT están arriba en la pestaña Mesa.</p>
-      <div class="btns">
-        <button id="psave" class="primary">Guardar como nuevo</button><button id="pupd">Sobrescribir</button><button id="pdel">Borrar</button>
-      </div>
-      <h3>Paleta</h3>
-      <div class="grid" id="pals"></div>
-      <h3>Motor de profundidad</h3>
-      <div class="btns" id="engines"><button data-m="detail">Detalle (Depth Anything)</button><button data-m="fast">Rápido (FastDepth)</button></div>
-      <p class="note" id="engine">El modo detalle descarga unos 50 MB la primera vez y luego funciona sin conexión.</p>
       <h3>Vista</h3>
       <div class="btns" id="views"></div>
+      <h3>Paleta</h3>
+      <div class="grid" id="pals"></div>
       <h3>Mezcla de puntos</h3>
       <div class="btns" id="blends"><button data-b="add">Aditiva (brillo)</button><button data-b="normal">Normal</button></div>
-      <div class="btns"><button id="pcopy">Copiar presets</button><button id="ppaste">Pegar presets</button></div>
-      <p class="note">Desliza el dedo a izquierda o derecha sobre la imagen para cambiar de preset. Un toque oculta o muestra los controles.</p>
+      <div id="cloudknobs"></div>
+      <p class="note">El efecto original de la app: la imagen convertida en puntos, vóxeles, líneas, humo o partículas según su profundidad. Los diales solo afectan a estas vistas; el color y el acabado de toda la escena están en Escena › Ajustes, y el modelo de profundidad en Escena › Fuente. Doble toque en un dial lo devuelve a su valor inicial.</p>
     </section>
     <section class="pane" id="p-params"></section>
     <section class="pane" id="p-mesa">
@@ -519,7 +519,7 @@ input[type=range]:disabled{opacity:.35;cursor:default}
       <div class="btns"><button id="vapulse" class="auto">♪ Pulso con el bombo</button><button id="vaseed" class="auto">♪ Semilla con el bombo</button></div>
       <div id="vknobs"></div>
       <div class="row"><label for="vbg">Color de fondo</label><span></span><input type="color" id="vbg" style="grid-column:1/-1;width:100%;height:40px;border:0;background:none"></div>
-      <p class="note">«Cámara» hace que tu cuerpo actúe sobre las líneas: arrastra una carga del campo, desvía el flujo, levanta las líneas espaciadas o abre las cintas. «Pulso» lanza la onda de las cintas o invierte un instante una carga del campo. El color principal sale de la paleta (pestaña Presets); el fondo, de aquí.</p>
+      <p class="note">«Cámara» hace que tu cuerpo actúe sobre las líneas: arrastra una carga del campo, desvía el flujo, levanta las líneas espaciadas o abre las cintas. «Pulso» lanza la onda de las cintas o invierte un instante una carga del campo. El color principal sale de la paleta (Efectos › Nube 3D); el fondo, de aquí.</p>
     </section>
     <section class="pane" id="p-audio">
       <div class="btns"><button id="amic">Micrófono</button><button id="amedia">Audio del vídeo</button></div>
@@ -550,12 +550,16 @@ input[type=range]:disabled{opacity:.35;cursor:default}
       <label class="chk"><input type="checkbox" id="mirror"> Espejo horizontal</label>
       <label class="chk"><input type="checkbox" id="tv"> Modo TV: ocultar controles a los 3 s</label>
       <label class="chk"><input type="checkbox" id="hudchk" checked> Mostrar medidores y FPS</label>
+      <h3>Profundidad</h3>
+      <div class="btns" id="engines"><button data-m="detail">Detalle (Depth Anything)</button><button data-m="fast">Rápido (FastDepth)</button></div>
+      <p class="note" id="engine">El modo detalle descarga unos 50 MB la primera vez y luego funciona sin conexión.</p>
+      <div id="depthparams"></div>
       <h3>Rendimiento</h3>
       <div class="row"><label for="fpscap">Límite de fotogramas</label><span></span>
         <select id="fpscap" style="grid-column:1/-1"><option value="30">30 fps (máxima estabilidad)</option><option value="60">60 fps (recomendado)</option><option value="0">Sin límite (120 Hz)</option></select></div>
       <label class="chk"><input type="checkbox" id="autoq"> Calidad automática: baja la resolución sola si va lento</label>
       <div class="row"><label for="quality">Resolución de salida</label><output id="qualityv"></output><input type="range" id="quality" min="0.4" max="1.5" step="0.05"></div>
-      <p class="note">Si va a saltos: usa el motor «Rápido» en Presets, baja la densidad de puntos o limita a 30 fps. El indicador de arriba muestra fps, resolución real y tiempo de CPU por fotograma.</p>
+      <p class="note">Si va a saltos: usa el modelo «Rápido» (arriba, en Profundidad), baja la densidad de puntos en Efectos › Nube 3D o limita a 30 fps. El indicador de arriba muestra fps, resolución real y tiempo de CPU por fotograma.</p>
       <p class="note">Modelos: FastDepth (MIT, incluido) y Depth Anything V2 Small (Apache-2.0, se descarga de Hugging Face). Motor de IA: ONNX Runtime Web (MIT).</p>
     </section>
   </div>
