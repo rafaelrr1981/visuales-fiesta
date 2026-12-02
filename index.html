@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
-<title>Visuales de fiesta</title>
+<title>LEA-FAR Visuals</title>
 <style>
 /*
 VOICE: herramienta de VJ en directo, sobria, que deja todo el protagonismo a la imagen
@@ -203,11 +203,26 @@ select{color:var(--ink);font:18px var(--tx)}
 .toast{font:18px var(--tx);color:var(--acc);text-shadow:var(--glow)}
 .start{background:#000;background-image:repeating-linear-gradient(0deg,rgba(0,240,255,.06) 0 1px,transparent 1px 3px),radial-gradient(circle at 50% 38%,#041a2c 0,#000 70%)}
 .start h1{font:400 22px/1.35 var(--ttl);color:var(--acc);text-shadow:0 0 10px rgba(0,240,255,.8),0 0 28px rgba(47,116,255,.6);text-transform:uppercase}
+.start h1.logo{margin:0 0 6px;line-height:0}
+.start h1.logo img{display:block;width:min(100%,330px);height:auto;image-rendering:pixelated;filter:drop-shadow(0 0 4px rgba(0,240,255,.6)) drop-shadow(0 0 16px rgba(47,116,255,.35))}
 .start p{font:20px/1.2 var(--tx);color:var(--dim)}
 .start button{font-size:13px;min-height:52px}
 .start .box::after{content:"PULSA PARA EMPEZAR";font:400 10px var(--ttl);color:var(--acc);text-align:center;margin-top:10px;animation:blink 1.1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
 input[type=color]{box-shadow:var(--pxb)}
+.mkplus{display:block;width:100%;min-height:22px;height:22px;margin:2px 0;padding:0;font:400 14px/1 var(--px);color:var(--acc);background:transparent;box-shadow:none;opacity:.85;text-shadow:var(--glow)}
+.mkplus:hover,.mkplus:focus-visible{opacity:1;background:rgba(0,240,255,.08)}
+.layer.mask{margin-left:14px;border-style:dashed}
+.layer .mkr{grid-template-columns:auto auto 1fr}
+#mkedit{position:fixed;inset:0;z-index:7;touch-action:none}
+#mkedit[hidden]{display:none}
+#mksvg{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+.mkbar{position:absolute;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));background:#000;box-shadow:var(--pxb),0 0 14px rgba(0,240,255,.3);padding:8px 10px}
+.mkbar p{margin:0 0 6px;font:18px/1.1 var(--tx);color:var(--acc);text-shadow:var(--glow)}
+.mkrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mkrow label{flex:1;min-width:150px;display:flex;gap:6px;align-items:center;font:16px var(--tx);color:var(--ink)}
+.mkrow input{flex:1;accent-color:var(--acc)}
+#lmprog{height:8px;background:#000;box-shadow:var(--pxb);margin:8px 0 4px}#lmprog i{display:block;height:100%;width:0;background:var(--acc)}#lmtl{width:100%;height:84px;display:block;background:#000;box-shadow:var(--pxb);margin:6px 0;image-rendering:pixelated}
 .hdph{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 8px}
 .hdslot{position:relative;aspect-ratio:3/4;display:flex;align-items:flex-end;overflow:hidden;cursor:pointer;background:#000;box-shadow:var(--pxb)}
 .hdslot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.9}
@@ -242,7 +257,7 @@ input[type=color]{box-shadow:var(--pxb)}
 <div class="sheet ui closed" id="sheet">
   <div class="head"><strong>Panel de control</strong><button id="close" aria-label="Cerrar panel">✕</button></div>
   <div class="tabs" role="tablist">
-    <button data-tab="presets" class="on">Presets</button><button data-tab="params">Ajustes</button><button data-tab="mesa">Mesa</button><button data-tab="mesa2">Mesa 2</button><button data-tab="vec">Vectors</button><button data-tab="body">Cuerpo</button><button data-tab="flor">Flor 3D</button><button data-tab="strata">Estratos</button><button data-tab="head">Cara 3D</button><button data-tab="grow">Crecer</button><button data-tab="face">Rostro 3D</button><button data-tab="phys">Física</button><button data-tab="mosaic">Mosaico LED</button><button data-tab="cflow">Flujo de color</button><button data-tab="audio">Audio</button><button data-tab="layers">Capas</button><button data-tab="source">Fuente</button>
+    <button data-tab="presets" class="on">Presets</button><button data-tab="params">Ajustes</button><button data-tab="mesa">Mesa</button><button data-tab="mesa2">Mesa 2</button><button data-tab="vec">Vectors</button><button data-tab="body">Cuerpo</button><button data-tab="flor">Flor 3D</button><button data-tab="strata">Estratos</button><button data-tab="long">Long Movie</button><button data-tab="head">Cara 3D</button><button data-tab="grow">Crecer</button><button data-tab="face">Rostro 3D</button><button data-tab="phys">Física</button><button data-tab="mosaic">Mosaico LED</button><button data-tab="cflow">Flujo de color</button><button data-tab="audio">Audio</button><button data-tab="layers">Capas</button><button data-tab="source">Fuente</button>
   </div>
   <div class="body">
     <section class="pane on" id="p-presets">
@@ -301,6 +316,21 @@ input[type=color]{box-shadow:var(--pxb)}
       <div class="btns" id="nTape"></div><div class="btns" id="nLines"></div><div class="btns"><button id="nVBlend">Mezcla vertical de croma</button></div>
       <div id="m2knobs"></div>
       <p class="note">El orden es: imagen → mezclador A/B → realimentación → señal NTSC/VHS → Mesa (CRT y glitch). La T-BAR va de A (abajo, tu imagen) a B (arriba). En luma key, las zonas oscuras de A se sustituyen por B; en chroma key, el color elegido. «Retardo» como fuente B mezcla la imagen de hace unos segundos (usa el retardo de la realimentación 2). La señal NTSC/VHS es una adaptación a la GPU del procesado de ntsc-rs (© valadaptive, licencia MIT).</p>
+    </section>
+    <section class="pane" id="p-long">
+      <h3>Presets de Long Movie</h3>
+      <div class="tgrid" id="lmplist"></div>
+      <h3>Tu vídeo largo</h3>
+      <div class="btns"><button id="lmup" class="primary">Subir vídeo largo</button><button id="lmredo">Otro montaje</button><button id="lmplay">Pausa</button></div>
+      <input type="file" id="lmf" accept="video/*" hidden>
+      <div id="lmprog"><i></i></div>
+      <p class="note" id="lmstatus">Sube un vídeo de 1 a 5 minutos: la app lo analiza (imagen, caras, movimiento y música), elige los mejores momentos y monta una pieza con el guion de efectos del vídeo de referencia, que se repite tantas vueltas como dé la duración.</p>
+      <canvas id="lmtl" width="720" height="84"></canvas>
+      <p class="note" style="margin:6px 0 4px">Orden de los planos</p><div class="btns" id="lmorder"><button data-v="impacto">Impacto</button><button data-v="cronologico">Cronológico</button><button data-v="aleatorio">Aleatorio</button></div>
+      <p class="note" style="margin:6px 0 4px">Montaje</p><div class="btns"><button id="lmsync">Cortes al compás</button><button id="lmsrc">Usar en todos los efectos</button><button id="lmexp">Exportar montaje</button></div>
+      <p class="note" style="margin:6px 0 4px">Guion de color</p><div class="btns" id="lmpals"></div>
+      <div id="lmknobs"></div>
+      <p class="note">Cada vuelta del guion (14,4 s, ajustada al compás de la música) tiene 6 planos que entran como en el vídeo de referencia: una cara que aparece por sus oscuros, una textura que asoma bajo los oscuros de la anterior, el plano principal que crece desde el sujeto con el fondo quitado y teñido de azul, un datamosh que arrastra lo anterior con el movimiento, un detalle que entra por las sombras y un corte a bloques. El plano anterior nunca desaparece de golpe: se queda congelado detrás y se arrastra. El sujeto se separa del fondo con el modelo de profundidad de la app. Sin vídeo subido, el guion se aplica a la cámara o a la fuente actual. «Exportar montaje» lo reproduce desde el principio y lo graba entero con su música.</p>
     </section>
     <section class="pane" id="p-head">
       <h3>Presets de Cara 3D</h3>
@@ -438,6 +468,7 @@ input[type=color]{box-shadow:var(--pxb)}
       <input type="file" id="vidfile" accept="video/*,image/*" multiple hidden>
       <div id="layers"></div>
       <p class="note">Arrastra ⠿ para cambiar el orden: lo de arriba se pinta encima. Los vídeos se repiten en bucle sin fin. Los efectos tienen fondo negro: para ver lo de debajo usa Trama, Aclarar o Sobreexposición lineal. Las capas se pierden al cerrar la app porque los vídeos están en tu teléfono.</p>
+      <p class="note">Máscaras: el ＋ entre capa y capa añade una máscara a la capa de debajo (también al efecto principal). Toca la imagen para poner nodos; si tocas el primero, la forma se cierra y solo se ve lo de dentro; si pulsas «Listo» sin cerrarla, los nodos forman líneas del ancho elegido y solo se ve lo que tapan. Los nodos se arrastran, tocar una línea de una forma cerrada añade otro nodo y «Invertir» da la vuelta a la máscara.</p>
     </section>
     <section class="pane" id="p-source">
       <h3>Cámara</h3>
@@ -460,11 +491,18 @@ input[type=color]{box-shadow:var(--pxb)}
 
 <div class="start" id="start">
   <div class="box">
-    <h1>Visuales de fiesta</h1>
+    <h1 class="logo"><img src="logo-leafar.png" alt="LEA-FAR Visuals" width="165" height="168"></h1>
     <p>Nube de puntos de profundidad en tiempo real, sincronizada con la música.</p>
     <button class="primary" id="s-live">Cámara y micrófono</button>
     <button id="s-file">Usar un vídeo del teléfono</button>
     <div id="err"></div>
+  </div>
+</div>
+<div id="mkedit" hidden>
+  <svg id="mksvg" aria-label="Editor de máscara: toca para poner nodos"></svg>
+  <div class="mkbar">
+    <p id="mkinfo"></p>
+    <div class="mkrow"><button id="mkundo">Deshacer</button><button id="mkinv">Invertir</button><label id="mkwrap">Ancho <input type="range" id="mkw" min="1" max="300" step="1"><output id="mkwv"></output></label><button id="mkok" class="primary">Listo</button></div>
   </div>
 </div>
 <div class="toast" id="toast"></div>

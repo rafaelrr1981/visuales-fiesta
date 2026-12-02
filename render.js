@@ -13,6 +13,7 @@ import { Physics } from './physics.js';
 import { FaceScan } from './face.js';
 import { Growth } from './grow.js';
 import { Head3D } from './head3d.js';
+import { LongMovie } from './longmovie.js';
 import { FS_FX, VS_LINES, FS_LINES, VS_VOX, FS_VOX, FS_SCAN, makeGlyphAtlas } from './fx.js';
 const FS_POST = `#version 300 es
 precision highp float;
@@ -55,7 +56,7 @@ void main(){
 }`;
 const FS_BLEND = `#version 300 es
 precision highp float;
-uniform sampler2D B; uniform sampler2D T; uniform vec2 res; uniform vec4 fit; uniform float flipY, opacity, first; uniform int mode;
+uniform sampler2D B; uniform sampler2D T; uniform sampler2D M; uniform vec2 res; uniform vec4 fit; uniform float flipY, opacity, first, hasM; uniform int mode;
 out vec4 o;
 float ov(float b, float s){ return b < 0.5 ? 2.0 * b * s : 1.0 - 2.0 * (1.0 - b) * (1.0 - s); }
 float sl(float b, float s){ return s < 0.5 ? b - (1.0 - 2.0 * s) * b * (1.0 - b) : b + (2.0 * s - 1.0) * ((b < 0.25 ? ((16.0 * b - 12.0) * b + 4.0) * b : sqrt(b)) - b); }
@@ -81,7 +82,8 @@ void main(){
   vec2 q = (uv - fit.xy) / fit.zw; if (flipY > 0.5) q.y = 1.0 - q.y;
   float inside = step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0);
   vec3 s = texture(T, clamp(q, 0.0, 1.0)).rgb;
-  o = vec4(mix(b, blend(b, s), opacity * inside), 1.0);
+  float mk = hasM > 0.5 ? texture(M, vec2(uv.x, 1.0 - uv.y)).r : 1.0;   // máscara de nodos de la capa
+  o = vec4(mix(b, blend(b, s), opacity * inside * mk), 1.0);
 }`;
 const FX_MODES = { sculpt: 3, kinect: 4, dash: 5, liquid: 6, dots: 7, code: 8 };
 
@@ -256,7 +258,7 @@ export class Renderer {
     const u = this.pBlend.u; gl.useProgram(this.pBlend.p); gl.disable(gl.BLEND);
     let i = 0, first = true;
     for (const L of layers) {
-      if (!L.visible) continue;
+      if (!L.visible || L.kind === 'mask') continue;
       let tex, fit, flip;
       if (L.kind === 'main') { tex = this.outT.t; fit = [0, 0, 1, 1]; flip = 0; }
       else {
@@ -270,6 +272,7 @@ export class Renderer {
       this.bind(0, src.t, u.B); this.bind(1, tex, u.T);
       gl.uniform2f(u.res, W, H); gl.uniform4fv(u.fit, fit); gl.uniform1f(u.flipY, flip); gl.uniform1f(u.opacity, L.opacity);
       gl.uniform1f(u.first, first ? 1 : 0); gl.uniform1i(u.mode, L.mode || 0);
+      this.bind(2, L.maskTex || tex, u.M); gl.uniform1f(u.hasM, L.maskTex ? 1 : 0);
       this.quad(this.pBlend, dst, W, H); first = false; i++;
     }
     if (first) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.comp[0].fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return this.comp[0]; }
@@ -371,7 +374,7 @@ export class Renderer {
     this.ensureOut(W, H);
     if (this.grid || P.view === 'head') this.drawScene(P, W, H, t);
     else { gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
-    const useLayers = layers && layers.some(L => L.kind !== 'main' && L.visible) || (layers && layers.some(L => L.kind === 'main' && (!L.visible || L.opacity < 1 || L.mode)));
+    const useLayers = layers && layers.some(L => (L.kind === 'video' && L.visible) || (L.maskTex && L.visible)) || (layers && layers.some(L => L.kind === 'main' && (!L.visible || L.opacity < 1 || L.mode)));
     const src = useLayers ? this.composite([...layers].reverse(), W, H) : this.outT;
     // cadena: posprocesado → Mesa 2 (mezclador, realimentación, señal NTSC) → Mesa (CRT y glitch) → pantalla
     if (P.mesa && !this.analog) this.analog = new Analog(this.gl, this);
@@ -385,6 +388,7 @@ export class Renderer {
     const gl = this.gl;
     if (P.view && P.view.startsWith('ar-')) P = { ...P, view: 'camera' };
     if (P.view === 'head') { if (!this.head) this.head = new Head3D(gl, this); this.head.draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'long') { if (!this.long) this.long = new LongMovie(gl, this); this.long.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'grow') { if (!this.grow) this.grow = new Growth(gl, this); this.grow.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'face') { if (!this.face) this.face = new FaceScan(gl, this); this.face.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'phys') { if (!this.phys) this.phys = new Physics(gl, this); this.phys.draw(P, W, H, t, this.outT); return; }

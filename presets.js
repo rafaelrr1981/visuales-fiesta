@@ -678,6 +678,27 @@ export const HEAD_PARAMS = [
   { g: HDG.m, k: 'hdKick', l: 'Bombo→giro', min: 0, max: 3, d: 1 },
   { g: HDG.m, k: 'hdHigh', l: 'Agudos→abanicos', min: 0, max: 3, d: 0 },
 ];
+// LONG MOVIE: guion de color y glitch del vídeo de referencia aplicado al montaje automático
+const LMG = { s: 'Guion de efectos', d: 'Datamosh y bloques', c: 'Color y pintura', m: 'Montaje', a: 'Música' };
+export const LONG_PARAMS = [
+  { g: LMG.s, k: 'lmEntry', l: 'Duración entradas', min: 0.3, max: 2.5, d: 1 },
+  { g: LMG.s, k: 'lmKey', l: 'Quitar fondo', min: 0, max: 1, d: 0.8 },
+  { g: LMG.s, k: 'lmTint', l: 'Tinte de entrada', min: 0, max: 1, d: 0.8 },
+  { g: LMG.s, k: 'lmSpeed', l: 'Velocidad (en vivo)', min: 0.25, max: 3, d: 1 },
+  { g: LMG.d, k: 'lmMosh', l: 'Arrastre', min: 0, max: 3, d: 1 },
+  { g: LMG.d, k: 'lmBlock', l: 'Tamaño bloque', min: 4, max: 48, d: 12, step: 1 },
+  { g: LMG.d, k: 'lmDrop', l: 'Huecos negros', min: 0, max: 3, d: 1 },
+  { g: LMG.c, k: 'lmGrade', l: 'Guion de color', min: 0, max: 1, d: 1 },
+  { g: LMG.c, k: 'lmPaint', l: 'Pintura', min: 0, max: 9, d: 3 },
+  { g: LMG.c, k: 'lmFlat', l: 'Posterizar', min: 0, max: 1, d: 0.25 },
+  { g: LMG.c, k: 'lmSat', l: 'Saturación', min: 0, max: 2, d: 1.15 },
+  { g: LMG.c, k: 'lmCon', l: 'Contraste', min: 0.5, max: 2, d: 1.1 },
+  { g: LMG.c, k: 'lmHue', l: 'Tono (°)', min: -180, max: 180, d: 0 },
+  { g: LMG.m, k: 'lmLen', l: 'Duración montaje', min: 0.15, max: 1, d: 0.5 },
+  { g: LMG.m, k: 'lmVar', l: 'Variedad', min: 0, max: 1, d: 0.3 },
+  { g: LMG.m, k: 'lmRes', l: 'Resolución', min: 360, max: 1280, d: 720, step: 10 },
+  { g: LMG.a, k: 'lmKick', l: 'Bombo→glitch', min: 0, max: 3, d: 1 },
+];
 export const TRIGGERS = [['tear', 'Desgarro'], ['roll', 'Rodar'], ['freeze', 'Congelar'], ['neg', 'Negativo'], ['swap', 'Canales'], ['mosh', 'Datamosh'], ['snow', 'Nieve'], ['black', 'Apagón'], ['bend', 'Locura']];
 export const SOURCES = [['', '—'], ['low', 'Graves'], ['mid', 'Medios'], ['high', 'Agudos'], ['kick', 'Golpe']];
 
@@ -729,6 +750,8 @@ Object.assign(BASE, { phMode: 'memb' });
 for (const p of FACE_PARAMS) BASE[p.k] = p.d;
 for (const p of GROW_PARAMS) BASE[p.k] = p.d;
 for (const p of HEAD_PARAMS) BASE[p.k] = p.d;
+for (const p of LONG_PARAMS) BASE[p.k] = p.d;
+Object.assign(BASE, { lmPal: 'Noche magenta' });
 Object.assign(BASE, { hdMode: 'foto', hdPal: 'Mármol', hdBg: '#000000' });
 Object.assign(BASE, { grPat: 0, grPal: 'Hueso', grCam: 'framed', grSrc: 'music' });
 Object.assign(BASE, { faPal: 'Violeta', faDir: 0, faLoop: 0, faInv: false, faStill: false });
@@ -873,6 +896,13 @@ export const FACTORY = [
     colorize: 0.85, edges: 0.8, edgeColor: '#5dffc0', vsmear: 0.3, melt: 0.3, warp: 0.1, conv: 0.4, bgFlat: 0.5, bgColor: '#5a10a0', bgTex: 0.6,
     scanl: 0.2, halo: 0.35, evo: 0.5, evoPer: 10, auto: { mosh: true },
     mods: [{ t: 'warp', s: 'low', a: 0.2 }, { t: 'edges', s: 'kick', a: 0.5 }] },
+  // LONG MOVIE (montaje automático de un vídeo largo con el guion de efectos del vídeo de referencia)
+  { name: 'Long · Noche magenta', ...BASE, view: 'long', lmPal: 'Noche magenta', bloom: 0.15, vignette: 0.15 },
+  { name: 'Long · Ácido', ...BASE, view: 'long', lmPal: 'Ácido', lmMosh: 1.8, lmDrop: 1.6, lmBlock: 16, lmPaint: 2, bloom: 0.2, vignette: 0.15 },
+  { name: 'Long · Glaciar', ...BASE, view: 'long', lmPal: 'Glaciar', lmPaint: 5, lmFlat: 0.45, lmDrop: 0.6, bloom: 0.25, vignette: 0.2 },
+  { name: 'Long · Ámbar', ...BASE, view: 'long', lmPal: 'Ámbar', lmSat: 1.3, lmCon: 1.25, bloom: 0.2, vignette: 0.25 },
+  { name: 'Long · Rosa mono', ...BASE, view: 'long', lmPal: 'Rosa mono', lmPaint: 4, lmFlat: 0.5, lmMosh: 1.4, bloom: 0.2, vignette: 0.2 },
+  { name: 'Long · Limpio', ...BASE, view: 'long', lmGrade: 0.2, lmPaint: 0, lmFlat: 0, lmDrop: 0.25, lmMosh: 0.6, lmTint: 0.4, bloom: 0.1, vignette: 0.1 },
   // CARA 3D (tu cabeza en 3D a partir de dos fotos; también sirve de fuente para todos los efectos)
   { name: 'Cara · Avatar', ...BASE, view: 'head', hdMode: 'foto', bloom: 0.15, vignette: 0.2 },
   { name: 'Cara · Escaneo', ...BASE, view: 'head', hdMode: 'scan', hdPal: 'Escáner', hdSpin: 14, hdSwing: 32, hdRelight: 0.35, hdTilt: 2, bloom: 0.2, vignette: 0.15 },

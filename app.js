@@ -3,7 +3,7 @@ import { DetailDepth } from './detail.js';
 import { ARMode } from './ar.js';
 import { Renderer } from './render.js';
 import { AudioEngine, SpectrumEditor, BAND_COLORS } from './audio.js';
-import { PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
+import { PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
 import { VMODES } from './vectors.js';
 import { BMODES, BAXES } from './bodyfx.js';
 import { FSHAPES, FRENDER, FCOMP } from './flower.js';
@@ -14,6 +14,8 @@ import { PH_MODES } from './physics.js';
 import { FA_PALS } from './face.js';
 import { GR_PALS, GR_PATTERNS } from './grow.js';
 import { Head3D, HD_PALS, HD_MODES } from './head3d.js';
+import { LM_PALS } from './longmovie.js';
+import { analyzeVideo, planMontage, Player, SCRIPT } from './montage.js';
 import { CLOUD_ENGINES, cloudHead } from './cloud3d.js';
 
 const $ = id => document.getElementById(id);
@@ -178,17 +180,18 @@ const isPhys = p => p.view === 'phys';
 const isFace = p => p.view === 'face';
 const isGrow = p => p.view === 'grow';
 const isHead = p => p.view === 'head';
+const isLong = p => p.view === 'long';
 const isMesa = p => !!p.mesa && !(p.view || '').startsWith('ar-') && !isVec(p);
 function thumbOf(p) { return liveThumbs[p.name] || (p.factory && !(p.view || '').startsWith('ar-') ? 'thumbs/' + slug(p.name) + '.webp' : ''); }
 function renderPresetList() {
-  const list = all(); $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = ''; $('grplist').innerHTML = ''; $('hdplist').innerHTML = '';
+  const list = all(); $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = ''; $('grplist').innerHTML = ''; $('hdplist').innerHTML = ''; $('lmplist').innerHTML = '';
   list.forEach((p, i) => {
     const b = document.createElement('button'); b.className = 'tcard' + (i === curIdx ? ' on' : ''); b.setAttribute('aria-label', p.name);
     const th = thumbOf(p);
     if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.onerror = () => im.remove(); b.appendChild(im); }
     else { const s = document.createElement('div'); s.className = 'tsw'; p.palette.forEach(c => { const x = document.createElement('b'); x.style.background = c; s.appendChild(x); }); b.appendChild(s); }
-    const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
-    b.onclick = () => selectPreset(i); (isHead(p) ? $('hdplist') : isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist')).appendChild(b);
+    const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
+    b.onclick = () => selectPreset(i); (isLong(p) ? $('lmplist') : isHead(p) ? $('hdplist') : isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist')).appendChild(b);
   });
 }
 // captura la miniatura de un preset tuyo (o AR) tras unos segundos en pantalla
@@ -441,6 +444,90 @@ $('grsurprise').onclick = () => {   // combinación al azar, dentro de rangos qu
     grCam: ['framed', 'orbit', 'director', 'flight'][(Math.random() * 4) | 0] });
   R && R.grow && R.grow.clear(); markGrow(); markView(); dirty(); for (const k in knobUI) drawKnob(k);
 };
+// ---------- pestaña Long Movie ----------
+buildKnobs('lmknobs', LONG_PARAMS);
+Object.keys(LM_PALS).forEach(name => { const b = document.createElement('button'); b.dataset.p = name;
+  b.innerHTML = LM_PALS[name].map(c => `<i style="display:inline-block;width:7px;height:12px;background:${c}"></i>`).join('') + ' ' + name;
+  b.onclick = () => { if (cur.view !== 'long') { const i = all().findIndex(isLong); if (i >= 0) selectPreset(i); } cur.lmPal = name; markLong(); dirty(); }; $('lmpals').appendChild(b); });
+const lm = { file: null, A: null, M: null, player: null, src: false, busy: false, seed: 1, order: store.get('lmOrder', 'impacto'), sync: store.get('lmSync', true), exporting: false, opt: null, userPaused: false, tlT: 0 };
+window.__lm = lm;
+function lmStatus(t, f) { $('lmstatus').textContent = t; if (f != null) $('lmprog').firstElementChild.style.width = Math.round(f * 100) + '%'; }
+function markLong() {
+  [...$('lmpals').children].forEach(b => b.classList.toggle('on', (cur.lmPal || 'Noche magenta') === b.dataset.p));
+  [...$('lmorder').children].forEach(b => b.classList.toggle('on', lm.order === b.dataset.v));
+  $('lmsync').classList.toggle('on', lm.sync); $('lmsrc').classList.toggle('on', lm.src);
+  // el montaje suena solo mientras se ve (pestaña Long o «Usar en todos los efectos»)
+  if (lm.M && (cur.view === 'long' || lm.src) && !lm.userPaused && !lm.busy) { if (!lm.player) lmStart(); else if (lm.player.paused) lm.player.resume(); }
+  $('lmplay').textContent = lm.player && lm.player.playing ? 'Pausa' : 'Reproducir';
+}
+const fmtT = s => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
+function lmSummary() { const M = lm.M, A = lm.A; if (!M) return;
+  const used = new Set(M.plan.map(p => A.S[p.si].shot)).size;
+  lmStatus(`Montaje de ${fmtT(M.total)} sacado de ${fmtT(A.dur)}: ${M.loops} ${M.loops === 1 ? 'vuelta' : 'vueltas'} del guion de ${M.loopLen.toFixed(1)} s, ${M.plan.length} cortes de ${used} planos distintos (${A.shots} detectados)${M.bpm ? `, música a ${Math.round(M.bpm)} BPM` : ''}.`, 1); }
+function lmPlan() { lm.opt = { len: cur.lmLen ?? 0.5, vari: cur.lmVar ?? 0.3, order: lm.order, sync: lm.sync, seed: lm.seed };
+  lm.M = planMontage(lm.A, lm.opt); if (R) R.lmLoop = lm.M.loopLen; lmSummary(); drawTL(); }
+async function lmStart() { if (!lm.M || !lm.file) return; await ready;
+  if (!lm.player) lm.player = new Player(lm.file, lm.M);
+  await lm.player.restart(lm.M);
+  try { await audio.useMedia(lm.player.aud, true); updateAudioLabel(); } catch (e) { console.warn(e); }
+  R.lmPlayer = lm.player; R.lmLoop = lm.M.loopLen; lm.userPaused = false; hideStart(); $('lmplay').textContent = 'Pausa'; }
+async function lmLoad(file, cachedA) {
+  if (lm.busy) return; lm.busy = true; $('lmup').classList.add('on');
+  try {
+    if (lm.player) { lm.player.dispose(); lm.player = null; if (R) R.lmPlayer = null; }
+    lm.file = file; lm.A = null; lm.M = null; drawTL();
+    if (cachedA) lm.A = cachedA;
+    else {
+      lmStatus('Abriendo el vídeo…', 0);
+      let fdOk = true; try { await loadFD(); } catch { fdOk = false; }
+      const face = fdOk ? async v => { const d = await detectFace(v); return d ? Math.max(0.02, d.boundingBox.width * d.boundingBox.height) : 0; } : null;
+      lm.A = await analyzeVideo(file, { face }, (t, f) => lmStatus(t + '… ' + Math.round(f * 100) + '%', f * 0.95));
+      lmSave();
+    }
+    lm.seed = 1; lmPlan();
+    if (cur.view !== 'long' && !lm.src) { const i = all().findIndex(isLong); if (i >= 0) selectPreset(i); }
+    lm.busy = false; await lmStart();
+  } catch (e) { lmStatus(e.message || String(e), 0); console.warn(e); }
+  lm.busy = false; $('lmup').classList.remove('on'); markLong();
+}
+// el vídeo y su análisis se guardan en el teléfono: al volver a abrir la app no hay que analizar otra vez
+async function lmSave() { try { const tb = await new Promise(r => lm.A.thumbs.toBlob(r, 'image/webp', 0.8)); await kv.set('lm_A', { ...lm.A, thumbs: tb }); await kv.set('lm_file', lm.file); } catch (e) { console.warn(e); } }
+$('lmup').onclick = () => $('lmf').click();
+$('lmf').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) lmLoad(f); };
+[...$('lmorder').children].forEach(b => b.onclick = () => { lm.order = b.dataset.v; store.set('lmOrder', lm.order); if (lm.A) { lmPlan(); lmStart(); } markLong(); });
+$('lmsync').onclick = () => { lm.sync = !lm.sync; store.set('lmSync', lm.sync); if (lm.A) { lmPlan(); lmStart(); } markLong(); };
+$('lmredo').onclick = () => { if (!lm.A) { toast('Sube antes un vídeo largo'); return; } lm.seed++; lmPlan(); lmStart(); };
+$('lmplay').onclick = () => { if (!lm.M) { toast('Sube antes un vídeo largo'); return; }
+  if (lm.player && lm.player.playing) { lm.player.pause(); lm.userPaused = true; } else { lm.userPaused = false; if (lm.player && lm.player.paused) lm.player.resume(); else lmStart(); } markLong(); };
+$('lmsrc').onclick = () => { if (!lm.M) { toast('Sube antes un vídeo largo'); return; } lm.src = !lm.src; toast(lm.src ? 'El montaje sustituye a la cámara en todos los efectos' : 'Vuelve la cámara'); markLong(); };
+$('lmexp').onclick = async () => {
+  if (!lm.M) { toast('Sube antes un vídeo largo'); return; } if (lm.exporting) { lm.exporting = false; if (rec) $('rec').click(); return; }
+  if (rec) $('rec').click();
+  if (cur.view !== 'long' && !lm.src) { const i = all().findIndex(isLong); if (i >= 0) selectPreset(i); }
+  await lmStart(); lm.exporting = true; $('lmexp').classList.add('on'); $('rec').click(); toast('Grabando el montaje entero (' + fmtT(lm.M.total) + ')…'); };
+// línea de tiempo: miniatura de cada corte, color del hueco del guion y cabeza de reproducción
+const SLOT_COL = ['#ff5ad0', '#3173d0', '#00f0ff', '#e46bde', '#d7ff3a', '#ff8a1a'];
+let tlBase = null;
+function drawTL() {
+  const c = $('lmtl'), W = c.width, H = c.height; tlBase ||= document.createElement('canvas'); tlBase.width = W; tlBase.height = H;
+  const x = tlBase.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+  if (lm.M && lm.A) { const M = lm.M, A = lm.A, sx = W / M.total, th = H - 22, tw = th * 16 / 9;
+    for (const p of M.plan) { const x0 = Math.round(p.start * sx), w = Math.max(1, Math.round((p.start + p.dur) * sx) - x0);
+      x.save(); x.beginPath(); x.rect(x0, 4, w - 1, th); x.clip();
+      if (A.thumbs) x.drawImage(A.thumbs, p.si * 48, 0, 48, 27, x0 + (w - tw) / 2, 4, tw, th); x.restore();
+      x.fillStyle = SLOT_COL[p.k]; x.fillRect(x0, H - 16, w - 1, 5); }
+    x.fillStyle = '#9ffbff'; for (let L = 1; L < M.loops; L++) x.fillRect(Math.round(L * M.loopLen * sx), 0, 2, H);
+    x.font = '14px VT323, monospace'; x.fillStyle = '#3fa9bb'; x.fillText('0:00', 2, H - 1); x.fillText(fmtT(M.total), W - 30, H - 1); }
+  else { x.font = '16px VT323, monospace'; x.fillStyle = '#3fa9bb'; x.fillText('Aquí verás los cortes del montaje', 10, H / 2 + 5); }
+  drawHead();
+}
+function drawHead() { const c = $('lmtl'), x = c.getContext('2d'); if (tlBase) x.drawImage(tlBase, 0, 0);
+  if (lm.M && lm.player) { const px = Math.round(lm.player.lastTau / lm.M.total * c.width); x.fillStyle = '#fff'; x.fillRect(px - 1, 0, 3, c.height); } }
+drawTL(); markLong();
+setInterval(() => { if (lm.A && lm.opt && !lm.busy && (cur.lmLen !== lm.opt.len || cur.lmVar !== lm.opt.vari) && cur.view === 'long') { lmPlan(); if (lm.player && lm.player.playing) lmStart(); } }, 800);
+(async () => { const f = await kv.get('lm_file'), A = await kv.get('lm_A'); if (!f || !A || !A.S) return;
+  try { A.thumbs = A.thumbs ? await createImageBitmap(A.thumbs) : null; } catch { A.thumbs = null; }
+  lm.file = f; lm.A = A; await ready; lmPlan(); })();
 // ---------- pestaña Rostro 3D ----------
 buildKnobs('faknobs', FACE_PARAMS);
 Object.keys(FA_PALS).forEach(name => { const b = document.createElement('button'); b.dataset.p = name;
@@ -607,7 +694,7 @@ function uploadB() {
   else if ($('vidB').src) R.mesa2.uploadB($('vidB'));
 }
 function buildMesa() {
-  for (const k in knobUI) drawKnob(k); markVec(); markM2(); markBody(); markFlor(); markStrata(); markCflow(); markMosaic(); markPhys(); markFace(); markGrow(); markHead(); if (R && R.flower) { R.flower.off = {}; R.flower.mut = null; } take = null;
+  for (const k in knobUI) drawKnob(k); markVec(); markM2(); markBody(); markFlor(); markStrata(); markCflow(); markMosaic(); markPhys(); markFace(); markGrow(); markHead(); markLong(); if (R && R.flower) { R.flower.off = {}; R.flower.mut = null; } take = null;
   [...$('trigs').querySelectorAll('.auto')].forEach(a => a.classList.toggle('on', !!(cur.auto || {})[a.dataset.k]));
   $('mesaon').classList.toggle('on', !!cur.mesa); $('mesaon').textContent = cur.mesa ? 'MESA: encendida' : 'MESA: apagada';
   $('keyon').checked = cur.keyOn !== false; $('tbar').value = cur.tbar ?? 1; $('bgcol').value = cur.bgColor || cur.palette[2]; $('edgecol').value = cur.edgeColor || cur.palette[3]; evoS.hue = 0; evoS.bgHue = 0;
@@ -750,7 +837,12 @@ $('addvid').onclick = () => $('vidfile').click();
 $('vidfile').onchange = () => { for (const f of $('vidfile').files) addLayerFromFile(f); $('vidfile').value = ''; toast('Capa añadida'); };
 function renderLayers() {
   const box = $('layers'); box.innerHTML = '';
-  for (const L of layers) {
+  layers.forEach((L, li) => {
+    // ＋ entre capa y capa: inserta una máscara de nodos para la capa de debajo
+    if (L.kind !== 'mask' && !(li > 0 && layers[li - 1].kind === 'mask')) {
+      const plus = document.createElement('button'); plus.className = 'mkplus'; plus.textContent = '＋'; plus.title = 'Máscara para «' + L.name + '»';
+      plus.setAttribute('aria-label', 'Añadir máscara a ' + L.name); plus.onclick = () => addMask(L); box.appendChild(plus); }
+    if (L.kind === 'mask') { box.appendChild(maskRow(L)); return; }
     const row = document.createElement('div'); row.className = 'layer' + (L.kind === 'main' ? ' main' : ''); row.dataset.id = L.id;
     const head = document.createElement('div'); head.className = 'lh';
     const grip = document.createElement('button'); grip.className = 'grip'; grip.textContent = '⠿'; grip.setAttribute('aria-label', 'Arrastrar para ordenar');
@@ -759,7 +851,7 @@ function renderLayers() {
     const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = L.name;
     head.append(grip, eye, nm);
     if (L.kind !== 'main') { const del = document.createElement('button'); del.textContent = '×'; del.setAttribute('aria-label', 'Quitar capa');
-      del.onclick = () => { layers = layers.filter(x => x !== L); try { L.el.pause?.(); URL.revokeObjectURL(L.el.src); gl.deleteTexture(L.tex); } catch {} renderLayers(); }; head.append(del); }
+      del.onclick = () => { const i = layers.indexOf(L); if (i > 0 && layers[i - 1].kind === 'mask') layers.splice(i - 1, 1); layers = layers.filter(x => x !== L); try { L.el.pause?.(); URL.revokeObjectURL(L.el.src); gl.deleteTexture(L.tex); if (L.maskTex) gl.deleteTexture(L.maskTex); } catch {} renderLayers(); }; head.append(del); }
     const r1 = document.createElement('div'); r1.className = 'lr';
     const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Modo de fusión');
     BLENDS.forEach((b, i) => { const o = document.createElement('option'); o.value = i; o.textContent = b; sel.appendChild(o); }); sel.value = L.mode;
@@ -780,7 +872,13 @@ function renderLayers() {
         cb.onchange = () => { L.sound = cb.checked; L.el.muted = !cb.checked; L.el.play().catch(() => {}); }; lab.append(cb, document.createTextNode(' Sonido')); r2.append(lab); }
       row.append(r2);
     }
-    // arrastrar para ordenar (funciona con el dedo y con el ratón)
+    dragRow(row, grip, box);
+    box.appendChild(row);
+  });
+  updateMasks();
+}
+// arrastrar para ordenar (funciona con el dedo y con el ratón)
+function dragRow(row, grip, box) {
     grip.addEventListener('pointerdown', e => {
       e.preventDefault(); row.classList.add('dragging');
       const move = ev => {
@@ -789,18 +887,115 @@ function renderLayers() {
         if (before) box.insertBefore(row, before); else box.appendChild(row);
       };
       const up = () => { removeEventListener('pointermove', move); row.classList.remove('dragging');
-        const order = [...box.children].map(x => x.dataset.id); layers.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+        const order = [...box.children].filter(x => x.dataset.id).map(x => x.dataset.id); layers.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
         const mi = layers.findIndex(x => x.kind === 'main'), main = layers[mi];
-        if (main.mode === 0 && layers.slice(mi + 1).some(x => x.kind !== 'main')) { main.mode = 5; renderLayers(); toast('El efecto tiene fondo negro: lo paso a «Trama» para que se vean los vídeos de debajo'); } };
+        if (main.mode === 0 && layers.slice(mi + 1).some(x => x.kind === 'video')) { main.mode = 5; toast('El efecto tiene fondo negro: lo paso a «Trama» para que se vean los vídeos de debajo'); }
+        renderLayers(); };
       addEventListener('pointermove', move); addEventListener('pointerup', up, { once: true }); addEventListener('pointercancel', up, { once: true });
     });
-    box.appendChild(row);
+}
+// ---------- máscaras de nodos (afectan a la capa de debajo) ----------
+let maskSeq = 0, mkEd = null;
+function maskTarget(M) { const i = layers.indexOf(M); for (let j = i + 1; j < layers.length; j++) if (layers[j].kind !== 'mask') return layers[j]; return null; }
+function addMask(target) {
+  const M = { id: 'M' + (++maskSeq), kind: 'mask', name: 'Máscara', visible: true, nodes: [], closed: false, invert: false, width: 24, feather: 0 };
+  layers.splice(layers.indexOf(target), 0, M); renderLayers(); editMask(M);
+}
+function maskRow(M) {
+  const row = document.createElement('div'); row.className = 'layer mask'; row.dataset.id = M.id;
+  const head = document.createElement('div'); head.className = 'lh';
+  const grip = document.createElement('button'); grip.className = 'grip'; grip.textContent = '⠿'; grip.setAttribute('aria-label', 'Arrastrar para ordenar');
+  const eye = document.createElement('button'); eye.textContent = M.visible ? '👁' : '—'; eye.setAttribute('aria-label', 'Activar o desactivar la máscara');
+  eye.onclick = () => { M.visible = !M.visible; eye.textContent = M.visible ? '👁' : '—'; updateMasks(); };
+  const T = maskTarget(M), nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = '◩ Máscara → ' + (T ? T.name : '—');
+  const del = document.createElement('button'); del.textContent = '×'; del.setAttribute('aria-label', 'Quitar máscara');
+  del.onclick = () => { layers = layers.filter(x => x !== M); renderLayers(); };
+  head.append(grip, eye, nm, del);
+  const r1 = document.createElement('div'); r1.className = 'lr mkr';
+  const ed = document.createElement('button'); ed.textContent = 'Editar nodos'; ed.onclick = () => editMask(M);
+  const inv = document.createElement('button'); inv.textContent = 'Invertir'; inv.classList.toggle('on', M.invert); inv.onclick = () => { M.invert = !M.invert; inv.classList.toggle('on', M.invert); updateMasks(); };
+  const info = document.createElement('label'); info.textContent = M.nodes.length ? (M.closed ? 'Forma cerrada' : 'Líneas') + ' · ' + M.nodes.length + ' nodos' : 'Sin nodos todavía';
+  r1.append(ed, inv, info);
+  const r2 = document.createElement('div'); r2.className = 'lr';
+  const mkRange = (lab, key, max, unit) => { const d = document.createElement('div'), l = document.createElement('label'), r = document.createElement('input');
+    l.textContent = lab + ' ' + M[key] + unit; r.type = 'range'; r.min = key === 'width' ? 1 : 0; r.max = max; r.step = 1; r.value = M[key]; r.setAttribute('aria-label', lab);
+    r.oninput = () => { M[key] = +r.value; l.textContent = lab + ' ' + M[key] + unit; updateMasks(); }; d.append(l, r); return d; };
+  r2.append(mkRange('Ancho de línea', 'width', 300, ' px'), mkRange('Borde suave', 'feather', 60, ' px'));
+  row.append(head, r1, r2); dragRow(row, grip, $('layers')); return row;
+}
+// dibuja una máscara (blanco = se ve) en coordenadas de la pantalla
+function drawMask(ctx, M, w, h, k) {
+  ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+  if (M.feather > 0) ctx.filter = `blur(${M.feather * k}px)`;
+  ctx.fillStyle = ctx.strokeStyle = '#fff'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1, M.width * k);
+  const P = M.nodes.map(([x, y]) => [x * w, y * h]);
+  if (P.length) { ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length; i++) ctx.lineTo(P[i][0], P[i][1]);
+    if (M.closed && P.length >= 3) { ctx.closePath(); ctx.fill(); } else { if (P.length === 1) ctx.lineTo(P[0][0] + 0.01, P[0][1]); ctx.stroke(); } }
+  ctx.restore();
+  if (M.invert) { ctx.save(); ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.restore(); }
+}
+let mkTmp = null;
+function updateMasks() {
+  const cw = canvas.clientWidth || innerWidth, ch = canvas.clientHeight || innerHeight, k = Math.min(1, 1280 / Math.max(cw, ch)), w = Math.max(2, Math.round(cw * k)), h = Math.max(2, Math.round(ch * k));
+  const by = new Map();
+  layers.forEach(M => { if (M.kind !== 'mask' || !M.visible || !M.nodes.length) return; const T = maskTarget(M); if (T) (by.get(T) || by.set(T, []).get(T)).push(M); });
+  for (const L of layers) {
+    const ms = by.get(L);
+    if (!ms) { if (L.maskTex) { gl.deleteTexture(L.maskTex); L.maskTex = null; } continue; }
+    L.maskCv ||= document.createElement('canvas'); const cv = L.maskCv; cv.width = w; cv.height = h; const x = cv.getContext('2d');
+    if (ms.length === 1) drawMask(x, ms[0], w, h, k);
+    else { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); mkTmp ||= document.createElement('canvas'); mkTmp.width = w; mkTmp.height = h; const tx = mkTmp.getContext('2d');
+      for (const M of ms) { drawMask(tx, M, w, h, k); x.globalCompositeOperation = 'multiply'; x.drawImage(mkTmp, 0, 0); x.globalCompositeOperation = 'source-over'; } }
+    if (!L.maskTex) { L.maskTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, L.maskTex);
+      for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, v); }
+    gl.bindTexture(gl.TEXTURE_2D, L.maskTex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
   }
 }
+addEventListener('resize', () => { if (layers.some(L => L.kind === 'mask')) updateMasks(); });
+// editor de nodos sobre la imagen: toca para poner nodos, toca el primero para cerrar, arrastra para mover
+function editMask(M) {
+  mkEd = M; $('sheet').classList.add('closed'); document.body.classList.remove('hidden'); $('mkedit').hidden = false;
+  $('mkw').value = M.width; $('mkwv').textContent = M.width + ' px'; drawMkEdit(); updateMasks();
+}
+function mkDone() { if (!mkEd) return; mkEd = null; $('mkedit').hidden = true; renderLayers(); $('sheet').classList.remove('closed');
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'layers')); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-layers')); }
+function drawMkEdit() {
+  const M = mkEd; if (!M) return; const r = canvas.getBoundingClientRect(), svg = $('mksvg'), NS = 'http://www.w3.org/2000/svg';
+  svg.setAttribute('viewBox', `0 0 ${innerWidth} ${innerHeight}`); svg.innerHTML = '';
+  const P = M.nodes.map(([x, y]) => [r.left + x * r.width, r.top + y * r.height]), pts = P.map(p => p.join(',')).join(' ');
+  const mk = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); svg.appendChild(e); return e; };
+  if (P.length > 1) { const tag = M.closed ? 'polygon' : 'polyline';
+    if (!M.closed) mk(tag, { points: pts, fill: 'none', stroke: 'rgba(0,240,255,.18)', 'stroke-width': M.width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    mk(tag, { points: pts, fill: M.closed ? 'rgba(0,240,255,.08)' : 'none', stroke: '#000', 'stroke-width': 4 });
+    mk(tag, { points: pts, fill: 'none', stroke: '#00f0ff', 'stroke-width': 2, 'stroke-dasharray': '6 4' }); }
+  P.forEach(([x, y], i) => mk('rect', { x: x - 7, y: y - 7, width: 14, height: 14, fill: i === 0 && !M.closed && P.length >= 3 ? '#ff2e6a' : '#000', stroke: i === 0 ? '#ff2e6a' : '#00f0ff', 'stroke-width': 2 }));
+  $('mkinfo').textContent = !P.length ? 'Toca la imagen para poner el primer nodo' : M.closed ? 'Forma cerrada: arrastra los nodos o toca una línea para añadir uno' : P.length < 3 ? 'Sigue poniendo nodos (abiertos son líneas)' : 'Toca el nodo rosa para cerrar la forma, o «Listo» para dejar líneas';
+  $('mkinv').classList.toggle('on', M.invert); $('mkwrap').style.opacity = M.closed ? 0.45 : 1;
+}
+{ let drag = -1, raf = 0;
+  const pos = e => { const r = canvas.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+  const refresh = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; drawMkEdit(); updateMasks(); }); };
+  $('mksvg').addEventListener('pointerdown', e => { const M = mkEd; if (!M) return; e.preventDefault(); const r = canvas.getBoundingClientRect(), p = pos(e);
+    const px = n => [n[0] * r.width, n[1] * r.height], q = px(p); let hit = -1, bd = 26;
+    M.nodes.forEach((n, i) => { const a = px(n), d = Math.hypot(a[0] - q[0], a[1] - q[1]); if (d < bd) { bd = d; hit = i; } });
+    if (hit === 0 && !M.closed && M.nodes.length >= 3) { M.closed = true; refresh(); return; }
+    if (hit >= 0) drag = hit;
+    else if (!M.closed) { M.nodes.push(p); drag = M.nodes.length - 1; }
+    else { let bs = -1, bdist = 24; for (let i = 0; i < M.nodes.length; i++) { const a = px(M.nodes[i]), b = px(M.nodes[(i + 1) % M.nodes.length]), dx = b[0] - a[0], dy = b[1] - a[1];
+        const t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(a[0] + t * dx - q[0], a[1] + t * dy - q[1]); if (d < bdist) { bdist = d; bs = i; } }
+      if (bs >= 0) { M.nodes.splice(bs + 1, 0, p); drag = bs + 1; } }
+    $('mksvg').setPointerCapture(e.pointerId); refresh(); });
+  $('mksvg').addEventListener('pointermove', e => { if (drag < 0 || !mkEd) return; mkEd.nodes[drag] = pos(e); refresh(); });
+  const end = () => { drag = -1; }; $('mksvg').addEventListener('pointerup', end); $('mksvg').addEventListener('pointercancel', end);
+  $('mkundo').onclick = () => { const M = mkEd; if (!M) return; if (M.closed) M.closed = false; else M.nodes.pop(); refresh(); };
+  $('mkinv').onclick = () => { if (!mkEd) return; mkEd.invert = !mkEd.invert; refresh(); };
+  $('mkw').oninput = () => { if (!mkEd) return; mkEd.width = +$('mkw').value; $('mkwv').textContent = mkEd.width + ' px'; refresh(); };
+  $('mkok').onclick = mkDone;
+  addEventListener('resize', () => mkEd && refresh()); }
 renderLayers();
 function uploadLayers() {
   for (const L of layers) {
-    if (L.kind === 'main' || !L.visible) continue;
+    if (L.kind !== 'video' || !L.visible) continue;
     const el = L.el;
     if (L.img) { if (!L.dirty) continue; L.dirty = false; L.w = el.naturalWidth; L.h = el.naturalHeight; }
     else { if (el.readyState < 2) continue; L.w = el.videoWidth; L.h = el.videoHeight; }
@@ -920,7 +1115,14 @@ function frame(now) {
   const P = P0; P.fit = FIT; P.useDetail = cur.model === 'detail' && detail.state === 'ready';
   if (cur.model === 'detail' && detail.state === 'off') wantDetail();
   const headOn = headSrc && R.head && R.head.ready && cur.view !== 'head';
-  if (headOn) { P.mirror = false; R.head.renderSource(P, now / 1000, W, H); R.updateDepth(P); depthN++; newFrame = true; }
+  // Long Movie: el montaje (dos vídeos que se turnan) es la imagen de entrada
+  if (lm.player && lm.player.playing && !(cur.view === 'long' || lm.src) && !lm.exporting) { lm.player.pause(); markLong(); }
+  const lmOn = !!(lm.player && lm.player.playing && (cur.view === 'long' || lm.src));
+  if (lmOn) { const r = lm.player.tick(), el = r && r.el; P.mirror = false;
+    if (el && el.readyState >= 2 && el.videoWidth) { R.uploadVideo(el, el.videoWidth, el.videoHeight); R.updateDepth(P); depthN++; }
+    if (lm.exporting && (lm.player.wraps > 0 || !rec)) { lm.exporting = false; $('lmexp').classList.remove('on'); if (rec) $('rec').click(); }
+    if (now - lm.tlT > 90 && document.querySelector('#p-long.on')) { lm.tlT = now; drawHead(); } }
+  else if (headOn) { P.mirror = false; R.head.renderSource(P, now / 1000, W, H); R.updateDepth(P); depthN++; newFrame = true; }
   else if (hasSource) {
     const el = image || video;
     const ok = image ? image.complete : video.readyState >= 2;
@@ -931,8 +1133,8 @@ function frame(now) {
       if (w && h) { R.uploadVideo(el, w, h); if (P.useDetail) runDetail(el, w, h); R.updateDepth(P); depthN++; if (image) newFrame = true; }
     }
   }
-  const hasLayers = layers.some(L => L.kind !== 'main');
-  if (!hasSource && !hasLayers && !headOn && cur.view !== 'head') { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+  const hasLayers = layers.some(L => L.kind === 'video');
+  if (!hasSource && !hasLayers && !headOn && !lmOn && cur.view !== 'head') { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
   else { uploadLayers(); uploadB(); R.draw(P, W, H, now / 1000, layers); grabThumb(); }
   cpuAcc += performance.now() - c0; perfAcc += dt; perfN++;
   if (now - perfT > 2000) { // calidad automática: baja o sube la resolución para mantener la fluidez
@@ -955,4 +1157,6 @@ if (store.get('cam', '')) setTimeout(() => { $('cams').value = store.get('cam', 
 poke();
 // modo de prueba automática: ?test=archivo.mp4
 const q = new URLSearchParams(location.search).get('test');
+const lq = new URLSearchParams(location.search).get('lm');
+if (lq) ready.then(async () => { const pv = new URLSearchParams(location.search).get('p'); if (pv) selectPreset(+pv); hideStart(); const b = await (await fetch(lq)).blob(); await lmLoad(new File([b], lq.split('/').pop(), { type: 'video/mp4' })); });
 if (q) ready.then(async () => { const pv = new URLSearchParams(location.search).get('p'); if (pv) selectPreset(+pv); const b = await (await fetch(q)).blob(); await openFile(new File([b], q, { type: b.type || (q.endsWith('.png') ? 'image/png' : 'video/mp4') })); hideStart(); const pi = new URLSearchParams(location.search).get('p'); if (pi) selectPreset(+pi); });
