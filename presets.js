@@ -93,6 +93,9 @@ export const TARGETS = [
   { k: 'sLEl', l: 'ESTRATOS · Elevación luz', r: 30 }, { k: 'sFocus', l: 'ESTRATOS · Enfoque', r: 3 }, { k: 'sAper', l: 'ESTRATOS · Apertura', r: 1 },
   { k: 'sTruck', l: 'ESTRATOS · Travelling', r: 0.6 }, { k: 'sWarp', l: 'ESTRATOS · Plegado', r: 0.8 }, { k: 'sGrain', l: 'ESTRATOS · Grano', r: 1 },
   { k: 'sStretch', l: 'ESTRATOS · Estirar', r: 0.4 }, { k: 'sExpo', l: 'ESTRATOS · Exposición', r: 1 },
+  { k: 'cfBands', l: 'FLUJO · Bandas', r: 10 }, { k: 'cfFlow', l: 'FLUJO · Velocidad', r: 0.5 }, { k: 'cfAngle', l: 'FLUJO · Dirección', r: 60 },
+  { k: 'cfHue', l: 'FLUJO · Tono', r: 120 }, { k: 'cfAmp', l: 'FLUJO · Altura', r: 1.5 }, { k: 'cfSharp', l: 'FLUJO · Afilado', r: 2 },
+  { k: 'cfDot', l: 'FLUJO · Tamaño punto', r: 2 }, { k: 'cfSpark', l: 'FLUJO · Destellos', r: 1 }, { k: 'cfByH', l: 'FLUJO · Color por altura', r: 1 },
   { k: 'vRot', l: 'VECTORS · Giro 3D', r: 2 }, { k: 'vCam', l: 'VECTORS · Cámara', r: 1 }, { k: 'vScale', l: 'VECTORS · Escala ruido', r: 1 }, { k: 'hatch', l: 'MESA · Trama de líneas', r: 1 }, { k: 'htone', l: 'MESA · Trama de puntos', r: 1 },
 ];
 // MESA analógica: potenciómetros por sección (g), con su valor por defecto (d)
@@ -352,6 +355,47 @@ export const STRATA_PARAMS = [
   { g: SG.m, k: 'sHigh', l: 'Agudos→grano', min: 0, max: 3, d: 1 },
   { g: SG.m, k: 'sKick', l: 'Bombo→luz', min: 0, max: 3, d: 1 },
 ];
+// FLUJO DE COLOR: retícula de puntos en crestas con bandas de color que fluyen + tela elástica (toques y cámara)
+const CG = { g: 'Retícula', r: 'Relieve', c: 'Flujo de color', w: 'Tela, toques y cámara', m: 'Música' };
+export const CFLOW_PARAMS = [
+  { g: CG.c, k: 'cfBands', l: 'Bandas', min: 1, max: 30, d: 6 },
+  { g: CG.c, k: 'cfFlow', l: 'Velocidad', min: -1, max: 1, d: 0.08 },
+  { g: CG.c, k: 'cfAngle', l: 'Dirección (°)', min: -90, max: 90, d: 0 },
+  { g: CG.c, k: 'cfHard', l: 'Dureza', min: 0, max: 1, d: 0.7 },
+  { g: CG.c, k: 'cfNCol', l: 'Nº colores', min: 2, max: 8, d: 8, step: 1 },
+  { g: CG.c, k: 'cfHue', l: 'Tono (°)', min: -180, max: 180, d: 0 },
+  { g: CG.c, k: 'cfDrift', l: 'Deriva tono', min: -0.2, max: 0.2, d: 0 },
+  { g: CG.c, k: 'cfByH', l: 'Color×altura', min: 0, max: 2, d: 0.3 },
+  { g: CG.c, k: 'cfSat', l: 'Saturación', min: 0, max: 2, d: 1 },
+  { g: CG.c, k: 'cfBright', l: 'Brillo', min: 0.2, max: 3, d: 1 },
+  { g: CG.c, k: 'cfDark', l: 'Franjas osc.', min: 0, max: 1, d: 0.6 },
+  { g: CG.c, k: 'cfDarkF', l: 'Frec. franjas', min: 0.2, max: 4, d: 1 },
+  { g: CG.c, k: 'cfSpark', l: 'Destellos', min: 0, max: 2, d: 0.6 },
+  { g: CG.g, k: 'cfCols', l: 'Columnas', min: 20, max: 300, d: 120, step: 1 },
+  { g: CG.g, k: 'cfRows', l: 'Filas', min: 10, max: 240, d: 100, step: 1 },
+  { g: CG.g, k: 'cfDot', l: 'Tam. punto', min: 0.5, max: 6, d: 2.2 },
+  { g: CG.g, k: 'cfFill', l: 'Alto', min: 0.3, max: 1, d: 0.76 },
+  { g: CG.g, k: 'cfWidth', l: 'Ancho', min: 0.3, max: 1, d: 1 },
+  { g: CG.r, k: 'cfAmp', l: 'Altura', min: 0, max: 3, d: 1 },
+  { g: CG.r, k: 'cfFreq', l: 'Crestas', min: 0.5, max: 10, d: 2.4 },
+  { g: CG.r, k: 'cfRowF', l: 'Cordilleras', min: 0.3, max: 8, d: 2.6 },
+  { g: CG.r, k: 'cfSharp', l: 'Afilado', min: 0.5, max: 6, d: 1.2 },
+  { g: CG.r, k: 'cfDetail', l: 'Detalle', min: 0.1, max: 0.9, d: 0.5 },
+  { g: CG.r, k: 'cfPeaks', l: 'Cumbres', min: 0, max: 1, d: 0.7 },
+  { g: CG.r, k: 'cfScroll', l: 'Avance', min: -0.5, max: 0.5, d: 0.06 },
+  { g: CG.r, k: 'cfEvolve', l: 'Evolución', min: 0, max: 0.5, d: 0.04 },
+  { g: CG.w, k: 'cfWave', l: 'Ondas', min: 0, max: 3, d: 1 },
+  { g: CG.w, k: 'cfRing', l: 'Resonancia', min: 0, max: 1, d: 0.7 },
+  { g: CG.w, k: 'cfWaveCol', l: 'Ondas→color', min: 0, max: 2, d: 0.5 },
+  { g: CG.w, k: 'cfCam', l: 'Cámara→ondas', min: 0, max: 2, d: 0 },
+  { g: CG.w, k: 'cfLift', l: 'Silueta', min: 0, max: 2, d: 0 },
+  { g: CG.w, k: 'cfSwirl', l: 'Remolino', min: 0, max: 2, d: 0 },
+  { g: CG.w, k: 'cfTrail', l: 'Estela', min: 0, max: 1, d: 0 },
+  { g: CG.m, k: 'cfBass', l: 'Graves→altura', min: 0, max: 3, d: 1 },
+  { g: CG.m, k: 'cfMid', l: 'Medios→flujo', min: 0, max: 3, d: 1 },
+  { g: CG.m, k: 'cfHigh', l: 'Agudos→puntos', min: 0, max: 3, d: 1 },
+  { g: CG.m, k: 'cfKickJump', l: 'Bombo→salto', min: 0, max: 3, d: 1 },
+];
 export const TRIGGERS = [['tear', 'Desgarro'], ['roll', 'Rodar'], ['freeze', 'Congelar'], ['neg', 'Negativo'], ['swap', 'Canales'], ['mosh', 'Datamosh'], ['snow', 'Nieve'], ['black', 'Apagón'], ['bend', 'Locura']];
 export const SOURCES = [['', '—'], ['low', 'Graves'], ['mid', 'Medios'], ['high', 'Agudos'], ['kick', 'Golpe']];
 
@@ -396,6 +440,8 @@ for (const p of MESA2_PARAMS) BASE[p.k] = p.d;
 for (const p of BODY_PARAMS) BASE[p.k] = p.d;
 for (const p of FLOWER_PARAMS) BASE[p.k] = p.d;
 for (const p of STRATA_PARAMS) BASE[p.k] = p.d;
+for (const p of CFLOW_PARAMS) BASE[p.k] = p.d;
+Object.assign(BASE, { cfPal: 'Original', cfBg: '#050505', cfFinger: false });
 Object.assign(BASE, { sSrc: 0, sTint: '#ffffff', sBg: '#000000', sKickLvl: false });
 Object.assign(BASE, { fShape: 0, fRender: 0, fComp: 0, fBg: '#000000', fL1: '', fL2: '', fL3: '', fMutKick: false });
 Object.assign(BASE, { bmode: 'slit', bAxis: 0, bBgCol: '#000000', bInk: '', bAutoRel: false, bBodyOnly: 1 });
@@ -535,6 +581,14 @@ export const FACTORY = [
     colorize: 0.85, edges: 0.8, edgeColor: '#5dffc0', vsmear: 0.3, melt: 0.3, warp: 0.1, conv: 0.4, bgFlat: 0.5, bgColor: '#5a10a0', bgTex: 0.6,
     scanl: 0.2, halo: 0.35, evo: 0.5, evoPer: 10, auto: { mosh: true },
     mods: [{ t: 'warp', s: 'low', a: 0.2 }, { t: 'edges', s: 'kick', a: 0.5 }] },
+  // FLUJO DE COLOR (retícula de puntos en crestas)
+  { name: 'Flujo · Original', ...BASE, view: 'cflow', bloom: 0.25, vignette: 0.15 },
+  { name: 'Flujo · Cámara sutil', ...BASE, view: 'cflow', cfCam: 1, cfLift: 0.45, cfWave: 1.3, cfRing: 0.8, cfWaveCol: 0.8, bloom: 0.25, vignette: 0.15 },
+  { name: 'Flujo · Neón diagonal', ...BASE, view: 'cflow', cfPal: 'Neón', cfAngle: 35, cfBands: 9, cfFlow: 0.18, cfHard: 1, cfDark: 0.3, bloom: 0.45 },
+  { name: 'Flujo · Lava lenta', ...BASE, view: 'cflow', cfPal: 'Lava', cfFlow: 0.03, cfHard: 0.1, cfBands: 3, cfAmp: 1.5, cfSharp: 2, cfByH: 1, cfSpark: 1, bloom: 0.4 },
+  { name: 'Flujo · Ártico', ...BASE, view: 'cflow', cfPal: 'Ártico', cfCols: 180, cfRows: 140, cfDot: 1.6, cfSharp: 4.5, cfFlow: -0.05, cfDark: 0.8, bloom: 0.35 },
+  { name: 'Flujo · Vapor', ...BASE, view: 'cflow', cfPal: 'Vapor', cfFlow: 0.3, cfBands: 14, cfAngle: -20, cfDrift: 0.04, cfSwirl: 1, cfTrail: 0.4, bloom: 0.4 },
+  { name: 'Flujo · Mono', ...BASE, view: 'cflow', cfPal: 'Mono', cfCols: 90, cfRows: 70, cfDot: 3, cfDark: 0.2, cfSpark: 1.4, bloom: 0.2 },
   // ESTRATOS (relieve de roca a ras de suelo)
   { name: 'Estratos · Roca nocturna', ...BASE, view: 'strata', grain: 0.06, vignette: 0.35, bloom: 0.1, saturation: 0 },
   { name: 'Estratos · Mesetas blancas', ...BASE, view: 'strata', sLevels: 5, sSharp: 0.9, sLEl: 34, sLight: 1.9, sAmb: 0.12, sGrain: 0.35, sCrack: 0.6, sFocus: 1.6, saturation: 0, vignette: 0.3 },

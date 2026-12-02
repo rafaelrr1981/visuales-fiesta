@@ -112,7 +112,7 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 .tcard.on{outline:3px solid var(--acc);outline-offset:-3px}
 .tcard.on span{color:var(--acc)}
 #m2on.on,#ntscon.on{background:#ff8a1a;border-color:#ff8a1a;color:#111}
-#skick.on,#fmutk.on{background:var(--acc);color:#111;border-color:var(--acc)}
+#cffinger.on,#skick.on,#fmutk.on{background:var(--acc);color:#111;border-color:var(--acc)}
 #bauto.on,#bonly.on{background:var(--acc);color:#111;border-color:var(--acc)}
 #vapulse.on,#vaseed.on{background:var(--acc);color:#111;border-color:var(--acc)}
 .mtop{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
@@ -159,7 +159,7 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 <div class="sheet ui closed" id="sheet">
   <div class="head"><strong>Panel de control</strong><button id="close" aria-label="Cerrar panel">✕</button></div>
   <div class="tabs" role="tablist">
-    <button data-tab="presets" class="on">Presets</button><button data-tab="params">Ajustes</button><button data-tab="mesa">Mesa</button><button data-tab="mesa2">Mesa 2</button><button data-tab="vec">Vectors</button><button data-tab="body">Cuerpo</button><button data-tab="flor">Flor 3D</button><button data-tab="strata">Estratos</button><button data-tab="audio">Audio</button><button data-tab="layers">Capas</button><button data-tab="source">Fuente</button>
+    <button data-tab="presets" class="on">Presets</button><button data-tab="params">Ajustes</button><button data-tab="mesa">Mesa</button><button data-tab="mesa2">Mesa 2</button><button data-tab="vec">Vectors</button><button data-tab="body">Cuerpo</button><button data-tab="flor">Flor 3D</button><button data-tab="strata">Estratos</button><button data-tab="cflow">Flujo de color</button><button data-tab="audio">Audio</button><button data-tab="layers">Capas</button><button data-tab="source">Fuente</button>
   </div>
   <div class="body">
     <section class="pane on" id="p-presets">
@@ -218,6 +218,15 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
       <div class="btns" id="nTape"></div><div class="btns" id="nLines"></div><div class="btns"><button id="nVBlend">Mezcla vertical de croma</button></div>
       <div id="m2knobs"></div>
       <p class="note">El orden es: imagen → mezclador A/B → realimentación → señal NTSC/VHS → Mesa (CRT y glitch). La T-BAR va de A (abajo, tu imagen) a B (arriba). En luma key, las zonas oscuras de A se sustituyen por B; en chroma key, el color elegido. «Retardo» como fuente B mezcla la imagen de hace unos segundos (usa el retardo de la realimentación 2). La señal NTSC/VHS es una adaptación a la GPU del procesado de ntsc-rs (© valadaptive, licencia MIT).</p>
+    </section>
+    <section class="pane" id="p-cflow">
+      <h3>Presets de Flujo de color</h3>
+      <div class="tgrid" id="cfplist"></div>
+      <p class="note" style="margin:6px 0 4px">Paleta del flujo</p><div class="btns" id="cfpals"></div>
+      <div class="btns"><button id="cffinger" class="auto">✋ Pintar con el dedo</button><button id="cfrev">⇅ Invertir flujo</button><button id="cfwave" class="primary">Onda</button><button id="cfshuffle">Mezclar colores</button></div>
+      <div id="cfknobs"></div>
+      <div class="row"><label for="cfbg">Color de fondo</label><span></span><input type="color" id="cfbg" style="grid-column:1/-1;width:100%;height:36px;border:0;background:none"></div>
+      <p class="note">Las bandas de color fluyen por la retícula: «Bandas» las hace más finas o anchas, «Dirección» las inclina, «Dureza» pasa de degradado a franjas nítidas y «Color×altura» hace que las cumbres cambien de color. Con «✋ Pintar con el dedo», al arrastrar sobre la imagen la retícula se ondula como una tela y el color se desvía a tu paso (los gestos de cambiar preset quedan desactivados mientras tanto). «Cámara→ondas» hace que el movimiento de la gente mande ondas suaves por la tela; «Silueta» la levanta un poco donde hay alguien.</p>
     </section>
     <section class="pane" id="p-strata">
       <h3>Presets de Estratos</h3>

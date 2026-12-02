@@ -3,11 +3,12 @@ import { DetailDepth } from './detail.js';
 import { ARMode } from './ar.js';
 import { Renderer } from './render.js';
 import { AudioEngine, SpectrumEditor, BAND_COLORS } from './audio.js';
-import { PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
+import { PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
 import { VMODES } from './vectors.js';
 import { BMODES, BAXES } from './bodyfx.js';
 import { FSHAPES, FRENDER, FCOMP } from './flower.js';
 import { SSRC } from './strata.js';
+import { CF_PALS } from './colorflow.js';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -165,17 +166,18 @@ const isM2 = p => !!p.mesa2;
 const isBody = p => p.view === 'body';
 const isFlor = p => p.view === 'flor';
 const isStrata = p => p.view === 'strata';
+const isCflow = p => p.view === 'cflow';
 const isMesa = p => !!p.mesa && !(p.view || '').startsWith('ar-') && !isVec(p);
 function thumbOf(p) { return liveThumbs[p.name] || (p.factory && !(p.view || '').startsWith('ar-') ? 'thumbs/' + slug(p.name) + '.webp' : ''); }
 function renderPresetList() {
-  const list = all(); $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = '';
+  const list = all(); $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = '';
   list.forEach((p, i) => {
     const b = document.createElement('button'); b.className = 'tcard' + (i === curIdx ? ' on' : ''); b.setAttribute('aria-label', p.name);
     const th = thumbOf(p);
     if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.onerror = () => im.remove(); b.appendChild(im); }
     else { const s = document.createElement('div'); s.className = 'tsw'; p.palette.forEach(c => { const x = document.createElement('b'); x.style.background = c; s.appendChild(x); }); b.appendChild(s); }
-    const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
-    b.onclick = () => selectPreset(i); (isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist')).appendChild(b);
+    const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
+    b.onclick = () => selectPreset(i); (isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist')).appendChild(b);
   });
 }
 // captura la miniatura de un preset tuyo (o AR) tras unos segundos en pantalla
@@ -338,6 +340,27 @@ function markFlor() {
 $('fmut').onclick = () => { if (cur.view !== 'flor') { toast('Elige antes un preset de Flor 3D'); return; } R && R.flower && R.flower.mutate(); };
 $('fmutk').onclick = () => { cur.fMutKick = !cur.fMutKick; markFlor(); dirty(); };
 $('freset').onclick = () => { if (R && R.flower) { R.flower.off = {}; R.flower.mut = null; } };
+// ---------- pestaña Flujo de color ----------
+buildKnobs('cfknobs', CFLOW_PARAMS);
+Object.keys(CF_PALS).forEach(name => { const b = document.createElement('button'); b.dataset.p = name;
+  const sw = CF_PALS[name].slice(0, 6).map(c => `<i style="display:inline-block;width:7px;height:12px;background:${c}"></i>`).join('');
+  b.innerHTML = sw + ' ' + name; b.onclick = () => { cur.cfPal = name; cur.cfNCol = CF_PALS[name].length; drawKnob('cfNCol'); markCflow(); dirty(); }; $('cfpals').appendChild(b); });
+function markCflow() {
+  [...$('cfpals').children].forEach(b => b.classList.toggle('on', (cur.cfPal || 'Original') === b.dataset.p));
+  $('cffinger').classList.toggle('on', !!cur.cfFinger); $('cfbg').value = cur.cfBg || '#050505';
+}
+$('cffinger').onclick = () => { cur.cfFinger = !cur.cfFinger; markCflow(); dirty(); if (cur.cfFinger) toast('Arrastra el dedo sobre la imagen'); };
+$('cfrev').onclick = () => { cur.cfFlow = -(cur.cfFlow ?? 0.08); drawKnob('cfFlow'); dirty(); };
+$('cfwave').onclick = () => R && R.cflow && R.cflow.poke(0.5, 0.5, 3, 1);
+$('cfshuffle').onclick = () => { const k = Object.keys(CF_PALS); cur.cfPal = k[Math.floor(Math.random() * k.length)]; cur.cfHue = Math.round(Math.random() * 360 - 180); cur.cfAngle = Math.round(Math.random() * 120 - 60); cur.cfBands = 2 + Math.round(Math.random() * 14);
+  ['cfHue', 'cfAngle', 'cfBands'].forEach(drawKnob); markCflow(); dirty(); };
+$('cfbg').oninput = () => { cur.cfBg = $('cfbg').value; dirty(); };
+// pintar con el dedo: cada movimiento sobre la imagen empuja la tela y desvía el color
+const fingerOn = () => cur.view === 'cflow' && cur.cfFinger && R && R.cflow;
+canvas.addEventListener('pointermove', e => { if (!fingerOn() || !(e.buttons || e.pointerType === 'touch')) return; const r = canvas.getBoundingClientRect();
+  R.cflow.poke((e.clientX - r.left) / r.width, 1 - (e.clientY - r.top) / r.height, 1.2, 1); });
+canvas.addEventListener('pointerdown', e => { if (!fingerOn()) return; const r = canvas.getBoundingClientRect();
+  R.cflow.poke((e.clientX - r.left) / r.width, 1 - (e.clientY - r.top) / r.height, 2, 1); });
 // ---------- pestaña Estratos ----------
 buildKnobs('sknobs', STRATA_PARAMS);
 SSRC.forEach((l, i) => { const b = document.createElement('button'); b.textContent = l; b.onclick = () => { cur.view = 'strata'; cur.sSrc = i; markStrata(); markView(); dirty(); }; $('ssrc').appendChild(b); });
@@ -389,7 +412,7 @@ function uploadB() {
   else if ($('vidB').src) R.mesa2.uploadB($('vidB'));
 }
 function buildMesa() {
-  for (const k in knobUI) drawKnob(k); markVec(); markM2(); markBody(); markFlor(); markStrata(); if (R && R.flower) { R.flower.off = {}; R.flower.mut = null; } take = null;
+  for (const k in knobUI) drawKnob(k); markVec(); markM2(); markBody(); markFlor(); markStrata(); markCflow(); if (R && R.flower) { R.flower.off = {}; R.flower.mut = null; } take = null;
   [...$('trigs').querySelectorAll('.auto')].forEach(a => a.classList.toggle('on', !!(cur.auto || {})[a.dataset.k]));
   $('mesaon').classList.toggle('on', !!cur.mesa); $('mesaon').textContent = cur.mesa ? 'MESA: encendida' : 'MESA: apagada';
   $('keyon').checked = cur.keyOn !== false; $('tbar').value = cur.tbar ?? 1; $('bgcol').value = cur.bgColor || cur.palette[2]; $('edgecol').value = cur.edgeColor || cur.palette[3]; evoS.hue = 0; evoS.bgHue = 0;
@@ -503,6 +526,7 @@ let sx = null, sy = null, st = 0;
 canvas.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; st = performance.now(); });
 canvas.addEventListener('pointerup', e => {
   if (sx == null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+  if (cur.view === 'cflow' && cur.cfFinger) return;
   if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { selectPreset(curIdx + (dx < 0 ? 1 : -1)); toast(cur.name); return; }
   if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && performance.now() - st < 300) {
     if (!$('sheet').classList.contains('closed')) $('sheet').classList.add('closed');
