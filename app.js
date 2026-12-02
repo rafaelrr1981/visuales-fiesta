@@ -14,6 +14,7 @@ import { PH_MODES } from './physics.js';
 import { FA_PALS } from './face.js';
 import { GR_PALS, GR_PATTERNS } from './grow.js';
 import { Head3D, HD_PALS, HD_MODES } from './head3d.js';
+import { CLOUD_ENGINES, cloudHead } from './cloud3d.js';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -360,7 +361,7 @@ Object.keys(HD_PALS).forEach(name => { const b = document.createElement('button'
 const kv = { db: null, open() { return this.db ||= new Promise((res, rej) => { const r = indexedDB.open('visuales-kv', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
   async get(k) { try { const db = await this.open(); return await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); } catch { return null; } },
   async set(k, v) { try { const db = await this.open(); await new Promise(res => { const tx = db.transaction('kv', 'readwrite'); v == null ? tx.objectStore('kv').delete(k) : tx.objectStore('kv').put(v, k); tx.oncomplete = res; tx.onerror = res; }); } catch {} } };
-let headSrc = false, headFront = null, headSide = null, headFlip = false, headBusy = false, headQueued = false;
+let headSrc = false, headFront = null, headSide = null, headFlip = false, headBusy = false, headQueued = false, headGLB = null, headKind = 'photo', headRot = 0;
 function headR() { if (!R) return null; if (!R.head) R.head = new Head3D(gl, R); return R.head; }
 function headStatus(t) { $('hdstatus').textContent = t; }
 function headThumbs() { for (const [id, b] of [['hdfront', headFront], ['hdside', headSide]]) { const im = $(id).querySelector('img'); if (im.dataset.url) URL.revokeObjectURL(im.dataset.url); if (b) { im.dataset.url = URL.createObjectURL(b); im.src = im.dataset.url; } else { im.removeAttribute('src'); im.dataset.url = ''; } } }
@@ -368,9 +369,10 @@ function markHead() {
   [...$('hdmodes').children].forEach(b => b.classList.toggle('on', (cur.hdMode || 'foto') === b.dataset.m));
   [...$('hdpals').children].forEach(b => b.classList.toggle('on', (cur.hdMode || 'foto') !== 'foto' && (cur.hdPal || 'Mármol') === b.dataset.p));
   $('hdsrc').classList.toggle('on', headSrc); $('hdflip').classList.toggle('on', headFlip);
-  if (cur.view === 'head' && headFront && R && (!R.head || R.head.generic) && !headBusy) buildHead();
+  if (cur.view === 'head' && (headFront || headGLB) && R && (!R.head || R.head.generic) && !headBusy) buildHead();
 }
 async function buildHead() {
+  if (headKind === 'glb' && headGLB) return loadHeadGLB();
   if (!headFront) return; if (headBusy) { headQueued = true; return; } await ready; headBusy = true;
   try { const r = await headR().build(headFront, headSide, { flip: headFlip }, headStatus);
     if (!headSrc) setHeadSrc(true, true);
@@ -378,17 +380,42 @@ async function buildHead() {
   } catch (e) { headStatus(e.message || String(e)); console.warn(e); }
   headBusy = false; markHead(); if (headQueued) { headQueued = false; buildHead(); }
 }
+async function loadHeadGLB() {
+  if (!headGLB) return; if (headBusy) { headQueued = true; return; } await ready; headBusy = true; headStatus('Cargando el modelo 3D…');
+  try { const r = await headR().loadGLB(headGLB, headRot);
+    headStatus(`Modelo cargado: ${r.verts.toLocaleString('es')} vértices, ${r.tris.toLocaleString('es')} triángulos${r.tex ? ', con textura' : r.vc ? ', con color por vértice' : ', sin color (usa Liso o Escaneo)'}.`);
+    if (!headSrc) setHeadSrc(true, true); if (cur.view !== 'head') { const i = all().findIndex(isHead); if (i >= 0) selectPreset(i); }
+  } catch (e) { headStatus(e.message || String(e)); console.warn(e); }
+  headBusy = false; markHead(); if (headQueued) { headQueued = false; buildHead(); }
+}
 function setHeadSrc(on, quiet) { headSrc = on; kv.set('hdSrc', on); markHead();
   if (!quiet) toast(on ? 'La cabeza 3D sustituye a la cámara en todos los efectos' : 'Vuelve la cámara'); }
 for (const [id, key] of [['hdfront', 'front'], ['hdside', 'side']]) $(id).querySelector('input').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  if (key === 'front') headFront = f; else headSide = f; kv.set('hd_' + key, f); headThumbs(); buildHead(); };
+  if (key === 'front') headFront = f; else headSide = f; kv.set('hd_' + key, f); headKind = 'photo'; kv.set('hdKind', 'photo'); headThumbs(); buildHead(); };
+$('hdglb').onclick = () => $('hdglbf').click();
+$('hdglbf').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; headGLB = f; headKind = 'glb'; headRot = 0; kv.set('hd_glb', f); kv.set('hdKind', 'glb'); kv.set('hdRot', 0); loadHeadGLB(); };
+$('hdrot').onclick = () => { if (headKind !== 'glb' || !headGLB) { toast('Enderezar sirve para los modelos .glb cargados'); return; } headRot = (headRot + 1) % 4; kv.set('hdRot', headRot); loadHeadGLB(); };
 $('hdsrc').onclick = () => { if (!headSrc && !headFront && !(R && R.head)) headR(); setHeadSrc(!headSrc); };
 $('hdflip').onclick = () => { headFlip = !headFlip; kv.set('hdFlip', headFlip); markHead(); if (headSide) buildHead(); };
-$('hdclear').onclick = () => { headFront = headSide = null; kv.set('hd_front', null); kv.set('hd_side', null); headThumbs(); if (R && R.head) R.head.resetGeneric(); headStatus('Fotos quitadas: vuelve la cabeza genérica.'); };
+$('hdclear').onclick = () => { headFront = headSide = headGLB = null; headKind = 'photo'; for (const k of ['hd_front', 'hd_side', 'hd_glb']) kv.set(k, null); kv.set('hdKind', 'photo'); headThumbs(); if (R && R.head) R.head.resetGeneric(); headStatus('Fotos y modelo quitados: vuelve la cabeza genérica.'); };
+// IA en la nube: el token se guarda solo en este dispositivo
+let hdEngine = store.get('hdEngine', 'trellis2'), hdCloudBusy = false;
+CLOUD_ENGINES.forEach(([k, l]) => { const b = document.createElement('button'); b.textContent = l; b.dataset.e = k; b.onclick = () => { hdEngine = k; store.set('hdEngine', k); markEng(); }; $('hdeng').appendChild(b); });
+function markEng() { [...$('hdeng').children].forEach(b => b.classList.toggle('on', b.dataset.e === hdEngine)); }
+markEng(); $('hdtok').value = store.get('hfToken', ''); $('hdtok').onchange = () => store.set('hfToken', $('hdtok').value.trim());
+$('hdcloud').onclick = async () => {
+  if (hdCloudBusy) return; if (!headFront) { $('hdcstatus').textContent = 'Primero sube la foto de frente (arriba).'; return; }
+  hdCloudBusy = true; $('hdcloud').classList.add('on'); const st = t => { $('hdcstatus').textContent = t; };
+  try { const f = await cloudHead(hdEngine, headFront, $('hdtok').value.trim(), st);
+    headGLB = f; headKind = 'glb'; headRot = 0; kv.set('hd_glb', f); kv.set('hdKind', 'glb'); kv.set('hdRot', 0);
+    st('Listo: cabeza generada por la IA. Si sale tumbada o de espaldas, usa «Enderezar» y «Ángulo».'); await loadHeadGLB();
+  } catch (e) { st(e.message); }
+  hdCloudBusy = false; $('hdcloud').classList.remove('on');
+};
 // al abrir la app: recupera las fotos y, si la cabeza era la fuente, reconstruye el modelo
-(async () => { headFront = await kv.get('hd_front'); headSide = await kv.get('hd_side'); headFlip = !!(await kv.get('hdFlip')); headThumbs();
-  if (await kv.get('hdSrc')) { await ready; headSrc = true; if (headFront) buildHead(); else headR(); markHead(); } })();
+(async () => { headFront = await kv.get('hd_front'); headSide = await kv.get('hd_side'); headFlip = !!(await kv.get('hdFlip')); headGLB = await kv.get('hd_glb'); headKind = (await kv.get('hdKind')) || 'photo'; headRot = (await kv.get('hdRot')) || 0; headThumbs();
+  if (await kv.get('hdSrc')) { await ready; headSrc = true; if (headFront || headGLB) buildHead(); else headR(); markHead(); } })();
 // ---------- pestaña Crecimiento ----------
 buildKnobs('grknobs', GROW_PARAMS);
 GR_PATTERNS.forEach((pt, i) => { const b = document.createElement('button'); b.textContent = (i + 1) + ' ' + pt.name; b.dataset.v = i; b.onclick = () => { cur.view = 'grow'; cur.grPat = i; markGrow(); markView(); dirty(); }; $('grpats').appendChild(b); });

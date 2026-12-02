@@ -307,12 +307,18 @@ input[type=color]{box-shadow:var(--pxb)}
       <div class="tgrid" id="hdplist"></div>
       <h3>Tus fotos</h3>
       <div class="hdph"><label class="hdslot" id="hdfront"><img alt=""><span>Foto de frente</span><input type="file" accept="image/*"></label><label class="hdslot" id="hdside"><img alt=""><span>Foto de perfil</span><input type="file" accept="image/*"></label></div>
-      <div class="btns"><button id="hdsrc">Usar en todos los efectos</button><button id="hdflip">Perfil al revés</button><button id="hdclear">Quitar fotos</button></div>
+      <div class="btns"><button id="hdglb">Cargar modelo 3D (.glb)</button><button id="hdrot">Enderezar</button><input type="file" id="hdglbf" accept=".glb,model/gltf-binary" hidden></div>
+      <h3>IA en la nube (mejor en el portátil)</h3>
+      <p class="note" style="margin:6px 0 4px">Motor</p><div class="btns" id="hdeng"></div>
+      <input id="hdtok" type="password" autocomplete="off" placeholder="Token de Hugging Face (opcional, da más cuota)" style="width:100%;margin:6px 0;padding:9px;background:#000;color:var(--ink);border:0;box-shadow:var(--pxb);font:18px var(--tx)">
+      <div class="btns"><button id="hdcloud" class="primary">Generar cabeza con IA</button></div>
+      <p class="note" id="hdcstatus">Usa la foto de frente y crea en un servidor con GPU una cabeza completa con pelo y textura (TRELLIS, modelo abierto de Microsoft). Tarda de medio minuto a unos minutos y necesita internet.</p>
+      <div class="btns"><button id="hdsrc">Usar en todos los efectos</button><button id="hdflip">Perfil al revés</button><button id="hdclear">Quitar fotos y modelo</button></div>
       <p class="note" id="hdstatus">Sube una foto de frente (y, si puedes, otra de perfil) y la cabeza se construye sola. Mejor con buena luz, fondo liso, pelo recogido y sin gafas.</p>
       <p class="note" style="margin:6px 0 4px">Acabado</p><div class="btns" id="hdmodes"></div>
       <p class="note" style="margin:6px 0 4px">Colores</p><div class="btns" id="hdpals"></div>
       <div id="hdknobs"></div>
-      <p class="note">La forma sale de dos modelos de IA abiertos que funcionan en el teléfono (MediaPipe Face Mesh y Selfie Segmentation, Apache 2.0): la malla de la cara viene de la foto de frente y el volumen de la cabeza, de las siluetas de las dos fotos. «Foto» pinta la cabeza con tus colores; «Liso», «Degradado», «Iridiscente» y «Bandas» la convierten en una superficie de color (con «Color de la foto» mezclas tus colores encima) y «Malla» dibuja el alambre. Con «Usar en todos los efectos», la cabeza girando sustituye a la cámara en todas las pestañas, con su profundidad exacta.</p>
+      <p class="note">La forma sale de dos modelos de IA abiertos que funcionan en el teléfono (MediaPipe Face Mesh y Selfie Segmentation, Apache 2.0): la malla de la cara viene de la foto de frente y el volumen de la cabeza, de las siluetas de las dos fotos. «Foto» pinta la cabeza con tus colores; «Liso», «Degradado», «Iridiscente» y «Bandas» la convierten en una superficie de color (con «Color de la foto» mezclas tus colores encima) y «Malla» dibuja el alambre. Con «Usar en todos los efectos», la cabeza girando sustituye a la cámara en todas las pestañas, con su profundidad exacta. «Escaneo» imita un escaneo de fotogrametría: malla de triángulos, abanicos con huecos, picaduras, tinte cambiante y recuadros de seguimiento. Para un escaneo real, escanéate con una app de fotogrametría (Scaniverse, Polycam o KIRI Engine), exporta en .glb sin compresión y cárgalo con «Cargar modelo 3D»; si sale tumbado, pulsa «Enderezar».</p>
     </section>
     <section class="pane" id="p-grow">
       <h3>Presets de Crecimiento</h3>

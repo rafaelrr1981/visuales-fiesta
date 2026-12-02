@@ -637,7 +637,7 @@ export const GROW_PARAMS = [
   { g: GRG.s, k: 'grCamSpeed', l: 'Vel. cámara', min: 0, max: 3, d: 1 },
 ];
 // CARA 3D: avatar 3D de la cabeza (foto de frente + perfil) que gira; también sirve de fuente para todos los efectos
-const HDG = { g: 'Giro', l: 'Luz', c: 'Color y malla', f: 'Forma', m: 'Música' };
+const HDG = { g: 'Giro', l: 'Luz', c: 'Color y malla', s: 'Escaneo', f: 'Forma', m: 'Música' };
 export const HEAD_PARAMS = [
   { g: HDG.g, k: 'hdSpin', l: 'Velocidad giro', min: -120, max: 120, d: 25 },
   { g: HDG.g, k: 'hdSwing', l: 'Vaivén (°)', min: 0, max: 90, d: 0 },
@@ -661,10 +661,22 @@ export const HEAD_PARAMS = [
   { g: HDG.c, k: 'hdBands', l: 'Bandas', min: 2, max: 60, d: 12 },
   { g: HDG.c, k: 'hdWire', l: 'Malla', min: 0, max: 1, d: 0 },
   { g: HDG.c, k: 'hdWireN', l: 'Densidad malla', min: 6, max: 120, d: 40 },
+  { g: HDG.s, k: 'hdScanN', l: 'Triángulos', min: 10, max: 180, d: 70 },
+  { g: HDG.s, k: 'hdScanA', l: 'Malla', min: 0, max: 1.5, d: 0.8 },
+  { g: HDG.s, k: 'hdCycle', l: 'Malla↔piel', min: 0, max: 1, d: 0.5 },
+  { g: HDG.s, k: 'hdFans', l: 'Abanicos', min: 0, max: 1, d: 0.15 },
+  { g: HDG.s, k: 'hdFanSz', l: 'Tam. abanico', min: 0.3, max: 2.5, d: 1 },
+  { g: HDG.s, k: 'hdHoles', l: 'Huecos', min: 0, max: 1, d: 0.16 },
+  { g: HDG.s, k: 'hdPits', l: 'Picaduras', min: 0, max: 1, d: 0.25 },
+  { g: HDG.s, k: 'hdGrade', l: 'Tinte', min: 0, max: 1, d: 0.7 },
+  { g: HDG.s, k: 'hdGradeSp', l: 'Cambio tinte', min: 0, max: 3, d: 0.4 },
+  { g: HDG.s, k: 'hdBoxes', l: 'Recuadros', min: 0, max: 8, d: 4, step: 1 },
+  { g: HDG.s, k: 'hdFringe', l: 'Borde roto', min: 0, max: 0.5, d: 0.12 },
   { g: HDG.f, k: 'hdDepth', l: 'Profundidad', min: 0.4, max: 1.8, d: 1 },
   { g: HDG.f, k: 'hdPuff', l: 'Hinchar', min: -1, max: 1, d: 0 },
   { g: HDG.m, k: 'hdBass', l: 'Graves→latido', min: 0, max: 3, d: 1 },
   { g: HDG.m, k: 'hdKick', l: 'Bombo→giro', min: 0, max: 3, d: 1 },
+  { g: HDG.m, k: 'hdHigh', l: 'Agudos→abanicos', min: 0, max: 3, d: 0 },
 ];
 export const TRIGGERS = [['tear', 'Desgarro'], ['roll', 'Rodar'], ['freeze', 'Congelar'], ['neg', 'Negativo'], ['swap', 'Canales'], ['mosh', 'Datamosh'], ['snow', 'Nieve'], ['black', 'Apagón'], ['bend', 'Locura']];
 export const SOURCES = [['', '—'], ['low', 'Graves'], ['mid', 'Medios'], ['high', 'Agudos'], ['kick', 'Golpe']];
@@ -863,6 +875,7 @@ export const FACTORY = [
     mods: [{ t: 'warp', s: 'low', a: 0.2 }, { t: 'edges', s: 'kick', a: 0.5 }] },
   // CARA 3D (tu cabeza en 3D a partir de dos fotos; también sirve de fuente para todos los efectos)
   { name: 'Cara · Avatar', ...BASE, view: 'head', hdMode: 'foto', bloom: 0.15, vignette: 0.2 },
+  { name: 'Cara · Escaneo', ...BASE, view: 'head', hdMode: 'scan', hdPal: 'Escáner', hdSpin: 14, hdSwing: 32, hdRelight: 0.35, hdTilt: 2, bloom: 0.2, vignette: 0.15 },
   { name: 'Cara · Escultura', ...BASE, view: 'head', hdMode: 'liso', hdPal: 'Mármol', hdLight: 1.15, hdSpec: 0.25, hdRim: 0.3, bloom: 0.15, vignette: 0.25 },
   { name: 'Cara · Holograma', ...BASE, view: 'head', hdMode: 'iris', hdPal: 'Holograma', hdWire: 0.35, hdWireN: 50, hdRim: 1.4, bloom: 0.5, vignette: 0.2 },
   { name: 'Cara · Topografía', ...BASE, view: 'head', hdMode: 'bands', hdPal: 'Neón', hdBands: 20, hdRim: 0.8, bloom: 0.4, vignette: 0.2 },
