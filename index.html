@@ -159,7 +159,7 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 <div class="sheet ui closed" id="sheet">
   <div class="head"><strong>Panel de control</strong><button id="close" aria-label="Cerrar panel">✕</button></div>
   <div class="tabs" role="tablist">
-    <button data-tab="presets" class="on">Presets</button><button data-tab="params">Ajustes</button><button data-tab="mesa">Mesa</button><button data-tab="mesa2">Mesa 2</button><button data-tab="vec">Vectors</button><button data-tab="body">Cuerpo</button><button data-tab="flor">Flor 3D</button><button data-tab="strata">Estratos</button><button data-tab="mosaic">Mosaico LED</button><button data-tab="cflow">Flujo de color</button><button data-tab="audio">Audio</button><button data-tab="layers">Capas</button><button data-tab="source">Fuente</button>
+    <button data-tab="presets" class="on">Presets</button><button data-tab="params">Ajustes</button><button data-tab="mesa">Mesa</button><button data-tab="mesa2">Mesa 2</button><button data-tab="vec">Vectors</button><button data-tab="body">Cuerpo</button><button data-tab="flor">Flor 3D</button><button data-tab="strata">Estratos</button><button data-tab="phys">Física</button><button data-tab="mosaic">Mosaico LED</button><button data-tab="cflow">Flujo de color</button><button data-tab="audio">Audio</button><button data-tab="layers">Capas</button><button data-tab="source">Fuente</button>
   </div>
   <div class="body">
     <section class="pane on" id="p-presets">
@@ -218,6 +218,15 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
       <div class="btns" id="nTape"></div><div class="btns" id="nLines"></div><div class="btns"><button id="nVBlend">Mezcla vertical de croma</button></div>
       <div id="m2knobs"></div>
       <p class="note">El orden es: imagen → mezclador A/B → realimentación → señal NTSC/VHS → Mesa (CRT y glitch). La T-BAR va de A (abajo, tu imagen) a B (arriba). En luma key, las zonas oscuras de A se sustituyen por B; en chroma key, el color elegido. «Retardo» como fuente B mezcla la imagen de hace unos segundos (usa el retardo de la realimentación 2). La señal NTSC/VHS es una adaptación a la GPU del procesado de ntsc-rs (© valadaptive, licencia MIT).</p>
+    </section>
+    <section class="pane" id="p-phys">
+      <h3>Presets de Física</h3>
+      <div class="tgrid" id="phplist"></div>
+      <p class="note" style="margin:6px 0 4px">Motor</p><div class="btns" id="phmodes"></div>
+      <div class="btns"><button id="phshake" class="primary">Sacudir</button><button id="phreset">Reiniciar</button></div>
+      <div id="phk_memb" class="phk"></div><div id="phk_pits" class="phk"></div><div id="phk_coral" class="phk"></div><div id="phk_springs" class="phk"></div><div id="phk_fur" class="phk"></div><div id="phk_cloth" class="phk"></div>
+      <div id="phk_all"></div>
+      <p class="note">Seis motores de simulación, cada uno con sus propios controles. Membranas: reacción-difusión que se estira en radial alrededor de los centros, con ríos lisos, esquirlas, fibras y vainas. Erosión: picaduras que avanzan como un frente, con luz rasante y sombras largas. Coral: relieve radial con zoom infinito y profundidad de campo. Muelles: red de nódulos y muelles con física real en 3D. Pelo magnético: limaduras que siguen el campo de polos que se mueven. Tela: tejido arrugado en penumbra con purpurina. Toca la imagen para empujar la simulación; «Sacudir» y el bombo dan un golpe.</p>
     </section>
     <section class="pane" id="p-mosaic">
       <h3>Presets de Mosaico LED</h3>

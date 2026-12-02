@@ -9,6 +9,7 @@ import { Flower } from './flower.js';
 import { Strata } from './strata.js';
 import { ColorFlow } from './colorflow.js';
 import { Mosaic } from './mosaic.js';
+import { Physics } from './physics.js';
 import { FS_FX, VS_LINES, FS_LINES, VS_VOX, FS_VOX, FS_SCAN, makeGlyphAtlas } from './fx.js';
 const FS_POST = `#version 300 es
 precision highp float;
@@ -379,6 +380,7 @@ export class Renderer {
   drawScene(P, W, H, t) {
     const gl = this.gl;
     if (P.view && P.view.startsWith('ar-')) P = { ...P, view: 'camera' };
+    if (P.view === 'phys') { if (!this.phys) this.phys = new Physics(gl, this); this.phys.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'mosaic') { if (!this.mosaic) this.mosaic = new Mosaic(gl, this); this.mosaic.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'cflow') { if (!this.cflow) this.cflow = new ColorFlow(gl, this); this.cflow.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'strata') { if (!this.strata) this.strata = new Strata(gl, this); this.strata.draw(P, W, H, t, this.outT); return; }
