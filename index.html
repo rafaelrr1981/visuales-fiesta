@@ -227,15 +227,29 @@ input[type=color]{box-shadow:var(--pxb)}
 .favbtn.on{color:#ff2e6a;filter:drop-shadow(0 0 5px rgba(255,46,106,.8))}
 .favbtn.pop svg{animation:favpop .35s steps(3)}
 @keyframes favpop{50%{transform:scale(1.35)}}
-.favrow{display:flex;align-items:center;gap:6px;padding:6px 12px 0;flex:none}
-.favrow span{flex:1;font:700 11px/1.3 var(--px);text-transform:uppercase;color:var(--acc);text-shadow:var(--glow);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tcard.isfav::after{content:"";position:absolute;top:5px;right:5px;width:14px;height:12px;background:#ff2e6a;filter:drop-shadow(0 0 3px rgba(255,46,106,.9));-webkit-mask:var(--heart) center/contain no-repeat;mask:var(--heart) center/contain no-repeat;z-index:1}
 :root{--heart:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 6' shape-rendering='crispEdges'%3E%3Cpath d='M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z'/%3E%3C/svg%3E")}
 #favnote:empty{display:none}
 @media (max-width:520px){.top .name{gap:0;padding:2px}.top .name button{min-width:30px!important;width:30px}.favbtn{width:26px!important;min-width:26px!important}.favbtn svg{width:16px;height:14px}}
-.secs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 14px 0;flex:none}
-.sheet .secs button{min-height:40px;min-width:0;padding:0 4px;font:400 9px/1.2 var(--ttl);text-transform:uppercase;letter-spacing:0;white-space:nowrap;overflow:hidden}
-.sheet .secs button.on{background:var(--acc);color:#001016;box-shadow:var(--pxa);text-shadow:none}
+.sheet .head{display:flex;align-items:center;gap:6px;padding:10px 10px 0;flex:none}
+.sheet .head .secs{display:flex;gap:6px}
+.sheet .head .hgap{flex:0 1 116px;min-width:8px}
+.ib{display:inline-flex;align-items:center;justify-content:center;width:34px;min-width:34px!important;height:30px;min-height:0!important;padding:0!important;margin:0}
+.ib svg{width:16px;height:16px;display:block;shape-rendering:crispEdges}
+.sheet .head .secs .ib{width:44px;min-width:44px!important;height:34px}
+.sheet .head .secs .ib svg{width:19px;height:19px}
+.ib.bare,#close.bare{background:transparent!important;box-shadow:none!important;color:var(--acc)}
+#close{margin-left:auto}
+.sheet .tabs{gap:5px;padding:8px 10px 6px}
+.sheet .tabs button{flex:1 1 auto;min-width:0;min-height:26px;height:26px;font-size:8.5px;letter-spacing:.03em;padding:0 7px;margin:0}
+.sheet .tabs button.ib{flex:0 0 40px;width:40px;height:28px}
+.sheet .body .btns button{min-height:32px;font-size:10px;padding:0 10px}
+.sheet .body .btns.ibs button.ib{width:40px;height:32px;padding:0!important}
+.prj .pa button.ib{width:30px;min-width:30px!important;height:26px}
+.prj .pa button.ib svg{width:14px;height:14px}
+.layer .mkr button.ib{width:36px}
+.tcard.on{box-shadow:0 0 0 3px var(--acc),0 0 14px rgba(0,240,255,.8)!important}
+.tcard.on span{color:#fff}
 .tabs button[hidden]{display:none}
 .savebtn{position:relative;min-width:34px!important;width:34px;height:34px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;background:transparent!important;box-shadow:none!important;color:var(--acc)}
 .savebtn svg{width:18px;height:18px;display:block;shape-rendering:crispEdges}
@@ -262,10 +276,7 @@ input[type=color]{box-shadow:var(--pxb)}
 .hdslot input{display:none}
 .fahud{position:fixed;left:50%;bottom:calc(64px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:7;display:none;font:400 11px/1.4 var(--ttl);color:var(--acc);background:#000;padding:8px 12px;box-shadow:var(--pxb),0 0 14px rgba(0,240,255,.35);text-shadow:var(--glow);white-space:nowrap}
 .fahud.on{display:block}.fahud.ok{color:#001016;background:var(--acc)}
-/* paneles transparentes (panel principal y controles de cámara) y deslizadores de 1 px */
-.sheet{background:transparent!important}
-.camhud{background:transparent!important;backdrop-filter:none!important}
-.sheet,.camhud{text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.9)}
+/* deslizadores de 1 px */
 input[type=range]:not(.tbar input){-webkit-appearance:none;appearance:none;background:transparent;height:24px;margin:0;cursor:pointer}
 input[type=range]:not(.tbar input)::-webkit-slider-runnable-track{height:1px;background:var(--acc);border:0;box-shadow:0 0 3px rgba(0,240,255,.55)}
 input[type=range]:not(.tbar input)::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;margin-top:-7.5px;border:0;border-radius:50%;background:var(--acc);box-shadow:0 0 0 2px #000,0 0 8px rgba(0,240,255,.75)}
@@ -273,8 +284,6 @@ input[type=range]:not(.tbar input)::-moz-range-track{height:1px;background:var(-
 input[type=range]:not(.tbar input)::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:var(--acc);box-shadow:0 0 0 2px #000,0 0 8px rgba(0,240,255,.75)}
 input[type=range]:not(.tbar input):focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2px #000,0 0 0 4px var(--acc)}
 input[type=range]:disabled{opacity:.35;cursor:default}
-/* con el panel transparente abierto en el teléfono, lo que queda debajo a la izquierda se aparta para que no se mezcle */
-@media (max-width:760px){body.panel .top,body.panel .camhud,body.panel .hud{opacity:0;pointer-events:none}}
 </style>
 </head>
 <body>
@@ -299,18 +308,20 @@ input[type=range]:disabled{opacity:.35;cursor:default}
 <div class="hud ui"><div class="meters" id="meters"><i></i><i></i><i></i></div><div class="kick" id="kickdot"></div><span id="fps"></span></div>
 
 <div class="sheet ui closed" id="sheet">
-  <div class="head"><strong>Panel de control</strong><button id="close" aria-label="Cerrar panel">✕</button></div>
-  <div class="favrow"><button class="favbtn" id="fav2" aria-label="Añadir a favoritos" aria-pressed="false"></button><button class="savebtn" id="save2" aria-label="Guardar proyecto"></button><span id="pname2">—</span></div>
-  <div class="secs" role="tablist" aria-label="Secciones"><button data-sec="lib" class="on">Biblioteca</button><button data-sec="fx">Efectos</button><button data-sec="scene">Escena</button></div>
+  <div class="head">
+    <div class="secs" role="tablist" aria-label="Secciones"><button class="ib on" data-sec="lib" data-ico="books" aria-label="Biblioteca"></button><button class="ib" data-sec="fx" data-ico="spark" aria-label="Efectos"></button><button class="ib" data-sec="scene" data-ico="clap" aria-label="Escena"></button></div>
+    <span class="hgap"></span>
+    <button class="favbtn" id="fav2" aria-label="Añadir a favoritos" aria-pressed="false"></button><button class="savebtn" id="save2" aria-label="Guardar proyecto"></button>
+    <button id="close" class="ib bare" data-ico="close" aria-label="Cerrar panel"></button>
+  </div>
   <div class="tabs" role="tablist">
-    <button data-sec="lib" data-tab="projects">Proyectos</button><button data-sec="lib" data-tab="favs">Favoritos</button><button data-sec="lib" data-tab="presets" class="on">Presets</button>
-    <button data-sec="fx" data-tab="params">Ajustes</button><button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button>
-    <button data-sec="scene" data-tab="layers">Capas</button><button data-sec="scene" data-tab="source">Fuente</button><button data-sec="scene" data-tab="audio">Audio</button>
+    <button class="ib" data-sec="lib" data-tab="projects" data-ico="folder" aria-label="Proyectos"></button><button class="ib" data-sec="lib" data-tab="favs" data-ico="heart" aria-label="Favoritos"></button><button class="ib on" data-sec="lib" data-tab="presets" data-ico="grid" aria-label="Presets"></button>
+    <button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button>
+    <button class="ib" data-sec="scene" data-tab="layers" data-ico="layers" aria-label="Capas"></button><button class="ib" data-sec="scene" data-tab="source" data-ico="camera" aria-label="Fuente"></button><button class="ib" data-sec="scene" data-tab="audio" data-ico="speaker" aria-label="Audio"></button><button class="ib" data-sec="scene" data-tab="params" data-ico="sliders" aria-label="Ajustes"></button>
   </div>
   <div class="body">
     <section class="pane" id="p-projects">
-      <div class="btns"><button id="prsave" class="primary">Guardar</button><button id="prsaveas">Guardar como…</button><button id="prnew">Nuevo</button></div>
-      <div class="btns"><button id="primport">Importar archivo</button></div>
+      <div class="btns ibs"><button id="prsave" class="ib primary" data-ico="save" aria-label="Guardar"></button><button id="prsaveas" class="ib" data-ico="saveas" aria-label="Guardar como…"></button><button id="prnew" class="ib" data-ico="new" aria-label="Proyecto nuevo"></button><button id="primport" class="ib" data-ico="import" aria-label="Importar archivo"></button></div>
       <input type="file" id="primportf" accept=".zip,.leafar,application/zip,application/x-zip-compressed" hidden>
       <p class="note" id="prcur"></p>
       <div id="prlist"></div>

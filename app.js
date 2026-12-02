@@ -161,7 +161,14 @@ function setupCamCtl() {
 showFocus(); showExpo();
 
 // ---------- interfaz: presets ----------
-function presetName() { $('pname').textContent = cur.name + (cur.dirty ? ' •' : ''); $('pname2').textContent = cur.name; markFav(); }
+// iconos de píxel (estándar reconocibles), dibujados como SVG nítido
+const ICONS = {"books":["##.##....","##.##.##.","##.##.##.","#..#..##.","##.##.##.","##.##.##.","##.##.##.","##.##.##.","#########"],"spark":["...#.....","...#.....","..###....","#######..","..###....","...#...#.","...#..###",".......#.","........."],"clap":["#..#..#..","##.##.##.","#########",".........","#########","#.......#","#.......#","#.......#","#########"],"folder":[".........","####.....","#...####.","#########","#.......#","#.......#","#.......#","#########","........."],"heart":[".##.##.","#######","#######",".#####.","..###..","...#..."],"grid":["####.####","####.####","####.####","####.####",".........","####.####","####.####","####.####","####.####"],"sliders":["..##.....","#########","..##.....",".....##..","#########",".....##..",".##......","#########",".##......"],"layers":["....#....","..##.##..","##.....##","..##.##..","##..#..##","..##.##..","##..#..##","..##.##..","....#...."],"camera":[".........","######...","#....#..#","#....#.##","#....####","#....#.##","#....#..#","######...","........."],"speaker":["...#.....","..##...#.","###.#...#","#...#.#.#","#...#.#.#","#...#.#.#","###.#...#","..##...#.","...#....."],"close":["#.......#",".#.....#.","..#...#..","...#.#...","....#....","...#.#...","..#...#..",".#.....#.","#.......#"],"save":["##....#.","##..#.##","##....##","########","########","#......#","#.####.#","#......#"],"saveas":["##....#.","##..#.##","##....##","########","########","#..#...#","#.###..#","#..#...#"],"new":["#####...","#...##..","#...#.#.","#...####","#..#...#","#.###..#","#..#...#","#......#","########"],"import":["....#....","....#....","....#....","..#####..","...###...","....#....","#.......#","#.......#","#########"],"export":["....#....","...###...","..#####..","....#....","....#....","....#....","#.......#","#.......#","#########"],"pencil":["......##.",".....#..#","....#..#.","...#..#..","..#..#...",".#..#....","##.#.....","###......","........."],"copy":["...######","...#....#","######..#","#....#..#","#....#..#","#....####","#....#...","#....#...","######..."],"trash":["...###...","#########",".#.....#.",".#.#.#.#.",".#.#.#.#.",".#.#.#.#.",".#.#.#.#.",".#.....#.",".#######."],"invert":["..#####..",".#..####.","#...#####","#...#####","#...#####","#...#####","#...#####",".#..####.","..#####.."],"play":["##.......","####.....","######...","########.","#########","########.","######...","####.....","##......."],"plus":["....#....","....#....","....#....","....#....","#########","....#....","....#....","....#....","....#...."]};
+function icoSVG(n) { const R = ICONS[n]; if (!R) return ''; let d = '';
+  R.forEach((row, y) => { let x = 0; while (x < row.length) { if (row[x] === '#') { let w = 1; while (row[x + w] === '#') w++; d += `M${x} ${y}h${w}v1h-${w}z`; x += w; } else x++; } });
+  return `<svg viewBox="0 0 ${R[0].length} ${R.length}" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`; }
+function iconize(root = document) { root.querySelectorAll('[data-ico]').forEach(b => { if (b.dataset.icoDone === b.dataset.ico) return; b.innerHTML = icoSVG(b.dataset.ico); b.dataset.icoDone = b.dataset.ico; if (!b.title && b.getAttribute('aria-label')) b.title = b.getAttribute('aria-label'); }); }
+iconize();
+function presetName() { $('pname').textContent = cur.name + (cur.dirty ? ' •' : ''); markFav(); }
 // ---------- favoritos: corazón junto al nombre del efecto abierto ----------
 let favs = store.get('favs', []);
 const HEART_ON = 'M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z';
@@ -179,7 +186,7 @@ $('fav').onclick = e => { e.stopPropagation(); toggleFav(); }; $('fav2').onclick
 addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) toggleFav(); });
 function selectPreset(i) {
   const list = all(); curIdx = (i + list.length) % list.length; cur = { ...clone(DEFAULTS), ...clone(list[curIdx]) };
-  refreshUI();
+  refreshUI(); requestAnimationFrame(() => { const c = document.querySelector('.pane.on .tcard.on'); if (c && !$('sheet').classList.contains('closed')) c.scrollIntoView({ block: 'nearest' }); });
   if (cur.view.startsWith('ar-') && !inAR && typeof inAR !== 'undefined') toast('Efecto AR: pulsa «AR» y mueve el móvil por la sala'); store.set('last', curIdx);
 }
 function refreshUI() { thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; }
@@ -801,7 +808,8 @@ $('addmod').onclick = () => { (cur.mods ||= []).push({ t: 'sep', s: 'low', a: 0.
 
 // ---------- interfaz: fuente y panel ----------
 // panel en tres secciones (Biblioteca · Efectos · Escena); cada una recuerda su última subpestaña
-const secLast = { lib: 'presets', fx: 'params', scene: 'layers', ...store.get('secLast', {}) };
+const secLast = { lib: 'presets', fx: 'mesa', scene: 'layers' };
+for (const [s, t] of Object.entries(store.get('secLast', {}))) { const b = document.querySelector(`.tabs button[data-tab="${t}"]`); if (b && b.dataset.sec === s) secLast[s] = t; }
 function openTab(tab) {
   const b = document.querySelector(`.tabs button[data-tab="${tab}"]`); if (!b) return; const sec = b.dataset.sec; secLast[sec] = tab; store.set('secLast', secLast);
   document.querySelectorAll('.secs button').forEach(x => x.classList.toggle('on', x.dataset.sec === sec));
@@ -950,8 +958,8 @@ function maskRow(M) {
   del.onclick = () => { layers = layers.filter(x => x !== M); renderLayers(); };
   head.append(grip, eye, nm, del);
   const r1 = document.createElement('div'); r1.className = 'lr mkr';
-  const ed = document.createElement('button'); ed.textContent = 'Editar nodos'; ed.onclick = () => editMask(M);
-  const inv = document.createElement('button'); inv.textContent = 'Invertir'; inv.classList.toggle('on', M.invert); inv.onclick = () => { M.invert = !M.invert; inv.classList.toggle('on', M.invert); updateMasks(); };
+  const ed = document.createElement('button'); ed.className = 'ib'; ed.innerHTML = icoSVG('pencil'); ed.title = 'Editar nodos'; ed.setAttribute('aria-label', 'Editar nodos'); ed.onclick = () => editMask(M);
+  const inv = document.createElement('button'); inv.className = 'ib'; inv.innerHTML = icoSVG('invert'); inv.title = 'Invertir máscara'; inv.setAttribute('aria-label', 'Invertir máscara'); inv.classList.toggle('on', M.invert); inv.onclick = () => { M.invert = !M.invert; inv.classList.toggle('on', M.invert); updateMasks(); };
   const info = document.createElement('label'); info.textContent = M.nodes.length ? (M.closed ? 'Forma cerrada' : 'Líneas') + ' · ' + M.nodes.length + ' nodos' : 'Sin nodos todavía';
   r1.append(ed, inv, info);
   const r2 = document.createElement('div'); r2.className = 'lr';
@@ -1147,7 +1155,7 @@ async function renderProjects() {
     const info = document.createElement('div'), nm = document.createElement('b'), sm = document.createElement('small'), pa = document.createElement('div'); pa.className = 'pa';
     nm.textContent = P.name; nm.onclick = () => openProject(P.id);
     sm.textContent = new Date(P.updated).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · ' + fmtBytes(P.bytes || 0) + (P.summary ? '\n' + P.summary : ''); sm.style.whiteSpace = 'pre-line';
-    const btn = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; pa.appendChild(b); };
+    const btn = (t, f) => { const b = document.createElement('button'); b.className = 'ib'; b.dataset.ico = ({ Abrir: 'folder', Exportar: 'export', Renombrar: 'pencil', Duplicar: 'copy', Borrar: 'trash' })[t]; b.setAttribute('aria-label', t); b.title = t; b.innerHTML = icoSVG(b.dataset.ico); b.onclick = f; pa.appendChild(b); };
     btn('Abrir', () => openProject(P.id));
     btn('Exportar', async () => { toast('Preparando el archivo…');
       try { const { blob, name } = await exportProject(P, f => $('prstore').textContent = 'Exportando… ' + Math.round(f * 100) + '%'); await saveBlob(blob, name); toast('Exportado: ' + name); }
