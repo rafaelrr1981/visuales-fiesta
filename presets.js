@@ -636,6 +636,36 @@ export const GROW_PARAMS = [
   { g: GRG.s, k: 'grFollow', l: 'Pegarse', min: 0, max: 3, d: 1 },
   { g: GRG.s, k: 'grCamSpeed', l: 'Vel. cámara', min: 0, max: 3, d: 1 },
 ];
+// CARA 3D: avatar 3D de la cabeza (foto de frente + perfil) que gira; también sirve de fuente para todos los efectos
+const HDG = { g: 'Giro', l: 'Luz', c: 'Color y malla', f: 'Forma', m: 'Música' };
+export const HEAD_PARAMS = [
+  { g: HDG.g, k: 'hdSpin', l: 'Velocidad giro', min: -120, max: 120, d: 25 },
+  { g: HDG.g, k: 'hdSwing', l: 'Vaivén (°)', min: 0, max: 90, d: 0 },
+  { g: HDG.g, k: 'hdYaw', l: 'Ángulo (°)', min: -180, max: 180, d: 0 },
+  { g: HDG.g, k: 'hdTilt', l: 'Inclinación', min: -40, max: 40, d: 4 },
+  { g: HDG.g, k: 'hdRoll', l: 'Ladeo', min: -45, max: 45, d: 0 },
+  { g: HDG.g, k: 'hdSway', l: 'Balanceo', min: 0, max: 3, d: 1 },
+  { g: HDG.g, k: 'hdZoom', l: 'Zoom', min: 0.4, max: 3, d: 1 },
+  { g: HDG.g, k: 'hdY', l: 'Altura', min: -1, max: 1, d: 0 },
+  { g: HDG.g, k: 'hdFov', l: 'Perspectiva', min: 12, max: 80, d: 30 },
+  { g: HDG.l, k: 'hdLAz', l: 'Luz: lado', min: -180, max: 180, d: -35 },
+  { g: HDG.l, k: 'hdLEl', l: 'Luz: altura', min: -60, max: 85, d: 25 },
+  { g: HDG.l, k: 'hdLight', l: 'Intensidad', min: 0, max: 2.5, d: 1 },
+  { g: HDG.l, k: 'hdAmb', l: 'Ambiente', min: 0, max: 1, d: 0.25 },
+  { g: HDG.l, k: 'hdSpec', l: 'Brillo', min: 0, max: 2, d: 0.4 },
+  { g: HDG.l, k: 'hdGloss', l: 'Pulido', min: 0, max: 1, d: 0.5 },
+  { g: HDG.l, k: 'hdRim', l: 'Contraluz', min: 0, max: 2, d: 0.5 },
+  { g: HDG.l, k: 'hdRelight', l: 'Reiluminar foto', min: 0, max: 1, d: 0.5 },
+  { g: HDG.c, k: 'hdPhoto', l: 'Color de la foto', min: 0, max: 1, d: 0 },
+  { g: HDG.c, k: 'hdSat', l: 'Saturación', min: 0, max: 2, d: 1 },
+  { g: HDG.c, k: 'hdBands', l: 'Bandas', min: 2, max: 60, d: 12 },
+  { g: HDG.c, k: 'hdWire', l: 'Malla', min: 0, max: 1, d: 0 },
+  { g: HDG.c, k: 'hdWireN', l: 'Densidad malla', min: 6, max: 120, d: 40 },
+  { g: HDG.f, k: 'hdDepth', l: 'Profundidad', min: 0.4, max: 1.8, d: 1 },
+  { g: HDG.f, k: 'hdPuff', l: 'Hinchar', min: -1, max: 1, d: 0 },
+  { g: HDG.m, k: 'hdBass', l: 'Graves→latido', min: 0, max: 3, d: 1 },
+  { g: HDG.m, k: 'hdKick', l: 'Bombo→giro', min: 0, max: 3, d: 1 },
+];
 export const TRIGGERS = [['tear', 'Desgarro'], ['roll', 'Rodar'], ['freeze', 'Congelar'], ['neg', 'Negativo'], ['swap', 'Canales'], ['mosh', 'Datamosh'], ['snow', 'Nieve'], ['black', 'Apagón'], ['bend', 'Locura']];
 export const SOURCES = [['', '—'], ['low', 'Graves'], ['mid', 'Medios'], ['high', 'Agudos'], ['kick', 'Golpe']];
 
@@ -686,6 +716,8 @@ for (const p of PHYS_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { phMode: 'memb' });
 for (const p of FACE_PARAMS) BASE[p.k] = p.d;
 for (const p of GROW_PARAMS) BASE[p.k] = p.d;
+for (const p of HEAD_PARAMS) BASE[p.k] = p.d;
+Object.assign(BASE, { hdMode: 'foto', hdPal: 'Mármol', hdBg: '#000000' });
 Object.assign(BASE, { grPat: 0, grPal: 'Hueso', grCam: 'framed', grSrc: 'music' });
 Object.assign(BASE, { faPal: 'Violeta', faDir: 0, faLoop: 0, faInv: false, faStill: false });
 Object.assign(BASE, { mzPal: 'Original', mzKick: false });
@@ -829,6 +861,13 @@ export const FACTORY = [
     colorize: 0.85, edges: 0.8, edgeColor: '#5dffc0', vsmear: 0.3, melt: 0.3, warp: 0.1, conv: 0.4, bgFlat: 0.5, bgColor: '#5a10a0', bgTex: 0.6,
     scanl: 0.2, halo: 0.35, evo: 0.5, evoPer: 10, auto: { mosh: true },
     mods: [{ t: 'warp', s: 'low', a: 0.2 }, { t: 'edges', s: 'kick', a: 0.5 }] },
+  // CARA 3D (tu cabeza en 3D a partir de dos fotos; también sirve de fuente para todos los efectos)
+  { name: 'Cara · Avatar', ...BASE, view: 'head', hdMode: 'foto', bloom: 0.15, vignette: 0.2 },
+  { name: 'Cara · Escultura', ...BASE, view: 'head', hdMode: 'liso', hdPal: 'Mármol', hdLight: 1.15, hdSpec: 0.25, hdRim: 0.3, bloom: 0.15, vignette: 0.25 },
+  { name: 'Cara · Holograma', ...BASE, view: 'head', hdMode: 'iris', hdPal: 'Holograma', hdWire: 0.35, hdWireN: 50, hdRim: 1.4, bloom: 0.5, vignette: 0.2 },
+  { name: 'Cara · Topografía', ...BASE, view: 'head', hdMode: 'bands', hdPal: 'Neón', hdBands: 20, hdRim: 0.8, bloom: 0.4, vignette: 0.2 },
+  { name: 'Cara · Alambre', ...BASE, view: 'head', hdMode: 'liso', hdPal: 'Fósforo', hdLight: 0.12, hdAmb: 0.02, hdSpec: 0, hdRim: 0.4, hdWire: 1, hdWireN: 36, bloom: 0.5, vignette: 0.2 },
+  { name: 'Cara · Oro', ...BASE, view: 'head', hdMode: 'liso', hdPal: 'Oro', hdSpec: 1.3, hdGloss: 0.85, hdRim: 0.6, hdLight: 1.2, bloom: 0.35, vignette: 0.25 },
   // CRECIMIENTO (organismos que crecen con la música)
   { name: 'Crecer · Raíces', ...BASE, view: 'grow', grPat: 0, grPal: 'Hueso', bloom: 0.35, vignette: 0.25 },
   { name: 'Crecer · Coral', ...BASE, view: 'grow', grPat: 1, grPal: 'Coral', grThick: 1.4, bloom: 0.35, vignette: 0.25 },

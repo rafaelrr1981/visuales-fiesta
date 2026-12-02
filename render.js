@@ -12,6 +12,7 @@ import { Mosaic } from './mosaic.js';
 import { Physics } from './physics.js';
 import { FaceScan } from './face.js';
 import { Growth } from './grow.js';
+import { Head3D } from './head3d.js';
 import { FS_FX, VS_LINES, FS_LINES, VS_VOX, FS_VOX, FS_SCAN, makeGlyphAtlas } from './fx.js';
 const FS_POST = `#version 300 es
 precision highp float;
@@ -289,7 +290,7 @@ export class Renderer {
     const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, this.video);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, el);
-    this.vw = w; this.vh = h;
+    this.vw = w; this.vh = h; this._vidOwner = 'cam'; this.depthOverride = null;
   }
   ensureGrid(density) {
     const longSide = Math.round(160 + 360 * density);
@@ -322,7 +323,8 @@ export class Renderer {
     const gl = this.gl; const mirror = P.mirror ? 1 : 0;
     const a = this.vw / this.vh, pad = P.fit === 'pad';
     let dTex;
-    if (P.useDetail && this.hasDetail) { this.crop = [0, 0, 1, 1]; this.net.prep(this.video, this.crop, mirror); dTex = this.detD.t; }
+    if (this.depthOverride) { this.crop = [0, 0, 1, 1]; this.net.prep(this.video, this.crop, mirror); dTex = this.depthOverride; }   // profundidad exacta (cabeza 3D)
+    else if (P.useDetail && this.hasDetail) { this.crop = [0, 0, 1, 1]; this.net.prep(this.video, this.crop, mirror); dTex = this.detD.t; }
     else {
       this.crop = !pad ? [0, 0, 1, 1] : a < 1 ? [0.5 - 0.5 / a, 0, 1 / a, 1] : [0, 0.5 - 0.5 * a, 1, a];
       dTex = this.net.run(this.video, this.crop, mirror);
@@ -367,7 +369,7 @@ export class Renderer {
   draw(P, W, H, t, layers) {
     const gl = this.gl;
     this.ensureOut(W, H);
-    if (this.grid) this.drawScene(P, W, H, t);
+    if (this.grid || P.view === 'head') this.drawScene(P, W, H, t);
     else { gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
     const useLayers = layers && layers.some(L => L.kind !== 'main' && L.visible) || (layers && layers.some(L => L.kind === 'main' && (!L.visible || L.opacity < 1 || L.mode)));
     const src = useLayers ? this.composite([...layers].reverse(), W, H) : this.outT;
@@ -382,6 +384,7 @@ export class Renderer {
   drawScene(P, W, H, t) {
     const gl = this.gl;
     if (P.view && P.view.startsWith('ar-')) P = { ...P, view: 'camera' };
+    if (P.view === 'head') { if (!this.head) this.head = new Head3D(gl, this); this.head.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'grow') { if (!this.grow) this.grow = new Growth(gl, this); this.grow.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'face') { if (!this.face) this.face = new FaceScan(gl, this); this.face.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'phys') { if (!this.phys) this.phys = new Physics(gl, this); this.phys.draw(P, W, H, t, this.outT); return; }
