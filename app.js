@@ -160,7 +160,22 @@ function setupCamCtl() {
 showFocus(); showExpo();
 
 // ---------- interfaz: presets ----------
-function presetName() { $('pname').textContent = cur.name + (cur.dirty ? ' •' : ''); }
+function presetName() { $('pname').textContent = cur.name + (cur.dirty ? ' •' : ''); $('pname2').textContent = cur.name; markFav(); }
+// ---------- favoritos: corazón junto al nombre del efecto abierto ----------
+let favs = store.get('favs', []);
+const HEART_ON = 'M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z';
+const HEART_OFF = 'M1 0h2v1H1zM4 0h2v1H4zM0 1h1v2H0zM3 1h1v1H3zM6 1h1v2H6zM1 3h1v1H1zM5 3h1v1H5zM2 4h1v1H2zM4 4h1v1H4zM3 5h1v1H3z';
+function heartSVG(on) { return `<svg viewBox="0 0 7 6" aria-hidden="true"><path fill="currentColor" d="${on ? HEART_ON : HEART_OFF}"/></svg>`; }
+function isFav(name) { return favs.includes(name); }
+function markFav() { const on = !!cur && isFav(cur.name);
+  for (const id of ['fav', 'fav2']) { const b = $(id); if (!b) continue; if (b.dataset.on !== String(on)) { b.innerHTML = heartSVG(on); b.dataset.on = String(on); }
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Quitar de favoritos' : 'Añadir a favoritos'); } }
+function toggleFav() { if (!cur || !cur.name) return; const on = !isFav(cur.name);
+  favs = on ? [...favs, cur.name] : favs.filter(n => n !== cur.name); store.set('favs', favs);
+  markFav(); renderPresetList(); toast(on ? '♥ Añadido a Favoritos' : 'Quitado de Favoritos');
+  for (const id of ['fav', 'fav2']) { const b = $(id); b.classList.remove('pop'); void b.offsetWidth; if (on) b.classList.add('pop'); } }
+$('fav').onclick = e => { e.stopPropagation(); toggleFav(); }; $('fav2').onclick = toggleFav;
+addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) toggleFav(); });
 function selectPreset(i) {
   const list = all(); curIdx = (i + list.length) % list.length; cur = { ...clone(DEFAULTS), ...clone(list[curIdx]) };
   thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName();
@@ -184,15 +199,20 @@ const isLong = p => p.view === 'long';
 const isMesa = p => !!p.mesa && !(p.view || '').startsWith('ar-') && !isVec(p);
 function thumbOf(p) { return liveThumbs[p.name] || (p.factory && !(p.view || '').startsWith('ar-') ? 'thumbs/' + slug(p.name) + '.webp' : ''); }
 function renderPresetList() {
-  const list = all(); $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = ''; $('grplist').innerHTML = ''; $('hdplist').innerHTML = ''; $('lmplist').innerHTML = '';
+  const list = all(), favCards = []; $('favlist').innerHTML = ''; $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = ''; $('grplist').innerHTML = ''; $('hdplist').innerHTML = ''; $('lmplist').innerHTML = '';
   list.forEach((p, i) => {
     const b = document.createElement('button'); b.className = 'tcard' + (i === curIdx ? ' on' : ''); b.setAttribute('aria-label', p.name);
     const th = thumbOf(p);
     if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.onerror = () => im.remove(); b.appendChild(im); }
     else { const s = document.createElement('div'); s.className = 'tsw'; p.palette.forEach(c => { const x = document.createElement('b'); x.style.background = c; s.appendChild(x); }); b.appendChild(s); }
     const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
-    b.onclick = () => selectPreset(i); (isLong(p) ? $('lmplist') : isHead(p) ? $('hdplist') : isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist')).appendChild(b);
+    if (isFav(p.name)) b.classList.add('isfav');
+    b.onclick = () => selectPreset(i);
+    if (isFav(p.name)) { const f = b.cloneNode(true); f.onclick = () => selectPreset(i); favCards[favs.indexOf(p.name)] = f; }
+    (isLong(p) ? $('lmplist') : isHead(p) ? $('hdplist') : isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist')).appendChild(b);
   });
+  favCards.forEach(f => f && $('favlist').appendChild(f));
+  $('favnote').textContent = favCards.some(Boolean) ? '' : 'Pulsa el corazón junto al nombre de un efecto y aparecerá aquí, sea de la pestaña que sea.';
 }
 // captura la miniatura de un preset tuyo (o AR) tras unos segundos en pantalla
 let thumbWant = 0;
