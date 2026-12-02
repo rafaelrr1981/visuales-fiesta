@@ -133,6 +133,18 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 .knob b{font-size:11.5px;font-weight:500;text-align:center;line-height:1.15}
 .knob i{font-style:normal;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
 .knob:focus-visible{outline:2px solid var(--acc);border-radius:8px}
+#ghud{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 96px);transform:translateX(-50%);z-index:8;pointer-events:none;opacity:0;transition:opacity .4s;background:rgba(0,0,0,.72);box-shadow:var(--pxb);padding:6px 16px 10px;min-width:200px;max-width:80vw;text-align:center;color:var(--acc);text-shadow:var(--glow)}
+#ghud.on{opacity:1;transition:opacity .06s}
+#ghud b{display:block;font:400 11px var(--px);letter-spacing:.1em;text-transform:uppercase;color:var(--ink);text-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ghud i{display:block;font:32px/1.05 var(--tx);font-style:normal;white-space:nowrap}
+#ghud span{display:block;position:relative;height:1px;background:var(--line);margin-top:6px}
+#ghud em{position:absolute;top:-3px;left:0;width:7px;height:7px;background:var(--acc);transform:translateX(-50%);box-shadow:var(--glow)}
+.glist div{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px solid rgba(10,143,168,.35);font-size:17px}
+.glist b{font-weight:400;color:var(--dim);white-space:nowrap}
+.glist span{color:var(--ink);text-align:right}
+#glegend{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;pointer-events:none;opacity:0;transition:opacity .3s;background:rgba(0,0,0,.84);box-shadow:var(--pxb);padding:10px 16px;width:min(420px,88vw);max-height:86vh;overflow:hidden}
+#glegend.on{opacity:1}
+#glegend h4{margin:0 0 6px;font:400 11px var(--px);letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}
 </style>
 <style id="skin90">
 /* SKIN «videojuego HD de finales de los 90»: fondo negro, tinta y bordes turquesa / azul neón, tipografía de píxel,
@@ -548,6 +560,10 @@ input[type=range]:disabled{opacity:.35;cursor:default}
       <label class="chk"><input type="checkbox" id="mirror"> Espejo horizontal</label>
       <label class="chk"><input type="checkbox" id="tv"> Modo TV: ocultar controles a los 3 s</label>
       <label class="chk"><input type="checkbox" id="hudchk" checked> Mostrar medidores y FPS</label>
+      <h3>Gestos sobre la imagen</h3>
+      <label class="chk"><input type="checkbox" id="gestchk" checked> Controlar el efecto con los dedos</label>
+      <div class="glist" id="gestlist"></div>
+      <p class="note">Mantén un dedo quieto sobre la imagen para ver esta lista en pantalla.</p>
       <h3>Profundidad</h3>
       <div class="btns" id="engines"><button data-m="detail">Detalle (Depth Anything)</button><button data-m="fast">Rápido (FastDepth)</button></div>
       <p class="note" id="engine">El modo detalle descarga unos 50 MB la primera vez y luego funciona sin conexión.</p>
@@ -580,6 +596,8 @@ input[type=range]:disabled{opacity:.35;cursor:default}
   </div>
 </div>
 <div class="toast" id="toast"></div>
+<div id="ghud" aria-live="polite"><b></b><i></i><span><em></em></span></div>
+<div id="glegend" class="glist"></div>
 <div class="fahud ui" id="fahud"></div>
 <div class="arhint ui" id="arhint"></div>
 </div>

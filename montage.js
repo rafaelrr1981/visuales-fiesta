@@ -166,6 +166,10 @@ export class Player {
     this.lastTau = tau; return { el: this.v[this.cur], tau, k };
   }
   pause() { if (!this.playing) return; this.pt = this.time(); this.stop(); this.paused = true; }
+  // salta a un instante del montaje (rebobinar o avanzar con el dedo); el siguiente tick vuelve a colocar los vídeos
+  seek(tau) { const M = this.M; tau = ((tau % M.total) + M.total) % M.total; this.k = -1; this.lastTau = tau; this.pt = tau;
+    try { this.aud.currentTime = M.audioStart + tau; } catch {}
+    if (this.playing) this.clock0 = performance.now() - tau * 1000; }
   resume() { if (!this.paused) return; this.paused = false; this.aud.play().catch(() => {}); this.v[this.cur].play().catch(() => {}); this.clock0 = performance.now() - (this.pt || 0) * 1000; this.playing = true; }
   async restart(M) { this.stop(); this.paused = false; if (M) this.M = M; this.wraps = 0; await this.start(); }
   stop() { this.playing = false; this.v.forEach(v => v.pause()); this.aud.pause(); }

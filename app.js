@@ -18,6 +18,7 @@ import { LM_PALS } from './longmovie.js';
 import { analyzeVideo, planMontage, Player, SCRIPT } from './montage.js';
 import { projects, media, collectGarbage, exportProject, importProject, storageInfo, askPersist } from './projects.js';
 import { CLOUD_ENGINES, cloudHead } from './cloud3d.js';
+import { Gestures, gestureSpec, GESTURE_NAMES } from './gestures.js';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -74,7 +75,7 @@ async function startCamera() {
   camStream = await navigator.mediaDevices.getUserMedia({ video: { ...v, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: false });
   if (fileURL) { URL.revokeObjectURL(fileURL); fileURL = null; }
   video.srcObject = camStream; video.muted = true; await video.play();
-  hasSource = true; srcKind = 'camera'; srcFile = null; listCams(); setupCamCtl();
+  hasSource = true; srcKind = 'camera'; srcFile = null; listCams(); setupCamCtl(); try { renderGestList(); } catch {}
   store.set('cam', id);
 }
 async function openFile(f) {
@@ -86,7 +87,7 @@ async function openFile(f) {
   image = null; video.srcObject = null; video.src = fileURL; video.muted = false; video.volume = 1;
   try { await audio.useMedia(video, true); } catch (e) { console.warn(e); }
   try { await video.play(); } catch { toast('Toca la pantalla para empezar'); addEventListener('pointerdown', () => { video.play().catch(() => {}); audio.ensure(); }, { once: true }); }
-  hasSource = true; updateAudioLabel();
+  hasSource = true; updateAudioLabel(); try { renderGestList(); } catch {}
 }
 
 // ---------- controles de cámara en el visor: objetivo 1×/3×, enfoque y exposición ----------
@@ -189,7 +190,7 @@ function selectPreset(i) {
   refreshUI(); requestAnimationFrame(() => { const c = document.querySelector('.pane.on .tcard.on'); if (c && !$('sheet').classList.contains('closed')) c.scrollIntoView({ block: 'nearest' }); });
   if (cur.view.startsWith('ar-') && !inAR && typeof inAR !== 'undefined') toast('Efecto AR: pulsa «AR» y mueve el móvil por la sala'); store.set('last', curIdx);
 }
-function refreshUI() { thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; }
+function refreshUI() { thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; try { renderGestList(); } catch {} }
 // miniaturas: las de fábrica vienen hechas (thumbs/); las tuyas se capturan solas de la pantalla al usarlas
 const slug = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 let liveThumbs = store.get('thumbs', {});
@@ -493,7 +494,7 @@ Object.keys(LM_PALS).forEach(name => { const b = document.createElement('button'
 const lm = { file: null, A: null, M: null, player: null, src: false, busy: false, seed: 1, order: store.get('lmOrder', 'impacto'), sync: store.get('lmSync', true), exporting: false, opt: null, userPaused: false, tlT: 0 };
 window.__lm = lm;
 function lmStatus(t, f) { $('lmstatus').textContent = t; if (f != null) $('lmprog').firstElementChild.style.width = Math.round(f * 100) + '%'; }
-function markLong() {
+function markLong() { try { renderGestList(); } catch {}
   [...$('lmpals').children].forEach(b => b.classList.toggle('on', (cur.lmPal || 'Noche magenta') === b.dataset.p));
   [...$('lmorder').children].forEach(b => b.classList.toggle('on', lm.order === b.dataset.v));
   $('lmsync').classList.toggle('on', lm.sync); $('lmsrc').classList.toggle('on', lm.src);
@@ -859,17 +860,104 @@ $('fs').onclick = async () => {
 
 // ocultar controles (modo TV) y gestos sobre la imagen
 let idleT; function poke() { document.body.classList.remove('hidden'); clearTimeout(idleT); if (tvMode) idleT = setTimeout(() => { document.body.classList.add('hidden'); $('sheet').classList.add('closed'); }, 3000); }
-['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, poke, { passive: true }));
-let sx = null, sy = null, st = 0;
-canvas.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; st = performance.now(); });
-canvas.addEventListener('pointerup', e => {
-  if (sx == null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
-  if (cur.view === 'cflow' && cur.cfFinger) return;
-  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { selectPreset(curIdx + (dx < 0 ? 1 : -1)); toast(cur.name); return; }
-  if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && performance.now() - st < 300) {
+// tocar la imagen ya no muestra los controles por sí solo: lo decide el toque (los gestos no deben destapar la interfaz)
+['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, e => { if (e.target !== canvas) poke(); }, { passive: true }));
+
+// ---------- gestos táctiles sobre la imagen ----------
+const ALLP = {};
+for (const L of [MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
+  for (const p of L) if (!ALLP[p.k]) ALLP[p.k] = { ...p, d: p.d ?? DEFAULTS[p.k] };
+ALLP.tbar = { k: 'tbar', l: 'T-BAR', min: 0, max: 1, d: 1 }; ALLP.m2t = { k: 'm2t', l: 'T-BAR', min: 0, max: 1, d: 0 };
+let gestOn = store.get('gestures', true);
+const gs = { slot: null, base: 0, seekT: 0 };
+const vidMode = () => lm.player && lm.M && (cur.view === 'long' || lm.src) ? 'montage' : srcKind === 'file' && !image && video.src && !lm.src ? 'file' : null;
+const curSpec = () => gestureSpec(famOf(cur), cur, vidMode());
+const gval = k => cur[k] ?? ALLP[k]?.d ?? 0;
+function syncParam(k) {
+  const v = cur[k], p = ALLP[k]; if (knobUI[k]) drawKnob(k);
+  const r = $('prm-' + k); if (r) { r.value = v; if (r.previousElementSibling) r.previousElementSibling.textContent = fmt(p, v); }
+  if (k === 'tbar' || k === 'm2t') $(k).value = v; if (k === 'm2t') take = null;
+}
+let hudT;
+function ghud(label, value, f) {
+  const h = $('ghud'); h.querySelector('b').textContent = label; h.querySelector('i').textContent = value;
+  const s = h.querySelector('span'); s.style.visibility = f == null ? 'hidden' : ''; if (f != null) s.firstElementChild.style.left = (Math.max(0, Math.min(1, f)) * 100) + '%';
+  h.classList.add('on'); clearTimeout(hudT); if (!gs.live) hudT = setTimeout(() => h.classList.remove('on'), 900);   // visible mientras dura el gesto
+}
+function showParam(k) { const p = ALLP[k]; ghud(p.l, kfmt(p, cur[k]), (cur[k] - p.min) / (p.max - p.min)); }
+function gApply(slot, g, d) {
+  const p = ALLP[slot.k], span = p.max - p.min, sg = slot.inv ? -1 : 1, b = gs.base; let v;
+  if (g === 'r3') v = b + d * 180 / Math.PI * 1.25;                                        // media vuelta de muñeca ≈ media vuelta de color
+  else if (g[0] === 'p') v = slot.mul ? (slot.inv ? b / d : b * d) : b + Math.log2(d) * span * 0.6 * sg;
+  else v = b + d * span * (g[1] === '1' && g[0] === 'v' ? 1.1 : 1) * sg;
+  v = slot.wrap ? ((v - p.min) % span + span) % span + p.min : Math.min(p.max, Math.max(p.min, v));
+  if (p.step >= 1) v = Math.round(v);
+  cur[slot.k] = v; syncParam(slot.k); showParam(slot.k);
+}
+const tfmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+function scrub(d, end) {
+  const vm = vidMode(), now = performance.now();
+  if (vm === 'montage') { const M = lm.M, span = Math.min(60, Math.max(8, M.total * 0.5)), t = ((gs.base + d * span) % M.total + M.total) % M.total;
+    if (end || now - gs.seekT > 80) { gs.seekT = now; lm.player.seek(t); } ghud(d < 0 ? '◀◀ Rebobinar' : 'Avanzar ▶▶', tfmt(t) + ' / ' + tfmt(M.total), t / M.total); return; }
+  if (vm === 'file' && video.duration) { const T = video.duration, span = Math.min(60, Math.max(8, T * 0.5)), t = Math.min(T - 0.05, Math.max(0, gs.base + d * span));
+    if (end || now - gs.seekT > 70) { gs.seekT = now; video.currentTime = t; } ghud(d < 0 ? '◀◀ Rebobinar' : 'Avanzar ▶▶', tfmt(t) + ' / ' + tfmt(T), t / T); }
+}
+function playPause() {
+  const vm = vidMode();
+  if (vm === 'montage') { $('lmplay').click(); ghud('Montaje', lm.player && lm.player.playing ? '▶ Reproducir' : '❚❚ Pausa'); return; }
+  if (vm === 'file') { if (video.paused) video.play().catch(() => {}); else video.pause(); ghud('Vídeo', video.paused ? '❚❚ Pausa' : '▶ Reproducir'); }
+}
+function resetGestures() {
+  const orig = all()[curIdx] || {}, sp = curSpec();
+  for (const g of ['v1', 'h1', 'p2', 'p3', 'v2', 'r3']) { const k = sp[g] && sp[g].k; if (!k) continue; cur[k] = orig[k] ?? ALLP[k]?.d ?? cur[k]; syncParam(k); }
+  dirty(); ghud('Gestos', 'Valores del preset');
+}
+// leyenda: qué hace cada gesto en el preset abierto (panel y al mantener pulsado)
+function gestRows() {
+  const sp = curSpec(), N = GESTURE_NAMES, lab = s => s.act === 'scrub' ? 'Rebobinar / avanzar' : ALLP[s.k]?.l || s.k;
+  const rows = ['v1', 'h1', 'p2', 'p3', 'v2', 'r3'].map(g => [N[g], lab(sp[g])]);
+  rows.push([N.h2, 'Cambiar de preset'], [N.t2, sp.t2 === 'play' ? 'Reproducir / pausa' : 'Volver a los valores del preset'], [N.t1, 'Mostrar u ocultar los controles']);
+  return rows;
+}
+function renderGestList() {
+  const html = gestRows().map(([g, l]) => `<div><b>${g}</b><span>${l}</span></div>`).join('');
+  $('gestlist').innerHTML = html; $('glegend').innerHTML = `<h4>${cur.name}</h4>` + html; $('gestchk').checked = gestOn;
+}
+window.__g = { cur: () => cur, spec: () => curSpec(), sel: i => selectPreset(i), names: () => all().map(p => p.name), vid: () => ({ t: video.currentTime, paused: video.paused }), gest: () => gest };   // para las pruebas automáticas
+$('gestchk').onchange = () => { gestOn = $('gestchk').checked; store.set('gestures', gestOn); };
+let legT;
+const gest = new Gestures(canvas, ev => {
+  if (ev.type === 'tap') {
+    if (ev.n === 2) { const sp = curSpec(); if (sp.t2 === 'play') playPause(); else if (gestOn) resetGestures(); return; }
+    if (ev.n !== 1 || (cur.view === 'cflow' && cur.cfFinger)) return;
     if (!$('sheet').classList.contains('closed')) $('sheet').classList.add('closed');
-    else document.body.classList.toggle('hidden');
+    else if (document.body.classList.contains('hidden')) poke(); else document.body.classList.add('hidden');
+    return;
   }
+  if (ev.type === 'hold') { if (!gestOn) return; renderGestList(); clearTimeout(legT); $('glegend').classList.add('on'); return; }
+  if (ev.type === 'holdend') { legT = setTimeout(() => $('glegend').classList.remove('on'), 1600); return; }
+  if (ev.type === 'wheel') { if (!gestOn) return; const s = curSpec().p2; if (!s || !s.k) return; gs.base = gval(s.k); gApply(s, 'p2', ev.s); dirty(); return; }
+  const g = ev.g;
+  if (ev.type === 'start') gs.live = true;
+  if (ev.type === 'end') { gs.live = false; clearTimeout(hudT); hudT = setTimeout(() => $('ghud').classList.remove('on'), 900); }
+  if (g === 'h2') {   // dos dedos a los lados: preset anterior o siguiente
+    const go = Math.abs(ev.d || 0) > 0.12;
+    if (ev.type === 'move') ghud('Cambiar de preset', go ? (ev.d < 0 ? 'Siguiente ▶' : '◀ Anterior') : '…');
+    if (ev.type === 'end' && go && !ev.cancel) { selectPreset(curIdx + (ev.d < 0 ? 1 : -1)); ghud('Preset', cur.name); }
+    return;
+  }
+  if (!gestOn) return;
+  if (ev.type === 'start') {
+    $('glegend').classList.remove('on');
+    const s = curSpec()[g]; gs.slot = s || null; if (!s) return;
+    if ((g === 'v1' || g === 'h1') && cur.view === 'cflow' && cur.cfFinger) { gs.slot = null; return; }   // pintando con el dedo
+    if (s.act === 'scrub') { const vm = vidMode(); gs.base = vm === 'montage' ? lm.player.lastTau : video.currentTime; scrub(0); return; }
+    gs.base = gval(s.k); showParam(s.k); return;
+  }
+  const s = gs.slot; if (!s) return;
+  if (s.act === 'scrub') { scrub(ev.d, ev.type === 'end'); return; }
+  gApply(s, g, ev.d);
+  if (ev.type === 'end') { gs.slot = null; dirty(); }
 });
 addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '') || $('dlg').open) return; if (e.key === 'ArrowRight') selectPreset(curIdx + 1); if (e.key === 'ArrowLeft') selectPreset(curIdx - 1); if (e.key === 'h') document.body.classList.toggle('hidden'); });
 

@@ -1,0 +1,118 @@
+// Gestos táctiles sobre la imagen.
+// Cada gesto se bloquea en un solo eje en cuanto se reconoce, así un movimiento no toca dos parámetros a la vez.
+//   v1  un dedo arriba/abajo        h1  un dedo izquierda/derecha
+//   p2  pellizco con dos dedos      p3  pellizco con tres dedos
+//   v2  dos dedos arriba/abajo      h2  dos dedos a los lados (cambia de preset)
+//   r3  girar tres dedos (siempre el tono)
+
+// Qué mueve cada gesto en cada familia. inv: invierte el sentido; mul: el pellizco multiplica (zoom, distancia).
+const ORBIT = { v1: { k: 'tilt' }, h1: { k: 'rotate' }, p2: { k: 'zoom', mul: 1 }, p3: { k: 'expl' }, v2: { k: 'trail' } };
+const FLAT = { v1: { k: 'contrast' }, h1: { k: 'temp' }, p2: { k: 'kaleido' }, p3: { k: 'chroma' }, v2: { k: 'bloom' } };
+const FLUID = { v1: { k: 'flowForce' }, h1: { k: 'gravity', inv: 1 }, p2: { k: 'vorticity' }, p3: { k: 'expl' }, v2: { k: 'persist' } };
+const FAM = {
+  'Mesa': { v1: { k: 'fb' }, h1: { k: 'fbRot' }, p2: { k: 'fbZoom' }, p3: { k: 'warp' }, v2: { k: 'tbar' } },
+  'Mesa 2': { v1: { k: 'w1amt' }, h1: { k: 'w1rot' }, p2: { k: 'w1zoom' }, p3: { k: 'm2mos' }, v2: { k: 'm2t' } },
+  'Vectors': { v1: { k: 'vAmp' }, h1: { k: 'vRot' }, p2: { k: 'vScale', inv: 1 }, p3: { k: 'vCount' }, v2: { k: 'vSpeed' } },
+  'Cuerpo': { v1: { k: 'bLift' }, h1: { k: 'bYaw' }, p2: { k: 'bDepth' }, p3: { k: 'bFlock' }, v2: { k: 'bDelay' } },
+  'Flor 3D': { v1: { k: 'fPitch' }, h1: { k: 'fYaw' }, p2: { k: 'fZoom', mul: 1 }, p3: { k: 'fTwist' }, v2: { k: 'fMorph' } },
+  'Estratos': { v1: { k: 'sPitch' }, h1: { k: 'sYaw' }, p2: { k: 'sFov', mul: 1, inv: 1 }, p3: { k: 'sAmp' }, v2: { k: 'sLEl' } },
+  'Flujo de color': { v1: { k: 'cfAmp' }, h1: { k: 'cfAngle' }, p2: { k: 'cfBands', inv: 1 }, p3: { k: 'cfFreq' }, v2: { k: 'cfFlow' } },
+  'Mosaico LED': { v1: { k: 'mzBright' }, h1: { k: 'mzFlow' }, p2: { k: 'mzUnits', inv: 1 }, p3: { k: 'mzWarp' }, v2: { k: 'mzRate' } },
+  'Rostro 3D': { v1: { k: 'faPitch' }, h1: { k: 'faYaw' }, p2: { k: 'faDistC', mul: 1, inv: 1 }, p3: { k: 'faAmp' }, v2: { k: 'faLines' } },
+  'Crecer': { v1: { k: 'grGrav' }, h1: { k: 'grAngle' }, p2: { k: 'grZoom', mul: 1 }, p3: { k: 'grBranch' }, v2: { k: 'grSpeed' } },
+  'Cara 3D': { v1: { k: 'hdTilt' }, h1: { k: 'hdYaw' }, p2: { k: 'hdZoom', mul: 1 }, p3: { k: 'hdPuff' }, v2: { k: 'hdSpin' } },
+  'Long Movie': { v1: { k: 'lmMosh' }, h1: { act: 'scrub' }, p2: { k: 'lmBlock' }, p3: { k: 'lmPaint' }, v2: { k: 'lmKey' } },
+};
+const PHYS = {
+  memb: { v1: { k: 'meSwirl' }, h1: { k: 'meAniso' }, p2: { k: 'meScale', mul: 1 }, p3: { k: 'meRiver' }, v2: { k: 'meSpeed' } },
+  pits: { v1: { k: 'piLEl' }, h1: { k: 'piLAz' }, p2: { k: 'piScale', mul: 1 }, p3: { k: 'piDepth' }, v2: { k: 'piSpeed' } },
+  coral: { v1: { k: 'coTilt' }, h1: { k: 'coTwist' }, p2: { k: 'coRing' }, p3: { k: 'coPetals' }, v2: { k: 'coSpeed' } },
+  springs: { v1: { k: 'spTilt' }, h1: { k: 'spRot' }, p2: { k: 'spZoom', mul: 1 }, p3: { k: 'spLen' }, v2: { k: 'spWander' } },
+  fur: { v1: { k: 'fuTilt' }, h1: { k: 'fuSwirl' }, p2: { k: 'fuGap' }, p3: { k: 'fuCharge' }, v2: { k: 'fuTurb' } },
+  cloth: { v1: { k: 'clAmp' }, h1: { k: 'clWarp' }, p2: { k: 'clScale', mul: 1, inv: 1 }, p3: { k: 'clCrease' }, v2: { k: 'clSpeed' } },
+};
+const FLAT_VIEWS = ['camera', 'depth'];
+
+// fam: familia del preset; P: el preset; video: 'montage' | 'file' | null según lo que se está reproduciendo
+export function gestureSpec(fam, P, video) {
+  const flat = FLAT_VIEWS.includes(P.view) || (P.view || '').startsWith('ar-');
+  let m = fam === 'Física' ? PHYS[P.phMode || 'memb'] || PHYS.memb : FAM[fam];
+  if (!m) m = P.view === 'fluid' ? FLUID : flat ? FLAT : ORBIT;
+  m = { ...m, r3: { k: 'hue', wrap: 1 }, t2: 'reset' };
+  // efectos que tratan el vídeo (Mesa, Mesa 2, cámara plana, Long Movie): un dedo a los lados rebobina y avanza,
+  // y el toque con dos dedos pausa; los generativos conservan sus parámetros aunque la entrada sea un vídeo
+  const onVideo = fam === 'Long Movie' ? video === 'montage' : !!video && (fam === 'Mesa' || fam === 'Mesa 2' || flat);
+  if (fam === 'Long Movie' && !onVideo) m.h1 = { k: 'lmSpeed' };
+  if (onVideo) { m.h1 = { act: 'scrub' }; m.t2 = 'play'; }
+  return m;
+}
+export const GESTURE_NAMES = { v1: '1 dedo ↕', h1: '1 dedo ↔', p2: 'Pellizco 2 dedos', p3: 'Pellizco 3 dedos', v2: '2 dedos ↕', r3: 'Girar 3 dedos', h2: '2 dedos ↔', t2: 'Toque con 2 dedos', t1: 'Toque', hold: 'Mantener pulsado' };
+
+// Reconocedor: emite on({ type, g, d }) con
+//   start/move/end  g = v1|h1|p2|p3|v2|h2|r3, d = desplazamiento (fracción de pantalla), escala o ángulo acumulado
+//   tap             n = dedos del toque          hold  un dedo quieto 0,55 s
+export class Gestures {
+  constructor(el, on) {
+    this.el = el; this.on = on; this.pts = new Map(); this.g = null; this.wait = false; this.enabled = true;
+    this.t0 = 0; this.maxN = 0; this.travel = 0; this.held = false; this.holdT = 0;
+    el.addEventListener('pointerdown', e => this.down(e));
+    el.addEventListener('pointermove', e => this.move(e));
+    el.addEventListener('pointerup', e => this.up(e));
+    el.addEventListener('pointercancel', e => this.up(e, true));
+    el.addEventListener('wheel', e => { if (!this.enabled) return; e.preventDefault(); this.on({ type: 'wheel', s: Math.exp(-e.deltaY * 0.0015) }); }, { passive: false });
+  }
+  size() { const r = this.el.getBoundingClientRect(); return [Math.max(1, r.width), Math.max(1, r.height)]; }
+  stats() {
+    const a = [...this.pts.values()], n = a.length; let cx = 0, cy = 0;
+    for (const p of a) { cx += p.x; cy += p.y; } cx /= n; cy /= n;
+    let d = 0; for (const p of a) d += Math.hypot(p.x - cx, p.y - cy); d /= n;
+    return { n, cx, cy, d: Math.max(d, 1) };
+  }
+  rebase() {
+    const s = this.stats(); this.b = s; this.rot = 0;
+    for (const p of this.pts.values()) { p.x0 = p.x; p.y0 = p.y; p.a = Math.atan2(p.y - s.cy, p.x - s.cx); }
+  }
+  finish(cancel) { if (this.g) { this.on({ type: 'end', g: this.g, d: this.d, cancel }); this.g = null; } }
+  down(e) {
+    if (!this.enabled || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    try { this.el.setPointerCapture(e.pointerId); } catch {}
+    if (!this.pts.size) { this.t0 = performance.now(); this.maxN = 0; this.travel = 0; this.wait = false; this.held = false; }
+    this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    this.maxN = Math.max(this.maxN, this.pts.size);
+    if (this.g && this.pts.size > 1) this.finish();   // añadir un dedo cambia de gesto sin saltos
+    this.rebase();
+    clearTimeout(this.holdT);
+    if (this.pts.size === 1) this.holdT = setTimeout(() => { if (this.pts.size === 1 && !this.g && this.travel < 10) { this.held = true; this.on({ type: 'hold' }); } }, 550);
+  }
+  move(e) {
+    const p = this.pts.get(e.pointerId); if (!p) return;
+    const ox = p.x, oy = p.y; p.x = e.clientX; p.y = e.clientY; this.travel += Math.hypot(p.x - ox, p.y - oy);
+    if (this.wait) return;
+    const s = this.stats(), b = this.b, [W, H] = this.size();
+    if (s.n !== b.n) return;
+    // giro acumulado de los tres dedos alrededor de su centro (sin saltos al pasar por ±180°)
+    if (s.n === 3) { let da = 0; for (const q of this.pts.values()) { const a = Math.atan2(q.y - s.cy, q.x - s.cx); let x = a - q.a; x = Math.atan2(Math.sin(x), Math.cos(x)); da += x; q.a = a; } this.rot += da / 3; }
+    const dx = s.cx - b.cx, dy = s.cy - b.cy, sc = s.d / b.d;
+    if (!this.g) {
+      let g = null;
+      if (s.n === 1 && Math.hypot(dx, dy) > 12) g = Math.abs(dy) > Math.abs(dx) ? 'v1' : 'h1';
+      else if (s.n === 2) { if (Math.abs(Math.log(sc)) > 0.09) g = 'p2'; else if (Math.hypot(dx, dy) > 20) g = Math.abs(dy) > Math.abs(dx) ? 'v2' : 'h2'; }
+      else if (s.n === 3) { if (Math.abs(this.rot) > 0.2) g = 'r3'; else if (Math.abs(Math.log(sc)) > 0.11) g = 'p3'; }
+      if (!g) return;
+      clearTimeout(this.holdT); this.g = g; this.rebase(); this.d = g[0] === 'p' ? 1 : 0;
+      this.on({ type: 'start', g }); return;
+    }
+    const g = this.g;
+    this.d = g === 'v1' || g === 'v2' ? -dy / H : g === 'h1' || g === 'h2' ? dx / W : g === 'r3' ? this.rot : sc;
+    this.on({ type: 'move', g, d: this.d });
+  }
+  up(e, cancel) {
+    if (!this.pts.has(e.pointerId)) return;
+    this.pts.delete(e.pointerId); clearTimeout(this.holdT);
+    const wasG = !!this.g || this.wait;
+    if (this.g) this.finish(cancel);
+    if (this.pts.size) { this.rebase(); if (wasG) this.wait = true; return; }   // tras un gesto de varios dedos, espera a soltar todos
+    if (this.held) { this.on({ type: 'holdend' }); return; }
+    if (!wasG && !cancel && this.travel < 14 * this.maxN && performance.now() - this.t0 < (this.maxN > 1 ? 450 : 320)) this.on({ type: 'tap', n: this.maxN });
+  }
+}
