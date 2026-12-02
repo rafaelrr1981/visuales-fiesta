@@ -1,6 +1,6 @@
 // Guarda la app para que funcione sin conexión en la fiesta y se actualice sola cuando hay red.
-const C = 'visuales-app-v23';
-const FILES = ['./', './index.html', './app.js', './depth.js', './render.js', './fx.js', './sim.js', './analog.js', './vectors.js', './mesa2.js', './bodyfx.js', './flower.js', './strata.js', './colorflow.js', './mosaic.js', './physics.js', './fonts/silkscreen-latin-400-normal.woff2', './fonts/silkscreen-latin-700-normal.woff2', './fonts/vt323-latin-400-normal.woff2', './fonts/press-start-2p-latin-400-normal.woff2', './ar.js', './audio.js', './presets.js', './detail.js', './detail-worker.js', './model.json', './weights.js', './manifest.webmanifest', './icon.svg'];
+const C = 'visuales-app-v24';
+const FILES = ['./', './index.html', './app.js', './depth.js', './render.js', './fx.js', './sim.js', './analog.js', './vectors.js', './mesa2.js', './bodyfx.js', './flower.js', './strata.js', './colorflow.js', './mosaic.js', './physics.js', './face.js', './fonts/silkscreen-latin-400-normal.woff2', './fonts/silkscreen-latin-700-normal.woff2', './fonts/vt323-latin-400-normal.woff2', './fonts/press-start-2p-latin-400-normal.woff2', './ar.js', './audio.js', './presets.js', './detail.js', './detail-worker.js', './model.json', './weights.js', './manifest.webmanifest', './icon.svg'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C && k.startsWith('visuales-app')).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

@@ -561,6 +561,49 @@ export const PHYS_PARAMS = [
   { m: '', g: PG.all, k: 'phHigh', l: 'Agudos→brillos', min: 0, max: 3, d: 1 },
   { m: '', g: PG.all, k: 'phKick', l: 'Bombo→golpe', min: 0, max: 3, d: 1 },
 ];
+// ROSTRO 3D: relieve de líneas extruidas sobre una foto o un clip corto capturado (rostro detectado a la distancia elegida)
+const FAG = { c: 'Captura', r: 'Relieve', k: 'Cámara 3D', a: 'Aspecto', s: 'Señal analógica', m: 'Música' };
+export const FACE_PARAMS = [
+  { g: FAG.c, k: 'faDist', l: 'Distancia (cm)', min: 30, max: 150, d: 60, step: 1 },
+  { g: FAG.c, k: 'faTol', l: 'Margen (cm)', min: 3, max: 40, d: 12, step: 1 },
+  { g: FAG.c, k: 'faDur', l: 'Duración clip (s)', min: 1, max: 6, d: 3 },
+  { g: FAG.c, k: 'faFrame', l: 'Encuadre', min: 1.5, max: 6, d: 3.2 },
+  { g: FAG.c, k: 'faFovCam', l: 'Ángulo cámara (°)', min: 40, max: 100, d: 74, step: 1 },
+  { g: FAG.c, k: 'faSpeed', l: 'Vel. bucle', min: 0.1, max: 3, d: 1 },
+  { g: FAG.r, k: 'faLines', l: 'Líneas', min: 20, max: 320, d: 110, step: 1 },
+  { g: FAG.r, k: 'faAmp', l: 'Altura', min: 0, max: 2, d: 0.6 },
+  { g: FAG.r, k: 'faGamma', l: 'Contraste', min: 0.3, max: 3, d: 1.2 },
+  { g: FAG.r, k: 'faSmooth', l: 'Suavizado', min: 0, max: 4, d: 1.2 },
+  { g: FAG.r, k: 'faDepth', l: 'Luz↔profundidad', min: 0, max: 1, d: 0.25 },
+  { g: FAG.r, k: 'faMask', l: 'Solo persona', min: 0, max: 1, d: 0 },
+  { g: FAG.r, k: 'faBgThr', l: 'Umbral fondo', min: 0, max: 0.6, d: 0 },
+  { g: FAG.r, k: 'faWave', l: 'Zigzag fondo', min: 0, max: 1.5, d: 0.15 },
+  { g: FAG.r, k: 'faWaveF', l: 'Dientes', min: 1, max: 40, d: 9 },
+  { g: FAG.r, k: 'faWaveS', l: 'Vel. zigzag', min: 0, max: 4, d: 0.6 },
+  { g: FAG.k, k: 'faYaw', l: 'Giro (°)', min: -180, max: 180, d: -30 },
+  { g: FAG.k, k: 'faPitch', l: 'Inclinación (°)', min: -85, max: 85, d: 50 },
+  { g: FAG.k, k: 'faRoll', l: 'Alabeo (°)', min: -180, max: 180, d: 30 },
+  { g: FAG.k, k: 'faDistC', l: 'Distancia', min: 0.5, max: 4, d: 1.6 },
+  { g: FAG.k, k: 'faFov2', l: 'Perspectiva', min: 15, max: 110, d: 45 },
+  { g: FAG.k, k: 'faPanX', l: 'Mover X', min: -1, max: 1, d: 0 },
+  { g: FAG.k, k: 'faPanY', l: 'Mover Y', min: -1, max: 1, d: 0 },
+  { g: FAG.k, k: 'faOrbit', l: 'Órbita', min: -1, max: 1, d: 0 },
+  { g: FAG.k, k: 'faSway', l: 'Balanceo', min: 0, max: 1, d: 0.2 },
+  { g: FAG.a, k: 'faSlab', l: 'Grosor bloque', min: 0, max: 1.5, d: 0.5 },
+  { g: FAG.a, k: 'faLineW', l: 'Grosor línea', min: 0.4, max: 4, d: 1 },
+  { g: FAG.a, k: 'faCurt', l: 'Cortina', min: 0, max: 1, d: 0.75 },
+  { g: FAG.a, k: 'faFall', l: 'Caída', min: 0.2, max: 4, d: 1.2 },
+  { g: FAG.a, k: 'faBright', l: 'Brillo línea', min: 0.2, max: 3, d: 0.95 },
+  { g: FAG.a, k: 'faGlow', l: 'Halo', min: 0, max: 2, d: 0.8 },
+  { g: FAG.s, k: 'faAber', l: 'Aberración', min: 0, max: 4, d: 1 },
+  { g: FAG.s, k: 'faIris', l: 'Iridiscencia', min: 0, max: 1, d: 0.2 },
+  { g: FAG.s, k: 'faVhs', l: 'Ruido VHS', min: 0, max: 1, d: 0.4 },
+  { g: FAG.s, k: 'faJitter', l: 'Temblor', min: 0, max: 1, d: 0.3 },
+  { g: FAG.s, k: 'faScan', l: 'Renglones', min: 0, max: 1, d: 0.5 },
+  { g: FAG.m, k: 'faBass', l: 'Graves→altura', min: 0, max: 3, d: 1 },
+  { g: FAG.m, k: 'faHigh', l: 'Agudos→iris', min: 0, max: 3, d: 1 },
+  { g: FAG.m, k: 'faKick', l: 'Bombo→tirón', min: 0, max: 2, d: 1 },
+];
 export const TRIGGERS = [['tear', 'Desgarro'], ['roll', 'Rodar'], ['freeze', 'Congelar'], ['neg', 'Negativo'], ['swap', 'Canales'], ['mosh', 'Datamosh'], ['snow', 'Nieve'], ['black', 'Apagón'], ['bend', 'Locura']];
 export const SOURCES = [['', '—'], ['low', 'Graves'], ['mid', 'Medios'], ['high', 'Agudos'], ['kick', 'Golpe']];
 
@@ -609,6 +652,8 @@ for (const p of CFLOW_PARAMS) BASE[p.k] = p.d;
 for (const p of MOSAIC_PARAMS) BASE[p.k] = p.d;
 for (const p of PHYS_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { phMode: 'memb' });
+for (const p of FACE_PARAMS) BASE[p.k] = p.d;
+Object.assign(BASE, { faPal: 'Violeta', faDir: 0, faLoop: 0, faInv: false, faStill: false });
 Object.assign(BASE, { mzPal: 'Original', mzKick: false });
 Object.assign(BASE, { cfPal: 'Original', cfBg: '#050505', cfFinger: false });
 Object.assign(BASE, { sSrc: 0, sTint: '#ffffff', sBg: '#000000', sKickLvl: false });
@@ -750,6 +795,11 @@ export const FACTORY = [
     colorize: 0.85, edges: 0.8, edgeColor: '#5dffc0', vsmear: 0.3, melt: 0.3, warp: 0.1, conv: 0.4, bgFlat: 0.5, bgColor: '#5a10a0', bgTex: 0.6,
     scanl: 0.2, halo: 0.35, evo: 0.5, evoPer: 10, auto: { mosh: true },
     mods: [{ t: 'warp', s: 'low', a: 0.2 }, { t: 'edges', s: 'kick', a: 0.5 }] },
+  // ROSTRO 3D (relieve de líneas extruidas sobre un rostro capturado, en bucle)
+  { name: 'Rostro · Bloque violeta', ...BASE, view: 'face', faDistC: 1.2, faYaw: -28, faPitch: 52, faRoll: 38, faLines: 70, faCurt: 0.85, faAmp: 0.55, faWave: 0.35, faIris: 0.12, bloom: 0.25 },
+  { name: 'Rostro · Iridiscente', ...BASE, view: 'face', faDistC: 1.25, faPal: 'Iridiscente', faYaw: 25, faPitch: 45, faRoll: -42, faLines: 180, faCurt: 0.12, faLineW: 0.9, faIris: 0.85, faAber: 1.8, faMask: 0.8, faBgThr: 0.08, faAmp: 0.5, bloom: 0.3 },
+  { name: 'Rostro · Perfil', ...BASE, view: 'face', faDistC: 1.2, faDir: 1, faYaw: 62, faPitch: 38, faRoll: -8, faLines: 130, faCurt: 0.55, faMask: 0.8, faBgThr: 0.1, faAmp: 0.45, faIris: 0.25, bloom: 0.25 },
+  { name: 'Rostro · Torre', ...BASE, view: 'face', faYaw: 0, faPitch: -22, faRoll: 0, faDistC: 1.15, faPanY: 0.12, faFov2: 75, faLines: 48, faCurt: 0.9, faAmp: 1, faMask: 0.85, faBgThr: 0.1, faVhs: 0.7, faIris: 0.2, bloom: 0.35 },
   // FÍSICA (siete vídeos de movimiento físico, seis motores)
   { name: 'Física · Membranas', ...BASE, view: 'phys', phMode: 'memb', bloom: 0.25, vignette: 0.2 },
   { name: 'Física · Erosión', ...BASE, view: 'phys', phMode: 'pits', vignette: 0.25 },

@@ -3,7 +3,7 @@ import { DetailDepth } from './detail.js';
 import { ARMode } from './ar.js';
 import { Renderer } from './render.js';
 import { AudioEngine, SpectrumEditor, BAND_COLORS } from './audio.js';
-import { PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
+import { PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
 import { VMODES } from './vectors.js';
 import { BMODES, BAXES } from './bodyfx.js';
 import { FSHAPES, FRENDER, FCOMP } from './flower.js';
@@ -11,6 +11,7 @@ import { SSRC } from './strata.js';
 import { CF_PALS } from './colorflow.js';
 import { MZ_PALS } from './mosaic.js';
 import { PH_MODES } from './physics.js';
+import { FA_PALS } from './face.js';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -171,17 +172,18 @@ const isStrata = p => p.view === 'strata';
 const isCflow = p => p.view === 'cflow';
 const isMosaic = p => p.view === 'mosaic';
 const isPhys = p => p.view === 'phys';
+const isFace = p => p.view === 'face';
 const isMesa = p => !!p.mesa && !(p.view || '').startsWith('ar-') && !isVec(p);
 function thumbOf(p) { return liveThumbs[p.name] || (p.factory && !(p.view || '').startsWith('ar-') ? 'thumbs/' + slug(p.name) + '.webp' : ''); }
 function renderPresetList() {
-  const list = all(); $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = '';
+  const list = all(); $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = '';
   list.forEach((p, i) => {
     const b = document.createElement('button'); b.className = 'tcard' + (i === curIdx ? ' on' : ''); b.setAttribute('aria-label', p.name);
     const th = thumbOf(p);
     if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.onerror = () => im.remove(); b.appendChild(im); }
     else { const s = document.createElement('div'); s.className = 'tsw'; p.palette.forEach(c => { const x = document.createElement('b'); x.style.background = c; s.appendChild(x); }); b.appendChild(s); }
-    const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
-    b.onclick = () => selectPreset(i); (isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist')).appendChild(b);
+    const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
+    b.onclick = () => selectPreset(i); (isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist')).appendChild(b);
   });
 }
 // captura la miniatura de un preset tuyo (o AR) tras unos segundos en pantalla
@@ -344,6 +346,76 @@ function markFlor() {
 $('fmut').onclick = () => { if (cur.view !== 'flor') { toast('Elige antes un preset de Flor 3D'); return; } R && R.flower && R.flower.mutate(); };
 $('fmutk').onclick = () => { cur.fMutKick = !cur.fMutKick; markFlor(); dirty(); };
 $('freset').onclick = () => { if (R && R.flower) { R.flower.off = {}; R.flower.mut = null; } };
+// ---------- pestaña Rostro 3D ----------
+buildKnobs('faknobs', FACE_PARAMS);
+Object.keys(FA_PALS).forEach(name => { const b = document.createElement('button'); b.dataset.p = name;
+  b.innerHTML = FA_PALS[name].slice(1, 5).map(c => `<i style="display:inline-block;width:7px;height:12px;background:${c}"></i>`).join('') + ' ' + name;
+  b.onclick = () => { cur.faPal = name; markFace(); dirty(); }; $('fapals').appendChild(b); });
+for (const [id, key] of [['famode', 'faStill'], ['faloop', 'faLoop'], ['fadir', 'faDir']])
+  [...$(id).children].forEach(b => { if (!b.dataset.v) return; b.onclick = () => { cur[key] = key === 'faStill' ? b.dataset.v === '1' : +b.dataset.v; markFace(); dirty(); }; });
+$('fainv').onclick = () => { cur.faInv = !cur.faInv; markFace(); dirty(); };
+function markFace() {
+  [...$('fapals').children].forEach(b => b.classList.toggle('on', (cur.faPal || 'Violeta') === b.dataset.p));
+  [...$('famode').children].forEach(b => b.classList.toggle('on', (b.dataset.v === '1') === !!cur.faStill));
+  [...$('faloop').children].forEach(b => b.classList.toggle('on', +b.dataset.v === (cur.faLoop || 0)));
+  [...$('fadir').children].forEach(b => b.dataset.v && b.classList.toggle('on', +b.dataset.v === (cur.faDir || 0)));
+  $('fainv').classList.toggle('on', !!cur.faInv); $('faauto').classList.toggle('on', faArmed);
+}
+// detección de rostro (MediaPipe, se carga solo la primera vez que hace falta) y distancia estimada por el tamaño de la cara
+let fdet = null, fdLoad = null, fdLast = null, faArmed = false, faHoldT = 0;
+function loadFD() {
+  return fdLoad ||= (async () => {
+    await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'third_party/mediapipe-fd/face_detection.js'; s.onload = res; s.onerror = () => rej(new Error('no se pudo cargar el detector')); document.head.appendChild(s); });
+    const fd = new window.FaceDetection({ locateFile: f => 'third_party/mediapipe-fd/' + f });
+    fd.setOptions({ model: 'short', minDetectionConfidence: 0.55 });
+    fd.onResults(r => { fdLast = { t: performance.now(), dets: r.detections || [] }; });
+    if (fd.initialize) await fd.initialize(); fdet = fd; return fd; })();
+}
+async function detectFace(el) { const fd = await loadFD(); fdLast = null; await fd.send({ image: el }); return fdLast && fdLast.dets[0]; }
+function srcSize() { return image ? [image.naturalWidth, image.naturalHeight] : [video.videoWidth, video.videoHeight]; }
+function faceDist(det) { const [vw, vh] = srcSize(), fl = (cur.faFovCam ?? 74) * Math.PI / 360, fov = 2 * Math.atan(Math.tan(fl) * vw / Math.max(vw, vh));
+  return 14.5 / (2 * Math.tan(fov / 2) * Math.max(0.01, det.boundingBox.width)); }
+function faceCrop(det) {
+  const [vw, vh] = srcSize(), b = det.boundingBox, bh = b.height * vh, ch = Math.min(vh, bh * (cur.faFrame ?? 3.2)), cw = Math.min(vw, ch * 0.75);
+  let cx = b.xCenter * vw, cy = b.yCenter * vh + bh * 0.45; cx = Math.min(vw - cw / 2, Math.max(cw / 2, cx)); cy = Math.min(vh - ch / 2, Math.max(ch / 2, cy));
+  return [(cx - cw / 2) / vw, (cy - ch / 2) / vh, cw / vw, ch / vh];
+}
+function faCapture(crop) {
+  if (!R) return; if (!R.face) { toast('Elige antes un preset de Rostro 3D'); return; }
+  R.face.onDone = n => { toast(n > 1 ? 'Capturado: ' + n + ' fotogramas en bucle' : 'Capturado: foto fija'); $('fastatus').textContent = n > 1 ? 'Bucle de ' + (n / 20).toFixed(1) + ' s capturado. «En vivo» vuelve a la cámara.' : 'Foto fija capturada. «En vivo» vuelve a la cámara.'; };
+  R.face.capture(crop, cur.faDur ?? 3, !!cur.faStill); $('fastatus').textContent = cur.faStill ? 'Capturando foto…' : 'Grabando ' + (cur.faDur ?? 3).toFixed(1) + ' s…';
+}
+async function faLoop() {
+  const hud = $('fahud');
+  while (faArmed) {
+    if (cur.view !== 'face' || !hasSource) { await new Promise(r => setTimeout(r, 300)); continue; }
+    let det = null; try { det = await detectFace(image || video); } catch (e) { toast('Detector de rostro: ' + e.message); faArmed = false; break; }
+    const want = cur.faDist ?? 60, tol = cur.faTol ?? 12;
+    if (det) { const d = faceDist(det), ok = Math.abs(d - want) <= tol;
+      hud.textContent = 'ROSTRO · ' + Math.round(d) + ' CM' + (ok ? ' · QUIETO…' : d > want ? ' · ACÉRCATE' : ' · ALÉJATE'); hud.classList.add('on'); hud.classList.toggle('ok', ok);
+      if (ok) { if (!faHoldT) faHoldT = performance.now(); if (performance.now() - faHoldT > 600) { faArmed = false; faHoldT = 0; faCapture(faceCrop(det)); hud.textContent = '¡CAPTURA!'; setTimeout(() => hud.classList.remove('on', 'ok'), 1400); break; } }
+      else faHoldT = 0;
+    } else { faHoldT = 0; hud.textContent = 'BUSCANDO ROSTRO…'; hud.classList.add('on'); hud.classList.remove('ok'); }
+    await new Promise(r => setTimeout(r, 90));
+  }
+  markFace(); if (!faArmed && !hud.textContent.startsWith('¡')) hud.classList.remove('on', 'ok');
+}
+$('faauto').onclick = () => { faArmed = !faArmed; faHoldT = 0; markFace();
+  if (faArmed) { if (cur.view !== 'face') { const i = all().findIndex(isFace); if (i >= 0) selectPreset(i); } $('fastatus').textContent = 'Cargando el detector y buscando un rostro a ' + (cur.faDist ?? 60) + ' cm…'; faLoop(); }
+  else { $('fahud').classList.remove('on', 'ok'); $('fastatus').textContent = 'Detección parada.'; } };
+$('fanow').onclick = async () => { let crop = null; try { const det = hasSource ? await detectFace(image || video) : null; if (det) crop = faceCrop(det); } catch {} faCapture(crop); };
+$('falive').onclick = () => { faArmed = false; markFace(); R && R.face && R.face.goLive(); $('fahud').classList.remove('on', 'ok'); $('fastatus').textContent = 'En vivo: el relieve sigue a la imagen actual.'; };
+$('faimg').onclick = () => $('faimgf').click(); $('favid').onclick = () => $('favidf').click();
+async function faFromFile(f) {
+  if (!f) return; if (cur.view !== 'face') { const i = all().findIndex(isFace); if (i >= 0) selectPreset(i); }
+  await openFile(f); $('fastatus').textContent = 'Buscando el rostro en el archivo…';
+  await new Promise(r => setTimeout(r, 500));
+  let crop = null; try { const det = await detectFace(image || video); if (det) crop = faceCrop(det); } catch {}
+  if (!crop) toast('No se encontró un rostro: uso la imagen entera');
+  faCapture(crop);
+}
+$('faimgf').onchange = e => { cur.faStill = true; markFace(); faFromFile(e.target.files[0]); e.target.value = ''; };
+$('favidf').onchange = e => { cur.faStill = false; markFace(); faFromFile(e.target.files[0]); e.target.value = ''; };
 // ---------- pestaña Física ----------
 for (const [m] of PH_MODES) buildKnobs('phk_' + m, PHYS_PARAMS.filter(p => p.m === m));
 buildKnobs('phk_all', PHYS_PARAMS.filter(p => !p.m));
@@ -440,7 +512,7 @@ function uploadB() {
   else if ($('vidB').src) R.mesa2.uploadB($('vidB'));
 }
 function buildMesa() {
-  for (const k in knobUI) drawKnob(k); markVec(); markM2(); markBody(); markFlor(); markStrata(); markCflow(); markMosaic(); markPhys(); if (R && R.flower) { R.flower.off = {}; R.flower.mut = null; } take = null;
+  for (const k in knobUI) drawKnob(k); markVec(); markM2(); markBody(); markFlor(); markStrata(); markCflow(); markMosaic(); markPhys(); markFace(); if (R && R.flower) { R.flower.off = {}; R.flower.mut = null; } take = null;
   [...$('trigs').querySelectorAll('.auto')].forEach(a => a.classList.toggle('on', !!(cur.auto || {})[a.dataset.k]));
   $('mesaon').classList.toggle('on', !!cur.mesa); $('mesaon').textContent = cur.mesa ? 'MESA: encendida' : 'MESA: apagada';
   $('keyon').checked = cur.keyOn !== false; $('tbar').value = cur.tbar ?? 1; $('bgcol').value = cur.bgColor || cur.palette[2]; $('edgecol').value = cur.edgeColor || cur.palette[3]; evoS.hue = 0; evoS.bgHue = 0;
