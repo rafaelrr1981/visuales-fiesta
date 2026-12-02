@@ -176,13 +176,13 @@ const HEART_OFF = 'M1 0h2v1H1zM4 0h2v1H4zM0 1h1v2H0zM3 1h1v1H3zM6 1h1v2H6zM1 3h1
 function heartSVG(on) { return `<svg viewBox="0 0 7 6" aria-hidden="true"><path fill="currentColor" d="${on ? HEART_ON : HEART_OFF}"/></svg>`; }
 function isFav(name) { return favs.includes(name); }
 function markFav() { const on = !!cur && isFav(cur.name);
-  for (const id of ['fav', 'fav2']) { const b = $(id); if (!b) continue; if (b.dataset.on !== String(on)) { b.innerHTML = heartSVG(on); b.dataset.on = String(on); }
+  for (const id of ['fav2']) { const b = $(id); if (!b) continue; if (b.dataset.on !== String(on)) { b.innerHTML = heartSVG(on); b.dataset.on = String(on); }
     b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Quitar de favoritos' : 'Añadir a favoritos'); } }
 function toggleFav() { if (!cur || !cur.name) return; const on = !isFav(cur.name);
   favs = on ? [...favs, cur.name] : favs.filter(n => n !== cur.name); store.set('favs', favs);
   markFav(); renderPresetList(); toast(on ? '♥ Añadido a Favoritos' : 'Quitado de Favoritos');
-  for (const id of ['fav', 'fav2']) { const b = $(id); b.classList.remove('pop'); void b.offsetWidth; if (on) b.classList.add('pop'); } }
-$('fav').onclick = e => { e.stopPropagation(); toggleFav(); }; $('fav2').onclick = toggleFav;
+  for (const id of ['fav2']) { const b = $(id); b.classList.remove('pop'); void b.offsetWidth; if (on) b.classList.add('pop'); } }
+$('fav2').onclick = toggleFav;
 addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) toggleFav(); });
 function selectPreset(i) {
   const list = all(); curIdx = (i + list.length) % list.length; cur = { ...clone(DEFAULTS), ...clone(list[curIdx]) };
@@ -1065,7 +1065,7 @@ function uploadLayers() {
 // ---------- proyectos (disquete): la escena entera guardada en el dispositivo ----------
 let curProject = null, savedSig = '', projThumbWant = null;
 const FLOPPY = 'M0 0h7l1 1v7H0zM2 0h4v3H2zM4 1h1v1H4zM1 5h6v3H1zM2 6h4v1H2z';
-for (const id of ['save', 'save2']) $(id).innerHTML = `<svg viewBox="0 0 8 8" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${FLOPPY}"/></svg>`;
+for (const id of ['save2']) $(id).innerHTML = `<svg viewBox="0 0 8 8" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${FLOPPY}"/></svg>`;
 function ask({ title, msg = '', value = null, ok = 'Aceptar', cancel = 'Cancelar' }) {
   const d = $('dlg'); $('dlgt').textContent = title; $('dlgm').textContent = msg; $('dlgi').hidden = value == null; $('dlgi').value = value ?? '';
   $('dlgo').textContent = ok; $('dlgc').textContent = cancel || ''; $('dlgc').hidden = !cancel; d.returnValue = ''; d.showModal();
@@ -1079,7 +1079,7 @@ function sceneSig() {
     return JSON.stringify([c, layers.map(L => L.kind === 'video' ? [L.kind, L.file && L.file.size, L.file && L.file.name, L.mode, L.opacity, L.visible, L.fit, L.sound] : L.kind === 'mask' ? [L.kind, L.nodes, L.closed, L.invert, L.width, L.feather, L.visible] : [L.kind, L.mode, L.opacity, L.visible]),
       srcKind, srcKind === 'camera' ? $('cams').value : srcFile && [srcFile.name, srcFile.size], lm.file && [lm.file.size, lm.seed, lm.order, lm.sync, lm.src], [headFront && headFront.size, headSide && headSide.size, headGLB && headGLB.size, headKind, headRot, headFlip, headSrc]]); } catch { return ''; }
 }
-function markSave() { const d = !!curProject && sceneSig() !== savedSig; for (const id of ['save', 'save2']) { $(id).classList.toggle('dirty', d); $(id).title = curProject ? 'Guardar «' + curProject.name + '»' + (d ? ' (cambios sin guardar)' : '') : 'Guardar como proyecto'; }
+function markSave() { const d = !!curProject && sceneSig() !== savedSig; for (const id of ['save2']) { $(id).classList.toggle('dirty', d); $(id).title = curProject ? 'Guardar «' + curProject.name + '»' + (d ? ' (cambios sin guardar)' : '') : 'Guardar como proyecto'; }
   $('prcur').textContent = curProject ? 'Proyecto abierto: «' + curProject.name + '»' + (d ? ' · cambios sin guardar' : ' · guardado') : 'Ningún proyecto abierto: el disquete guarda la escena actual como proyecto nuevo.'; }
 setInterval(markSave, 1500);
 // foto de la escena para la galería de proyectos
@@ -1114,7 +1114,7 @@ async function saveProject(asNew) {
     P.bytes = 0; for (const id of ids) { const m = await media.meta(id); if (m) P.bytes += m.size; }
     await projects.put(P); curProject = P; savedSig = sceneSig(); store.set('lastProject', P.id); askPersist();
     collectGarbage([lm.ref && lm.ref.id, lm.ref && lm.ref.tid]).catch(() => {});
-    toast('💾 Guardado «' + name + '»'); for (const id of ['save', 'save2']) { const b = $(id); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+    toast('💾 Guardado «' + name + '»'); for (const id of ['save2']) { const b = $(id); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
     markSave(); renderProjects();
   } catch (e) { toast('No se pudo guardar: ' + (e.message || e)); console.warn(e); }
 }
@@ -1188,7 +1188,7 @@ async function saveBlob(blob, name) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 8000);
 }
 // disquete: toque = guardar; pulsación larga (o clic derecho) = guardar como
-for (const id of ['save', 'save2']) { const b = $(id); let t = null, long = false;
+for (const id of ['save2']) { const b = $(id); let t = null, long = false;
   b.addEventListener('pointerdown', () => { long = false; t = setTimeout(() => { long = true; saveProject(true); }, 550); });
   const clear = () => clearTimeout(t); b.addEventListener('pointerup', clear); b.addEventListener('pointerleave', clear); b.addEventListener('pointercancel', clear);
   b.addEventListener('contextmenu', e => { e.preventDefault(); clear(); if (!long) { long = true; saveProject(true); } });

@@ -230,7 +230,6 @@ input[type=color]{box-shadow:var(--pxb)}
 .tcard.isfav::after{content:"";position:absolute;top:5px;right:5px;width:14px;height:12px;background:#ff2e6a;filter:drop-shadow(0 0 3px rgba(255,46,106,.9));-webkit-mask:var(--heart) center/contain no-repeat;mask:var(--heart) center/contain no-repeat;z-index:1}
 :root{--heart:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 6' shape-rendering='crispEdges'%3E%3Cpath d='M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z'/%3E%3C/svg%3E")}
 #favnote:empty{display:none}
-@media (max-width:520px){.top .name{gap:0;padding:2px}.top .name button{min-width:30px!important;width:30px}.favbtn{width:26px!important;min-width:26px!important}.favbtn svg{width:16px;height:14px}}
 .sheet .head{display:flex;align-items:center;gap:6px;padding:10px 10px 0;flex:none}
 .sheet .head .secs{display:flex;gap:6px}
 .sheet .head .hgap{flex:0 1 116px;min-width:8px}
@@ -266,7 +265,6 @@ input[type=color]{box-shadow:var(--pxb)}
 #dlg h3{margin:0 0 6px;font:400 11px/1.4 var(--ttl);color:var(--acc);text-transform:uppercase}
 #dlg input{width:100%;padding:9px;margin:6px 0 10px;background:#000;color:var(--ink);border:0;box-shadow:var(--pxb);font:20px var(--tx)}
 #dlg input[hidden]{display:none}#dlg .note:empty{display:none}
-@media (max-width:520px){.savebtn{width:26px!important;min-width:26px!important}.savebtn svg{width:15px;height:15px}}
 #lmprog{height:8px;background:#000;box-shadow:var(--pxb);margin:8px 0 4px}#lmprog i{display:block;height:100%;width:0;background:var(--acc)}#lmtl{width:100%;height:84px;display:block;background:#000;box-shadow:var(--pxb);margin:6px 0;image-rendering:pixelated}
 .hdph{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 8px}
 .hdslot{position:relative;aspect-ratio:3/4;display:flex;align-items:flex-end;overflow:hidden;cursor:pointer;background:#000;box-shadow:var(--pxb)}
@@ -291,7 +289,7 @@ input[type=range]:disabled{opacity:.35;cursor:default}
 
 <div id="overlay">
 <div class="top ui">
-  <div class="name"><button id="prev" aria-label="Preset anterior">‹</button><span id="pname">—</span><button class="favbtn" id="fav" aria-label="Añadir a favoritos" aria-pressed="false"></button><button class="savebtn" id="save" aria-label="Guardar proyecto"></button><button id="next" aria-label="Preset siguiente">›</button></div>
+  <div class="name"><button id="prev" aria-label="Preset anterior">‹</button><span id="pname">—</span><button id="next" aria-label="Preset siguiente">›</button></div>
   <button id="ar" aria-label="Modo AR">AR</button>
   <button id="rec" aria-label="Grabar clip">● REC</button>
   <button id="fs" aria-label="Pantalla completa">⛶</button>
