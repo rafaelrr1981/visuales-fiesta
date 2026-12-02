@@ -6,6 +6,7 @@ import { Vectors } from './vectors.js';
 import { Mesa2 } from './mesa2.js';
 import { BodyFX } from './bodyfx.js';
 import { Flower } from './flower.js';
+import { Strata } from './strata.js';
 import { FS_FX, VS_LINES, FS_LINES, VS_VOX, FS_VOX, FS_SCAN, makeGlyphAtlas } from './fx.js';
 const FS_POST = `#version 300 es
 precision highp float;
@@ -376,6 +377,7 @@ export class Renderer {
   drawScene(P, W, H, t) {
     const gl = this.gl;
     if (P.view && P.view.startsWith('ar-')) P = { ...P, view: 'camera' };
+    if (P.view === 'strata') { if (!this.strata) this.strata = new Strata(gl, this); this.strata.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'flor') { if (!this.flower) this.flower = new Flower(gl, this); this.flower.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'body') { if (!this.body) this.body = new BodyFX(gl, this); this.body.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'vec') { if (!this.vec) this.vec = new Vectors(gl, this); this.vec.draw(P, W, H, t, this.outT); return; }

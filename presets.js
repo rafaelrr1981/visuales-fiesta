@@ -89,6 +89,10 @@ export const TARGETS = [
   { k: 'fScale', l: 'FLOR · Escala', r: 2 }, { k: 'fRings', l: 'FLOR · Anillos', r: 2 }, { k: 'fTwist', l: 'FLOR · Torsión', r: 2 },
   { k: 'fNoise', l: 'FLOR · Ruido', r: 0.3 }, { k: 'fExpo', l: 'FLOR · Exposición', r: 1.5 }, { k: 'fQuant', l: 'FLOR · Píxel 3D', r: 0.1 },
   { k: 'fOrbit', l: 'FLOR · Órbita', r: 1 }, { k: 'fZoom', l: 'FLOR · Zoom', r: 1 },
+  { k: 'sAmp', l: 'ESTRATOS · Altura', r: 1 }, { k: 'sLevels', l: 'ESTRATOS · Estratos', r: 10 }, { k: 'sLAz', l: 'ESTRATOS · Dirección luz', r: 120 },
+  { k: 'sLEl', l: 'ESTRATOS · Elevación luz', r: 30 }, { k: 'sFocus', l: 'ESTRATOS · Enfoque', r: 3 }, { k: 'sAper', l: 'ESTRATOS · Apertura', r: 1 },
+  { k: 'sTruck', l: 'ESTRATOS · Travelling', r: 0.6 }, { k: 'sWarp', l: 'ESTRATOS · Plegado', r: 0.8 }, { k: 'sGrain', l: 'ESTRATOS · Grano', r: 1 },
+  { k: 'sStretch', l: 'ESTRATOS · Estirar', r: 0.4 }, { k: 'sExpo', l: 'ESTRATOS · Exposición', r: 1 },
   { k: 'vRot', l: 'VECTORS · Giro 3D', r: 2 }, { k: 'vCam', l: 'VECTORS · Cámara', r: 1 }, { k: 'vScale', l: 'VECTORS · Escala ruido', r: 1 }, { k: 'hatch', l: 'MESA · Trama de líneas', r: 1 }, { k: 'htone', l: 'MESA · Trama de puntos', r: 1 },
 ];
 // MESA analógica: potenciómetros por sección (g), con su valor por defecto (d)
@@ -302,6 +306,52 @@ export const FLOWER_PARAMS = [
   { g: FG.m, k: 'fHigh', l: 'Agudos→ruido', min: 0, max: 3, d: 1 },
   { g: FG.m, k: 'fKick', l: 'Bombo→pulso', min: 0, max: 3, d: 1 },
 ];
+// ESTRATOS: relieve de roca a ras de suelo (mapa de alturas + raymarching + sombras + profundidad de campo)
+const SG = { t: 'Terreno', c: 'Cámara', l: 'Luz', o: 'Óptica y calidad', m: 'Movimiento y música' };
+export const STRATA_PARAMS = [
+  { g: SG.t, k: 'sAmp', l: 'Altura', min: 0.2, max: 2, d: 0.9 },
+  { g: SG.t, k: 'sFreq', l: 'Escala', min: 0.15, max: 2, d: 0.6 },
+  { g: SG.t, k: 'sStretch', l: 'Estirar horiz.', min: 0.05, max: 1, d: 0.25 },
+  { g: SG.t, k: 'sLevels', l: 'Estratos', min: 0, max: 30, d: 9, step: 1 },
+  { g: SG.t, k: 'sSharp', l: 'Filo', min: 0, max: 1, d: 0.75 },
+  { g: SG.t, k: 'sBlock', l: 'Bloques', min: 0, max: 1, d: 0.5 },
+  { g: SG.t, k: 'sBlockS', l: 'Tam. bloque', min: 0.04, max: 0.6, d: 0.18 },
+  { g: SG.t, k: 'sWarp', l: 'Plegado', min: 0, max: 1.5, d: 0.35 },
+  { g: SG.t, k: 'sOct', l: 'Detalle', min: 2, max: 7, d: 6, step: 1 },
+  { g: SG.t, k: 'sRough', l: 'Rugosidad', min: 0.3, max: 0.8, d: 0.55 },
+  { g: SG.t, k: 'sCrack', l: 'Grietas', min: 0, max: 1, d: 0.4 },
+  { g: SG.t, k: 'sCrackW', l: 'Ancho grieta', min: 0.01, max: 0.2, d: 0.05 },
+  { g: SG.t, k: 'sGrain', l: 'Grano roca', min: 0, max: 2, d: 0.6 },
+  { g: SG.t, k: 'sGrainF', l: 'Tam. grano', min: 10, max: 160, d: 42 },
+  { g: SG.t, k: 'sCamMix', l: 'Mezcla cámara', min: 0, max: 1, d: 0.85 },
+  { g: SG.t, k: 'sSeed', l: 'Semilla', min: 0, max: 99, d: 0, step: 1 },
+  { g: SG.c, k: 'sCamH', l: 'Altura cám.', min: 0.3, max: 2.5, d: 0.95 },
+  { g: SG.c, k: 'sPitch', l: 'Inclinación', min: -0.3, max: 0.8, d: 0.22 },
+  { g: SG.c, k: 'sYaw', l: 'Giro', min: -0.8, max: 0.8, d: 0 },
+  { g: SG.c, k: 'sRoll', l: 'Alabeo', min: -0.5, max: 0.5, d: 0 },
+  { g: SG.c, k: 'sFov', l: 'Ángulo (°)', min: 15, max: 80, d: 38 },
+  { g: SG.c, k: 'sTruck', l: 'Travelling', min: -1, max: 1, d: 0.12 },
+  { g: SG.c, k: 'sDolly', l: 'Avance', min: -0.5, max: 0.5, d: 0 },
+  { g: SG.l, k: 'sLAz', l: 'Dirección (°)', min: 0, max: 360, d: 25 },
+  { g: SG.l, k: 'sLEl', l: 'Elevación (°)', min: 2, max: 80, d: 26 },
+  { g: SG.l, k: 'sLight', l: 'Intensidad', min: 0, max: 4, d: 2 },
+  { g: SG.l, k: 'sShadow', l: 'Dureza sombra', min: 2, max: 64, d: 24 },
+  { g: SG.l, k: 'sAmb', l: 'Ambiente', min: 0, max: 0.5, d: 0.08 },
+  { g: SG.l, k: 'sSpec', l: 'Brillo', min: 0, max: 1.5, d: 0.25 },
+  { g: SG.l, k: 'sEdge', l: 'Borde estrato', min: 0, max: 1, d: 0.5 },
+  { g: SG.l, k: 'sExpo', l: 'Exposición', min: 0.3, max: 3, d: 1 },
+  { g: SG.l, k: 'sFog', l: 'Niebla', min: 0, max: 2, d: 0.35 },
+  { g: SG.o, k: 'sFocus', l: 'Enfoque', min: 0.3, max: 10, d: 2.2 },
+  { g: SG.o, k: 'sAper', l: 'Apertura', min: 0, max: 1.5, d: 0.32 },
+  { g: SG.o, k: 'sAniso', l: 'Anamórfico', min: 0, max: 2, d: 0.4 },
+  { g: SG.o, k: 'sQual', l: 'Calidad', min: 0.35, max: 1, d: 0.6 },
+  { g: SG.m, k: 'sMorph', l: 'Transformar', min: 0, max: 0.5, d: 0.05 },
+  { g: SG.m, k: 'sEvo', l: 'Evolución', min: 0, max: 1, d: 0.4 },
+  { g: SG.m, k: 'sBass', l: 'Graves→altura', min: 0, max: 3, d: 1 },
+  { g: SG.m, k: 'sMid', l: 'Medios→travel.', min: 0, max: 3, d: 1 },
+  { g: SG.m, k: 'sHigh', l: 'Agudos→grano', min: 0, max: 3, d: 1 },
+  { g: SG.m, k: 'sKick', l: 'Bombo→luz', min: 0, max: 3, d: 1 },
+];
 export const TRIGGERS = [['tear', 'Desgarro'], ['roll', 'Rodar'], ['freeze', 'Congelar'], ['neg', 'Negativo'], ['swap', 'Canales'], ['mosh', 'Datamosh'], ['snow', 'Nieve'], ['black', 'Apagón'], ['bend', 'Locura']];
 export const SOURCES = [['', '—'], ['low', 'Graves'], ['mid', 'Medios'], ['high', 'Agudos'], ['kick', 'Golpe']];
 
@@ -345,6 +395,8 @@ for (const p of VEC_PARAMS) BASE[p.k] = p.d;
 for (const p of MESA2_PARAMS) BASE[p.k] = p.d;
 for (const p of BODY_PARAMS) BASE[p.k] = p.d;
 for (const p of FLOWER_PARAMS) BASE[p.k] = p.d;
+for (const p of STRATA_PARAMS) BASE[p.k] = p.d;
+Object.assign(BASE, { sSrc: 0, sTint: '#ffffff', sBg: '#000000', sKickLvl: false });
 Object.assign(BASE, { fShape: 0, fRender: 0, fComp: 0, fBg: '#000000', fL1: '', fL2: '', fL3: '', fMutKick: false });
 Object.assign(BASE, { bmode: 'slit', bAxis: 0, bBgCol: '#000000', bInk: '', bAutoRel: false, bBodyOnly: 1 });
 Object.assign(BASE, { mesa2: false, ntsc: false, m2t: 0, m2src: 2, m2mode: 0, m2wipe: 4, wmode: 0, wmirror: 0, nTape: 2, nLines: 0, nVBlend: 1,
@@ -483,6 +535,14 @@ export const FACTORY = [
     colorize: 0.85, edges: 0.8, edgeColor: '#5dffc0', vsmear: 0.3, melt: 0.3, warp: 0.1, conv: 0.4, bgFlat: 0.5, bgColor: '#5a10a0', bgTex: 0.6,
     scanl: 0.2, halo: 0.35, evo: 0.5, evoPer: 10, auto: { mosh: true },
     mods: [{ t: 'warp', s: 'low', a: 0.2 }, { t: 'edges', s: 'kick', a: 0.5 }] },
+  // ESTRATOS (relieve de roca a ras de suelo)
+  { name: 'Estratos · Roca nocturna', ...BASE, view: 'strata', grain: 0.06, vignette: 0.35, bloom: 0.1, saturation: 0 },
+  { name: 'Estratos · Mesetas blancas', ...BASE, view: 'strata', sLevels: 5, sSharp: 0.9, sLEl: 34, sLight: 1.9, sAmb: 0.12, sGrain: 0.35, sCrack: 0.6, sFocus: 1.6, saturation: 0, vignette: 0.3 },
+  { name: 'Estratos · Acantilado', ...BASE, view: 'strata', sAmp: 1.4, sLevels: 16, sSharp: 0.85, sStretch: 0.15, sCamH: 1.08, sPitch: 0.16, sLEl: 16, sFocus: 3, saturation: 0, vignette: 0.35 },
+  { name: 'Estratos · Placas', ...BASE, view: 'strata', sLevels: 4, sSharp: 0.95, sGrain: 0.15, sOct: 4, sWarp: 0.6, sStretch: 0.35, sSpec: 0.5, sLEl: 22, saturation: 0, vignette: 0.3 },
+  { name: 'Estratos · Cuerpo en roca', ...BASE, view: 'strata', sSrc: 1, sCamMix: 0.8, sLevels: 12, sAmp: 1.1, sTruck: 0, sPitch: 0.25, sCamH: 1.2, sFocus: 2.6, saturation: 0, vignette: 0.3 },
+  { name: 'Estratos · Ámbar', ...BASE, view: 'strata', sTint: '#ffc27a', sBg: '#0a0503', sLEl: 12, sLAz: 55, sLight: 1.8, bloom: 0.2, vignette: 0.35 },
+  { name: 'Estratos · Luna', ...BASE, view: 'strata', sTint: '#b9d3ff', sLEl: 12, sLight: 2.8, sAmb: 0.05, sShadow: 48, sAper: 0.8, sAniso: 1, vignette: 0.4 },
   // FLOR 3D (red de POPs de TouchDesigner: transformación ponderada por un falloff animado)
   { name: 'Flor · Torsión orquídea', ...BASE, view: 'flor', fRotX: 60, fRays: 8, palette: PALETTES['Orquídea'], bloom: 0.45, vignette: 0.25 },
   { name: 'Flor · Torsión 190°', ...BASE, view: 'flor', palette: PALETTES['Orquídea'], bloom: 0.45, vignette: 0.25 },
