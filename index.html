@@ -145,6 +145,20 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 #glegend{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;pointer-events:none;opacity:0;transition:opacity .3s;background:rgba(0,0,0,.84);box-shadow:var(--pxb);padding:10px 16px;width:min(420px,88vw);max-height:86vh;overflow:hidden}
 #glegend.on{opacity:1}
 #glegend h4{margin:0 0 6px;font:400 11px var(--px);letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}
+.witems{display:grid;gap:6px;margin:6px 0}
+.witem{display:flex;align-items:center;gap:8px;border:1px solid var(--line);padding:4px 6px}
+.witem canvas{width:40px;height:40px;image-rendering:pixelated;background:#111}
+.witem span{flex:1;font-size:16px;color:var(--ink)}
+.witem select{max-width:120px}
+.witem .wx{min-width:30px;padding:2px 6px}
+#tpad{position:fixed;inset:auto 0 0 0;height:0;z-index:7;display:none}
+#tpad.on{display:block}
+#tpad .tp-stick{position:fixed;left:24px;bottom:28px;width:112px;height:112px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.25);touch-action:none}
+#tpad .tp-stick i{position:absolute;left:36px;top:36px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.45)}
+#tpad .tp-btns{position:fixed;right:22px;bottom:30px;display:flex;gap:12px;align-items:flex-end}
+#tpad .tp-btns b{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font:28px/1 sans-serif;color:#fff;background:rgba(0,0,0,.3);border:2px solid rgba(255,255,255,.4);touch-action:none;user-select:none}
+#tpad .tp-btns b:nth-child(2){margin-bottom:34px}
+#tpad .tp-btns b.on{background:rgba(255,255,255,.35)}
 </style>
 <style id="skin90">
 /* SKIN «videojuego HD de finales de los 90»: fondo negro, tinta y bordes turquesa / azul neón, tipografía de píxel,
@@ -326,7 +340,7 @@ input[type=range]:disabled{opacity:.35;cursor:default}
   </div>
   <div class="tabs" role="tablist">
     <button class="ib" data-sec="lib" data-tab="projects" data-ico="folder" aria-label="Proyectos"></button><button class="ib" data-sec="lib" data-tab="favs" data-ico="heart" aria-label="Favoritos"></button><button class="ib on" data-sec="lib" data-tab="presets" data-ico="grid" aria-label="Presets"></button>
-    <button data-sec="fx" data-tab="cloud">Nube 3D</button><button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button><button data-sec="fx" data-tab="circ">Circuito</button>
+    <button data-sec="fx" data-tab="cloud">Nube 3D</button><button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button><button data-sec="fx" data-tab="circ">Circuito</button><button data-sec="fx" data-tab="world">Mundos</button>
     <button class="ib" data-sec="scene" data-tab="layers" data-ico="layers" aria-label="Capas"></button><button class="ib" data-sec="scene" data-tab="source" data-ico="camera" aria-label="Fuente"></button><button class="ib" data-sec="scene" data-tab="audio" data-ico="speaker" aria-label="Audio"></button><button class="ib" data-sec="scene" data-tab="params" data-ico="sliders" aria-label="Ajustes"></button>
   </div>
   <div class="body">
@@ -483,6 +497,20 @@ input[type=range]:disabled{opacity:.35;cursor:default}
       <div id="cfknobs"></div>
       <div class="row"><label for="cfbg">Color de fondo</label><span></span><input type="color" id="cfbg" style="grid-column:1/-1;width:100%;height:36px;border:0;background:none"></div>
       <p class="note">Las bandas de color fluyen por la retícula: «Bandas» las hace más finas o anchas, «Dirección» las inclina, «Dureza» pasa de degradado a franjas nítidas y «Color×altura» hace que las cumbres cambien de color. Con «✋ Pintar con el dedo», al arrastrar sobre la imagen la retícula se ondula como una tela y el color se desvía a tu paso (los gestos de cambiar preset quedan desactivados mientras tanto). «Cámara→ondas» hace que el movimiento de la gente mande ondas suaves por la tela; «Silueta» la levanta un poco donde hay alguien.</p>
+    </section>
+    <section class="pane" id="p-world">
+      <h3>Mundos</h3>
+      <div class="tgrid" id="wplist"></div>
+      <p class="note" style="margin:6px 0 4px">Añadir desde una foto (galería o cámara del móvil)</p>
+      <div class="btns"><button id="waddchar" class="primary">＋ Personaje</button><button id="waddobj">＋ Objeto</button><button id="waddland">＋ Paisaje</button>
+        <input type="file" id="wfchar" accept="image/*" multiple hidden><input type="file" id="wfobj" accept="image/*" multiple hidden><input type="file" id="wfland" accept="image/*" hidden></div>
+      <div class="btns"><button id="wcapchar">📷 Personaje</button><button id="wcapobj">📷 Objeto</button><button id="wcapland">📷 Paisaje</button></div>
+      <p class="note" id="wstatus"></p>
+      <p class="note" id="wempty">Personaje: una foto con la cara (se le pone un cuerpo estándar) o un perro entero. Objeto: algo para que lo usen; pesa más que los objetos de serie. Paisaje: edificios, el local de la fiesta o un horizonte; cada mundo lo pasa a su paleta.</p>
+      <div id="witems" class="witems"></div>
+      <div class="btns"><button id="wpad" class="auto">🎮 Cruceta táctil</button><span class="note" id="wgp" style="margin:0 0 0 8px">Sin mando</span></div>
+      <div id="wknobs"></div>
+      <p class="note">Toca un personaje u objeto que hayas añadido para ver su ✕ encima (tócala para quitarlo) y arrástralo para cambiarlo de sitio. Los 📷 capturan lo que ve la cámara de la app. En Recreativa 90 el primer invitado es el jugador: mando de PlayStation o Xbox por Bluetooth (✕ saltar, □ golpear, ○ usar, △ cambiar de personaje), teclado (flechas, Espacio, J, K, L) o la cruceta táctil.</p>
     </section>
     <section class="pane" id="p-circ">
       <h3>Presets de Circuito</h3>

@@ -3,7 +3,7 @@ import { DetailDepth } from './detail.js';
 import { ARMode } from './ar.js';
 import { Renderer } from './render.js';
 import { AudioEngine, SpectrumEditor, BAND_COLORS } from './audio.js';
-import { PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, CIRC_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
+import { PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, CIRC_PARAMS, WORLD_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
 import { VMODES } from './vectors.js';
 import { BMODES, BAXES } from './bodyfx.js';
 import { FSHAPES, FRENDER, FCOMP } from './flower.js';
@@ -16,6 +16,9 @@ import { GR_PALS, GR_PATTERNS } from './grow.js';
 import { Head3D, HD_PALS, HD_MODES } from './head3d.js';
 import { LM_PALS } from './longmovie.js';
 import { CR_PALS, CR_MODES } from './circuit.js';
+import { OBJ_CATS } from './worlds.js';
+import { setFaceDetector, fileCanvas, canvasOf, makeCharacter, makeObject, makeLandscape, saveItem, deleteItem, loadItems } from './worldassets.js';
+import { GameInput, mountTouchPad } from './gamepad.js';
 import { analyzeVideo, planMontage, Player, SCRIPT } from './montage.js';
 import { projects, media, collectGarbage, exportProject, importProject, storageInfo, askPersist } from './projects.js';
 import { CLOUD_ENGINES, cloudHead } from './cloud3d.js';
@@ -208,12 +211,13 @@ const isGrow = p => p.view === 'grow';
 const isHead = p => p.view === 'head';
 const isLong = p => p.view === 'long';
 const isCirc = p => p.view === 'circ';
+const isWorld = p => p.view === 'world';
 const isMesa = p => !!p.mesa && !(p.view || '').startsWith('ar-') && !isVec(p);
-const FAMS = ['Nube 3D', 'Mesa', 'Mesa 2', 'Vectors', 'Cuerpo', 'Flor 3D', 'Estratos', 'Long Movie', 'Cara 3D', 'Crecer', 'Rostro 3D', 'Física', 'Mosaico LED', 'Flujo de color', 'Circuito'];
-function famOf(p) { return isCirc(p) ? 'Circuito' : isLong(p) ? 'Long Movie' : isHead(p) ? 'Cara 3D' : isGrow(p) ? 'Crecer' : isFace(p) ? 'Rostro 3D' : isPhys(p) ? 'Física' : isMosaic(p) ? 'Mosaico LED' : isCflow(p) ? 'Flujo de color' : isStrata(p) ? 'Estratos' : isFlor(p) ? 'Flor 3D' : isBody(p) ? 'Cuerpo' : isM2(p) ? 'Mesa 2' : isVec(p) ? 'Vectors' : isMesa(p) ? 'Mesa' : 'Nube 3D'; }
+const FAMS = ['Nube 3D', 'Mesa', 'Mesa 2', 'Vectors', 'Cuerpo', 'Flor 3D', 'Estratos', 'Long Movie', 'Cara 3D', 'Crecer', 'Rostro 3D', 'Física', 'Mosaico LED', 'Flujo de color', 'Circuito', 'Mundos'];
+function famOf(p) { return isWorld(p) ? 'Mundos' : isCirc(p) ? 'Circuito' : isLong(p) ? 'Long Movie' : isHead(p) ? 'Cara 3D' : isGrow(p) ? 'Crecer' : isFace(p) ? 'Rostro 3D' : isPhys(p) ? 'Física' : isMosaic(p) ? 'Mosaico LED' : isCflow(p) ? 'Flujo de color' : isStrata(p) ? 'Estratos' : isFlor(p) ? 'Flor 3D' : isBody(p) ? 'Cuerpo' : isM2(p) ? 'Mesa 2' : isVec(p) ? 'Vectors' : isMesa(p) ? 'Mesa' : 'Nube 3D'; }
 function thumbOf(p) { return liveThumbs[p.name] || (p.factory && !(p.view || '').startsWith('ar-') ? 'thumbs/' + slug(p.name) + '.webp' : ''); }
 function renderPresetList() {
-  const list = all(), favCards = [], lib = {}; $('favlist').innerHTML = ''; $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = ''; $('grplist').innerHTML = ''; $('hdplist').innerHTML = ''; $('lmplist').innerHTML = ''; $('crplist').innerHTML = '';
+  const list = all(), favCards = [], lib = {}; $('favlist').innerHTML = ''; $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = ''; $('grplist').innerHTML = ''; $('hdplist').innerHTML = ''; $('lmplist').innerHTML = ''; $('crplist').innerHTML = ''; $('wplist').innerHTML = '';
   list.forEach((p, i) => {
     const b = document.createElement('button'); b.className = 'tcard' + (i === curIdx ? ' on' : ''); b.setAttribute('aria-label', p.name);
     const th = thumbOf(p);
@@ -224,7 +228,7 @@ function renderPresetList() {
     b.onclick = () => selectPreset(i);
     if (isFav(p.name)) { const f = b.cloneNode(true); f.onclick = () => selectPreset(i); favCards[favs.indexOf(p.name)] = f; }
     { const fam = famOf(p), c = b.cloneNode(true); c.onclick = () => selectPreset(i); (lib[fam] ||= []).push(c); }
-    (isCirc(p) ? $('crplist') : isLong(p) ? $('lmplist') : isHead(p) ? $('hdplist') : isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist')).appendChild(b);
+    (isWorld(p) ? $('wplist') : isCirc(p) ? $('crplist') : isLong(p) ? $('lmplist') : isHead(p) ? $('hdplist') : isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist')).appendChild(b);
   });
   favCards.forEach(f => f && $('favlist').appendChild(f));
   const al = $('alllist'); al.innerHTML = '';
@@ -671,6 +675,71 @@ function markMosaic() {
 }
 $('mzshuffle').onclick = () => { if (R && R.mosaic) R.mosaic.shuffle(); };
 $('mzkick').onclick = () => { cur.mzKick = !cur.mzKick; markMosaic(); dirty(); };
+// ---------- pestaña Mundos ----------
+buildKnobs('wknobs', WORLD_PARAMS);
+let wItems = [], wBusy = false, wDrag = null;
+const gin = new GameInput();
+const syncWorld = () => { if (R) { R.worldItems = wItems; R.gameInput = gin; if (R.world) R.world.items = wItems; } };
+// detector propio para las fotos de Mundos: modelo de largo alcance (caras pequeñas en fotos de cuerpo entero) y más exigente,
+// para no confundir caras de animales con caras de personas
+let wfd = null;
+setFaceDetector(async cv => {
+  wfd ||= (async () => { await loadFD(); const fd = new window.FaceDetection({ locateFile: f => 'third_party/mediapipe-fd/' + f });
+    fd.setOptions({ model: 'full', minDetectionConfidence: 0.6 }); const o = { fd, r: null }; fd.onResults(r => { o.r = r; }); if (fd.initialize) await fd.initialize(); return o; })();
+  const o = await wfd; o.r = null; await o.fd.send({ image: cv }); const d = o.r && o.r.detections && o.r.detections[0];
+  if (!d) return null; const b = d.boundingBox; return b.width > 0.02 && b.height > 0.02 ? d : null;
+});
+loadItems().then(it => { wItems = it; syncWorld(); renderWItems(); });
+function wStatus(s) { $('wstatus').textContent = s || ''; }
+function wName(it) { const n = wItems.filter(i => i.type === it.type && i.sub === it.sub).length + 1; return it.type === 'char' ? (it.sub === 'dog' ? 'Perro ' : 'Invitado ') + n : it.type === 'obj' ? 'Objeto ' + n : 'Paisaje'; }
+async function addWorldItem(kind, cv) {
+  if (wBusy) return; wBusy = true; wStatus('Procesando la foto… (la primera vez carga el recorte, unos segundos)');
+  try {
+    const it = kind === 'char' ? await makeCharacter(cv) : kind === 'obj' ? await makeObject(cv) : makeLandscape(cv);
+    it.id = 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); it.created = Date.now(); it.name = wName(it); it.seed = (Math.random() * 1e9) | 0;
+    if (it.type === 'land') { for (const o of wItems.filter(i => i.type === 'land')) deleteItem(o.id); wItems = wItems.filter(i => i.type !== 'land'); }
+    wItems.push(it); syncWorld(); renderWItems(); saveItem(it).catch(e => console.warn(e));
+    if (!isWorld(cur)) { const i = all().findIndex(p => p.view === 'world'); if (i >= 0) selectPreset(i); }
+    wStatus(it.type === 'char' ? (it.sub === 'dog' ? 'Sin cara: entra como perro (o animal) completo.' : 'Cara detectada: ya pasea con su cuerpo estándar.') : it.type === 'obj' ? 'Objeto recortado. Elige qué es para que lo usen con lógica.' : 'Paisaje aplicado al mundo.');
+  } catch (e) { console.error(e); wStatus('No se pudo procesar la foto: ' + (e.message || e)); }
+  wBusy = false;
+}
+function removeWorldItem(id) { wItems = wItems.filter(i => i.id !== id); deleteItem(id); syncWorld(); renderWItems(); }
+function renderWItems() {
+  const box = $('witems'); box.innerHTML = '';
+  for (const it of wItems) {
+    const d = document.createElement('div'); d.className = 'witem'; const th = document.createElement('canvas'); th.width = 40; th.height = 40; const tc = th.getContext('2d'); tc.imageSmoothingEnabled = false;
+    const src = it.thumb || it.head || it.sprite || it.image; if (src) { const k = Math.min(40 / src.width, 40 / src.height); tc.drawImage(src, (40 - src.width * k) / 2, (40 - src.height * k) / 2, src.width * k, src.height * k); }
+    const nm = document.createElement('span'); nm.textContent = it.name + (it.type === 'char' ? (it.sub === 'dog' ? ' · perro' : ' · persona') : '');
+    d.append(th, nm);
+    if (it.type === 'obj') { const sel = document.createElement('select'); for (const [k, l] of OBJ_CATS) { const o = document.createElement('option'); o.value = k; o.textContent = l; sel.appendChild(o); } sel.value = it.cat || 'sorpresa';
+      sel.onchange = () => { it.cat = sel.value; syncWorld(); if (R && R.world) R.world.itemsKey = ''; saveItem(it).catch(() => {}); }; d.appendChild(sel); }
+    const x = document.createElement('button'); x.className = 'wx'; x.textContent = '✕'; x.title = 'Quitar'; x.onclick = () => removeWorldItem(it.id); d.appendChild(x);
+    box.appendChild(d);
+  }
+  $('wempty').style.display = wItems.length ? 'none' : '';
+}
+for (const [btn, inp, kind] of [['waddchar', 'wfchar', 'char'], ['waddobj', 'wfobj', 'obj'], ['waddland', 'wfland', 'land']]) {
+  $(btn).onclick = () => $(inp).click();
+  $(inp).onchange = async e => { for (const f of [...e.target.files]) await addWorldItem(kind, await fileCanvas(f)); e.target.value = ''; };
+}
+for (const [btn, kind] of [['wcapchar', 'char'], ['wcapobj', 'obj'], ['wcapland', 'land']]) $(btn).onclick = () => {
+  const el = image || video; if (!hasSource || !el || (!image && !video.videoWidth)) { toast('Abre la cámara (o un vídeo) para capturar desde ella'); return; }
+  addWorldItem(kind, canvasOf(el, 1024)); };
+let tpad = null;
+$('wpad').onclick = () => { tpad ||= mountTouchPad(document.body, gin); const on = !tpad.classList.contains('on'); tpad.classList.toggle('on', on); $('wpad').classList.toggle('on', on); store.set('wpad', on); };
+function markWorld() {
+  gin.enabled = isWorld(cur) && cur.wWorld === 'arcade'; syncWorld();
+  if (tpad) tpad.style.display = gin.enabled ? '' : 'none';
+  if (gin.enabled && store.get('wpad', false) && !tpad) $('wpad').click();
+}
+gin.onchange = () => { $('wgp').textContent = gin.label(); if (gin.padId) toast(gin.label()); };
+setInterval(() => { if (isWorld(cur)) $('wgp').textContent = gin.label(); }, 1500);
+// arrastrar personajes y objetos por el mundo
+canvas.addEventListener('pointerdown', e => { if (!isWorld(cur) || !R || !R.world) return; const r = canvas.getBoundingClientRect();
+  wDrag = R.world.dragStart((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height) ? e.pointerId : null; });
+canvas.addEventListener('pointermove', e => { if (wDrag !== e.pointerId || !R.world) return; const r = canvas.getBoundingClientRect(); R.world.dragMove((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); });
+for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, e => { if (wDrag === e.pointerId) { R.world && R.world.dragEnd(); wDrag = null; } });
 // ---------- pestaña Circuito ----------
 buildKnobs('crknobs', CIRC_PARAMS);
 Object.keys(CR_PALS).forEach(name => { const b = document.createElement('button'); b.dataset.p = name;
@@ -760,7 +829,7 @@ function uploadB() {
   else if ($('vidB').src) R.mesa2.uploadB($('vidB'));
 }
 function buildMesa() {
-  for (const k in knobUI) drawKnob(k); markVec(); markM2(); markBody(); markFlor(); markStrata(); markCflow(); markMosaic(); markPhys(); markFace(); markGrow(); markHead(); markLong(); markCirc(); if (R && R.flower) { R.flower.off = {}; R.flower.mut = null; } take = null;
+  for (const k in knobUI) drawKnob(k); markVec(); markM2(); markBody(); markFlor(); markStrata(); markCflow(); markMosaic(); markPhys(); markFace(); markGrow(); markHead(); markLong(); markCirc(); markWorld(); if (R && R.flower) { R.flower.off = {}; R.flower.mut = null; } take = null;
   [...$('trigs').querySelectorAll('.auto')].forEach(a => a.classList.toggle('on', !!(cur.auto || {})[a.dataset.k]));
   $('mesaon').classList.toggle('on', !!cur.mesa); $('mesaon').textContent = cur.mesa ? 'MESA: encendida' : 'MESA: apagada';
   $('keyon').checked = cur.keyOn !== false; $('tbar').value = cur.tbar ?? 1; $('bgcol').value = cur.bgColor || cur.palette[2]; $('edgecol').value = cur.edgeColor || cur.palette[3]; evoS.hue = 0; evoS.bgHue = 0;
@@ -884,7 +953,7 @@ let idleT; function poke() { document.body.classList.remove('hidden'); clearTime
 
 // ---------- gestos táctiles sobre la imagen ----------
 const ALLP = {};
-for (const L of [CIRC_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
+for (const L of [WORLD_PARAMS, CIRC_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
   for (const p of L) if (!ALLP[p.k]) ALLP[p.k] = { ...p, d: p.d ?? DEFAULTS[p.k] };
 ALLP.tbar = { k: 'tbar', l: 'T-BAR', min: 0, max: 1, d: 1 }; ALLP.m2t = { k: 'm2t', l: 'T-BAR', min: 0, max: 1, d: 0 };
 let gestOn = store.get('gestures', true);
@@ -942,24 +1011,28 @@ function renderGestList() {
   const html = gestRows().map(([g, l]) => `<div><b>${g}</b><span>${l}</span></div>`).join('');
   $('gestlist').innerHTML = html; $('glegend').innerHTML = `<h4>${cur.name}</h4>` + html; $('gestchk').checked = gestOn;
 }
-window.__g = { cur: () => cur, spec: () => curSpec(), sel: i => selectPreset(i), names: () => all().map(p => p.name), vid: () => ({ t: video.currentTime, paused: video.paused }), gest: () => gest, R: () => R };   // para las pruebas automáticas
+window.__g = { cur: () => cur, spec: () => curSpec(), sel: i => selectPreset(i), names: () => all().map(p => p.name), vid: () => ({ t: video.currentTime, paused: video.paused }), gest: () => gest, R: () => R,
+  wAdd: async (kind, url) => { const b = await (await fetch(url)).blob(); await addWorldItem(kind, await fileCanvas(b)); return wItems.map(i => [i.type, i.sub || i.cat, i.name]); }, wItems: () => wItems };   // para las pruebas automáticas
 $('gestchk').onchange = () => { gestOn = $('gestchk').checked; store.set('gestures', gestOn); };
 let legT;
 const gest = new Gestures(canvas, ev => {
   if (ev.type === 'tap') {
     if (ev.n === 2) { const sp = curSpec(); if (sp.t2 === 'play') playPause(); else if (gestOn) resetGestures(); return; }
+    if (ev.n === 1 && isWorld(cur) && R && R.world && ev.x != null) { const r = canvas.getBoundingClientRect(), res = R.world.hit((ev.x - r.left) / r.width, (ev.y - r.top) / r.height);
+      if (res) { if (res.remove) removeWorldItem(res.remove.id); return; } }
     if (ev.n !== 1 || (cur.view === 'cflow' && cur.cfFinger)) return;
     if (!$('sheet').classList.contains('closed')) $('sheet').classList.add('closed');
     else if (document.body.classList.contains('hidden')) poke(); else document.body.classList.add('hidden');
     return;
   }
-  if (ev.type === 'hold') { if (!gestOn) return; renderGestList(); clearTimeout(legT); $('glegend').classList.add('on'); return; }
+  if (ev.type === 'hold') { if (!gestOn || (R && R.world && R.world.drag)) return; renderGestList(); clearTimeout(legT); $('glegend').classList.add('on'); return; }
   if (ev.type === 'holdend') { legT = setTimeout(() => $('glegend').classList.remove('on'), 1600); return; }
   if (ev.type === 'wheel') { if (!gestOn) return; const s = curSpec().p2; if (!s || !s.k) return; gs.base = gval(s.k); gApply(s, 'p2', ev.s); dirty(); return; }
   const g = ev.g;
   if (ev.type === 'start') gs.live = true;
   if (ev.type === 'end') { gs.live = false; clearTimeout(hudT); hudT = setTimeout(() => $('ghud').classList.remove('on'), 900); }
   if (!gestOn) return;
+  if (ev.type === 'start' && R && R.world && R.world.drag) { gs.slot = null; return; }   // arrastrando algo en un mundo
   if (ev.type === 'start') {
     $('glegend').classList.remove('on');
     const s = curSpec()[g]; gs.slot = s || null; if (!s) return;
@@ -1436,7 +1509,7 @@ function frame(now) {
     }
   }
   const hasLayers = layers.some(L => L.kind === 'video');
-  if (!hasSource && !hasLayers && !headOn && !lmOn && cur.view !== 'head') { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+  if (!hasSource && !hasLayers && !headOn && !lmOn && cur.view !== 'head' && cur.view !== 'world') { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
   else { uploadLayers(); uploadB(); R.draw(P, W, H, now / 1000, layers); grabThumb(); grabProjThumb(); }
   cpuAcc += performance.now() - c0; perfAcc += dt; perfN++;
   if (now - perfT > 2000) { // calidad automática: baja o sube la resolución para mantener la fluidez

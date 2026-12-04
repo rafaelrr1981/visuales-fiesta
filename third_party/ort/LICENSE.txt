@@ -1,0 +1,2 @@
+ONNX Runtime Web 1.31.1 — Copyright (c) Microsoft Corporation. Licencia MIT.
+https://github.com/microsoft/onnxruntime/blob/main/LICENSE

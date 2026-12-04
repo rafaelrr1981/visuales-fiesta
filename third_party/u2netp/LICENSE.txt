@@ -1,0 +1,3 @@
+U²-Netp (u2netp.onnx), de Xuebin Qin et al., «U²-Net: Going Deeper with Nested U-Structure for Salient Object Detection».
+Código y pesos: https://github.com/xuebinqin/U-2-Net — licencia Apache-2.0.
+Archivo ONNX tomado de las versiones de rembg (https://github.com/danielgatis/rembg, MIT).

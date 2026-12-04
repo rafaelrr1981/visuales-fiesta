@@ -1,0 +1,429 @@
+// MUNDOS: escenarios pixel por los que pasean tus invitados (su cara sobre un cuerpo estándar), sus perros y los
+// objetos que añadas. Cada personaje tiene necesidades (diversión, compañía, energía, sed, hambre, curiosidad) y elige
+// qué hacer puntuando lo que le ofrece cada objeto y cada persona (como los «objetos inteligentes» de Los Sims);
+// camina con A* por la rejilla del suelo, se aparta de los demás y actúa con su animación. Los objetos que añades
+// pesan más en sus decisiones y se ven más grandes. «Recreativa 90» se juega con mando, teclado o cruceta táctil.
+import { PixBuf, rgb, unpack, pack, shade, bayer, rngf, text, textW, drawBody, makeFace, quantize, downsample, toPalette, ANIMS } from './pixel.js';
+import { WORLDS, glowDot } from './worldgen.js';
+import { compile, FULLSCREEN_VS } from './depth.js';
+
+const FS_UP = `#version 300 es
+precision highp float;
+uniform sampler2D T; uniform vec2 res, tsize; uniform float sharp, scan, light, flash;
+out vec4 o;
+void main(){
+  vec2 uv = gl_FragCoord.xy / res; uv.y = 1.0 - uv.y;
+  vec2 p = uv * tsize, i = floor(p), f = fract(p);
+  float s = max(1.0, res.y / tsize.y);
+  vec2 ff = mix(f, clamp((f - 0.5) * s + 0.5, 0.0, 1.0), sharp);       // píxeles nítidos aunque la escala no sea entera
+  vec3 c = texture(T, (i + ff) / tsize).rgb * light;
+  if (scan > 0.0) c *= 1.0 - scan * 0.4 * (0.5 + 0.5 * cos(f.y * 6.2832));
+  o = vec4(mix(c, vec3(1.0), flash), 1.0);
+}`;
+// acciones: animación, duración (s), lo que satisfacen y el icono del bocadillo
+const VERBS = {
+  sentarse: { anim: 'sit', dur: [5, 11], need: { energia: 0.7, social: 0.1 }, icon: 'zz' }, beber: { anim: 'drink', dur: [3, 6], need: { sed: 0.8, fun: 0.15 }, icon: 'cup' },
+  comer: { anim: 'drink', dur: [3, 6], need: { hambre: 0.8 }, icon: 'food' }, bailar: { anim: 'dance', dur: [5, 10], need: { fun: 0.7, social: 0.2 }, icon: 'note', shared: 1 },
+  tocar: { anim: 'dance', dur: [4, 8], need: { fun: 0.6 }, icon: 'note' }, oler: { anim: 'idle', dur: [2, 4], need: { curiosidad: 0.5 }, icon: 'flower', fx: 'sparkle' },
+  mirar: { anim: 'idle', dur: [3, 6], need: { curiosidad: 0.6 }, icon: '!' }, admirar: { anim: 'wave', dur: [2, 4], need: { curiosidad: 0.5 }, icon: '!' },
+  leer: { anim: 'idle', dur: [4, 8], need: { curiosidad: 0.6 }, icon: '…' }, calentarse: { anim: 'idle', dur: [4, 8], need: { energia: 0.4, social: 0.2 }, icon: 'fire', shared: 1 },
+  chapotear: { anim: 'jump', dur: [2, 4], need: { fun: 0.6 }, fx: 'splash', shared: 1 }, acariciar: { anim: 'cheer', dur: [2, 4], need: { social: 0.5, fun: 0.2 }, icon: 'heart', any: 1 },
+  abrazar: { anim: 'carry', dur: [2, 4], need: { social: 0.5 }, icon: 'heart' }, posar: { anim: 'cheer', dur: [2, 3], need: { fun: 0.5 }, fx: 'flash' },
+  pinchar: { anim: 'dance', dur: [8, 14], need: { fun: 0.9 }, icon: 'note' }, montar: { anim: 'sit', dur: [4, 7], need: { fun: 0.7 }, special: 'ride' },
+  llevar: { anim: 'carry', dur: [1, 1], need: { fun: 0.4, curiosidad: 0.4 }, special: 'carry' }, chutar: { anim: 'punch', dur: [0.6, 0.6], need: { fun: 0.7 }, special: 'kick', any: 1 },
+  teletransporte: { anim: 'cheer', dur: [1, 1], need: { curiosidad: 0.7, fun: 0.3 }, special: 'teleport' }, abrir: { anim: 'punch', dur: [1, 1], need: { curiosidad: 0.6 }, special: 'open' },
+  golpear: { anim: 'punch', dur: [1, 1], need: { fun: 0.3 }, special: 'smash' },
+  // perros
+  olfatear: { anim: 'idle', dur: [2, 4], need: { curiosidad: 0.7 }, icon: '?', dog: 1 }, tumbarse: { anim: 'sit', dur: [5, 10], need: { energia: 0.7 }, icon: 'zz', dog: 1 },
+};
+// qué se puede hacer con los objetos que añades, según su tipo
+export const OBJ_CATS = [['sorpresa', 'Sorpresa', ['mirar', 'llevar', 'bailar']], ['bebida', 'Bebida', ['beber', 'llevar']], ['comida', 'Comida', ['comer', 'llevar']],
+  ['asiento', 'Asiento', ['sentarse']], ['pelota', 'Pelota', ['chutar']], ['musica', 'Música', ['tocar', 'bailar']], ['planta', 'Planta', ['oler', 'mirar']],
+  ['pantalla', 'Pantalla', ['mirar', 'posar']], ['vehiculo', 'Vehículo', ['montar']], ['peluche', 'Peluche', ['abrazar', 'llevar']], ['libro', 'Libro', ['leer', 'llevar']]];
+const CAT_VERBS = Object.fromEntries(OBJ_CATS.map(c => [c[0], c[2]]));
+const NEEDS = ['fun', 'social', 'energia', 'sed', 'hambre', 'curiosidad'];
+// iconos de 7×7 para los bocadillos
+const ICONS = { heart: ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000', '0000000'], note: ['0001110', '0001010', '0001000', '0001000', '0111000', '1111000', '0110000'],
+  cup: ['0000000', '1111110', '1111101', '1111101', '1111110', '0111100', '0000000'], food: ['0011100', '0111110', '1101011', '1111111', '0111110', '0011100', '0000000'],
+  '!': ['0011000', '0011000', '0011000', '0011000', '0000000', '0011000', '0000000'], '?': ['0111100', '1000010', '0000100', '0001000', '0000000', '0001000', '0000000'],
+  fire: ['0001000', '0011000', '0111100', '0111110', '1111110', '0111100', '0000000'], flower: ['0101000', '1111100', '0111000', '0010000', '0011100', '0010000', '0000000'],
+  zz: ['1111000', '0010000', '0100000', '1111111', '0000010', '0000100', '0001111'], '…': ['0000000', '0000000', '0000000', '0000000', '0000000', '1010100', '0000000'],
+  star: ['0001000', '0001000', '1111111', '0111110', '0110110', '1000001', '0000000'], coin: ['0011100', '0111110', '1101011', '1101011', '1101011', '0111110', '0011100'] };
+const ICOL = { heart: '#ff4f7a', note: '#3a2a8a', cup: '#ffb020', food: '#e07020', '!': '#e02020', '?': '#2050e0', fire: '#ff7a1a', flower: '#d040c0', zz: '#5060a0', '…': '#303030', star: '#ffc020', coin: '#ffc020' };
+const DIRS8 = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+
+export class World {
+  constructor(gl, R) {
+    this.gl = gl; this.R = R; this.p = compile(gl, FULLSCREEN_VS, FS_UP); this.vao = gl.createVertexArray();
+    this.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tex);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    this.cv = document.createElement('canvas'); this.ctx = this.cv.getContext('2d');
+    this.items = []; this.itemsKey = ''; this.chars = []; this.props = []; this.parts = []; this.t = 0; this.lt = 0; this.key = '';
+    this.sel = null; this.selT = 0; this.flashT = 0; this.input = null; this.hud = { score: 0, coins: 0, msg: '', msgT: 0, hearts: 3 }; this.uid = 1; this.drag = null;
+  }
+  setItems(items) { this.items = items || []; this.itemsKey = ''; }
+  // ---------- construcción del mundo y de sus habitantes ----------
+  ensure(P, W, H) {
+    const short = Math.max(100, Math.min(360, Math.round(P.wPix ?? 180))), aW = W >= H ? Math.round(short * W / H) : short, aH = W >= H ? short : Math.round(short * H / W);
+    const id = WORLDS[P.wWorld] ? P.wWorld : 'bosque', key = id + ':' + aW + 'x' + aH + ':' + (P.wSeed || 1) + ':' + (P.wCharScale ?? 1).toFixed(2) + ':' + Math.round(P.wLocals ?? 2);
+    const ik = this.items.map(i => i.id + (i.cat || '') + (i.sub || '')).join(',');
+    if (key === this.key && ik === this.itemsKey) return;
+    const rebuild = key !== this.key; this.key = key; this.itemsKey = ik;
+    if (rebuild) {
+      this.id = id; this.def = WORLDS[id]; this.aW = aW; this.aH = aH; this.cv.width = aW; this.cv.height = aH;
+      const g = this.def.build(aW, aH, P.wSeed || 1); this.g = g; this.nav = g.nav; this.layers = {};
+      for (const k of ['sky', 'mid', 'fg', 'back', 'base']) if (g[k]) this.layers[k] = g[k].canvas();
+      this.landCv = null; this.landSrc = null;
+      this.props = g.props.map(p => this.placeProp({ ...p, user: false }));
+      this.chars = []; this.parts = []; this.sel = null; this.hud.score = 0; this.hud.coins = 0;
+      const nl = Math.round(P.wLocals ?? 2); for (let k = 0; k < nl; k++) this.addChar({ id: 'local' + k, sub: 'person', local: true, seed: (P.wSeed || 1) * 31 + k * 7 }, P);
+      if (this.def.arcade) this.say('¡UNA SALA OCULTA!', 4);
+    }
+    // personajes y objetos del usuario (se conservan los que ya estaban)
+    const want = new Set(this.items.map(i => i.id));
+    this.chars = this.chars.filter(c => c.local || want.has(c.item.id)); this.props = this.props.filter(p => !p.user || want.has(p.item.id));
+    for (const it of this.items) {
+      if (it.type === 'char' && !this.chars.some(c => c.item.id === it.id)) this.addChar(it, P);
+      else if (it.type === 'obj') { const ex = this.props.find(p => p.user && p.item.id === it.id); if (ex) { ex.verbs = CAT_VERBS[it.cat] || CAT_VERBS.sorpresa; ex.cat = it.cat; } else this.addObj(it, P); }
+    }
+    const land = this.items.find(i => i.type === 'land'); this.landSrc = land || null; this.landCv = null;
+    this.rebuildNav();
+  }
+  cellsOf(p) { const N = this.nav; if (N.kind === 'iso') return [[Math.floor(p.x), Math.floor(p.y)]];
+    const half = Math.max(1, Math.round(p.s.w / N.cw / 2)), out = []; for (let i = -half; i < half; i++) out.push([Math.floor(p.x) + i, Math.floor(p.y)]); return out; }
+  rebuildNav() { const N = this.nav; if (!this.walk0) this.walk0 = new Uint8Array(N.walk); if (this.walk0.length !== N.walk.length || this.walkKey !== this.key) { this.walk0 = new Uint8Array(N.walk); this.walkKey = this.key; }
+    N.walk.set(this.walk0); for (const p of this.props) if (!p.flat && !p.invisible && !p.carriedBy && !p.broken && !p.ball) for (const [x, y] of this.cellsOf(p)) if (x >= 0 && y >= 0 && x < N.gw && y < N.gh) N.walk[y * N.gw + x] = 0; }
+  placeProp(p) { const N = this.nav; if (N.kind === 'scene') { p.x = Math.max(1, Math.min(N.gw - 2, p.x * N.gw)); p.y = Math.max(0.5, Math.min(N.gh - 0.5, p.y * N.gh)); }
+    p.id = this.uid++; p.busy = 0; p.born = this.t; return p; }
+  // colores del cuerpo con el tinte del mundo (para que los personajes se integren en la luz de cada escenario)
+  tintC(c) { const t = this.def.tint || [1, 1, 1], A = unpack(c); return pack(A[0] * t[0], A[1] * t[1], A[2] * t[2]); }
+  headFor(it, hs, seed) {
+    let pb; if (it.head) { pb = downsample(it.head, hs, hs); quantize(pb, 10); } else pb = makeFace(seed, hs);
+    if (this.def.faceStyle === 'cga') toPalette(pb, this.def.land, 1);
+    for (let i = 0; i < pb.d.length; i++) if (pb.d[i] >>> 24) pb.d[i] = this.tintC(pb.d[i]);
+    return pb;
+  }
+  addChar(it, P) {
+    const sc = P.wCharScale ?? 1, r = rngf(it.seed || Math.random() * 1e9), N = this.nav, dog = it.sub === 'dog';
+    const c = { id: this.uid++, item: it, local: !!it.local, user: !it.local, kind: dog ? 'dog' : 'person', name: it.name || (dog ? 'Perro' : 'Invitado'), frames: {}, dir: r() < 0.5 ? 1 : -1,
+      z: 0, vz: 0, path: null, act: null, think: r() * 2, bubble: null, carry: null, spd: (dog ? 2.3 : 1.35) * (0.85 + r() * 0.3), hp: 3, vx: 0, vy: 0,
+      needs: Object.fromEntries(NEEDS.map(n => [n, 0.3 + r() * 0.6])), pers: Object.fromEntries(NEEDS.map(n => [n, 0.6 + r() * 0.8])), born: this.t };
+    const spot = this.randomWalk(r); c.x = spot[0]; c.y = spot[1];
+    if (dog) { const h = Math.round(20 * sc); let pb = it.sprite ? downsample(it.sprite, Math.max(6, Math.round(h * it.sprite.width / it.sprite.height)), h) : makeFace(it.seed || 3, h); quantize(pb, 12);
+      for (let i = 0; i < pb.d.length; i++) if (pb.d[i] >>> 24) pb.d[i] = this.tintC(pb.d[i]); c.sprite = pb; c.fw = pb.w + 2; c.fh = pb.h + 4; }
+    else { const hs = Math.max(10, Math.round(18 * sc)); c.head = this.headFor(it, hs, it.seed || 5); c.hs = hs;
+      const pal = ['#d0453a', '#3a7bd5', '#f2b33d', '#3fae6a', '#8e5ad6', '#e06aa8', '#e8e8e8', '#2a2a2a', '#f07a2a'];
+      const col = it.colors || { shirt: pal[(r() * pal.length) | 0], pants: ['#2b3a67', '#3a3a3a', '#5a4a3a', '#1f4d7a'][(r() * 4) | 0], skin: '#e0a77e' };
+      c.cols = { shirt: this.tintC(rgb(col.shirt)), pants: this.tintC(rgb(col.pants)), skin: this.tintC(rgb(col.skin || '#e0a77e')), shoes: this.tintC(rgb('#1a1418')) };
+      c.fw = Math.max(hs, 16) + 4; c.fh = hs + 16; }
+    this.chars.push(c); return c;
+  }
+  addObj(it, P) { const sc = (P.wObjScale ?? 1) * (P.wCharScale ?? 1), m = Math.round(26 * sc), s = it.sprite, k = m / Math.max(s.width, s.height);
+    const pb = downsample(s, Math.max(4, Math.round(s.width * k)), Math.max(4, Math.round(s.height * k))); quantize(pb, 14);
+    for (let i = 0; i < pb.d.length; i++) if (pb.d[i] >>> 24) pb.d[i] = this.tintC(pb.d[i]);
+    const big = new PixBuf(pb.w + 2, pb.h + 2); big.blit(pb, 1, 1); big.outline(rgb('#0a0a10'));
+    const r = rngf(it.seed || Math.random() * 1e9), spot = this.randomWalk(r, true);
+    const p = { name: it.name || 'Objeto', verbs: CAT_VERBS[it.cat] || CAT_VERBS.sorpresa, cat: it.cat || 'sorpresa', s: { pb: big, w: big.w, h: big.h, ax: big.w >> 1, ay: big.h - 1 }, slots: 3, weight: 1, user: true, item: it,
+      x: spot[0], y: spot[1], id: this.uid++, busy: 0, born: this.t, ball: it.cat === 'pelota', vx: 0, vy: 0, z: 0, vz: 0, flat: it.cat === 'pelota' };
+    p.s.cv = big.canvas(); this.props.push(p); return p; }
+  randomWalk(r = Math.random, avoidEdge) { const N = this.nav; for (let k = 0; k < 400; k++) { const x = Math.floor(r() * N.gw), y = Math.floor(r() * N.gh);
+      if (N.walk[y * N.gw + x] && (!avoidEdge || (x > 1 && y > 0 && x < N.gw - 2 && y < N.gh - 1))) return [x + 0.5, y + 0.5]; } return [N.gw / 2, N.gh / 2]; }
+  // ---------- fotogramas de cada personaje (se dibujan una vez y se reutilizan) ----------
+  frame(c, anim, f) {
+    const key = anim + f; if (c.frames[key]) return c.frames[key];
+    let pb;
+    if (c.kind === 'dog') { const s = c.sprite; pb = new PixBuf(c.fw, c.fh); const lb = Math.round(s.h * 0.68);
+      const bob = (anim === 'walk' && (f & 1)) ? -1 : anim === 'jump' ? -3 : 0, sit = anim === 'sit';
+      for (let j = 0; j < s.h; j++) for (let i = 0; i < s.w; i++) { const cc = s.d[j * s.w + i]; if (!(cc >>> 24)) continue; let x = i + 1, y = j + 2 + bob;
+        if (j >= lb && anim === 'walk') x += ((i < s.w / 2) === ((f & 2) === 0)) ? 1 : -1;
+        if (sit && j >= lb) { if ((j - lb) % 2) continue; y = lb + 2 + Math.floor((j - lb) / 2) + 2; } pb.px(x, y, cc); }
+      pb.outline(rgb('#0a0a10')); }
+    else { pb = new PixBuf(c.fw, c.fh); const cx = c.fw >> 1, fy = c.fh - 2; const ty = drawBody(pb, cx, fy - (anim === 'jump' ? 2 : 0), c.cols, anim, f);
+      const hb = anim === 'dance' && (f & 1) ? -1 : 0; pb.blit(c.head, cx - (c.hs >> 1), ty - c.hs + 2 + hb); pb.outline(rgb('#0a0a10')); }
+    return (c.frames[key] = pb.canvas());
+  }
+  // ---------- A* en la rejilla (8 vecinos, sin cortar esquinas) ----------
+  path(sx, sy, tx, ty) {
+    const N = this.nav, W = N.gw, H = N.gh, ok = (x, y) => x >= 0 && y >= 0 && x < W && y < H && N.walk[y * W + x];
+    sx = Math.max(0, Math.min(W - 1, sx | 0)); sy = Math.max(0, Math.min(H - 1, sy | 0)); [tx, ty] = this.nearestWalk(tx | 0, ty | 0);
+    if (sx === tx && sy === ty) return [[tx + 0.5, ty + 0.5]];
+    const g = new Float32Array(W * H).fill(1e9), from = new Int32Array(W * H).fill(-1), closed = new Uint8Array(W * H), open = [[0, sy * W + sx]]; g[sy * W + sx] = 0;
+    const h = (x, y) => { const dx = Math.abs(x - tx), dy = Math.abs(y - ty); return Math.max(dx, dy) + 0.414 * Math.min(dx, dy); };
+    let it = 0; while (open.length && it++ < 6000) { let bi = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[bi][0]) bi = i; const [, cur] = open.splice(bi, 1)[0];
+      if (closed[cur]) continue; closed[cur] = 1; const cx = cur % W, cy = (cur / W) | 0; if (cx === tx && cy === ty) break;
+      for (const [dx, dy] of DIRS8) { const nx = cx + dx, ny = cy + dy; if (!ok(nx, ny) || (dx && dy && (!ok(cx + dx, cy) || !ok(cx, cy + dy)))) continue;
+        const ni = ny * W + nx, ng = g[cur] + (dx && dy ? 1.414 : 1); if (ng < g[ni]) { g[ni] = ng; from[ni] = cur; open.push([ng + h(nx, ny), ni]); } } }
+    const end = ty * W + tx; if (from[end] < 0) return null;
+    const out = []; for (let c = end; c !== sy * W + sx && c >= 0; c = from[c]) out.push([c % W + 0.5, ((c / W) | 0) + 0.5]); return out.reverse();
+  }
+  nearestWalk(x, y) { const N = this.nav; for (let r = 0; r < 12; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const xx = x + i, yy = y + j;
+      if (xx >= 0 && yy >= 0 && xx < N.gw && yy < N.gh && N.walk[yy * N.gw + xx]) return [xx, yy]; } return [Math.max(0, Math.min(N.gw - 1, x)), Math.max(0, Math.min(N.gh - 1, y))]; }
+  // punto desde el que se usa un objeto (al lado, por la izquierda o la derecha según la plaza)
+  spotFor(p, slot) { const N = this.nav; if (p.invisible || p.flat) { const a = slot * 2.4; return [p.x + Math.cos(a) * (N.kind === 'iso' ? 0.8 : 2.5) * (1 + (slot >> 2)), p.y + Math.sin(a) * 0.7]; }
+    const half = N.kind === 'iso' ? 1 : Math.max(1.5, p.s.w / N.cw / 2 + 0.8), side = slot % 2 ? 1 : -1; return [p.x + side * half, p.y + (N.kind === 'iso' ? side * 0.3 : 0.6 + (slot >> 1))]; }
+  dist(a, b) { return Math.hypot(a.x - b.x, (a.y - b.y) * (this.nav.kind === 'iso' ? 1 : 2)) / (this.nav.kind === 'iso' ? 1 : this.nav.unit); }
+  go(c, x, y, then) { const p = this.path(Math.floor(c.x), Math.floor(c.y), Math.floor(x), Math.floor(y)); if (!p) { c.path = null; c.goal = null; return false; } c.path = p; c.goal = then; return true; }
+
+  // ---------- decisiones (puntuación de cada opción según las necesidades) ----------
+  decide(c, P) {
+    const pull = P.wObjPull ?? 1.5, soc = P.wSocial ?? 0.5, opts = [], dog = c.kind === 'dog';
+    for (const p of this.props) { if (p.broken || p.carriedBy) continue; const d = this.dist(c, p), nov = this.t - p.born < 25 ? 2.2 : 1;
+      for (const v of p.verbs) { const V = VERBS[v]; if (!V || (dog && !V.dog && !V.any && v !== 'olfatear') || (!dog && V.dog)) continue; if (p.busy >= (p.slots || 1) && !V.shared) continue;
+        let s = 0; for (const n in V.need) s += (1.1 - c.needs[n]) * V.need[n] * c.pers[n]; s *= (p.user ? 2 * pull : 1) * (p.weight || 1) * nov / (1 + d / 9);
+        opts.push([s, { p, v }]); }
+      if (dog && (p.user || Math.random() < 0.3)) opts.push([(1.1 - c.needs.curiosidad) * 0.6 * (p.user ? 2 * pull : 1) / (1 + d / 9), { p, v: 'olfatear' }]); }
+    for (const b of this.chars) { if (b === c || b.act?.locked) continue; const d = this.dist(c, b);
+      if (!dog && b.kind === 'person') opts.push([(1.1 - c.needs.social) * soc * 1.1 / (1 + d / 10), { b, v: ['saludar', 'chocar', 'charlar', 'bailarJuntos'][(Math.random() * 4) | 0] }]);
+      if (!dog && b.kind === 'dog') opts.push([(1.1 - c.needs.social) * 0.7 / (1 + d / 10), { b, v: 'acariciarPerro' }]);
+      if (dog && b.kind === 'person') opts.push([(1.1 - c.needs.social) * 0.8 / (1 + d / 10), { b, v: 'seguir' }]);
+      if (dog && b.kind === 'dog') opts.push([(1.1 - c.needs.fun) * 0.7 / (1 + d / 10), { b, v: 'jugar' }]); }
+    if (dog) opts.push([(1.1 - c.needs.energia) * 0.5, { v: 'tumbarse' }]);
+    opts.push([0.12 + (P.wActivity != null ? (1 - P.wActivity) * 0.3 : 0.1), { v: 'pasear' }]);
+    opts.sort((a, b) => b[0] - a[0]); const top = opts.slice(0, 3), tot = top.reduce((s, o) => s + Math.max(0.001, o[0]), 0); let k = Math.random() * tot, ch = top[0][1];
+    for (const o of top) { k -= Math.max(0.001, o[0]); if (k <= 0) { ch = o[1]; break; } }
+    this.plan(c, ch);
+  }
+  plan(c, o) {
+    if (o.v === 'pasear') { const s = this.randomWalk(); this.go(c, s[0], s[1], null); return; }
+    if (o.v === 'tumbarse') { this.start(c, 'tumbarse', null); return; }
+    if (o.b) { const b = o.b; if (o.v === 'seguir') { c.follow = b; c.followT = 6 + Math.random() * 6; return; }
+      const side = c.x < b.x ? -1 : 1; this.go(c, b.x + side * (this.nav.kind === 'iso' ? 0.9 : 3), b.y, () => this.social(c, b, o.v)); return; }
+    const p = o.p; if (p.ball && c.kind === 'dog') { c.chase = p; return; }
+    const slot = p.busy % Math.max(1, p.slots || 1), s = this.spotFor(p, slot); p.busy++; c.claim = p;
+    this.go(c, s[0], s[1], () => this.start(c, o.v, p)) || (p.busy = Math.max(0, p.busy - 1), c.claim = null);
+  }
+  start(c, v, p) {
+    const V = VERBS[v] || VERBS.mirar, dur = V.dur[0] + Math.random() * (V.dur[1] - V.dur[0]); c.path = null;
+    c.act = { v, p, t: 0, dur, anim: c.kind === 'dog' && !['sit', 'jump', 'idle'].includes(V.anim) ? 'idle' : V.anim };
+    if (p) c.dir = p.x >= c.x ? 1 : -1;
+    if (V.icon && Math.random() < 0.8) this.bubble(c, { icon: V.icon }, Math.min(dur, 2.5));
+    if (V.special === 'kick' && p) { const a = Math.atan2(p.y - c.y, p.x - c.x) + (Math.random() - 0.5); const k = this.nav.kind === 'iso' ? 5 : 18; p.vx = Math.cos(a) * k; p.vy = Math.sin(a) * k * 0.6; p.vz = 60; this.pop(p, '¡GOL!', '#ffffff', 0.25); }
+    if (V.special === 'carry' && p && !p.carriedBy) { p.carriedBy = c; c.carry = p; this.rebuildNav(); const s = this.randomWalk(); c.act = null; this.go(c, s[0], s[1], () => { this.drop(c); this.bubble(c, { icon: 'star' }, 1.5); }); }
+    if (V.special === 'teleport') { this.burst(c, '#c070ff', 14); setTimeout(() => { const s = this.randomWalk(); c.x = s[0]; c.y = s[1]; this.burst(c, '#70ffff', 14); }, 400); }
+    if (V.special === 'ride' && p) { c.ride = p; p.carriedBy = c; this.rebuildNav(); const s = this.randomWalk(); c.act = null; this.go(c, s[0], s[1], () => { c.ride = null; p.carriedBy = null; p.x = c.x + 0.6; p.y = c.y; this.rebuildNav(); this.release(c); }); }
+    if (V.fx === 'flash') this.flashT = 0.12;
+    if (V.special === 'open' && p && !p.open) { p.open = 1; this.hud.score += 200; this.say('¡TESORO!', 2.5); for (let k = 0; k < 6; k++) this.coin(p.x + (Math.random() - 0.5), p.y + (Math.random() - 0.5)); }
+  }
+  social(c, b, v) {
+    if (!b || b.act?.locked) return; const dur = 2.5 + Math.random() * 3, an = { saludar: 'wave', chocar: 'cheer', charlar: 'idle', bailarJuntos: 'dance', acariciarPerro: 'cheer', jugar: 'jump' }[v] || 'wave';
+    c.dir = b.x >= c.x ? 1 : -1; b.dir = -c.dir; b.path = null; c.act = { v, t: 0, dur, anim: an, with: b }; b.act = { v, t: 0, dur, anim: b.kind === 'dog' ? (v === 'jugar' ? 'jump' : 'idle') : an, with: c };
+    const ic = { saludar: '!', chocar: 'star', charlar: ['heart', 'note', '?', '!', '…'][(Math.random() * 5) | 0], bailarJuntos: 'note', acariciarPerro: 'heart', jugar: '!' }[v];
+    this.bubble(c, { icon: ic }, 2); if (v === 'charlar') setTimeout(() => this.bubble(b, { icon: ['heart', '!', '?', 'note'][(Math.random() * 4) | 0] }, 2), 900);
+    if (b.kind === 'dog' && v === 'acariciarPerro') this.bubble(b, { text: '¡GUAU!' }, 1.6);
+    c.needs.social = Math.min(1, c.needs.social + 0.4); b.needs.social = Math.min(1, b.needs.social + 0.3);
+    if (v === 'chocar') this.burst({ x: (c.x + b.x) / 2, y: (c.y + b.y) / 2, z: 18 }, '#ffe14d', 8);
+  }
+  release(c) { if (c.claim) { c.claim.busy = Math.max(0, c.claim.busy - 1); c.claim = null; } }
+  drop(c) { const p = c.carry; if (!p) return; p.carriedBy = null; p.x = c.x + (this.nav.kind === 'iso' ? 0.6 : 2) * c.dir; p.y = c.y; [p.x, p.y] = this.nearestWalk(p.x | 0, p.y | 0).map(v => v + 0.5); c.carry = null; this.rebuildNav(); }
+  bubble(c, b, dur) { c.bubble = { ...b, t: dur }; }
+  say(s, dur = 2.5) { this.hud.msg = s; this.hud.msgT = dur; this.hud.msgStart = this.t; }
+  pop(e, txt, col, z = 0.2) { const [x, y] = this.nav.toS(e.x, e.y, (e.z || 0) + 24); this.parts.push({ x, y, vx: 0, vy: -14, life: 1.2, max: 1.2, txt, c: rgb(col) }); }
+  burst(e, col, n = 10) { const [x, y] = this.nav.toS(e.x, e.y, (e.z || 0) + 10); const c = rgb(col); for (let k = 0; k < n; k++) { const a = Math.random() * 6.28, s = 10 + Math.random() * 30; this.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 10, life: 0.6 + Math.random() * 0.5, max: 1, c, g: 30 }); } }
+  coin(x, y) { this.props.push({ name: 'Moneda', verbs: [], s: { w: 7, h: 7, ax: 3, ay: 6 }, coin: 1, x, y, z: 6, vz: 40, id: this.uid++, busy: 0, flat: 1, born: this.t }); }
+
+  // ---------- simulación ----------
+  update(dt, P, lv) {
+    dt *= P.wSpeed ?? 1; this.t += dt; const N = this.nav, iso = N.kind === 'iso';
+    const music = Math.min(1, (lv[0] + lv[1]) * 0.8) * (P.wMusic ?? 1);
+    // jugador (Recreativa 90): mando, teclado o cruceta táctil
+    let pl = null; if (this.def.arcade) { pl = this.player(); if (pl && this.input) this.drive(pl, this.input.poll(), dt); }
+    for (const c of this.chars) {
+      for (const n of NEEDS) c.needs[n] = Math.max(0, c.needs[n] - dt * 0.012 * c.pers[n]);
+      if (c.bubble && (c.bubble.t -= dt) <= 0) c.bubble = null;
+      c.vz -= 240 * dt; c.z = Math.max(0, c.z + c.vz * dt); if (c.z === 0) c.vz = 0;
+      if (Math.abs(c.vx) + Math.abs(c.vy) > 0.01) { const nx = c.x + c.vx * dt, ny = c.y + c.vy * dt; if (N.walk[Math.floor(ny) * N.gw + Math.floor(nx)]) { c.x = nx; c.y = ny; } c.vx *= Math.pow(0.02, dt); c.vy *= Math.pow(0.02, dt); }
+      if (c === pl && this.input?.used && this.t - (c.lastInput || -99) < 25) continue;
+      if (c.act) { c.act.t += dt; if (c.act.v === 'bailar' || c.act.v === 'pinchar' || c.act.v === 'bailarJuntos') c.act.speed = 1 + music * 2;
+        if (c.act.t >= c.act.dur) { const V = VERBS[c.act.v]; if (V) for (const n in V.need) c.needs[n] = Math.min(1, c.needs[n] + V.need[n] * 0.8); if (V?.fx === 'splash' || c.act.v === 'chapotear') this.burst(c, '#8fd8ff', 8);
+          if (V?.fx === 'sparkle') this.burst(c, '#ffe0ff', 6); c.act = null; this.release(c); c.think = 0.4 + Math.random() * 1.5 / Math.max(0.2, P.wActivity ?? 0.6); }
+        continue; }
+      // perro: perseguir la pelota y traerla
+      if (c.chase) { const b = c.chase; if (b.carriedBy && b.carriedBy !== c) c.chase = null; else if (this.dist(c, b) < (iso ? 0.7 : 0.9)) { b.carriedBy = c; c.carry = b; c.chase = null; this.bubble(c, { text: '¡GUAU!' }, 1.2);
+          const own = this.chars.filter(x => x.kind === 'person'); const o = own[(Math.random() * own.length) | 0]; if (o) this.go(c, o.x + 0.8, o.y, () => { this.drop(c); this.bubble(c, { icon: 'heart' }, 1.5); }); }
+        else if (!c.path || (c.repath = (c.repath || 0) - dt) < 0) { c.repath = 0.5; this.go(c, b.x, b.y, null); } }
+      if (c.follow && !c.path) { if ((c.followT -= dt) < 0) c.follow = null; else if (this.dist(c, c.follow) > (iso ? 1.4 : 1.5)) this.go(c, c.follow.x - c.follow.dir * (iso ? 0.8 : 2.5), c.follow.y + 0.3, null); }
+      if (c.path) { const [tx, ty] = c.path[0], dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy), sp = c.spd * (iso ? 1 : N.unit) * dt;
+        if (d <= sp) { c.x = tx; c.y = ty; c.path.shift(); if (!c.path.length) { c.path = null; const g = c.goal; c.goal = null; if (g) g(); } }
+        else { c.x += dx / d * sp; c.y += dy / d * sp; if (Math.abs(dx) > 0.05) c.dir = (iso ? dx - dy : dx) > 0 ? 1 : -1; }
+        continue; }
+      if ((c.think -= dt) <= 0 && !c.chase && !c.follow) this.decide(c, P);
+    }
+    // separación: nadie se queda encima de otro
+    for (let i = 0; i < this.chars.length; i++) for (let j = i + 1; j < this.chars.length; j++) { const a = this.chars[i], b = this.chars[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), m = iso ? 0.45 : 1.6;
+      if (d > 0.001 && d < m && !a.act?.with && !b.act?.with) { const k = (m - d) * 0.5 * Math.min(1, dt * 8); if (!a.act) { a.x -= dx / d * k; a.y -= dy / d * k; } if (!b.act) { b.x += dx / d * k; b.y += dy / d * k; } } }
+    // pelotas y monedas (física sencilla con rebote)
+    for (const p of this.props) { if (p.carriedBy) { const c = p.carriedBy; p.x = c.x; p.y = c.y; p.z = (c.z || 0) + (c.kind === 'dog' ? 6 : c.fh ? c.fh - 6 : 26); continue; }
+      if (p.ball || p.coin) { p.vz = (p.vz || 0) - 240 * dt; p.z = (p.z || 0) + p.vz * dt; if (p.z < 0) { p.z = 0; p.vz = -p.vz * 0.45; if (Math.abs(p.vz) < 8) p.vz = 0; }
+        if (p.ball) { const nx = p.x + p.vx * dt, ny = p.y + p.vy * dt; if (nx > 0.3 && nx < N.gw - 0.3 && N.walk[Math.floor(p.y) * N.gw + Math.floor(nx)] !== 0) p.x = nx; else p.vx = -p.vx * 0.6;
+          if (ny > 0.3 && ny < N.gh - 0.3 && N.walk[Math.floor(ny) * N.gw + Math.floor(p.x)] !== 0) p.y = ny; else p.vy = -p.vy * 0.6; const f = Math.pow(0.25, dt); p.vx *= f; p.vy *= f;
+          if (Math.hypot(p.vx, p.vy) > 1.5) for (const c of this.chars) if (c.kind === 'dog' && !c.carry && !c.act && Math.random() < dt * 0.8) c.chase = p; } } }
+    if (pl) for (const p of this.props) if (p.coin && !p.taken && this.dist(pl, p) < 0.6 && p.z < 4) { p.taken = 1; this.hud.coins++; this.hud.score += 50; this.burst(p, '#ffd75e', 6); }
+    this.props = this.props.filter(p => !p.taken);
+    for (const q of this.parts) { q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.g) q.vy += q.g * dt; } this.parts = this.parts.filter(q => q.life > 0);
+    if (this.hud.msgT > 0) this.hud.msgT -= dt; if (this.flashT > 0) this.flashT -= dt; this.music = music;
+  }
+  player() { const ps = this.chars.filter(c => c.kind === 'person'); if (!ps.length) return null; const u = ps.filter(c => c.user); const list = u.length ? u : ps; this.pIdx = (this.pIdx || 0) % list.length; return list[this.pIdx]; }
+  // control directo del jugador en la sala isométrica
+  drive(c, s, dt) {
+    const N = this.nav; if (s.swapP) { this.pIdx = (this.pIdx || 0) + 1; this.say('CAMBIO DE PERSONAJE', 1.5); }
+    if (Math.abs(s.x) + Math.abs(s.y) > 0.2 || s.jumpP || s.hitP || s.actP) { c.lastInput = this.t; if (c.act && !c.act.locked) { c.act = null; this.release(c); } c.path = null; c.follow = null; }
+    const tw2 = N.tw / 2, th2 = N.th / 2; let gx = (s.x / tw2 + s.y / th2) / 2, gy = (s.y / th2 - s.x / tw2) / 2; const m = Math.hypot(gx, gy);
+    if (m > 0.01) { gx /= m; gy /= m; const sp = 2.6 * dt * Math.min(1, Math.hypot(s.x, s.y)); const nx = c.x + gx * sp, ny = c.y + gy * sp;
+      const free = (x, y) => x > 0.2 && y > 0.2 && x < N.gw - 0.2 && y < N.gh - 0.2 && (N.walk[Math.floor(y) * N.gw + Math.floor(x)] || c.z > 10);
+      if (free(nx, c.y)) c.x = nx; if (free(c.x, ny)) c.y = ny; c.dir = s.x > 0.1 ? 1 : s.x < -0.1 ? -1 : c.dir; c.face = [gx, gy]; c.moving = true; } else c.moving = false;
+    if (s.jumpP && c.z === 0) { c.vz = 95; this.input.rumble(40, 0.2); }
+    if (s.hitP) { c.punchT = 0.3; const f = c.face || [c.dir, 0];
+      for (const p of this.props) { if (!(p.breakable || p.chest) || p.broken) continue; const dx = p.x - c.x, dy = p.y - c.y, d = Math.hypot(dx, dy); if (d > 1.3 || dx * f[0] + dy * f[1] < -0.2) continue;
+        p.shake = 0.3; this.input.rumble(90, 0.7); if (p.chest) { if (!p.open) this.start(c, 'abrir', p); c.act = null; continue; }
+        if (--p.hp <= 0) { p.broken = 1; this.rebuildNav(); this.burst(p, '#8a5a2b', 12); this.coin(p.x, p.y); this.hud.score += 100; this.pop(p, '¡CRAC!', '#ffd75e'); } }
+      for (const b of this.chars) { if (b === c) continue; const dx = b.x - c.x, dy = b.y - c.y, d = Math.hypot(dx, dy); if (d > 1.2 || dx * f[0] + dy * f[1] < -0.2) continue;
+        b.vx = dx / (d || 1) * 4; b.vy = dy / (d || 1) * 4; b.vz = 60; b.act = null; b.path = null; this.release(b); this.bubble(b, b.kind === 'dog' ? { text: '¡GUAU!' } : { text: '¡AY!' }, 1.2); this.pop(b, '¡POW!', '#ffe14d'); this.hud.score += 10; this.input.rumble(120, 0.9); } }
+    if (s.actP) { let best = null, bd = 1.6; for (const p of this.props) { if (p.broken || p.coin || !p.verbs.length) continue; const d = this.dist(c, p); if (d < bd) { bd = d; best = p; } } if (best) this.start(c, best.verbs[0], best); }
+    if (c.punchT > 0) c.punchT -= dt;
+  }
+
+  // ---------- dibujo ----------
+  land(P) {
+    if (!this.landSrc || (P.wLand ?? 1) <= 0) return null; if (this.landCv && this.landKey === this.key + this.landSrc.id) return this.landCv;
+    const scene = this.nav.kind === 'scene', h = scene ? Math.round((this.g.horizon || this.aH * 0.6) + 2) : this.aH, w = this.aW, img = this.landSrc.image;
+    const k = Math.max(w / img.width, h / img.height), cw = Math.round(w / k), ch = Math.round(h / k), cx = document.createElement('canvas'); cx.width = cw; cx.height = ch;
+    cx.getContext('2d').drawImage(img, (img.width - cw) / 2, scene ? Math.max(0, img.height - ch) * 0.55 : (img.height - ch) / 2, cw, ch, 0, 0, cw, ch);
+    const pb = downsample(cx, w, h); toPalette(pb, this.def.land, 1); if (!scene) for (let i = 0; i < pb.d.length; i++) pb.d[i] = shade(pb.d[i], 0.55);
+    this.landKey = this.key + this.landSrc.id; return (this.landCv = pb.canvas());
+  }
+  render(P, lv) {
+    const x = this.ctx, N = this.nav, g = this.g, L = this.layers, t = this.t; x.imageSmoothingEnabled = false; x.globalAlpha = 1;
+    const land = this.land(P);
+    if (N.kind === 'scene') { x.drawImage(land || L.sky, 0, 0); const lw = P.wLand ?? 1;
+      if (land && lw < 1) { x.globalAlpha = 1 - lw; x.drawImage(L.sky, 0, 0); x.drawImage(L.mid, 0, 0); x.globalAlpha = 1; }
+      if (land) { const hz = Math.max(0, Math.round((this.g.horizon || 0) - 2)); x.drawImage(L.mid, 0, hz, this.aW, this.aH - hz, 0, hz, this.aW, this.aH - hz); }   // el paisaje sustituye al fondo; el suelo se queda
+      else x.drawImage(L.mid, 0, 0); }
+    else { x.drawImage(L.back, 0, 0); if (land) { x.globalAlpha = 0.8 * (P.wLand ?? 1); x.drawImage(land, 0, 0); x.globalAlpha = 1; } }
+    this.ambient(P, lv, false);
+    if (N.kind === 'iso') x.drawImage(L.base, 0, 0);
+    if (this.id === 'disco') this.danceFloor(lv);
+    // todo lo que tiene pies, ordenado por profundidad
+    const items = [];
+    for (const p of this.props) { if (p.invisible || p.broken && !p.breakable) continue; const [sx, sy] = N.toS(p.x, p.y, p.z || 0); items.push([N.kind === 'iso' ? p.x + p.y + (p.carriedBy ? 0.2 : 0) : p.y + (p.carriedBy ? 0.2 : 0), 0, p, sx, sy]); }
+    for (const c of this.chars) { const [sx, sy] = N.toS(c.x, c.y, c.z); items.push([N.kind === 'iso' ? c.x + c.y : c.y, 1, c, sx, sy]); }
+    items.sort((a, b) => a[0] - b[0]);
+    for (const [, k, e, sx, sy] of items) { if (k) this.drawChar(e, sx, sy, P); else this.drawProp(e, sx, sy, P); }
+    if (L.fg) x.drawImage(L.fg, 0, 0);
+    this.ambient(P, lv, true);
+    for (const c of this.chars) if (c.bubble) this.drawBubble(c);
+    for (const q of this.parts) { const a = q.life / q.max; if (q.txt) { this.txt(q.txt, Math.round(q.x - textW(q.txt) / 2), Math.round(q.y), q.c, rgb('#000000')); continue; }
+      if (a > 0.2 || bayer(q.x | 0, q.y | 0) < a * 4) { x.fillStyle = '#' + (q.c & 0xffffff).toString(16).padStart(6, '0').replace(/(..)(..)(..)/, '$3$2$1'); x.fillRect(Math.round(q.x), Math.round(q.y), 1, 1); } }
+    if (this.sel) this.drawSel();
+    if (this.def.arcade) this.drawHud(P);
+  }
+  hex(c) { const A = unpack(c); return `rgb(${A[0]},${A[1]},${A[2]})`; }
+  txt(s, x0, y0, c, sh) { const pb = new PixBuf(textW(s) + 2, 7); text(pb, s, 0, 0, c, sh); this.ctx.drawImage(pb.canvas(), x0, y0); }
+  drawProp(p, sx, sy, P) {
+    const x = this.ctx, s = p.s, t = this.t;
+    if (p.coin) { const f = Math.floor(t * 8) % 4, w = [5, 3, 1, 3][f]; x.fillStyle = '#ffd75e'; x.fillRect(Math.round(sx - w / 2), Math.round(sy - 6), w, 5); x.fillStyle = '#b8860b'; x.fillRect(Math.round(sx - w / 2), Math.round(sy - 2), w, 1); return; }
+    if (!s.cv) s.cv = s.pb.canvas();
+    let ox = 0; if (p.shake > 0) { p.shake -= 1 / 60; ox = Math.round(Math.sin(t * 60) * 1.5); }
+    if (p.light) { const [lx, ly] = [sx, sy - s.h * 0.8]; for (let j = -10; j <= 10; j++) for (let i = -14; i <= 14; i++) { const d = Math.hypot(i / 14, j / 10); if (d < 1 && bayer(lx + i | 0, ly + j | 0) < (1 - d) * 0.35 * (0.85 + 0.15 * Math.sin(t * 9))) { x.fillStyle = this.hex(p.light); x.fillRect(Math.round(lx + i), Math.round(ly + j), 1, 1); } } }
+    if (p.user && !p.carriedBy) { x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(Math.round(sx - s.w * 0.35), Math.round(sy - (p.z || 0) * 0), Math.round(s.w * 0.7), 2); }
+    const bob = p.user && !p.carriedBy && !p.ball ? Math.round(Math.max(0, Math.sin(t * 2 + p.id)) * 1.5) : 0;
+    if (p.broken) return;
+    let cv = s.cv; if (p.open && p.chest) { if (!p.openCv) { const pb = new PixBuf(s.w, s.h); pb.blit(s.pb, 0, 3); pb.rect(0, 0, s.w, 3, rgb('#5e3a1c')); pb.rect(2, 4, s.w - 4, 2, rgb('#ffd75e')); p.openCv = pb.canvas(); } cv = p.openCv; }
+    x.drawImage(cv, Math.round(sx - s.ax + ox), Math.round(sy - s.ay - bob));
+    if (p.fire) flame(x, Math.round(sx - s.ax + p.fire[0]), Math.round(sy - s.ay + p.fire[1]), t);
+    if (p.user && Math.sin(t * 3 + p.id * 2) > 0.97) { x.fillStyle = '#ffffff'; x.fillRect(Math.round(sx - s.ax + Math.random() * s.w), Math.round(sy - s.ay - bob + Math.random() * s.h), 1, 1); }
+    if (p.portal) { const cx = sx - s.ax + 15, cy = sy - s.ay + 15; for (let k = 0; k < 90; k++) { const a = k * 0.7 + t * 3, r = (k % 11) + Math.sin(t * 2 + k) * 1.5; x.fillStyle = ['#ff2bd6', '#2ee6ff', '#ffd400', '#39ff14'][k % 4]; x.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r), 1, 1); } }
+    if (p.pulse) { const b = Math.round((this.music || 0) * 2); if (b) { x.fillStyle = 'rgba(255,43,214,0.5)'; x.fillRect(Math.round(sx - s.ax - b), Math.round(sy - s.ay - b), s.w + 2 * b, 1); } }
+  }
+  drawChar(c, sx, sy, P) {
+    const x = this.ctx; let anim = 'idle', f = 0, sp = 1;
+    if (c.punchT > 0) anim = 'punch', f = 1; else if (c.z > 2) anim = 'jump'; else if (c.act) { anim = c.act.anim; sp = c.act.speed || 1; } else if (c.path || c.moving || c.chase) anim = c.carry && c.kind === 'person' ? 'carry' : 'walk';
+    if (c.ride) anim = 'sit';
+    const n = ANIMS[anim] || 1, rate = anim === 'walk' || anim === 'carry' ? 8 : anim === 'dance' ? 4 * sp : 2.5; f = c.punchT > 0 ? 1 : Math.floor(this.t * rate + c.id) % n;
+    if (c.kind === 'dog' && !['idle', 'walk', 'sit', 'jump'].includes(anim)) anim = 'idle';
+    const cv = this.frame(c, anim, c.kind === 'dog' ? (anim === 'walk' ? Math.floor(this.t * 10 + c.id) % 4 : 0) : f);
+    x.fillStyle = 'rgba(0,0,0,0.35)'; const shw = Math.round(cv.width * 0.45); x.fillRect(Math.round(sx - shw / 2), Math.round(sy + c.z - 1), shw, 2);
+    const dx = Math.round(sx - cv.width / 2), dy = Math.round(sy - cv.height + 2);
+    if (c.dir < 0) { x.save(); x.translate(dx + cv.width, dy); x.scale(-1, 1); x.drawImage(cv, 0, 0); x.restore(); } else x.drawImage(cv, dx, dy);
+    if (this.def.arcade && c === this.player() && this.input?.used) { x.fillStyle = '#ffd75e'; x.fillRect(Math.round(sx - 1), dy - 5 + Math.round(Math.sin(this.t * 6)), 3, 2); x.fillRect(Math.round(sx), dy - 3 + Math.round(Math.sin(this.t * 6)), 1, 1); }
+    c.box = [dx, dy, cv.width, cv.height];
+  }
+  drawBubble(c) {
+    const b = c.bubble, x = this.ctx, [sx, sy] = this.nav.toS(c.x, c.y, c.z), top = sy - (c.box ? c.box[3] : 28) - 2;
+    const w = b.text ? textW(b.text) + 6 : 11, h = b.text ? 9 : 11, bx = Math.round(sx - w / 2), by = Math.round(top - h - 3);
+    x.fillStyle = '#101018'; x.fillRect(bx - 1, by - 1, w + 2, h + 2); x.fillStyle = '#ffffff'; x.fillRect(bx, by, w, h); x.fillRect(Math.round(sx) - 1, by + h, 3, 2); x.fillStyle = '#101018'; x.fillRect(Math.round(sx), by + h + 2, 1, 1);
+    if (b.text) this.txt(b.text, bx + 3, by + 2, rgb('#101018'));
+    else { const ic = ICONS[b.icon] || ICONS['!']; x.fillStyle = ICOL[b.icon] || '#202020'; for (let j = 0; j < 7; j++) for (let i = 0; i < 7; i++) if (ic[j][i] === '1') x.fillRect(bx + 2 + i, by + 2 + j, 1, 1); }
+  }
+  drawSel() {
+    const e = this.sel, x = this.ctx; if (this.t - this.selT > 5 || (!this.chars.includes(e) && !this.props.includes(e))) { this.sel = null; return; }
+    const [sx, sy] = this.nav.toS(e.x, e.y, e.z || 0), h = e.box ? e.box[3] : e.s ? e.s.h : 24, bx = Math.round(sx - 4), by = Math.round(sy - h - 13);
+    x.fillStyle = '#101018'; x.fillRect(bx - 1, by - 1, 11, 11); x.fillStyle = '#e8283a'; x.fillRect(bx, by, 9, 9); x.fillStyle = '#ffffff'; for (let k = 1; k < 8; k++) { x.fillRect(bx + k, by + k, 1, 1); x.fillRect(bx + 8 - k, by + k, 1, 1); }
+    this.selBox = [bx - 3, by - 3, 15, 15];
+    if (Math.floor(this.t * 4) % 2) { x.strokeStyle = '#ffffff'; x.lineWidth = 1; const bw = e.box ? e.box[2] : e.s ? e.s.w : 16; x.strokeRect(Math.round(sx - bw / 2) - 1.5, by + 11.5, bw + 2, h - 1); }
+  }
+  danceFloor(lv) {
+    const x = this.ctx, N = this.nav, d = this.g.dance, t = this.t, beat = Math.floor(t * 2 + (lv[3] > 0.5 ? 1 : 0)), cols = ['#ff2bd6', '#00e5ff', '#39ff14', '#ffd400', '#7b2cff'];
+    for (let j = 0; j < d.s; j++) for (let i = 0; i < d.s; i++) { const on = ((i * 7 + j * 3 + beat) % 5), k = 0.35 + 0.65 * Math.min(1, (lv[0] || 0) * 2 + 0.25);
+      const P4 = [N.toS(d.x0 + i, d.y0 + j), N.toS(d.x0 + i + 1, d.y0 + j), N.toS(d.x0 + i + 1, d.y0 + j + 1), N.toS(d.x0 + i, d.y0 + j + 1)];
+      x.fillStyle = cols[on]; x.globalAlpha = on < 2 ? k : 0.25; x.beginPath(); x.moveTo(P4[0][0], P4[0][1] + 1); x.lineTo(P4[1][0] - 1, P4[1][1]); x.lineTo(P4[2][0], P4[2][1] - 1); x.lineTo(P4[3][0] + 1, P4[3][1]); x.closePath(); x.fill(); }
+    x.globalAlpha = 1;
+  }
+  ambient(P, lv, front) {
+    const x = this.ctx, a = P.wAmb ?? 1, t = this.t, W = this.aW, H = this.aH, amb = this.g.ambient, r = rngf(7);
+    if (amb === 'fireflies' && front) for (let k = 0; k < 34 * a; k++) { const px = (r() * W + Math.sin(t * 0.3 + k) * 14 + t * 2) % W, py = H * 0.2 + r() * H * 0.7 + Math.sin(t * 0.7 + k * 1.3) * 6, on = Math.sin(t * 2 + k * 2.1) > -0.2;
+      if (!on) continue; x.globalAlpha = 0.35; x.fillStyle = '#c0e84f'; x.fillRect(Math.round(px) - 1, Math.round(py), 3, 1); x.fillRect(Math.round(px), Math.round(py) - 1, 1, 3); x.globalAlpha = 1; x.fillStyle = '#f4ff9a'; x.fillRect(Math.round(px), Math.round(py), 1, 1); }
+    if (amb === 'rain' && front) { x.fillStyle = 'rgba(170,200,235,0.55)'; for (let k = 0; k < 160 * a; k++) { const px = (r() * W * 1.3 - t * 60 * (0.8 + r() * 0.4)) % W, py = (r() * H + t * 190 * (0.8 + r() * 0.4)) % H; x.fillRect(Math.round((px + W) % W), Math.round(py), 1, 3); }
+      x.fillStyle = 'rgba(200,225,255,0.7)'; for (let k = 0; k < 20 * a; k++) { const sx = (r() * W + Math.floor(t * 7 + k) * 37) % W, sy = this.g.horizon + 6 + r() * (H - this.g.horizon - 8); if ((t * 7 + k) % 1 < 0.3) { x.fillRect(Math.round(sx) - 1, Math.round(sy), 1, 1); x.fillRect(Math.round(sx) + 1, Math.round(sy), 1, 1); } } }
+    if (amb === 'stars8' && !front) for (let k = 0; k < 40 * a; k++) { if (Math.sin(t * 3 + k * 7.1) < 0.6) continue; x.fillStyle = ['#ffffff', '#2ee6ff', '#ff2bd6'][k % 3]; x.fillRect(Math.round(r() * W), Math.round(r() * H * 0.6), 1, 1); }
+    if (amb === 'river' && !front) { const N = this.nav; x.fillStyle = '#cfe8ff'; for (const k of this.g.river) { const gx = k % N.n, gy = (k / N.n) | 0; for (let m = 0; m < 2; m++) { const f = ((t * 0.6 + m * 0.5 + gx * 0.13) % 1), [px, py] = N.toS(gx + 0.2 + f * 0.6, gy + f, 0); x.fillRect(Math.round(px), Math.round(py) + 2, 2, 1); } } }
+    if (amb === 'monoliths' && !front) { const hz = this.g.mono.hz; for (let k = 0; k < 5; k++) { const mx = W * (0.2 + k * 0.15), my = hz - 30 - (k % 2) * 12 + Math.sin(t * 0.8 + k) * 3, w = 5 + (k % 3) * 2, h = 12 + (k % 2) * 6;
+        x.fillStyle = '#ff8a3d'; x.fillRect(Math.round(mx), Math.round(my), w, h); x.fillStyle = '#b23a2a'; x.fillRect(Math.round(mx + w - 2), Math.round(my), 2, h); x.fillStyle = '#ffc15e'; x.fillRect(Math.round(mx), Math.round(my), w, 1); }
+      if ((t % 6) < 0.6) { const f = (t % 6) / 0.6; x.fillStyle = '#fff1b0'; for (let k = 0; k < 8; k++) x.fillRect(Math.round(W * (0.7 - f * 0.4) - k * 2), Math.round(H * 0.08 + f * 18 + k), 1, 1); } }
+    if (amb === 'disco' && front) { const N = this.nav, ball = N.toS(5.5, 5.5, N.th * 9), cols = ['#ff2bd6', '#00e5ff', '#39ff14', '#ffd400'];
+      x.fillStyle = '#c8c8d8'; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (i * i + j * j <= 10) { x.fillStyle = ((i + j + Math.floor(t * 6)) & 1) ? '#ffffff' : '#8a8aa0'; x.fillRect(ball[0] + i, ball[1] + j, 1, 1); }
+      x.fillStyle = '#8a8aa0'; x.fillRect(ball[0], 0, 1, Math.max(0, ball[1] - 3));
+      for (let k = 0; k < 14 * a; k++) { const ang = k * 0.45 + t * 0.9, rr = 20 + (k % 5) * 14, [lx, ly] = [ball[0] + Math.cos(ang) * rr * 1.6, ball[1] + 46 + Math.sin(ang) * rr * 0.6]; x.fillStyle = cols[k % 4]; x.fillRect(Math.round(lx), Math.round(ly), 2, 1); }
+      const lv0 = Math.min(1, (lv[0] || 0) * 2 + 0.2); x.globalAlpha = 0.5 * lv0; for (let k = 0; k < 4; k++) { const ang = Math.sin(t * 0.8 + k * 1.7) * 0.8 + (k < 2 ? 0.6 : 2.5); x.strokeStyle = cols[k]; x.beginPath(); x.moveTo(k < 2 ? 0 : W, 4); x.lineTo((k < 2 ? 0 : W) + Math.cos(ang) * W, 4 + Math.abs(Math.sin(ang)) * H); x.stroke(); } x.globalAlpha = 1; }
+    if (amb === 'torches' && !front) for (const [gx, gy, z] of this.g.torches) { const [sx, sy] = this.nav.toS(gx, gy, z); x.fillStyle = '#3b2412'; x.fillRect(sx - 1, sy, 3, 6); flame(x, sx, sy, t + gx);
+      for (let j = -9; j <= 9; j++) for (let i = -9; i <= 9; i++) { const d = Math.hypot(i, j) / 9; if (d < 1 && bayer(sx + i, sy + j) < (1 - d) * 0.22 * (0.8 + 0.2 * Math.sin(t * 13 + gx))) { x.fillStyle = '#ff9f1a'; x.fillRect(sx + i, sy + j - 2, 1, 1); } } }
+  }
+  drawHud(P) {
+    const x = this.ctx, W = this.aW, H = this.aH, pl = this.player(), t = this.t;
+    x.fillStyle = '#0b0b1e'; x.fillRect(2, 2, 26, 26); x.fillStyle = '#8fb0ff'; x.fillRect(3, 3, 24, 24); x.fillStyle = '#1a2a6b'; x.fillRect(4, 4, 22, 22);
+    if (pl) { if (!pl.portrait) { const pb = new PixBuf(20, 20); const h = pl.head; for (let j = 0; j < 20; j++) for (let i = 0; i < 20; i++) { const c = h.d[Math.floor(j * h.h / 20) * h.w + Math.floor(i * h.w / 20)]; if (c >>> 24) pb.px(i, j, c); } pl.portrait = pb.canvas(); } x.drawImage(pl.portrait, 5, 5); }
+    this.txt(pl ? (pl.name || 'JUGADOR 1').toUpperCase().slice(0, 12) : 'JUGADOR 1', 31, 4, rgb('#ffffff'), rgb('#1a2a6b'));
+    for (let k = 0; k < 3; k++) { const on = k < this.hud.hearts; x.fillStyle = on ? '#ff3b5a' : '#3a2a40'; x.fillRect(31 + k * 8, 12, 2, 2); x.fillRect(34 + k * 8, 12, 2, 2); x.fillRect(31 + k * 8, 13, 5, 2); x.fillRect(32 + k * 8, 15, 3, 1); x.fillRect(33 + k * 8, 16, 1, 1); }
+    const sc = String(this.hud.score).padStart(6, '0'); this.txt(sc, W - textW(sc) - 4, 4, rgb('#ffd75e'), rgb('#3a2408')); this.txt('x' + this.hud.coins, W - 18, 12, rgb('#ffffff'), rgb('#000000')); x.fillStyle = '#ffd75e'; x.fillRect(W - 24, 12, 4, 5);
+    if (this.hud.msgT > 0) { const s = this.hud.msg, n = Math.min(s.length, Math.floor((t - this.hud.msgStart) * 30)), bw = Math.min(W - 16, textW(s) + 14), bx = Math.round((W - bw) / 2), by = H - 20;
+      x.fillStyle = '#0b0b1e'; x.fillRect(bx - 1, by - 1, bw + 2, 15); x.fillStyle = '#8fb0ff'; x.fillRect(bx, by, bw, 13); x.fillStyle = '#1a2a6b'; x.fillRect(bx + 1, by + 1, bw - 2, 11); this.txt(s.slice(0, n), bx + 7, by + 4, rgb('#ffffff'), rgb('#0b0b1e')); }
+    else if (!(this.input && this.input.used) && Math.floor(t * 2) % 2) { const s = '✕ SALTAR  □ GOLPE'.replace('✕', 'X').replace('□', '#'); this.txt('PULSA X PARA JUGAR', Math.round((W - textW('PULSA X PARA JUGAR')) / 2), H - 12, rgb('#ffffff'), rgb('#000000')); }
+  }
+  // ---------- toques: seleccionar, borrar con la X y arrastrar ----------
+  toArt(u, v) { return [u * this.aW, v * this.aH]; }
+  hit(u, v) {
+    if (!this.nav) return null; const [px, py] = this.toArt(u, v);
+    if (this.sel && this.selBox) { const [bx, by, bw, bh] = this.selBox; if (px >= bx && py >= by && px < bx + bw && py < by + bh) { const e = this.sel; this.sel = null; return { remove: e.item }; } }
+    const e = this.pick(px, py); if (e) { this.sel = e; this.selT = this.t; return { select: e }; } this.sel = null; return null;
+  }
+  pick(px, py) { let best = null, bd = -1e9;
+    for (const c of this.chars) { if (!c.box || c.local) continue; const [x, y, w, h] = c.box; if (px >= x - 2 && py >= y - 2 && px < x + w + 2 && py < y + h + 2 && c.y > bd) { bd = c.y; best = c; } }
+    for (const p of this.props) { if (!p.user || p.broken) continue; const [sx, sy] = this.nav.toS(p.x, p.y, p.z || 0), s = p.s; if (px >= sx - s.ax - 2 && py >= sy - s.ay - 2 && px < sx - s.ax + s.w + 2 && py < sy - s.ay + s.h + 2 && p.y > bd) { bd = p.y; best = p; } }
+    return best; }
+  fromArt(px, py) { const N = this.nav; if (N.kind === 'scene') return [px / N.cw, (py - N.top) / N.ch]; const X = (px - N.ox) / (N.tw / 2), Y = (py - N.oy) / (N.th / 2); return [(X + Y) / 2, (Y - X) / 2]; }
+  dragStart(u, v) { const [px, py] = this.toArt(u, v), e = this.pick(px, py); if (!e) return false; this.drag = e; this.sel = e; this.selT = this.t; if (e.act) { e.act = null; this.release(e); } e.path = null; return true; }
+  dragMove(u, v) { const e = this.drag; if (!e) return; const [px, py] = this.toArt(u, v), [gx, gy] = this.fromArt(px, py + 2); const [nx, ny] = this.nearestWalk(Math.floor(gx), Math.floor(gy));
+    e.x = Math.abs(gx - nx - 0.5) < 0.6 ? gx : nx + 0.5; e.y = Math.abs(gy - ny - 0.5) < 0.6 ? gy : ny + 0.5; this.selT = this.t; }
+  dragEnd() { const e = this.drag; this.drag = null; if (e && e.s) this.rebuildNav(); if (e && e.chars === undefined && e.think !== undefined) e.think = 1.5; }
+
+  draw(P, W, H, t, outT) {
+    const gl = this.gl, dt = Math.min(0.1, Math.max(0, t - (this.lt || t))); this.lt = t;
+    this.ensure(P, W, H); this.update(dt, P, P.lv || [0, 0, 0, 0]); this.render(P, P.lv || [0, 0, 0, 0]);
+    gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.cv);
+    const u = this.p.u; gl.useProgram(this.p.p); this.R.bind(0, this.tex, u.T); gl.uniform2f(u.res, W, H); gl.uniform2f(u.tsize, this.aW, this.aH);
+    gl.uniform1f(u.sharp, P.wSharp ?? 1); gl.uniform1f(u.scan, P.wScan ?? 0); gl.uniform1f(u.light, P.wLight ?? 1); gl.uniform1f(u.flash, this.flashT > 0 ? 0.6 : 0);
+    gl.bindVertexArray(this.vao); this.R.quad(this.p, outT, W, H); gl.bindVertexArray(null);
+  }
+}
+function flame(x, fx, fy, t) { const f = Math.floor(t * 12) % 3, H = ['#fff4b0', '#ffc23a', '#ff6a1a', '#b8230e'];
+  for (let j = 0; j < 6; j++) { const w = Math.max(0, Math.round(2.2 - j * 0.38 + ((f + j) % 2 ? 0.4 : -0.2))); for (let i = -w; i <= w; i++) { x.fillStyle = H[Math.min(3, Math.floor(Math.abs(i) / Math.max(1, w) * 2 + j / 2.5))]; x.fillRect(fx + i + (j > 2 && f === 1 ? 1 : 0), fy - j, 1, 1); } } }
+export { WORLDS };

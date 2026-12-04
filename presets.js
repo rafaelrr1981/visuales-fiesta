@@ -431,6 +431,25 @@ export const CIRC_PARAMS = [
   { g: RG.m, k: 'crKick', l: 'Bombo→barajar', min: 0, max: 1, d: 0.7 },
   { g: RG.m, k: 'crHigh', l: 'Agudos→ebullición', min: 0, max: 2, d: 0.5 },
 ];
+// MUNDOS: escenarios pixel con tus invitados, sus perros y tus objetos (y una sala de recreativa con mando)
+const WG = { e: 'Escena', p: 'Personajes', a: 'Ambiente y música' };
+export const WORLD_PARAMS = [
+  { g: WG.e, k: 'wPix', l: 'Resolución (píxeles)', min: 100, max: 320, d: 180, step: 1 },
+  { g: WG.e, k: 'wSharp', l: 'Píxel nítido', min: 0, max: 1, d: 1 },
+  { g: WG.e, k: 'wScan', l: 'Líneas CRT', min: 0, max: 1, d: 0 },
+  { g: WG.e, k: 'wLight', l: 'Luz', min: 0.2, max: 1.6, d: 1 },
+  { g: WG.e, k: 'wLand', l: 'Paisaje', min: 0, max: 1, d: 1 },
+  { g: WG.e, k: 'wSeed', l: 'Variante', min: 1, max: 99, d: 1, step: 1 },
+  { g: WG.p, k: 'wCharScale', l: 'Tamaño personajes', min: 0.6, max: 2, d: 1 },
+  { g: WG.p, k: 'wObjScale', l: 'Tamaño objetos', min: 0.5, max: 2.5, d: 1.2 },
+  { g: WG.p, k: 'wSpeed', l: 'Velocidad', min: 0, max: 3, d: 1 },
+  { g: WG.p, k: 'wActivity', l: 'Actividad', min: 0, max: 1, d: 0.6 },
+  { g: WG.p, k: 'wObjPull', l: 'Atracción objetos', min: 0, max: 3, d: 1.5 },
+  { g: WG.p, k: 'wSocial', l: 'Sociabilidad', min: 0, max: 1.5, d: 0.6 },
+  { g: WG.p, k: 'wLocals', l: 'Vecinos de serie', min: 0, max: 6, d: 2, step: 1 },
+  { g: WG.a, k: 'wAmb', l: 'Ambiente', min: 0, max: 2, d: 1 },
+  { g: WG.a, k: 'wMusic', l: 'Música→baile', min: 0, max: 2, d: 1 },
+];
 // MOSAICO LED: pantalla de LEDs con columnas de filamentos enredados y teselas de ondas (réplica de vídeo)
 const MG = { b: 'Bloques', f: 'Filamentos y destellos', c: 'Color', t: 'Teselas', l: 'LEDs', m: 'Cámara y música' };
 export const MOSAIC_PARAMS = [
@@ -781,6 +800,8 @@ for (const p of STRATA_PARAMS) BASE[p.k] = p.d;
 for (const p of CFLOW_PARAMS) BASE[p.k] = p.d;
 for (const p of MOSAIC_PARAMS) BASE[p.k] = p.d;
 for (const p of CIRC_PARAMS) BASE[p.k] = p.d;
+for (const p of WORLD_PARAMS) BASE[p.k] = p.d;
+Object.assign(BASE, { wWorld: 'bosque' });
 Object.assign(BASE, { crPal: 'Cobre', crCol: 0 });
 for (const p of PHYS_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { phMode: 'memb' });
@@ -1054,6 +1075,14 @@ export const FACTORY = [
     mods: [{ t: 'vAmp', s: 'low', a: 0.5 }, { t: 'vBright', s: 'kick', a: 0.3 }] },
   { name: 'Matriz de puntos', ...BASE, view: 'dots', palette: PALETTES.Blanco, cell: 9, cut: 0.2, sparkle: 0, exposure: 1.2,
     mods: [{ t: 'bright', s: 'low', a: 0.25 }] },
+  // MUNDOS (escenarios pixel con tus invitados; Recreativa 90 se juega con mando)
+  { name: 'Mundo · Bosque encantado', ...BASE, view: 'world', wWorld: 'bosque', bloom: 0.15, vignette: 0.25 },
+  { name: 'Mundo · Isla diorama', ...BASE, view: 'world', wWorld: 'isla', bloom: 0.2, vignette: 0.1 },
+  { name: 'Mundo · 8 bits nocturno', ...BASE, view: 'world', wWorld: 'ocho', wScan: 0.3, bloom: 0.2, vignette: 0.1 },
+  { name: 'Mundo · Ciudad de lluvia', ...BASE, view: 'world', wWorld: 'ciudad', bloom: 0.25, vignette: 0.3 },
+  { name: 'Mundo · Templo synthwave', ...BASE, view: 'world', wWorld: 'templo', bloom: 0.25, vignette: 0.2 },
+  { name: 'Mundo · Discoteca 8 bits', ...BASE, view: 'world', wWorld: 'disco', wMusic: 1.5, wLocals: 3, bloom: 0.3, vignette: 0.15 },
+  { name: 'Mundo · Recreativa 90', ...BASE, view: 'world', wWorld: 'arcade', wScan: 0.25, bloom: 0.1, vignette: 0.15 },
   // CIRCUITO (la imagen como un circuito de trazos luminosos que hierve)
   { name: 'Circuito · Cobre', ...BASE, view: 'circ', crCells: 200, crWidth: 1.4, crGlow: 1.5, crWhite: 0.4, crDiag: 0.6, crTrunk: 0.2, crHi: 0.8, crContour: 0.3, bloom: 0.12, vignette: 0.12 },
   { name: 'Circuito · Fósforo', ...BASE, view: 'circ', crPal: 'Fósforo', crBoil: 0.06, crTrail: 0.86, crDiag: 0.15, crGlow: 0.8, crWhite: 0.45, crWidth: 0.8, crRoots: 0.3, crFine: 0.15, bloom: 0.1, grain: 0.04 },

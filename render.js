@@ -15,6 +15,7 @@ import { Growth } from './grow.js';
 import { Head3D } from './head3d.js';
 import { LongMovie } from './longmovie.js';
 import { Circuit } from './circuit.js';
+import { World } from './worlds.js';
 import { FS_FX, VS_LINES, FS_LINES, VS_VOX, FS_VOX, FS_SCAN, makeGlyphAtlas } from './fx.js';
 const FS_POST = `#version 300 es
 precision highp float;
@@ -374,7 +375,7 @@ export class Renderer {
   draw(P, W, H, t, layers) {
     const gl = this.gl;
     this.ensureOut(W, H);
-    if (this.grid || P.view === 'head') this.drawScene(P, W, H, t);
+    if (this.grid || P.view === 'head' || P.view === 'world') this.drawScene(P, W, H, t);
     else { gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
     const useLayers = layers && layers.some(L => (L.kind === 'video' && L.visible) || (L.maskTex && L.visible)) || (layers && layers.some(L => L.kind === 'main' && (!L.visible || L.opacity < 1 || L.mode)));
     const src = useLayers ? this.composite([...layers].reverse(), W, H) : this.outT;
@@ -399,6 +400,7 @@ export class Renderer {
     if (P.view === 'strata') { if (!this.strata) this.strata = new Strata(gl, this); this.strata.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'flor') { if (!this.flower) this.flower = new Flower(gl, this); this.flower.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'body') { if (!this.body) this.body = new BodyFX(gl, this); this.body.draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'world') { if (!this.world) this.world = new World(gl, this); this.world.items = this.worldItems || this.world.items; this.world.input = this.gameInput; this.world.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'circ') { if (!this.circ) this.circ = new Circuit(gl, this); this.circ.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'vec') { if (!this.vec) this.vec = new Vectors(gl, this); this.vec.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'fluid' || P.view === 'particles') this.sim.step(P, t);

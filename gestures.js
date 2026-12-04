@@ -21,6 +21,7 @@ const FAM = {
   'Rostro 3D': { v1: { k: 'faPitch' }, h1: { k: 'faYaw' }, p2: { k: 'faDistC', mul: 1, inv: 1 }, p3: { k: 'faAmp' }, v2: { k: 'faLines' }, h2: { k: 'faGlow' } },
   'Crecer': { v1: { k: 'grGrav' }, h1: { k: 'grAngle' }, p2: { k: 'grZoom', mul: 1 }, p3: { k: 'grBranch' }, v2: { k: 'grSpeed' }, h2: { k: 'grCurl' } },
   'Cara 3D': { v1: { k: 'hdTilt' }, h1: { k: 'hdYaw' }, p2: { k: 'hdZoom', mul: 1 }, p3: { k: 'hdPuff' }, v2: { k: 'hdSpin' }, h2: { k: 'hdLAz' } },
+  'Mundos': { v1: { k: 'black', inv: 1 }, h1: { k: 'wLight' }, p2: { k: 'wPix', mul: 1, inv: 1 }, p3: { k: 'wCharScale' }, v2: { k: 'wSpeed' }, h2: { k: 'wAmb' } },
   'Circuito': { v1: { k: 'crLo', inv: 1 }, h1: { k: 'crDiag' }, p2: { k: 'crCells', mul: 1, inv: 1 }, p3: { k: 'crGlow' }, v2: { k: 'crTrail' }, h2: { k: 'crBoil' } },
   'Long Movie': { v1: { k: 'lmMosh' }, h1: { act: 'scrub' }, p2: { k: 'lmBlock' }, p3: { k: 'lmPaint' }, v2: { k: 'lmKey' }, h2: { k: 'lmGrade' } },
 };
@@ -115,6 +116,6 @@ export class Gestures {
     if (this.g) this.finish(cancel);
     if (this.pts.size) { this.rebase(); if (wasG) this.wait = true; return; }   // tras un gesto de varios dedos, espera a soltar todos
     if (this.held) { this.on({ type: 'holdend' }); return; }
-    if (!wasG && !cancel && this.travel < 14 * this.maxN && performance.now() - this.t0 < (this.maxN > 1 ? 450 : 320)) this.on({ type: 'tap', n: this.maxN });
+    if (!wasG && !cancel && this.travel < 14 * this.maxN && performance.now() - this.t0 < (this.maxN > 1 ? 450 : 320)) this.on({ type: 'tap', n: this.maxN, x: e.clientX, y: e.clientY });
   }
 }
