@@ -18,6 +18,7 @@ export const PARAMS = [
   { g: 'Puntos y color', k: 'exposure', l: 'Exposición', min: 0.3, max: 4, step: 0.01 },
   { g: 'Puntos y color', k: 'fog', l: 'Oscurecer el fondo', min: 0, max: 1, step: 0.01 },
   { g: 'Puntos y color', k: 'sparkle', l: 'Chispas', min: 0, max: 0.2, step: 0.005 },
+  { g: 'Color', k: 'black', l: 'Negro', min: 0, max: 0.9, step: 0.01 },
   { g: 'Color', k: 'contrast', l: 'Contraste', min: 0.3, max: 2.5, step: 0.01 },
   { g: 'Color', k: 'saturation', l: 'Saturación', min: 0, max: 2.5, step: 0.01 },
   { g: 'Color', k: 'hue', l: 'Tono', min: -180, max: 180, step: 1, u: '°' },
@@ -767,7 +768,7 @@ const BASE = {
   trail: 0.35, expl: 0, swirl: 0, edge: 0.6, cut: 0.06, gamma: 1, near: 0, far: 0, smooth: 0.55, sharp: 0.6,
   cell: 10, scan: 0, edgeGlow: 0,
   fov: 40, wave: 0, waveFreq: 3, jitter: 0, contrast: 1, saturation: 1, hue: 0, temp: 0, gammaOut: 1,
-  bloom: 0.3, chroma: 0, vignette: 0.3, grain: 0, kaleido: 0, strobe: 0, invert: 0, master: 1, blend: 'add', bgReal: 0,
+  black: 0, bloom: 0.3, chroma: 0, vignette: 0.3, grain: 0, kaleido: 0, strobe: 0, invert: 0, master: 1, blend: 'add', bgReal: 0,
   flowForce: 1, vorticity: 0.4, persist: 0.7, life: 3, follow: 0.8, gravity: 0,
   mesa: false, keyOn: true, tbar: 1, bgColor: '', auto: {},
 };

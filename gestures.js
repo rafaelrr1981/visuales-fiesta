@@ -1,6 +1,6 @@
 // Gestos táctiles sobre la imagen.
 // Cada gesto se bloquea en un solo eje en cuanto se reconoce, así un movimiento no toca dos parámetros a la vez.
-//   v1  un dedo arriba/abajo        h1  un dedo izquierda/derecha
+//   v1  un dedo arriba/abajo (negro)  h1  un dedo izquierda/derecha
 //   p2  pellizco con dos dedos      p3  pellizco con tres dedos
 //   v2  dos dedos arriba/abajo      h2  dos dedos a los lados
 //   r3  girar tres dedos (siempre el tono)
@@ -40,6 +40,7 @@ export function gestureSpec(fam, P, video) {
   let m = fam === 'Física' ? PHYS[P.phMode || 'memb'] || PHYS.memb : FAM[fam];
   if (!m) m = P.view === 'fluid' ? FLUID : flat ? FLAT : ORBIT;
   m = { ...m, r3: { k: 'hue', wrap: 1 }, t2: 'reset' }; if (!m.h2) m.h2 = { k: 'saturation' };
+  if (fam !== 'Circuito') m.v1 = { k: 'black', inv: 1 };   // un dedo arriba/abajo: cantidad de negro en todos los efectos (Circuito usa su propio «Negro»)
   // efectos que tratan el vídeo (Mesa, Mesa 2, cámara plana, Long Movie): un dedo a los lados rebobina y avanza,
   // y el toque con dos dedos pausa; los generativos conservan sus parámetros aunque la entrada sea un vídeo
   const onVideo = fam === 'Long Movie' ? video === 'montage' : !!video && (fam === 'Mesa' || fam === 'Mesa 2' || flat);

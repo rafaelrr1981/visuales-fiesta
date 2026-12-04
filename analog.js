@@ -133,7 +133,7 @@ void main(){
 }`;
 
 const FS_CRT = HEAD + `
-uniform sampler2D H; uniform sampler2D D; uniform vec2 res; uniform float t, lines, scan, beam, mask, maskType, curve, halo, conv, flicker, snow, tbar;
+uniform sampler2D H; uniform sampler2D D; uniform vec2 res; uniform float t, lines, scan, beam, mask, maskType, curve, halo, conv, flicker, snow, tbar, blk;
 out vec4 o;
 void main(){
   vec2 uv = gl_FragCoord.xy / res, cuv = uv; float ins = 1.0;
@@ -158,7 +158,8 @@ void main(){
   c *= 1.0 - flicker * (0.14 * (0.5 + 0.5 * sin((cuv.y - t * 0.22) * 6.2832)) + 0.05 * h1(floor(t * 50.0)));
   c = mix(c, vec3(h2(p + fract(t * 7.0) * 100.0)), snow * 0.6);
   c *= ins;
-  o = vec4(mix(texture(D, uv).rgb, clamp(c, 0.0, 1.0), tbar), 1.0);
+  vec3 fc = mix(texture(D, uv).rgb, clamp(c, 0.0, 1.0), tbar);
+  o = vec4(max(fc - blk, 0.0) / max(1.0 - blk, 0.05), 1.0);   // cantidad de negro al final de la cadena
 }`;
 
 function hex(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
@@ -207,7 +208,7 @@ export class Analog {
       R.quad(this.pSig, dst, dst.w, dst.h);
       gl.bindTexture(gl.TEXTURE_2D, dst.t); gl.generateMipmap(gl.TEXTURE_2D);
     }
-    const u = this.pCrt.u; gl.useProgram(this.pCrt.p);
+    const u = this.pCrt.u; gl.useProgram(this.pCrt.p); gl.uniform1f(u.blk, P.black || 0);
     R.bind(0, this.hist[this.hi].t, u.H); // el último fotograma de señal escrito R.bind(1, this.src.t, u.D);
     gl.uniform2f(u.res, W, H); gl.uniform1f(u.t, t); gl.uniform1f(u.lines, P.lines || 288);
     for (const k of ['beam', 'mask', 'curve', 'halo', 'conv', 'flicker', 'snow']) gl.uniform1f(u[k], +P[k] || 0);

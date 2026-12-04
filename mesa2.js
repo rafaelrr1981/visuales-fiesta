@@ -192,8 +192,8 @@ void main(){
   if (h1(float(line) * 5.7 + frame * 13.1 + seed) < loss) iq = vec2(0.0);
   o = vec4(clamp(rgb(vec3(Y, iq * sat)), 0.0, 1.0), 1.0);
 }`;
-const FS_OUT = HEAD + `uniform sampler2D S; uniform vec2 res, pres; uniform float ntsc; out vec4 o;
-void main(){ vec2 uv = gl_FragCoord.xy / res; if (ntsc > 0.5) uv.y = (floor(uv.y * pres.y) + 0.5) / pres.y; o = vec4(texture(S, uv).rgb, 1.0); }`;
+const FS_OUT = HEAD + `uniform sampler2D S; uniform vec2 res, pres; uniform float ntsc, blk; out vec4 o;
+void main(){ vec2 uv = gl_FragCoord.xy / res; if (ntsc > 0.5) uv.y = (floor(uv.y * pres.y) + 0.5) / pres.y; o = vec4(max(texture(S, uv).rgb - blk, 0.0) / max(1.0 - blk, 0.05), 1.0); }`;
 
 function hexc(h) { const n = parseInt((h || '#000000').slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
 
@@ -319,7 +319,7 @@ export class Mesa2 {
       gl.uniform1i(u.nY, nt[5]); gl.uniform1i(u.nI, nt[6]); gl.uniform1i(u.nQ, nt[7]); R.quad(this.pN5, e, pW, pH);
       outSrc = e;
     }
-    const u = this.pOut.u; gl.useProgram(this.pOut.p); R.bind(0, outSrc.t, u.S); gl.uniform2f(u.res, W, H); gl.uniform2f(u.pres, pW || W, pH || H); gl.uniform1f(u.ntsc, P.ntsc ? 1 : 0);
+    const u = this.pOut.u; gl.useProgram(this.pOut.p); R.bind(0, outSrc.t, u.S); gl.uniform2f(u.res, W, H); gl.uniform2f(u.pres, pW || W, pH || H); gl.uniform1f(u.ntsc, P.ntsc ? 1 : 0); gl.uniform1f(u.blk, dst ? 0 : P.black || 0);   // el negro, solo si es la última etapa
     gl.bindFramebuffer(gl.FRAMEBUFFER, dst ? dst.fb : null); gl.viewport(0, 0, W, H); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 }

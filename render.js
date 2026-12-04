@@ -19,7 +19,7 @@ import { FS_FX, VS_LINES, FS_LINES, VS_VOX, FS_VOX, FS_SCAN, makeGlyphAtlas } fr
 const FS_POST = `#version 300 es
 precision highp float;
 uniform sampler2D O; uniform sampler2D V; uniform vec2 res; uniform float t; uniform vec4 fit; uniform float mirror, bgReal;
-uniform float contrast, sat, hue, temp, gammaOut, bloom, chroma, vignette, grain, strobe, invert, kaleido, master;
+uniform float contrast, sat, hue, temp, gammaOut, bloom, chroma, vignette, grain, strobe, invert, kaleido, master, black;
 out vec4 o;
 float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 vec3 samp(vec2 uv){
@@ -49,6 +49,7 @@ void main(){
   c = (c - 0.5) * contrast + 0.5;
   c *= vec3(1.0 + temp * 0.25, 1.0, 1.0 - temp * 0.25);
   c = pow(max(c, 0.0), vec3(1.0 / gammaOut));
+  c = max(c - black, 0.0) / max(1.0 - black, 0.05);   // cantidad de negro: sube el punto negro
   vec2 v = (gl_FragCoord.xy / res - 0.5); c *= 1.0 - vignette * smoothstep(0.25, 0.85, length(v * vec2(1.0, res.y / res.x) * 1.6));
   c += (h2(gl_FragCoord.xy + fract(t) * 100.0) - 0.5) * grain * 0.25;
   c = mix(c, vec3(1.0), clamp(strobe, 0.0, 1.0));
@@ -285,7 +286,7 @@ export class Renderer {
     this.bind(0, srcT.t, u.O); gl.uniform2f(u.res, W, H); gl.uniform1f(u.t, t);
     this.bind(1, this.video, u.V); gl.uniform4fv(u.fit, this.coverFit(W, H)); gl.uniform1f(u.mirror, P.mirror ? 1 : 0); gl.uniform1f(u.bgReal, P.bgReal || 0);
     gl.uniform1f(u.contrast, P.contrast); gl.uniform1f(u.sat, P.saturation); gl.uniform1f(u.hue, P.hue * Math.PI / 180); gl.uniform1f(u.temp, P.temp);
-    gl.uniform1f(u.gammaOut, P.gammaOut); gl.uniform1f(u.bloom, P.bloom); gl.uniform1f(u.chroma, P.chroma); gl.uniform1f(u.vignette, P.vignette);
+    gl.uniform1f(u.gammaOut, P.gammaOut); gl.uniform1f(u.black, P.mesa || P.mesa2 ? 0 : P.black || 0); gl.uniform1f(u.bloom, P.bloom); gl.uniform1f(u.chroma, P.chroma); gl.uniform1f(u.vignette, P.vignette);
     gl.uniform1f(u.grain, P.grain); gl.uniform1f(u.strobe, P.strobe * (P.lv ? P.lv[3] : 0)); gl.uniform1f(u.invert, P.invert);
     gl.uniform1f(u.kaleido, Math.round(P.kaleido)); gl.uniform1f(u.master, P.master);
     this.quad(this.pPost, dst, W, H);
