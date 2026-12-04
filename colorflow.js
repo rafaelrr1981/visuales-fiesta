@@ -105,9 +105,15 @@ export class ColorFlow {
   draw(P, W, H, t, outT) {
     const gl = this.gl, R = this.R, dt = Math.min(0.1, Math.max(0, t - (this.lt || t))); this.lt = t;
     const lv = P.lv || [0, 0, 0, 0], edge = lv[3] > 0.5 && this.kick <= 0.5; this.kick = lv[3];
-    // el flujo avanza; los medios lo empujan; el bombo da un salto de banda
-    this.flow += dt * (P.cfFlow ?? 0.08) * (1 + lv[1] * (P.cfMid ?? 1) * 2);
-    if (edge && (P.cfKickJump ?? 1) > 0) this.flow += 1 / Math.max(1, P.cfBands ?? 6) * (P.cfKickJump ?? 1);
+    // música bien visible: envolventes con ataque rápido y caída suave para que el movimiento siga al ritmo sin temblar
+    const env = (k, v, up, dn) => { const e = this[k] || 0; return (this[k] = e + (v - e) * Math.min(1, dt * (v > e ? up : dn))); };
+    const eb = env('eb', lv[0], 30, 5), em = env('em', lv[1], 20, 3), eh = env('eh', lv[2], 40, 8), kj = P.cfKickJump ?? 1;
+    this.kv = Math.max(0, (this.kv || 0) - dt * 4); if (edge) this.kv = 1;
+    // el flujo avanza; los medios lo empujan; el bombo da un salto de banda y lanza una onda por la tela
+    this.flow += dt * (P.cfFlow ?? 0.08) * (1 + em * (P.cfMid ?? 1) * 5);
+    if (edge && kj > 0) { this.flow += 1 / Math.max(1, P.cfBands ?? 6) * kj;
+      if (!this.touch[2]) this.touch = [0.2 + Math.random() * 0.6, 0.25 + Math.random() * 0.5, 1.6 * kj, 0.35 * kj]; }
+    this.mus = [eb, em, eh];
     this.drift = (this.drift + dt * (P.cfDrift || 0)) % 1;
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
     // tela elástica (dos texturas alternas) + memoria del fotograma anterior de la cámara
@@ -130,15 +136,15 @@ export class ColorFlow {
     const NX = Math.round(P.cfCols ?? 120), NY = Math.round(P.cfRows ?? 100), a = W / H, fill = P.cfFill ?? 0.76;
     gl.uniform1i(u.NX, NX); gl.uniform1i(u.NY, NY); gl.uniform1f(u.t, t); gl.uniform1f(u.aspect, Math.min(1, a) * (P.cfWidth ?? 1));
     gl.uniform1f(u.top, fill * Math.min(1, a) * (a < 1 ? 1 : 1)); gl.uniform1f(u.bot, -fill * Math.min(1, a));
-    gl.uniform1f(u.amp, (P.cfAmp ?? 1) * (1 + lv[0] * (P.cfBass ?? 1))); gl.uniform1f(u.freq, P.cfFreq ?? 2.4); gl.uniform1f(u.rowF, P.cfRowF ?? 2.6);
+    gl.uniform1f(u.amp, (P.cfAmp ?? 1) * (1 + this.mus[0] * (P.cfBass ?? 1) * 2.6 + this.kv * 0.35 * kj)); gl.uniform1f(u.freq, P.cfFreq ?? 2.4); gl.uniform1f(u.rowF, P.cfRowF ?? 2.6);
     gl.uniform1f(u.sharp, P.cfSharp ?? 1.2); gl.uniform1f(u.oct2, P.cfDetail ?? 0.5); gl.uniform1f(u.scroll, P.cfScroll ?? 0.06); gl.uniform1f(u.evolve, P.cfEvolve ?? 0.04);
     gl.uniform1f(u.peaks, P.cfPeaks ?? 0.7); gl.uniform1f(u.camLift, P.cfLift || 0); gl.uniform1f(u.wrapAmp, P.cfWave ?? 1); gl.uniform1f(u.swirl, P.cfSwirl || 0);
-    gl.uniform1f(u.pointSz, (P.cfDot ?? 2.2) * (1 + lv[2] * (P.cfHigh ?? 1) * 0.6)); gl.uniform1f(u.viewH, H); gl.uniform1f(u.mirror, P.mirror ? 1 : 0);
+    gl.uniform1f(u.pointSz, (P.cfDot ?? 2.2) * (1 + this.mus[2] * (P.cfHigh ?? 1) * 1.3)); gl.uniform1f(u.viewH, H); gl.uniform1f(u.mirror, P.mirror ? 1 : 0);
     const pal = CF_PALS[P.cfPal] || CF_PALS.Original; const pc = pal.flatMap(hexc); while (pc.length < 24) pc.push(0);
     gl.uniform3fv(u.pal, pc); gl.uniform1f(u.ncol, Math.min(8, Math.max(2, Math.round(P.cfNCol ?? pal.length))));
     gl.uniform1f(u.bands, P.cfBands ?? 6); gl.uniform1f(u.flow, this.flow); gl.uniform1f(u.flowAng, (P.cfAngle || 0) * Math.PI / 180); gl.uniform1f(u.hard, P.cfHard ?? 0.7);
     gl.uniform1f(u.hueShift, (P.cfHue || 0) / 360 + this.drift); gl.uniform1f(u.byHeight, P.cfByH ?? 0.3); gl.uniform1f(u.darkB, P.cfDark ?? 0.6); gl.uniform1f(u.darkF, P.cfDarkF ?? 1);
-    gl.uniform1f(u.sparkle, P.cfSpark ?? 0.6); gl.uniform1f(u.sat, P.cfSat ?? 1); gl.uniform1f(u.bright, (P.cfBright ?? 1) * (1 + (edge ? 0 : 0))); gl.uniform1f(u.wave2col, P.cfWaveCol ?? 0.5);
+    gl.uniform1f(u.sparkle, (P.cfSpark ?? 0.6) * (1 + this.mus[2] * (P.cfHigh ?? 1) * 2)); gl.uniform1f(u.sat, P.cfSat ?? 1); gl.uniform1f(u.bright, (P.cfBright ?? 1) * (1 + this.kv * 0.45 * kj + this.mus[0] * 0.25 * (P.cfBass ?? 1))); gl.uniform1f(u.wave2col, P.cfWaveCol ?? 0.5);
     gl.uniform4fv(u.fit, R.coverFit(W, H)); gl.uniform1f(u.hasG, R.grid ? 1 : 0);
     R.bind(0, this.wa.t, u.W); R.bind(1, R.grid ? R.grid.t : R.video, u.G);
     gl.bindVertexArray(this.vao); gl.drawArrays(gl.POINTS, 0, NX * NY); gl.disable(gl.BLEND);

@@ -123,21 +123,65 @@ export const HD_PALS = {
 export const HD_MODES = [['foto', 'Foto'], ['liso', 'Liso'], ['grad', 'Degradado'], ['iris', 'Iridiscente'], ['bands', 'Bandas'], ['scan', 'Escaneo']];
 
 // ---------------------------------------------------------------- detectores (se cargan solo al crear el modelo)
-let fmP = null, ssP = null;
+let fmP = null, ssP = null, fmI = null, ssI = null;
+const withTimeout = (p, ms, msg) => { let t; return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(new Error(msg)), ms); })]).finally(() => clearTimeout(t)); };
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('no se pudo cargar ' + src)); document.head.appendChild(s); }); }
 function detector(kind) {
+  // si algo falla (sin memoria, sin red) la promesa se descarta para poder reintentar; un envío que no responde ya no
+  // deja la app colgada para siempre
   if (kind === 'fm') return fmP ||= (async () => {
-    await loadScript('third_party/mediapipe-fm/face_mesh.js');
-    const fm = new window.FaceMesh({ locateFile: f => 'third_party/mediapipe-fm/' + f });
+    if (!window.FaceMesh) await loadScript('third_party/mediapipe-fm/face_mesh.js');
+    const fm = new window.FaceMesh({ locateFile: f => 'third_party/mediapipe-fm/' + f }); fmI = fm;
     fm.setOptions({ maxNumFaces: 1, refineLandmarks: true, minDetectionConfidence: 0.35, minTrackingConfidence: 0.35, selfieMode: false });
     let cb = null; fm.onResults(r => cb && cb(r)); if (fm.initialize) await fm.initialize();
-    return img => new Promise(res => { cb = r => res(r.multiFaceLandmarks && r.multiFaceLandmarks[0]); fm.send({ image: img }); }); })();
+    return img => withTimeout(new Promise((res, rej) => { cb = r => res(r.multiFaceLandmarks && r.multiFaceLandmarks[0]); try { fm.reset && fm.reset(); } catch {} Promise.resolve(fm.send({ image: img })).catch(rej); }), 25000, 'El detector de caras no responde'); })()   // reset: cada foto es independiente (sin él, Face Mesh «seguía» la cara de la imagen anterior y fallaba).catch(e => { fmP = null; throw e; });
   return ssP ||= (async () => {
-    await loadScript('third_party/mediapipe-ss/selfie_segmentation.js');
-    const ss = new window.SelfieSegmentation({ locateFile: f => 'third_party/mediapipe-ss/' + f });
+    if (!window.SelfieSegmentation) await loadScript('third_party/mediapipe-ss/selfie_segmentation.js');
+    const ss = new window.SelfieSegmentation({ locateFile: f => 'third_party/mediapipe-ss/' + f }); ssI = ss;
     ss.setOptions({ modelSelection: 0, selfieMode: false });
     let cb = null; ss.onResults(r => cb && cb(r)); if (ss.initialize) await ss.initialize();
-    return img => new Promise(res => { cb = r => res(r.segmentationMask); ss.send({ image: img }); }); })();
+    return img => withTimeout(new Promise((res, rej) => { cb = r => res(r.segmentationMask); Promise.resolve(ss.send({ image: img })).catch(rej); }), 25000, 'El recorte de silueta no responde'); })().catch(e => { ssP = null; throw e; });
+}
+// al terminar se liberan los dos modelos: dejan de ocupar memoria y contextos gráficos del móvil (se recargan si hace falta)
+export async function releaseDetectors() { for (const i of [fmI, ssI]) { try { if (i && i.close) await withTimeout(Promise.resolve(i.close()), 4000, ''); } catch {} } fmI = ssI = null; fmP = ssP = null; }
+function scaleCanvas(src, max) { const k = Math.min(1, max / Math.max(src.width, src.height)); if (k === 1) return src; const c = document.createElement('canvas');
+  c.width = Math.round(src.width * k); c.height = Math.round(src.height * k); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, c.width, c.height); return c; }
+function cropCanvas(src, cx, cy, side, max = 1024) { side = Math.min(side, Math.max(src.width, src.height)); let x0 = Math.round(cx - side / 2), y0 = Math.round(cy - side / 2);
+  const w = Math.min(src.width, Math.round(side)), h = Math.min(src.height, Math.round(side)); x0 = Math.max(0, Math.min(src.width - w, x0)); y0 = Math.max(0, Math.min(src.height - h, y0));
+  const k = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, x0, y0, w, h, 0, 0, c.width, c.height); return c; }
+// foto de frente: se busca la cara en la foto entera y, si sale pequeña (foto de móvil de medio cuerpo, cara lejos),
+// se recorta la cabeza de la foto a resolución completa y se vuelve a analizar: más acierto y textura mucho más nítida.
+// Si Face Mesh no la encuentra, el detector de largo alcance localiza la cara y se intenta sobre el recorte
+async function findFront(blob, opt, status) {
+  const full = await toCanvas(blob, 3072), small = scaleCanvas(full, 1024), fm = await withTimeout(detector('fm'), 60000, 'No se pudo cargar el detector de caras. Cierra otras apps o recarga y vuelve a probar.');
+  const boxOf = (l, ox = 0, oy = 0, sw = 1, sh = 1) => { const xs = l.map(p => p.x); return { cx: ox + (Math.min(...xs) + Math.max(...xs)) / 2 * sw, cy: oy + (l[10].y + l[152].y) / 2 * sh, fh: Math.abs(l[152].y - l[10].y) * sh }; };
+  // recorta la cabeza de la foto a resolución completa (caja normalizada a la foto) y vuelve a leer la cara
+  const refine = async B => { const fhp = B.fh * full.height; status('Recortando la cabeza a resolución completa…');
+    const crop = cropCanvas(full, B.cx * full.width, (B.cy + B.fh * 0.3) * full.height, fhp * 3.6, 1024),   // cabeza y hombros: el encuadre en el que mejor recorta la silueta
+      l = await fm(crop); return l ? { cv: crop, lm: l } : null; };
+  const lm = await fm(small);
+  if (lm) { const B = boxOf(lm); if (B.fh < 0.38) { const r = await refine(B); if (r) return r; } return { cv: small, lm }; }
+  if (opt.findFace) { status('Buscando la cara más lejos…'); const d = await opt.findFace(small).catch(() => null);
+    if (d) { const b = d.boundingBox, r = await refine({ cx: b.xCenter, cy: b.yCenter, fh: b.height * 1.15 }); if (r) return r; } }
+  // último recurso: recorre la foto a trozos solapados (caras lejanas en fotos grandes)
+  status('Buscando la cara en toda la foto…');
+  for (const f of [0.55, 0.35]) { const T = Math.round(Math.min(full.width, full.height) * f), st = Math.round(T / 2), sw = T / full.width, sh = T / full.height;
+    for (let y0 = 0; y0 < full.height - st / 2; y0 += st) for (let x0 = 0; x0 < full.width - st / 2; x0 += st) {
+      const ox = Math.max(0, Math.min(x0, full.width - T)), oy = Math.max(0, Math.min(y0, full.height - T)), l = await fm(cropCanvas(full, ox + T / 2, oy + T / 2, T, 768));
+      if (l) { const r = await refine(boxOf(l, ox / full.width, oy / full.height, sw, sh)); if (r) return r; } } }
+  return null;
+}
+// foto de perfil: igual, si la persona sale de cuerpo entero se recorta la cabeza (hasta el cuello) antes de leer el contorno
+async function findSide(blob, status) {
+  const full = await toCanvas(blob, 3072), small = scaleCanvas(full, 1024), m0 = await maskOf(small), w = m0.w, h = m0.h;
+  let top = 0; const rowW = y => { let a = -1, b = -1; for (let x = 0; x < w; x++) if (m0.d[y * w + x] > 0.5) { if (a < 0) a = x; b = x; } return a < 0 ? null : [a, b]; };
+  while (top < h && !rowW(top)) top++; if (top >= h - 10) return { cv: small, mask: m0 };
+  let maxW = 0, neck = -1, x0 = 1e9, x1 = -1;
+  for (let y = top; y < h; y++) { const r = rowW(y); if (!r) continue; const wd = r[1] - r[0]; if (y - top > 6 && wd < maxW * 0.78 && neck < 0) neck = y; if (neck >= 0 && wd > maxW * 1.1) break; maxW = Math.max(maxW, wd); if (neck < 0) { x0 = Math.min(x0, r[0]); x1 = Math.max(x1, r[1]); } }
+  const headH = (neck > 0 ? neck : top + maxW * 1.2) - top; if (headH > h * 0.42 || headH < 8) return { cv: small, mask: m0 };
+  status('Recortando la cabeza del perfil…'); const k = full.width / w, crop = cropCanvas(full, (x0 + x1) / 2 * k, (top + headH * 0.75) * k, headH * 2.2 * k, 1024);
+  return { cv: crop, mask: await maskOf(crop) };
 }
 async function toCanvas(blob, max = 1024) {
   const bm = await createImageBitmap(blob, { imageOrientation: 'from-image' });
@@ -369,13 +413,16 @@ export class Head3D {
   resetGeneric() { this.setMesh(buildMesh(faceFromCanon(), null, null, {})); this.hasF = this.hasS = false; this.generic = true; }
   // fotos → modelo. status(texto) informa del progreso
   async build(frontBlob, sideBlob, opt = {}, status = () => {}) {
-    status('Cargando los modelos de IA…'); const fm = await detector('fm');
-    status('Buscando la cara en la foto de frente…');
-    const fcv = await toCanvas(frontBlob); const lm = await fm(fcv);
-    if (!lm) throw new Error('No encuentro una cara en la foto de frente. Prueba con una foto más cercana y bien iluminada.');
-    status('Recortando la silueta…'); const fmask = await maskOf(fcv), F = analyzeFront(lm, fcv, fmask);
+    try { return await this.build0(frontBlob, sideBlob, opt, status); } finally { releaseDetectors(); }
+  }
+  async build0(frontBlob, sideBlob, opt, status) {
+    status('Cargando los modelos y buscando la cara… (la primera vez tarda unos segundos)'); const fr = await findFront(frontBlob, opt, status);
+    if (!fr) throw new Error('No encuentro una cara en la foto de frente. Prueba con una foto de frente, con la cara visible y bien iluminada.');
+    const fcv = fr.cv, lm = fr.lm;
+    status('Recortando la silueta…'); const fmask = await withTimeout(maskOf(fcv), 60000, 'No se pudo recortar la silueta (sin memoria). Recarga la app y vuelve a probar.'), F = analyzeFront(lm, fcv, fmask);
     let S = null, scv = null;
-    if (sideBlob) { status('Leyendo el perfil…'); scv = await toCanvas(sideBlob); const smask = await maskOf(scv), sa = analyzeSide(scv, smask, opt.flip);
+    if (sideBlob) { status('Leyendo el perfil…'); const sd = await findSide(sideBlob, status); scv = sd.cv; const smask = sd.mask, sa = analyzeSide(scv, smask, opt.flip);
+      if (!sa) status('No distingo la silueta del perfil: sigo solo con la foto de frente.');
       if (sa) { const yTop0 = buildMesh(F.face, F, null, opt).yTop; sa.yTop = yTop0; sa.s = (F.face[1][1] - yTop0) / (sa.nose - sa.top); sa.sAbs = Math.abs(sa.s); S = sa; } }
     // escala de profundidad de la cara ajustada al contorno del perfil (línea media)
     if (S) { let num = 0, den = 0; for (const i of MID) { const p = F.face[i], r = S.top + (p[1] - S.yTop) / S.s, zf = S.dir * (S.fc(r) - S.fc(S.nose)) * S.sAbs; num += p[2] * zf; den += p[2] * p[2]; }
@@ -385,14 +432,17 @@ export class Head3D {
     // color: textura frontal, perfil con el tono igualado, nuca de reserva
     const fpx = pixels(fcv), cheek = [50, 280, 205, 425, 101, 330].map(i => [lm[i].x * fcv.width, lm[i].y * fcv.height]);
     const skin = meanColor(fpx, fcv.width, cheek, 4) || this.skin; this.skin = skin;
-    const hairPts = []; for (let k = -3; k <= 3; k++) { const [u, v] = F.uv(k * 0.05, m.yTop - 0.06); hairPts.push([u * fcv.width, v * fcv.height]); }
-    this.backCol = meanColor(fpx, fcv.width, hairPts, 3) || this.backCol;
+    const yF = F.face[10][1], hair = [[], [], []];
+    if (m.yTop - yF > 0.04) for (let j = 0; j <= 7; j++) for (let k = -4; k <= 4; k++) { const X = k * 0.06, Y = yF + (m.yTop - yF) * (0.12 + j * 0.1); if (F.inside(X, Y) < 0.35) continue;
+      const [u, v] = F.uv(X, Y), xi = Math.round(u * fcv.width), yi = Math.round(v * fcv.height); if (xi < 0 || yi < 0 || xi >= fcv.width || yi >= fcv.height) continue; const o = (yi * fcv.width + xi) * 4; for (let c = 0; c < 3; c++) hair[c].push(fpx[o + c] / 255); }
+    if (hair[0].length >= 4) this.backCol = hair.map(a => a.sort((p, q) => p - q)[a.length >> 1]);   // con pelo: su color; calvo o rapado: tono de piel algo más oscuro
+    else this.backCol = skin.map(v => v * 0.85);
     if (S) { const spx = pixels(scv), kx = scv.width / S.w, ky = scv.height / S.h, pts = [];
       for (const i of [205, 425, 50]) { const Y = F.face[i][1], r = S.top + (Y - S.yTop) / S.s, c = S.fc(r) - S.dir * 0.16 / S.sAbs; pts.push([c * kx, r * ky]); }
       const sc = meanColor(spx, scv.width, pts, 3); this.sideGain = sc ? skin.map((v, i) => Math.max(0.7, Math.min(1.4, v / Math.max(0.05, sc[i])))) : [1, 1, 1];
       this.upTex(this.TS, scv); this.hasS = true; } else this.hasS = false;
     this.upTex(this.TF, fcv); this.hasF = true; this.setMesh(m); this.generic = false;
-    status(S ? 'Modelo creado con la foto de frente y la de perfil.' : 'Modelo creado con la foto de frente (añade el perfil para afinar la nuca y la nariz).');
+    status(S ? 'Modelo creado con la foto de frente y la de perfil.' : sideBlob ? 'Modelo creado con la foto de frente. El perfil no se pudo leer: prueba otra foto de perfil, de lado, con la cabeza entera y fondo liso.' : 'Modelo creado con la foto de frente (añade el perfil para afinar la nuca y la nariz).');
     return { side: !!S, dir: S ? S.dir : 0 };
   }
   matrices(P, w, h, t, dt, lv) {

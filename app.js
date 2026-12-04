@@ -45,6 +45,9 @@ let fpsCap = store.get('fpsCap', 60), autoQ = store.get('autoQ', true), qAuto = 
 // ---------- WebGL ----------
 const canvas = $('gl');
 const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance', xrCompatible: true });
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); const last = +localStorage.getItem('vf.glLost') || 0, now = Date.now(); localStorage.setItem('vf.glLost', now);
+  if (now - last > 60000) { try { toast('El móvil ha liberado los gráficos: reiniciando…'); } catch {} setTimeout(() => location.reload(), 1200); }
+  else { try { store.set('quality', 0.7); toast('Gráficos perdidos otra vez: baja la calidad o cierra otras apps y recarga'); } catch {} } });
 let net, R;
 async function initGL() {
   if (!gl) throw new Error('Este navegador no tiene WebGL2.');
@@ -412,7 +415,7 @@ Object.keys(HD_PALS).forEach(name => { const b = document.createElement('button'
 const kv = { db: null, open() { return this.db ||= new Promise((res, rej) => { const r = indexedDB.open('visuales-kv', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
   async get(k) { try { const db = await this.open(); return await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); } catch { return null; } },
   async set(k, v) { try { const db = await this.open(); await new Promise(res => { const tx = db.transaction('kv', 'readwrite'); v == null ? tx.objectStore('kv').delete(k) : tx.objectStore('kv').put(v, k); tx.oncomplete = res; tx.onerror = res; }); } catch {} } };
-let headSrc = false, headFront = null, headSide = null, headFlip = false, headBusy = false, headQueued = false, headGLB = null, headKind = 'photo', headRot = 0;
+let headFailed = false, headSrc = false, headFront = null, headSide = null, headFlip = false, headBusy = false, headQueued = false, headGLB = null, headKind = 'photo', headRot = 0;
 function headR() { if (!R) return null; if (!R.head) R.head = new Head3D(gl, R); return R.head; }
 function headStatus(t) { $('hdstatus').textContent = t; }
 function headThumbs() { for (const [id, b] of [['hdfront', headFront], ['hdside', headSide]]) { const im = $(id).querySelector('img'); if (im.dataset.url) URL.revokeObjectURL(im.dataset.url); if (b) { im.dataset.url = URL.createObjectURL(b); im.src = im.dataset.url; } else { im.removeAttribute('src'); im.dataset.url = ''; } } }
@@ -420,15 +423,20 @@ function markHead() {
   [...$('hdmodes').children].forEach(b => b.classList.toggle('on', (cur.hdMode || 'foto') === b.dataset.m));
   [...$('hdpals').children].forEach(b => b.classList.toggle('on', (cur.hdMode || 'foto') !== 'foto' && (cur.hdPal || 'Mármol') === b.dataset.p));
   $('hdsrc').classList.toggle('on', headSrc); $('hdflip').classList.toggle('on', headFlip);
-  if (cur.view === 'head' && (headFront || headGLB) && R && (!R.head || R.head.generic) && !headBusy) buildHead();
+  if (cur.view === 'head' && (headFront || headGLB) && R && (!R.head || R.head.generic) && !headBusy && !headFailed) buildHead();   // tras un fallo no reintenta en bucle (tapaba el mensaje)
 }
 async function buildHead() {
   if (headKind === 'glb' && headGLB) return loadHeadGLB();
-  if (!headFront) return; if (headBusy) { headQueued = true; return; } await ready; headBusy = true;
-  try { const r = await headR().build(headFront, headSide, { flip: headFlip }, headStatus);
+  if (!headFront) return; if (headBusy) { headQueued = true; headStatus('Recibida la otra foto: la uso en cuanto termine la anterior…'); return; } await ready; headBusy = true;
+  if (cur.view !== 'head') { const i = all().findIndex(isHead); if (i >= 0) selectPreset(i); }
+  toast('Creando la cabeza 3D…');
+  try { let tm; const r = await Promise.race([headR().build(headFront, headSide, { flip: headFlip, findFace: fullFace }, headStatus),
+      new Promise((_, rej) => { tm = setTimeout(() => rej(new Error('Ha tardado demasiado (el móvil va justo de memoria). Cierra otras apps, recarga y vuelve a probar.')), 150000); })]).finally(() => clearTimeout(tm));
     if (!headSrc) setHeadSrc(true, true);
     if (cur.view !== 'head') { const i = all().findIndex(isHead); if (i >= 0) selectPreset(i); }
-  } catch (e) { headStatus(e.message || String(e)); console.warn(e); }
+    toast(r.side ? 'Cabeza 3D lista (frente y perfil)' : 'Cabeza 3D lista');
+    headFailed = false;
+  } catch (e) { const m = e.message || String(e); headFailed = true; headStatus(m); toast(m); console.warn(e); }
   headBusy = false; markHead(); if (headQueued) { headQueued = false; buildHead(); }
 }
 async function loadHeadGLB() {
@@ -443,12 +451,12 @@ function setHeadSrc(on, quiet) { headSrc = on; kv.set('hdSrc', on); markHead();
   if (!quiet) toast(on ? 'La cabeza 3D sustituye a la cámara en todos los efectos' : 'Vuelve la cámara'); }
 for (const [id, key] of [['hdfront', 'front'], ['hdside', 'side']]) $(id).querySelector('input').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  if (key === 'front') headFront = f; else headSide = f; kv.set('hd_' + key, f); headKind = 'photo'; kv.set('hdKind', 'photo'); headThumbs(); buildHead(); };
+  if (key === 'front') headFront = f; else headSide = f; kv.set('hd_' + key, f); headKind = 'photo'; kv.set('hdKind', 'photo'); headFailed = false; headThumbs(); buildHead(); };
 $('hdglb').onclick = () => $('hdglbf').click();
 $('hdglbf').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; headGLB = f; headKind = 'glb'; headRot = 0; kv.set('hd_glb', f); kv.set('hdKind', 'glb'); kv.set('hdRot', 0); loadHeadGLB(); };
 $('hdrot').onclick = () => { if (headKind !== 'glb' || !headGLB) { toast('Enderezar sirve para los modelos .glb cargados'); return; } headRot = (headRot + 1) % 4; kv.set('hdRot', headRot); loadHeadGLB(); };
 $('hdsrc').onclick = () => { if (!headSrc && !headFront && !(R && R.head)) headR(); setHeadSrc(!headSrc); };
-$('hdflip').onclick = () => { headFlip = !headFlip; kv.set('hdFlip', headFlip); markHead(); if (headSide) buildHead(); };
+$('hdflip').onclick = () => { headFlip = !headFlip; headFailed = false; kv.set('hdFlip', headFlip); markHead(); if (headSide) buildHead(); };
 $('hdclear').onclick = () => { headFront = headSide = headGLB = null; headKind = 'photo'; for (const k of ['hd_front', 'hd_side', 'hd_glb']) kv.set(k, null); kv.set('hdKind', 'photo'); headThumbs(); if (R && R.head) R.head.resetGeneric(); headStatus('Fotos y modelo quitados: vuelve la cabeza genérica.'); };
 // IA en la nube: el token se guarda solo en este dispositivo
 let hdEngine = store.get('hdEngine', 'trellis2'), hdCloudBusy = false;
@@ -683,12 +691,13 @@ const syncWorld = () => { if (R) { R.worldItems = wItems; R.gameInput = gin; if 
 // detector propio para las fotos de Mundos: modelo de largo alcance (caras pequeñas en fotos de cuerpo entero) y más exigente,
 // para no confundir caras de animales con caras de personas
 let wfd = null;
-setFaceDetector(async cv => {
+async function fullFace(cv) {
   wfd ||= (async () => { await loadFD(); const fd = new window.FaceDetection({ locateFile: f => 'third_party/mediapipe-fd/' + f });
-    fd.setOptions({ model: 'full', minDetectionConfidence: 0.6 }); const o = { fd, r: null }; fd.onResults(r => { o.r = r; }); if (fd.initialize) await fd.initialize(); return o; })();
+    fd.setOptions({ model: 'full', minDetectionConfidence: 0.6 }); const o = { fd, r: null }; fd.onResults(r => { o.r = r; }); if (fd.initialize) await fd.initialize(); return o; })().catch(e => { wfd = null; throw e; });
   const o = await wfd; o.r = null; await o.fd.send({ image: cv }); const d = o.r && o.r.detections && o.r.detections[0];
   if (!d) return null; const b = d.boundingBox; return b.width > 0.02 && b.height > 0.02 ? d : null;
-});
+}
+setFaceDetector(fullFace);
 loadItems().then(it => { wItems = it; syncWorld(); renderWItems(); });
 function wStatus(s) { $('wstatus').textContent = s || ''; }
 function wName(it) { const n = wItems.filter(i => i.type === it.type && i.sub === it.sub).length + 1; return it.type === 'char' ? (it.sub === 'dog' ? 'Perro ' : 'Invitado ') + n : it.type === 'obj' ? 'Objeto ' + n : 'Paisaje'; }
@@ -1014,7 +1023,7 @@ function renderGestList() {
   const html = gestRows().map(([g, l]) => `<div><b>${g}</b><span>${l}</span></div>`).join('');
   $('gestlist').innerHTML = html; $('glegend').innerHTML = `<h4>${cur.name}</h4>` + html; $('gestchk').checked = gestOn;
 }
-window.__g = { cur: () => cur, spec: () => curSpec(), sel: i => selectPreset(i), names: () => all().map(p => p.name), vid: () => ({ t: video.currentTime, paused: video.paused }), gest: () => gest, R: () => R,
+window.__g = { ff: cv => fullFace(cv), cur: () => cur, spec: () => curSpec(), sel: i => selectPreset(i), names: () => all().map(p => p.name), vid: () => ({ t: video.currentTime, paused: video.paused }), gest: () => gest, R: () => R,
   wAdd: async (kind, url) => { const b = await (await fetch(url)).blob(); await addWorldItem(kind, await fileCanvas(b)); return wItems.map(i => [i.type, i.sub || i.cat, i.name]); }, wItems: () => wItems };   // para las pruebas automáticas
 $('gestchk').onchange = () => { gestOn = $('gestchk').checked; store.set('gestures', gestOn); };
 let legT;
@@ -1488,7 +1497,7 @@ function frame(now) {
   const P0 = tickParams(dt);
   if (!R) return;
   // Mundos y Circuito siempre a la resolución nativa de la pantalla (píxeles y trazos nítidos); el resto, hasta 3× con la calidad elegida
-  const dpr = cur.view === 'world' ? (devicePixelRatio || 1) : cur.view === 'circ' ? Math.min(devicePixelRatio || 1, 3) : Math.min(devicePixelRatio || 1, 3) * quality * (autoQ ? Math.max(0.6, qAuto) : 1);
+  const dpr = cur.view === 'world' ? (devicePixelRatio || 1) : cur.view === 'circ' ? Math.min(devicePixelRatio || 1, 3) : Math.min(devicePixelRatio || 1, 2) * quality * (autoQ ? qAuto : 1);
   document.body.classList.toggle('pixelart', cur.view === 'world');
   const W = Math.max(2, Math.round(canvas.clientWidth * dpr)), H = Math.max(2, Math.round(canvas.clientHeight * dpr));
   if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
