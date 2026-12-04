@@ -22,7 +22,7 @@ const FS = `#version 300 es
 precision highp float;
 in vec3 vW; in vec3 vN; in vec3 vMN; in vec2 vUF; in vec2 vUS; in vec3 vG; in vec3 vM; in vec4 vC;
 uniform sampler2D TF, TS; uniform float hasF, hasS, useVC, mode, photo, relight, wire, wireN, bands, sat, amb, spec, rim, light, t, gloss, yTop, yBot;
-uniform float scanN, scanA, cyc, fans, fanSz, holes, pits, grade, gradeSp, fringe, gAsp;
+uniform float scanN, scanA, cyc, fans, fanSz, holes, pits, grade, gradeSp, fringe, gAsp, body;
 uniform vec3 L, eye, cA, cB, cC, sideGain, backCol, skin;
 out vec4 o;
 float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -54,6 +54,20 @@ void main(){
   else if (mode < 2.5) c = mix(cB, cA, hgt) * lit + spec * sp + rim * fres * cC;
   else if (mode < 3.5) { float h = dot(n, v) * 0.8 + vM.y * 0.25 + t * 0.05;
     c = mix(mix(cA, cB, 0.5 + 0.5 * sin(h * 6.2832)), cC, 0.5 + 0.5 * sin(h * 6.2832 + 2.1)) * (0.35 + 0.75 * lit) + rim * fres * hue(h) * 1.2 + spec * sp; }
+  else if (mode > 5.5) {
+    // BUSTO: piedra clara que conserva el detalle de la foto (ojos, cejas, boca), luz roja de frente y contraluz azul violeta
+    float lum = dot(ph, vec3(0.299, 0.587, 0.114));
+    float det = body > 0.5 ? 1.0 : mix(1.0, clamp(0.35 + lum * 1.25, 0.3, 1.3), 0.75);
+    float grain = 0.9 + 0.1 * h21(floor(vM.xy * 220.0) + floor(vM.z * 97.0));
+    vec3 alb = vec3(0.88, 0.85, 0.83) * det * grain;
+    float dk = max(dot(n, L), 0.0), wrap = max(dot(n, L) * 0.6 + 0.4, 0.0);
+    vec3 R1 = normalize(vec3(0.8, 0.3, -0.55)), R2 = normalize(vec3(-0.85, 0.35, -0.4));
+    float fr = pow(1.0 - max(dot(n, v), 0.0), 2.0);
+    float rimL = fr * (max(dot(n, R1), 0.0) * 1.2 + max(dot(n, R2), 0.0) * 0.8) + fr * 0.25 + max(dot(n, R1), 0.0) * 0.18;
+    float spk = pow(max(dot(reflect(-L, n), v), 0.0), 14.0);
+    c = alb * (cA * light * (pow(dk, 1.35) * 0.8 + wrap * 0.06) + cB * (amb * 0.22 + 0.015)) + cB * rim * rimL * 0.85 * mix(0.6, 1.0, grain) + cC * spec * spk * 0.18;
+    c *= mix(0.4, 1.0, smoothstep(yBot - 0.9, yBot + 0.35, vM.y));   // pecho y hombros en penumbra
+  }
   else if (mode > 4.5) {
     // ESCANEO: textura teñida, malla irregular, abanicos con huecos, picaduras, borde inferior desmallado
     vec3 base = (hasF > 0.5 || useVC > 0.5) ? ph : cA;
@@ -106,6 +120,25 @@ void main(){ vec2 f = gl_FragCoord.xy; o = texture(S, f / res);
   for (int i = 0; i < 8; i++) { if (float(i) >= nBox) break; vec4 b = box[i];
     vec2 d = min(abs(f - b.xy), abs(f - b.zw)); bool inX = f.x >= b.x - 1.0 && f.x <= b.z + 1.0, inY = f.y >= b.y - 1.0 && f.y <= b.w + 1.0;
     if ((d.x < 1.3 && inY) || (d.y < 1.3 && inX)) o.rgb = mix(o.rgb, boxC, 0.85); } }`;
+// CRISTAL: una franja a la altura de los ojos se desliza en horizontal como una barra de vidrio grueso (refracción,
+// cantos brillantes, a veces partida en dos piezas con una ranura oscura), como en el vídeo de referencia
+const FS_GLASS = `#version 300 es
+precision highp float;
+uniform sampler2D S; uniform vec2 res; uniform float bandY, bandH, tiltK, sh1, sh2, edgeX, gapW, amt, px;
+uniform vec3 edgeC;
+out vec4 o;
+vec3 tap(vec2 q){ return vec3(texture(S, (q + vec2(1.6 * px, 0.0)) / res).r, texture(S, q / res).g, texture(S, (q - vec2(1.6 * px, 0.0)) / res).b); }
+void main(){ vec2 f = gl_FragCoord.xy; vec3 col = texture(S, f / res).rgb;
+  float yc = bandY + (f.x - res.x * 0.5) * tiltK, d = f.y - yc, hb = bandH * 0.5;
+  if (amt > 0.0 && abs(d) < hb) {
+    float sh = gapW > 0.0 && f.x > edgeX ? sh2 : sh1;
+    vec3 g = tap(vec2(f.x - sh, yc + d * 0.94)) * 1.12 + edgeC * 0.008;
+    if (gapW > 0.0) { float e = abs(f.x - edgeX); g = mix(g * 0.06, g, smoothstep(gapW * 0.5, gapW * 0.5 + 2.0 * px, e)); g += edgeC * 0.5 * (1.0 - smoothstep(0.0, 1.5 * px, abs(e - gapW * 0.5))); }
+    col = mix(col, g, amt); }
+  float e = abs(abs(d) - hb);
+  float lumE = dot(texture(S, f / res).rgb, vec3(0.33));
+  col += edgeC * amt * ((1.0 - smoothstep(0.0, 1.1 * px, e)) * (0.32 + 1.2 * lumE) + 0.06 * exp(-e / (5.0 * px)));
+  o = vec4(col, 1.0); }`;
 const FS_DEPTH = `#version 300 es
 precision highp float;
 in vec3 vW; in vec3 vN; in vec3 vMN; in vec2 vUF; in vec2 vUS; in vec3 vG; in vec3 vM;
@@ -118,9 +151,9 @@ function hexc(h) { const n = parseInt((h || '#000000').slice(1), 16); return [(n
 export const HD_PALS = {
   'Mármol': ['#f2efe8', '#9a958c', '#ffffff'], 'Cromo': ['#d8e4f0', '#3a4658', '#9ff4ff'], 'Neón': ['#ff4fd8', '#2f74ff', '#00f0ff'],
   'Oro': ['#ffd27a', '#7a3d0a', '#fff4d0'], 'Lava': ['#ff6a1f', '#3a0008', '#ffe08a'], 'Holograma': ['#7af7ff', '#5a2dff', '#ff7af0'],
-  'Arcilla': ['#c47a55', '#5a2e1f', '#ffd0b0'], 'Fósforo': ['#3dff8a', '#003a18', '#d8ffe8'], 'Escáner': ['#a6b83a', '#1a2808', '#f4f0c4'],
+  'Arcilla': ['#c47a55', '#5a2e1f', '#ffd0b0'], 'Busto': ['#ff3346', '#5b3dff', '#ffd2dc'], 'Fósforo': ['#3dff8a', '#003a18', '#d8ffe8'], 'Escáner': ['#a6b83a', '#1a2808', '#f4f0c4'],
 };
-export const HD_MODES = [['foto', 'Foto'], ['liso', 'Liso'], ['grad', 'Degradado'], ['iris', 'Iridiscente'], ['bands', 'Bandas'], ['scan', 'Escaneo']];
+export const HD_MODES = [['foto', 'Foto'], ['liso', 'Liso'], ['grad', 'Degradado'], ['iris', 'Iridiscente'], ['bands', 'Bandas'], ['scan', 'Escaneo'], ['busto', 'Busto']];
 
 // ---------------------------------------------------------------- detectores (se cargan solo al crear el modelo)
 let fmP = null, ssP = null, fmI = null, ssI = null;
@@ -240,6 +273,43 @@ function analyzeSide(cv, mask, flip) {
 }
 
 // ---------------------------------------------------------------- malla: casco visual + cara incrustada
+// BUSTO: hombros con pliegues de ropaje bajo el cuello y corona de laurel a la altura del nacimiento del pelo,
+// calculados a partir de la cabeza construida (así encajan con cualquier cara)
+function buildExtras(m) {
+  const P = m.pos, nv = P.length / 3, yT = m.yTop, yB = m.yChin != null ? Math.max(m.yBot, m.yChin - 0.34) : m.yBot, pos = [], nrm = [], idx = [];
+  let nz = 0, nn = 0, nr = 0; for (let k = 0; k < nv; k++) { const y = P[k * 3 + 1]; if (y > yB && y < yB + 0.12) { nz += P[k * 3 + 2]; nn++; nr = Math.max(nr, Math.abs(P[k * 3])); } }
+  const zc = nn ? nz / nn : 0, rN = Math.max(0.16, Math.min(0.45, nr || 0.3));
+  const yL = m.yChin != null ? yT - (yT - m.yChin) * 0.2 : yT - (yT - yB) * 0.2; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (let k = 0; k < nv; k++) { if (Math.abs(P[k * 3 + 1] - yL) > 0.03) continue; x0 = Math.min(x0, P[k * 3]); x1 = Math.max(x1, P[k * 3]); z0 = Math.min(z0, P[k * 3 + 2]); z1 = Math.max(z1, P[k * 3 + 2]); }
+  if (x1 < x0) { x0 = -0.5; x1 = 0.5; z0 = -0.9; z1 = 0.1; }
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, rx = (x1 - x0) / 2, rz = (z1 - z0) / 2;
+  const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
+  // hombros: superelipse que se ensancha bajo el cuello; pliegues diagonales delante
+  const NU = 96, NV = 44, G = [];
+  for (let j = 0; j <= NV; j++) { const v = j / NV, s = sm(0.04, 0.4, v), y = yB + 0.07 - v * 1.4, ax = mix(rN * 1.04, 1.32, s), az = mix(rN * 1.04, 0.6, sm(0.04, 0.32, v)), pw = mix(2, 3.1, s), zC = zc - 0.06 * s;
+    for (let i = 0; i <= NU; i++) { const a = i / NU * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), ex = Math.sign(sa) * Math.abs(sa) ** (2 / pw), ez = Math.sign(ca) * Math.abs(ca) ** (2 / pw);
+      const fold = 0.035 * Math.sin(9 * a + 8 * v + 1.6 * Math.sin(4 * a)) * sm(0.32, 0.85, v) * (0.35 + 0.65 * Math.max(0, ca)), k = 1 + fold;
+      G.push([ex * ax * k, y - 0.06 * s * s, zC + ez * az * k]); } }
+  const W = NU + 1, gp = (i, j) => G[Math.max(0, Math.min(NV, j)) * W + ((i + NU) % NU)];
+  for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { const p = gp(i, j), a = gp(i + 1, j), b = gp(i - 1, j), c = gp(i, j + 1), d = gp(i, j - 1);
+    const t1 = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], t2 = [c[0] - d[0], c[1] - d[1], c[2] - d[2]];
+    let n = [t1[1] * t2[2] - t1[2] * t2[1], t1[2] * t2[0] - t1[0] * t2[2], t1[0] * t2[1] - t1[1] * t2[0]]; const o = [p[0], 0, p[2] - zc]; if (n[0] * o[0] + n[2] * o[2] < 0) n = n.map(q => -q);
+    const l = Math.hypot(...n) || 1; pos.push(...p); nrm.push(n[0] / l, n[1] / l, n[2] / l); }
+  for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; idx.push(a, c, b, b, c, d); }
+  // corona de laurel: hojas a los dos lados que apuntan hacia delante, en dos filas
+  const leaf = (a, row, side, sc) => { const R = 0.97 + row * 0.03, B = [cx + rx * R * Math.sin(a), yL + row * 0.07 + 0.015 * Math.sin(a * 7), cz + rz * R * Math.cos(a)];
+    let N = [Math.sin(a) / rx, 0.15, Math.cos(a) / rz]; let l = Math.hypot(...N); N = N.map(q => q / l);
+    let T = [rx * Math.cos(a) * -side, 0, -rz * Math.sin(a) * -side]; l = Math.hypot(...T) || 1; T = T.map(q => q / l);
+    const up = row ? 0.28 : 0.06; T = [T[0] - N[0] * 0.05, T[1] + up, T[2] - N[2] * 0.05]; l = Math.hypot(...T); T = T.map(q => q / l);
+    let Wd = [N[1] * T[2] - N[2] * T[1], N[2] * T[0] - N[0] * T[2], N[0] * T[1] - N[1] * T[0]]; l = Math.hypot(...Wd) || 1; Wd = Wd.map(q => q / l);
+    const Ll = 0.27 * sc, Wl = 0.075 * sc, S = 6, base = pos.length / 3;
+    for (let k = 0; k <= S; k++) { const u = k / S, w = Wl * Math.sin(Math.PI * Math.pow(u, 0.8)), lift = 0.014 * Math.sin(Math.PI * u), cen = [B[0] + T[0] * u * Ll, B[1] + T[1] * u * Ll, B[2] + T[2] * u * Ll];
+      for (const sgn of [1, 0, -1]) { pos.push(cen[0] + Wd[0] * w * sgn + N[0] * (sgn ? 0 : lift), cen[1] + Wd[1] * w * sgn + N[1] * (sgn ? 0 : lift), cen[2] + Wd[2] * w * sgn + N[2] * (sgn ? 0 : lift));
+        const nn2 = [N[0] + Wd[0] * 0.5 * sgn, N[1] + Wd[1] * 0.5 * sgn, N[2] + Wd[2] * 0.5 * sgn], l2 = Math.hypot(...nn2); nrm.push(nn2[0] / l2, nn2[1] / l2, nn2[2] / l2); } }
+    for (let k = 0; k < S; k++) for (let q = 0; q < 2; q++) { const a0 = base + k * 3 + q, b0 = a0 + 1, c0 = a0 + 3, d0 = c0 + 1; idx.push(a0, c0, b0, b0, c0, d0); } };
+  for (const side of [-1, 1]) for (let i = 0; i < 15; i++) for (const row of [0, 1]) { const a = side * (0.36 + (i + row * 0.5) / 15 * 2.55); leaf(a, row, side, 0.85 + 0.3 * Math.sin(i * 1.7 + row)); }
+  return { pos: new Float32Array(pos), nrm: new Float32Array(nrm), idx: new Uint32Array(idx) };
+}
 function buildMesh(face, F, S, opt) {
   const NA = 192, NY = 200;
   const yFaceTop = face[10][1], yChin = face[152][1], yNose = face[1][1];
@@ -344,7 +414,7 @@ function buildMesh(face, F, S, opt) {
   for (let j = 0; j <= NY; j++) { const a = j * (NA + 1) * 3, b = (j * (NA + 1) + NA) * 3; for (let c = 0; c < 3; c++) { const s = nrm[a + c] + nrm[b + c]; nrm[a + c] = s; nrm[b + c] = s; } }
   for (let k = 0; k < nV; k++) { const l = Math.hypot(nrm[k * 3], nrm[k * 3 + 1], nrm[k * 3 + 2]) || 1; nrm[k * 3] /= l; nrm[k * 3 + 1] /= l; nrm[k * 3 + 2] /= l; }
   const front = Math.round(NY * 0.4) * (NA + 1); if (nrm[front * 3 + 2] < 0) for (let k = 0; k < nrm.length; k++) nrm[k] = -nrm[k];
-  return { pos, nrm, uvF, uvS, g, idx: new Uint32Array(idx), yTop, yBot, pivot: [0, (yTop + yChin) / 2, (Zf[Math.round(NY * 0.3)] + Zb[Math.round(NY * 0.3)]) / 2] };
+  return { pos, nrm, uvF, uvS, g, idx: new Uint32Array(idx), yTop, yBot, yChin, pivot: [0, (yTop + yChin) / 2, (Zf[Math.round(NY * 0.3)] + Zb[Math.round(NY * 0.3)]) / 2] };
 }
 
 function computeNormals(pos, idx) { const n = new Float32Array(pos.length);
@@ -392,7 +462,7 @@ export async function parseGLB(buf) {
 
 export class Head3D {
   constructor(gl, R) {
-    this.gl = gl; this.R = R; this.pC = compile(gl, VS, FS); this.pD = compile(gl, VS, FS_DEPTH); this.pK = compile(gl, FULLSCREEN_VS, FS_COPY); this.qv = gl.createVertexArray();
+    this.gl = gl; this.R = R; this.pC = compile(gl, VS, FS); this.pD = compile(gl, VS, FS_DEPTH); this.pK = compile(gl, FULLSCREEN_VS, FS_COPY); this.pG = compile(gl, FULLSCREEN_VS, FS_GLASS); this.qv = gl.createVertexArray();
     this.ang = 0; this.lt = 0; this.kick = 0; this.kickV = 0; this.ready = false; this.hasF = false; this.hasS = false;
     this.sideGain = [1, 1, 1]; this.backCol = [0.12, 0.08, 0.06]; this.skin = [0.82, 0.66, 0.56];
     this.TF = this.tex(); this.TS = this.tex(); this.setMesh(buildMesh(faceFromCanon(), null, null, {})); this.generic = true;
@@ -408,7 +478,11 @@ export class Head3D {
     if (m.col) { gl.bindBuffer(gl.ARRAY_BUFFER, this.cbuf); gl.bufferData(gl.ARRAY_BUFFER, m.col, gl.STATIC_DRAW); gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5, 4, gl.FLOAT, false, 0, 0); }
     else { gl.disableVertexAttribArray(5); gl.vertexAttrib4f(5, 1, 1, 1, 1); }
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.idx, gl.STATIC_DRAW); gl.bindVertexArray(null);
-    this.nIdx = m.idx.length; this.ready = true;
+    this.nIdx = m.idx.length; this.ready = true; this.extra = null;
+    if (!m.col) { try { const e = buildExtras(m); if (!this.xvao) { this.xvao = gl.createVertexArray(); this.xb = [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()]; }
+      gl.bindVertexArray(this.xvao); [[e.pos, 3], [e.nrm, 3]].forEach(([a, n], k) => { gl.bindBuffer(gl.ARRAY_BUFFER, this.xb[k]); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, gl.FLOAT, false, 0, 0); });
+      for (const k of [2, 3, 4, 5]) gl.disableVertexAttribArray(k);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.xb[2]); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, e.idx, gl.STATIC_DRAW); gl.bindVertexArray(null); this.extra = e.idx.length; } catch (er) { console.warn(er); } }
   }
   resetGeneric() { this.setMesh(buildMesh(faceFromCanon(), null, null, {})); this.hasF = this.hasS = false; this.generic = true; }
   // fotos → modelo. status(texto) informa del progreso
@@ -479,7 +553,7 @@ export class Head3D {
     gl.uniform1f(u.hasF, this.hasF ? 1 : 0); gl.uniform1f(u.hasS, this.hasS ? 1 : 0); gl.uniform1f(u.useVC, this.useVC ? 1 : 0);
     gl.uniform1f(u.scanN, P.hdScanN ?? 70); gl.uniform1f(u.scanA, P.hdScanA ?? 0.8); gl.uniform1f(u.cyc, P.hdCycle ?? 0.5); gl.uniform1f(u.fans, (P.hdFans ?? 0.25) * (1 + (P.lv ? P.lv[2] : 0) * (P.hdHigh ?? 0)));
     gl.uniform1f(u.fanSz, P.hdFanSz ?? 1); gl.uniform1f(u.holes, P.hdHoles ?? 0.45); gl.uniform1f(u.pits, P.hdPits ?? 0.35); gl.uniform1f(u.grade, P.hdGrade ?? 0.85);
-    gl.uniform1f(u.gradeSp, P.hdGradeSp ?? 0.4); gl.uniform1f(u.fringe, P.hdFringe ?? 0.12); gl.uniform1f(u.gAsp, this.m.gAsp || 1.4);
+    gl.uniform1f(u.gradeSp, P.hdGradeSp ?? 0.4); gl.uniform1f(u.fringe, P.hdFringe ?? 0.12); gl.uniform1f(u.gAsp, this.m.gAsp || 1.4); gl.uniform1f(u.body, 0);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.TF); gl.uniform1i(u.TF, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.TS); gl.uniform1i(u.TS, 1);
   }
@@ -489,6 +563,7 @@ export class Head3D {
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
     gl.useProgram(p.p); gl.uniform1f(p.u.flipY, flip); this.uniforms(p, P, mt, t);
     gl.bindVertexArray(this.vao); gl.drawElements(gl.TRIANGLES, this.nIdx, gl.UNSIGNED_INT, 0); gl.bindVertexArray(null);
+    if (this.extra && p === this.pC && P.hdMode === 'busto' && (P.hdBust ?? 1) > 0) { gl.uniform1f(p.u.body, 1); gl.bindVertexArray(this.xvao); gl.drawElements(gl.TRIANGLES, this.extra, gl.UNSIGNED_INT, 0); gl.bindVertexArray(null); gl.uniform1f(p.u.body, 0); }
     gl.disable(gl.DEPTH_TEST);
   }
   rt(key, w, h, fmt) { const gl = this.gl, o = this[key]; if (o && o.w === w && o.h === h) return o;
@@ -513,6 +588,25 @@ export class Head3D {
       const sx = (c[0] / c[3] * 0.5 + 0.5) * W, sy = (c[1] / c[3] * 0.5 + 0.5) * H, k2 = W / 720;
       out.set([sx - b.w * k2 / 2, sy - b.h * k2 / 2, sx + b.w * k2 / 2, sy + b.h * k2 / 2], i * 4); }
     return out;
+  }
+  proj(mt, p, W, H) { const M = mt.M, VP = mt.VP, w = [0, 0, 0, 0], c = [0, 0, 0, 0], q = [p[0], p[1], p[2], 1];
+    for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) w[r] += M[k * 4 + r] * q[k];
+    for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) c[r] += VP[k * 4 + r] * w[k];
+    return [(c[0] / c[3] * 0.5 + 0.5) * W, (c[1] / c[3] * 0.5 + 0.5) * H]; }
+  // la barra de cristal sigue los ojos de la cabeza: se proyectan la frente y la base de la nariz
+  glass(P, mt, V, W, H, t, dt, lv, outT) {
+    const gl = this.gl, u = this.pG.u, sp = P.hdGlassSp ?? 1, mv = P.hdGlassMv ?? 1, zf = 0.08;
+    const top = this.proj(mt, [0, 0.13, zf], W, H), bot = this.proj(mt, [0, -0.21, zf], W, H), L = this.proj(mt, [-0.5, -0.04, -0.15], W, H), Rr = this.proj(mt, [0.5, -0.04, -0.15], W, H);
+    const hw = Math.max(20, Math.abs(Rr[0] - L[0])), hcx = (L[0] + Rr[0]) / 2;
+    if (lv[3] > 0.5 && !(this.gk0 > 0.5)) this.gk = (P.hdKick ?? 1) * (Math.random() < 0.5 ? -1 : 1); this.gk0 = lv[3]; this.gk = (this.gk || 0) * Math.exp(-dt * 5);
+    this.gt = (this.gt || 0) + dt * sp;
+    const T = this.gt, base = hw * mv * (0.07 + 0.11 * Math.sin(T * 0.55) + 0.04 * Math.sin(T * 1.3 + 1)) + this.gk * hw * 0.14;
+    const gc = Math.sin(T * 0.31 + 0.5), gap = gc > 0.15 ? (gc - 0.15) / 0.85 : 0;
+    gl.useProgram(this.pG.p); this.R.bind(0, V.t, u.S); gl.uniform2f(u.res, W, H);
+    gl.uniform1f(u.bandY, (top[1] + bot[1]) / 2); gl.uniform1f(u.bandH, Math.abs(top[1] - bot[1]) * (P.hdGlassH ?? 1)); gl.uniform1f(u.tiltK, 0.09 + 0.03 * Math.sin(T * 0.21));
+    gl.uniform1f(u.sh1, base); gl.uniform1f(u.sh2, base + hw * 0.24 * mv * gap); gl.uniform1f(u.edgeX, hcx + hw * 0.55 * Math.sin(T * 0.23 + 2)); gl.uniform1f(u.gapW, gap > 0 ? hw * 0.07 * gap + 2 : 0);
+    gl.uniform1f(u.amt, Math.min(1, P.hdGlass)); gl.uniform1f(u.px, Math.max(1, H / 1080)); gl.uniform3f(u.edgeC, 0.78, 0.82, 1.0);
+    gl.bindVertexArray(this.qv); this.R.quad(this.pG, outT, W, H); gl.bindVertexArray(null);
   }
   // modelo 3D externo (.glb): un escaneo de fotogrametría o lo que devuelve la IA en la nube
   async loadGLB(blob, rotX = 0) {
@@ -539,7 +633,9 @@ export class Head3D {
     const lv = P.lv || [0, 0, 0, 0], dt = this.step(P, t), mt = this.matrices(P, W, H, t, dt, lv), bg = hexc(P.hdBg || '#000000');
     const V = this.rt('view', W, H, 'b');   // con búfer de profundidad propio
     this.pass(this.pC, P, mt, t, V.fb, W, H, 1, [...bg, 1]);
-    const gl = this.gl, u = this.pK.u; gl.useProgram(this.pK.p); this.R.bind(0, V.t, u.S); gl.uniform2f(u.res, W, H);
+    const gl = this.gl;
+    if ((P.hdGlass || 0) > 0) { this.glass(P, mt, V, W, H, t, dt, lv, outT); return; }
+    const u = this.pK.u; gl.useProgram(this.pK.p); this.R.bind(0, V.t, u.S); gl.uniform2f(u.res, W, H);
     const nb = (P.hdMode === 'scan') ? Math.round(P.hdBoxes ?? 4) : 0; gl.uniform1f(u.nBox, nb);
     if (nb) { gl.uniform4fv(u.box, this.boxes(nb, mt, W, H, t)); gl.uniform3f(u.boxC, 0.75, 0.98, 0.72); }
     gl.bindVertexArray(this.qv); this.R.quad(this.pK, outT, W, H); gl.bindVertexArray(null);

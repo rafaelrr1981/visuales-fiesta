@@ -68,6 +68,20 @@ export class AudioEngine {
     this.prev = raw;
   }
   get sources() { return { low: this.levels[0], mid: this.levels[1], high: this.levels[2], kick: this.kick }; }
+  // espectro completo en n bandas logarítmicas (35 Hz – 14 kHz), cada una con su propia normalización automática
+  // (así se mueven también las bandas flojas) y ataque rápido / caída suave. Lo usa el analizador «Espectro»
+  bandsN(n, dt = 1 / 60) {
+    if (!this._bn || this._bn.length !== n) { this._bn = new Float32Array(n); this._bmax = new Float32Array(n).fill(1e-6); this._bmin = new Float32Array(n).fill(1); }
+    if (!this.an || !this.src) { for (let k = 0; k < n; k++) this._bn[k] *= 0.9; return this._bn; }
+    const lo = 35, hi = 14000;
+    for (let k = 0; k < n; k++) {
+      const a = this.hzToBin(lo * Math.pow(hi / lo, k / n)), b = Math.max(a + 1, this.hzToBin(lo * Math.pow(hi / lo, (k + 1) / n))); let s = 0;
+      for (let i = a; i < b; i++) { const m = Math.pow(10, this.spec[i] / 20); s += m * m; } const r = Math.sqrt(s / (b - a));
+      this._bmax[k] = Math.max(r, this._bmax[k] * Math.pow(0.5, dt / 3)); this._bmin[k] = Math.min(r, this._bmin[k] + (r - this._bmin[k]) * Math.min(1, dt * 0.3));
+      let v = (r - this._bmin[k]) / Math.max(this._bmax[k] - this._bmin[k], 1e-6); v = Math.min(1, Math.max(0, v * this.sens)); v = v < this.gate ? 0 : (v - this.gate) / (1 - this.gate);
+      const o = this._bn[k]; this._bn[k] = o + (v - o) * Math.min(1, dt * (v > o ? 35 : 7)); }
+    return this._bn;
+  }
 }
 
 // Editor del espectro: eje logarítmico 20 Hz–20 kHz, tres zonas con bordes arrastrables

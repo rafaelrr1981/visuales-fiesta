@@ -356,6 +356,35 @@ export const STRATA_PARAMS = [
   { g: SG.m, k: 'sHigh', l: 'Agudos→grano', min: 0, max: 3, d: 1 },
   { g: SG.m, k: 'sKick', l: 'Bombo→luz', min: 0, max: 3, d: 1 },
 ];
+// ESPECTRO: picos de franjas luminosas; la altura es la frecuencia (graves abajo, agudos arriba)
+const XG = { f: 'Picos', s: 'Franjas', c: 'Cámara y luz', m: 'Música' };
+export const SPECTRO_PARAMS = [
+  { g: XG.f, k: 'sxPeaks', l: 'Picos', min: 6, max: 64, d: 48, step: 1 },
+  { g: XG.f, k: 'sxHeight', l: 'Altura', min: 0.3, max: 2, d: 1 },
+  { g: XG.f, k: 'sxWidth', l: 'Anchura', min: 0.4, max: 2.5, d: 0.8 },
+  { g: XG.f, k: 'sxSharp', l: 'Afilado', min: 0.5, max: 4, d: 1.05 },
+  { g: XG.f, k: 'sxJag', l: 'Dientes', min: 0, max: 2, d: 0.6 },
+  { g: XG.f, k: 'sxBoil', l: 'Hervor', min: 0, max: 3, d: 0.3 },
+  { g: XG.f, k: 'sxSeed', l: 'Variante', min: 1, max: 99, d: 1, step: 1 },
+  { g: XG.s, k: 'sxStripes', l: 'Franjas', min: 6, max: 96, d: 46, step: 1 },
+  { g: XG.s, k: 'sxDuty', l: 'Grosor', min: 0.1, max: 0.95, d: 0.46 },
+  { g: XG.s, k: 'sxThick', l: 'Grosor fijo', min: 0, max: 1, d: 0.55 },
+  { g: XG.s, k: 'sxExtrude', l: 'Extrusión', min: 0, max: 3, d: 0.8 },
+  { g: XG.s, k: 'sxGlow', l: 'Brillo por banda', min: 0, max: 3, d: 1 },
+  { g: XG.s, k: 'sxBase', l: 'Brillo base', min: 0, max: 1.5, d: 0.35 },
+  { g: XG.s, k: 'sxRise', l: 'Subida de franjas', min: -2, max: 2, d: 0 },
+  { g: XG.c, k: 'sxCam', l: 'Deriva cámara', min: 0, max: 3, d: 0.5 },
+  { g: XG.c, k: 'sxEye', l: 'Altura cámara', min: 0, max: 1.2, d: 0.26 },
+  { g: XG.c, k: 'sxFov', l: 'Perspectiva', min: 12, max: 70, d: 24 },
+  { g: XG.c, k: 'sxFog', l: 'Niebla', min: 0, max: 1.2, d: 0.95 },
+  { g: XG.m, k: 'sxGain', l: 'Sensibilidad', min: 0.2, max: 3, d: 1 },
+  { g: XG.m, k: 'sxReact', l: 'Picos→espectro', min: 0, max: 2, d: 1 },
+  { g: XG.m, k: 'sxBass', l: 'Graves→salto', min: 0, max: 3, d: 1 },
+  { g: XG.m, k: 'sxKick', l: 'Bombo→destello', min: 0, max: 3, d: 1 },
+  { g: XG.m, k: 'sxHigh', l: 'Agudos→chispas', min: 0, max: 3, d: 0.6 },
+  { g: XG.m, k: 'sxIdle', l: 'Música simulada', min: 0, max: 1, d: 0.6 },
+];
+const SXD = Object.fromEntries(SPECTRO_PARAMS.map(q => [q.k, q.d]));
 // FLUJO DE COLOR: retícula de puntos en crestas con bandas de color que fluyen + tela elástica (toques y cámara)
 const CG = { g: 'Retícula', r: 'Relieve', c: 'Flujo de color', w: 'Tela, toques y cámara', m: 'Música' };
 export const CFLOW_PARAMS = [
@@ -727,6 +756,11 @@ export const HEAD_PARAMS = [
   { g: HDG.s, k: 'hdBoxes', l: 'Recuadros', min: 0, max: 8, d: 4, step: 1 },
   { g: HDG.s, k: 'hdFringe', l: 'Borde roto', min: 0, max: 0.5, d: 0.12 },
   { g: HDG.f, k: 'hdDepth', l: 'Profundidad', min: 0.4, max: 1.8, d: 1 },
+  { g: HDG.f, k: 'hdBust', l: 'Busto y laurel', min: 0, max: 1, d: 1, step: 1 },
+  { g: HDG.f, k: 'hdGlass', l: 'Cristal', min: 0, max: 1, d: 0 },
+  { g: HDG.f, k: 'hdGlassMv', l: 'Cristal: desliz', min: 0, max: 3, d: 1 },
+  { g: HDG.f, k: 'hdGlassSp', l: 'Cristal: velocidad', min: 0, max: 4, d: 1 },
+  { g: HDG.f, k: 'hdGlassH', l: 'Cristal: alto', min: 0.4, max: 2.5, d: 1 },
   { g: HDG.f, k: 'hdPuff', l: 'Hinchar', min: -1, max: 1, d: 0 },
   { g: HDG.m, k: 'hdBass', l: 'Graves→latido', min: 0, max: 3, d: 1 },
   { g: HDG.m, k: 'hdKick', l: 'Bombo→giro', min: 0, max: 3, d: 1 },
@@ -968,6 +1002,7 @@ export const FACTORY = [
   { name: 'Cara · Holograma', ...BASE, view: 'head', hdMode: 'iris', hdPal: 'Holograma', hdWire: 0.35, hdWireN: 50, hdRim: 1.4, bloom: 0.5, vignette: 0.2 },
   { name: 'Cara · Topografía', ...BASE, view: 'head', hdMode: 'bands', hdPal: 'Neón', hdBands: 20, hdRim: 0.8, bloom: 0.4, vignette: 0.2 },
   { name: 'Cara · Alambre', ...BASE, view: 'head', hdMode: 'liso', hdPal: 'Fósforo', hdLight: 0.12, hdAmb: 0.02, hdSpec: 0, hdRim: 0.4, hdWire: 1, hdWireN: 36, bloom: 0.5, vignette: 0.2 },
+  { name: 'Cara · Busto de cristal', ...BASE, view: 'head', hdMode: 'busto', hdPal: 'Busto', hdGlass: 1, hdYaw: -34, hdSwing: 10, hdSpin: 7, hdTilt: 7, hdSway: 0.5, hdZoom: 1.2, hdY: 0.7, hdFov: 26, hdLAz: -42, hdLEl: 14, hdLight: 1.15, hdAmb: 0.3, hdRim: 1.2, hdSpec: 0.6, bloom: 0.25, vignette: 0.35, grain: 0.05 },
   { name: 'Cara · Oro', ...BASE, view: 'head', hdMode: 'liso', hdPal: 'Oro', hdSpec: 1.3, hdGloss: 0.85, hdRim: 0.6, hdLight: 1.2, bloom: 0.35, vignette: 0.25 },
   // CRECIMIENTO (organismos que crecen con la música)
   { name: 'Crecer · Raíces', ...BASE, view: 'grow', grPat: 0, grPal: 'Hueso', bloom: 0.35, vignette: 0.25 },
@@ -1000,6 +1035,12 @@ export const FACTORY = [
   { name: 'Mosaico · Pantalla gigante', ...BASE, view: 'mosaic', mzLeds: 72, mzLedSize: 1.2, mzRound: 1, mzElong: 0, mzHalo: 0.8, mzUnits: 9, mzSpark: 0.6, mzDark: 0.12, mzGain: 1.3, bloom: 0.6 },
   { name: 'Mosaico · Frío', ...BASE, view: 'mosaic', mzPal: 'Fría', mzDark: 0.25, mzGain: 1.2, mzTiles: 0.35, mzWarp: 1.2, mzCrawl: 0.08, bloom: 0.4 },
   // FLUJO DE COLOR (retícula de puntos en crestas)
+  { name: 'Espectro · Picos', ...BASE, ...SXD, view: 'spectro', sxPal: 'Original', sxColor: 'peak', bloom: 0.55, vignette: 0.2 },
+  { name: 'Espectro · Frecuencias', ...BASE, ...SXD, view: 'spectro', sxPal: 'Original', sxColor: 'band', sxStripes: 52, sxGlow: 1.4, bloom: 0.55, vignette: 0.2 },
+  { name: 'Espectro · Extrusión', ...BASE, ...SXD, view: 'spectro', sxPal: 'Sintetizador', sxColor: 'mix', sxExtrude: 2.2, sxThick: 0.1, sxPeaks: 30, sxWidth: 1.5, sxSharp: 0.9, bloom: 0.5, vignette: 0.2 },
+  { name: 'Espectro · Ascenso', ...BASE, ...SXD, view: 'spectro', sxPal: 'Hielo', sxRise: 0.6, sxStripes: 60, sxDuty: 0.4, sxCam: 1.2, bloom: 0.6, vignette: 0.25 },
+  { name: 'Espectro · Fuego', ...BASE, ...SXD, view: 'spectro', sxPal: 'Fuego', sxJag: 1.2, sxBoil: 1.2, sxSharp: 1.8, sxPeaks: 60, bloom: 0.6, vignette: 0.25 },
+  { name: 'Espectro · Ciudad', ...BASE, ...SXD, view: 'spectro', sxPal: 'Ácido', sxColor: 'band', sxSharp: 0.6, sxJag: 0.2, sxPeaks: 40, sxStripes: 30, sxDuty: 0.65, sxEye: 0.45, sxFov: 34, bloom: 0.5, vignette: 0.2 },
   { name: 'Flujo · Original', ...BASE, view: 'cflow', bloom: 0.25, vignette: 0.15 },
   { name: 'Flujo · Cámara sutil', ...BASE, view: 'cflow', cfCam: 1, cfLift: 0.45, cfWave: 1.3, cfRing: 0.8, cfWaveCol: 0.8, bloom: 0.25, vignette: 0.15 },
   { name: 'Flujo · Neón diagonal', ...BASE, view: 'cflow', cfPal: 'Neón', cfAngle: 35, cfBands: 9, cfFlow: 0.18, cfHard: 1, cfDark: 0.3, bloom: 0.45 },

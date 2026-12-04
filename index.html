@@ -341,7 +341,7 @@ input[type=range]:disabled{opacity:.35;cursor:default}
   </div>
   <div class="tabs" role="tablist">
     <button class="ib" data-sec="lib" data-tab="projects" data-ico="folder" aria-label="Proyectos"></button><button class="ib" data-sec="lib" data-tab="favs" data-ico="heart" aria-label="Favoritos"></button><button class="ib on" data-sec="lib" data-tab="presets" data-ico="grid" aria-label="Presets"></button>
-    <button data-sec="fx" data-tab="cloud">Nube 3D</button><button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button><button data-sec="fx" data-tab="circ">Circuito</button><button data-sec="fx" data-tab="world">Mundos</button>
+    <button data-sec="fx" data-tab="cloud">Nube 3D</button><button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button><button data-sec="fx" data-tab="circ">Circuito</button><button data-sec="fx" data-tab="world">Mundos</button><button data-sec="fx" data-tab="spectro">Espectro</button>
     <button class="ib" data-sec="scene" data-tab="layers" data-ico="layers" aria-label="Capas"></button><button class="ib" data-sec="scene" data-tab="source" data-ico="camera" aria-label="Fuente"></button><button class="ib" data-sec="scene" data-tab="audio" data-ico="speaker" aria-label="Audio"></button><button class="ib" data-sec="scene" data-tab="params" data-ico="sliders" aria-label="Ajustes"></button>
   </div>
   <div class="body">
@@ -513,6 +513,14 @@ input[type=range]:disabled{opacity:.35;cursor:default}
       <div class="btns"><button id="wpad" class="auto">🎮 Cruceta táctil</button><span class="note" id="wgp" style="margin:0 0 0 8px">Sin mando</span></div>
       <div id="wknobs"></div>
       <p class="note">Toca un personaje u objeto que hayas añadido para ver su ✕ encima (tócala para quitarlo) y arrástralo para cambiarlo de sitio. Los 📷 capturan lo que ve la cámara de la app. En Recreativa 90 el primer invitado es el jugador: mando de PlayStation o Xbox por Bluetooth (✕ saltar, □ golpear, ○ usar, △ cambiar de personaje), teclado (flechas, Espacio, J, K, L) o la cruceta táctil.</p>
+    </section>
+    <section class="pane" id="p-spectro">
+      <h3>Presets de Espectro</h3>
+      <div class="tgrid" id="sxplist"></div>
+      <p class="note" style="margin:6px 0 4px">Paleta</p><div class="btns" id="sxpals"></div>
+      <p class="note" style="margin:6px 0 4px">Color</p><div class="btns" id="sxmodes"></div>
+      <div id="sxknobs"></div>
+      <p class="note">Analizador de espectro en 3D: cada pico está hecho de franjas y la altura es la frecuencia. La franja de abajo escucha los graves y, subiendo, cada franja escucha una banda más aguda hasta los agudos arriba; con la energía de su banda la franja brilla, engorda y se extruye (el pico se ensancha a esa altura). Cada pico además crece con su propia zona del espectro y el bombo da un destello. Usa el micrófono o el audio del vídeo (pestaña Audio); en silencio suena una música simulada.</p>
     </section>
     <section class="pane" id="p-circ">
       <h3>Presets de Circuito</h3>

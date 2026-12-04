@@ -8,6 +8,7 @@ import { BodyFX } from './bodyfx.js';
 import { Flower } from './flower.js';
 import { Strata } from './strata.js';
 import { ColorFlow } from './colorflow.js';
+import { Spectrum } from './spectrum.js';
 import { Mosaic } from './mosaic.js';
 import { Physics } from './physics.js';
 import { FaceScan } from './face.js';
@@ -375,7 +376,7 @@ export class Renderer {
   draw(P, W, H, t, layers) {
     const gl = this.gl;
     this.ensureOut(W, H);
-    if (this.grid || P.view === 'head' || P.view === 'world') this.drawScene(P, W, H, t);
+    if (this.grid || P.view === 'head' || P.view === 'world' || P.view === 'spectro') this.drawScene(P, W, H, t);
     else { gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
     const useLayers = layers && layers.some(L => (L.kind === 'video' && L.visible) || (L.maskTex && L.visible)) || (layers && layers.some(L => L.kind === 'main' && (!L.visible || L.opacity < 1 || L.mode)));
     const src = useLayers ? this.composite([...layers].reverse(), W, H) : this.outT;
@@ -396,6 +397,7 @@ export class Renderer {
     if (P.view === 'face') { if (!this.face) this.face = new FaceScan(gl, this); this.face.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'phys') { if (!this.phys) this.phys = new Physics(gl, this); this.phys.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'mosaic') { if (!this.mosaic) this.mosaic = new Mosaic(gl, this); this.mosaic.draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'spectro') { if (!this.spectro) this.spectro = new Spectrum(gl, this); this.spectro.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'cflow') { if (!this.cflow) this.cflow = new ColorFlow(gl, this); this.cflow.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'strata') { if (!this.strata) this.strata = new Strata(gl, this); this.strata.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'flor') { if (!this.flower) this.flower = new Flower(gl, this); this.flower.draw(P, W, H, t, this.outT); return; }
