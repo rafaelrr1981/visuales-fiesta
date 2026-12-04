@@ -3,7 +3,7 @@ import { DetailDepth } from './detail.js';
 import { ARMode } from './ar.js';
 import { Renderer } from './render.js';
 import { AudioEngine, SpectrumEditor, BAND_COLORS } from './audio.js';
-import { PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, CIRC_PARAMS, WORLD_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
+import { MOD_INFO, PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, CIRC_PARAMS, WORLD_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
 import { VMODES } from './vectors.js';
 import { BMODES, BAXES } from './bodyfx.js';
 import { FSHAPES, FRENDER, FCOMP } from './flower.js';
@@ -901,23 +901,52 @@ $('amic').onclick = async () => { try { await audio.useMic(); updateAudioLabel()
 $('amedia').onclick = async () => { if (!video.src) { toast('Abre antes un vídeo'); return; } try { await audio.useMedia(video, true); updateAudioLabel(); } catch (e) { toast(e.message); } };
 $('sens').value = audio.sens; $('sensv').textContent = audio.sens.toFixed(2);
 $('sens').oninput = () => { audio.sens = +$('sens').value; $('sensv').textContent = audio.sens.toFixed(2); store.set('sens', audio.sens); };
+// ---------- música → movimiento: en cualquier efecto, cada banda (graves, medios, agudos, golpe) mueve el parámetro que
+// elijas de ese efecto o del acabado de imagen. El mismo editor aparece en la pestaña de cada efecto y en Audio
+const MOD_SKIP = new Set(['wSeed', 'wGrid', 'wCharScale', 'wObjScale', 'wLocals', 'wWorld', 'crCells', 'grFolds', 'lmLen', 'lmVar']);
+const MOD_IMG = ['bright', 'black', 'hue', 'saturation', 'contrast', 'bloom', 'chroma', 'strobe', 'vignette', 'master'];
+function famParams(p = cur) { const f = famOf(p), L = { 'Nube 3D': CLOUD_PARAMS, 'Mesa': MESA_PARAMS, 'Mesa 2': MESA2_PARAMS, 'Vectors': VEC_PARAMS, 'Cuerpo': BODY_PARAMS, 'Flor 3D': FLOWER_PARAMS,
+    'Estratos': STRATA_PARAMS, 'Long Movie': LONG_PARAMS, 'Cara 3D': HEAD_PARAMS, 'Crecer': GROW_PARAMS, 'Rostro 3D': FACE_PARAMS, 'Física': PHYS_PARAMS.filter(q => !q.m || q.m === (p.phMode || 'memb')),
+    'Mosaico LED': MOSAIC_PARAMS, 'Flujo de color': CFLOW_PARAMS, 'Circuito': CIRC_PARAMS, 'Mundos': WORLD_PARAMS }[f] || PARAMS;
+  return L.filter(q => q && q.min != null && q.max != null && !MOD_SKIP.has(q.k)); }
+for (const L of [PARAMS, CLOUD_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, LONG_PARAMS, HEAD_PARAMS, GROW_PARAMS, FACE_PARAMS, PHYS_PARAMS, MOSAIC_PARAMS, CFLOW_PARAMS, CIRC_PARAMS, WORLD_PARAMS])
+  for (const q of L || []) if (q && q.min != null && q.max != null && !MOD_INFO.has(q.k)) MOD_INFO.set(q.k, { r: (q.max - q.min) * 0.5, min: q.min, max: q.max, d: q.d, l: q.l });
+function modTargets() { const own = famParams(), ownK = new Set(own.map(q => q.k));
+  const img = MOD_IMG.filter(k => !ownK.has(k)).map(k => { const T = TARGETS.find(t => t.k === k); const I = MOD_INFO.get(k); return { k, l: (T || I || { l: k }).l }; });
+  return [['Este efecto · ' + famOf(cur), own.map(q => ({ k: q.k, l: q.l }))], ['Imagen', img]]; }
+function modHosts() { return [$('mods'), ...document.querySelectorAll('.modlist')]; }
 function buildMods() {
-  const el = $('mods'); el.innerHTML = '';
-  (cur.mods || []).forEach((m, i) => {
-    const row = document.createElement('div'); row.className = 'mod';
-    const s1 = document.createElement('select'); SOURCES.forEach(([k, l]) => { const o = document.createElement('option'); o.value = k; o.textContent = l; s1.appendChild(o); }); s1.value = m.s; s1.setAttribute('aria-label', 'Banda');
-    const s2 = document.createElement('select'); TARGETS.forEach(t => { const o = document.createElement('option'); o.value = t.k; o.textContent = t.l; s2.appendChild(o); }); s2.value = m.t; s2.setAttribute('aria-label', 'Parámetro');
-    const r = document.createElement('input'); r.type = 'range'; r.min = -1; r.max = 1; r.step = 0.01; r.value = m.a; r.setAttribute('aria-label', 'Cantidad');
-    const o = document.createElement('output'); o.textContent = Math.round(m.a * 100) + '%';
-    const x = document.createElement('button'); x.textContent = '×'; x.setAttribute('aria-label', 'Quitar'); x.style.padding = '0';
-    s1.onchange = () => { m.s = s1.value; dirty(); }; s2.onchange = () => { m.t = s2.value; dirty(); };
-    r.oninput = () => { m.a = +r.value; o.textContent = Math.round(m.a * 100) + '%'; dirty(); };
-    x.onclick = () => { cur.mods.splice(i, 1); buildMods(); dirty(); };
-    const wrap = document.createElement('div'); wrap.style.display = 'grid'; wrap.style.gap = '2px'; wrap.append(r, o);
-    row.append(s1, s2, wrap, x); el.appendChild(row);
-  });
+  const groups = modTargets();
+  for (const el of modHosts()) { if (!el) continue; el.innerHTML = '';
+    if (!(cur.mods || []).length && el.classList.contains('modlist')) { const n = document.createElement('p'); n.className = 'note'; n.textContent = 'Sin asignaciones: el efecto solo usa su reacción propia a la música.'; el.appendChild(n); }
+    (cur.mods || []).forEach((m, i) => {
+      const row = document.createElement('div'); row.className = 'mod';
+      const s1 = document.createElement('select'); SOURCES.forEach(([k, l]) => { const o = document.createElement('option'); o.value = k; o.textContent = l; s1.appendChild(o); }); s1.value = m.s; s1.setAttribute('aria-label', 'Banda');
+      const s2 = document.createElement('select'); s2.setAttribute('aria-label', 'Parámetro'); let has = false;
+      for (const [gl, items] of groups) { if (!items.length) continue; const og = document.createElement('optgroup'); og.label = gl;
+        for (const t of items) { const o = document.createElement('option'); o.value = t.k; o.textContent = t.l; og.appendChild(o); if (t.k === m.t) has = true; } s2.appendChild(og); }
+      if (!has) { const T = TARGETS.find(t => t.k === m.t) || MOD_INFO.get(m.t); const o = document.createElement('option'); o.value = m.t; o.textContent = (T && T.l) || m.t; s2.prepend(o); }
+      s2.value = m.t;
+      const r = document.createElement('input'); r.type = 'range'; r.min = -1; r.max = 1; r.step = 0.01; r.value = m.a; r.setAttribute('aria-label', 'Cantidad');
+      const o = document.createElement('output'); o.textContent = Math.round(m.a * 100) + '%';
+      const x = document.createElement('button'); x.textContent = '×'; x.setAttribute('aria-label', 'Quitar'); x.style.padding = '0';
+      s1.onchange = () => { m.s = s1.value; dirty(); }; s2.onchange = () => { m.t = s2.value; dirty(); };
+      r.oninput = () => { m.a = +r.value; o.textContent = Math.round(m.a * 100) + '%'; dirty(); };
+      x.onclick = () => { cur.mods.splice(i, 1); buildMods(); dirty(); };
+      const wrap = document.createElement('div'); wrap.style.display = 'grid'; wrap.style.gap = '2px'; wrap.append(r, o);
+      row.append(s1, s2, wrap, x); el.appendChild(row);
+    });
+  }
 }
-$('addmod').onclick = () => { (cur.mods ||= []).push({ t: 'sep', s: 'low', a: 0.4 }); buildMods(); dirty(); };
+function addMod() { const own = famParams(), pick = [/bright|brillo|glow|resplandor/i, /amp|altura|relieve|width|grosor/i, /zoom|speed|velocidad|flow|flujo/i].map(re => own.find(q => re.test(q.k + ' ' + q.l))).find(Boolean) || own[0];
+  const used = new Set((cur.mods || []).map(m => m.s)), s = ['low', 'mid', 'high', 'kick'].find(b => !used.has(b)) || 'low';
+  (cur.mods ||= []).push({ t: pick ? pick.k : 'bright', s, a: 0.5 }); buildMods(); dirty(); }
+$('addmod').onclick = addMod;
+// sección «Música → movimiento» al final de la pestaña de cada efecto
+document.querySelectorAll('.tabs button[data-sec="fx"]').forEach(b => { const pane = $('p-' + b.dataset.tab); if (!pane || pane.querySelector('.modlist')) return;
+  const box = document.createElement('div'); box.className = 'modbox';
+  box.innerHTML = '<h3>🎵 Música → movimiento</h3><p class="note">Elige qué mueve cada banda en este preset: graves, medios, agudos o golpe → cualquier ajuste del efecto o de la imagen. Cantidad negativa = al revés.</p><div class="modlist"></div><button class="addmod2">Añadir asignación</button>';
+  box.querySelector('.addmod2').onclick = addMod; pane.appendChild(box); });
 
 // ---------- interfaz: fuente y panel ----------
 // panel en tres secciones (Biblioteca · Efectos · Escena); cada una recuerda su última subpestaña
@@ -929,6 +958,7 @@ function openTab(tab) {
   document.querySelectorAll('.tabs button').forEach(x => { x.hidden = x.dataset.sec !== sec; x.classList.toggle('on', x === b); });
   document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + tab));
   if (tab === 'projects') renderProjects();
+  if (sec === 'fx' || tab === 'audio') buildMods();
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => openTab(b.dataset.tab));
 document.querySelectorAll('.secs button').forEach(b => b.onclick = () => openTab(secLast[b.dataset.sec]));

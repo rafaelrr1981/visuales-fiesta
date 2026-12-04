@@ -1095,11 +1095,15 @@ export const FACTORY = [
   { name: 'Circuito · Curvas de nivel', ...BASE, view: 'circ', crPal: 'Tiza', crIso: 7, crIsoSm: 0.8, crDensity: 0.35, crBoil: 0.1, crRoots: 0, crFine: 0, crGlow: 0.6, crWhite: 0.5, bloom: 0 },
 ];
 
+// parámetros propios de cada efecto que la música puede mover (los registra la app: recorrido = medio rango, con límites)
+export const MOD_INFO = new Map();
 export function applyMods(base, mods, src) {
   const P = { ...base };
   for (const m of mods || []) {
-    const T = TARGETS.find(t => t.k === m.t); if (!T || !m.s) continue;
-    P[m.t] = (P[m.t] ?? 0) + (src[m.s] || 0) * m.a * T.r;
+    if (!m.s) continue; const T = TARGETS.find(t => t.k === m.t);
+    if (T) { P[m.t] = (P[m.t] ?? 0) + (src[m.s] || 0) * m.a * T.r; continue; }
+    const I = MOD_INFO.get(m.t); if (!I) continue;
+    P[m.t] = Math.min(I.max, Math.max(I.min, (P[m.t] ?? I.d ?? 0) + (src[m.s] || 0) * m.a * I.r));
   }
   P.trail = Math.min(0.97, Math.max(0, P.trail)); P.expl = Math.max(0, P.expl); P.size = Math.max(0.3, P.size);
   P.bgReal = Math.min(1, Math.max(0, P.bgReal)); P.master = Math.min(1, Math.max(0, P.master)); P.saturation = Math.max(0, P.saturation); P.contrast = Math.max(0.1, P.contrast);

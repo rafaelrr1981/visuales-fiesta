@@ -210,7 +210,7 @@ export class Growth {
       if (mode === 'director' && (kickEdge || t - c.cut > 9) && t - c.cut > 2.5) { c.cut = t; c.yaw = Math.random() * 6.28; c.pitch = (Math.random() - 0.3) * 0.9; c.dist = 1.6 + Math.random() * 1.8; }
       const targetD = mode === 'framed' ? this.radius * 2.6 : mode === 'director' ? c.dist : 2.6;
       if (mode !== 'director') c.dist += (targetD - c.dist) * (1 - Math.exp(-dt * 0.8));
-      const ctr = mode === 'framed' || mode === 'director' ? this.center : [0, 0, 0], D = c.dist / zoom, pt = mode === 'still' ? 0.2 : c.pitch + 0.12 * Math.sin(t * 0.17);
+      const ctr = mode === 'framed' || mode === 'director' ? this.center : [0, 0, 0], D = c.dist / zoom * (1 - (this.punch || 0) * 0.12), pt = mode === 'still' ? 0.2 : c.pitch + 0.12 * Math.sin(t * 0.17);
       eye = [ctr[0] + Math.sin(c.yaw) * Math.cos(pt) * D, ctr[1] + Math.sin(pt) * D, ctr[2] + Math.cos(c.yaw) * Math.cos(pt) * D]; tgt = ctr;
     }
     return [eye, tgt];
@@ -219,6 +219,10 @@ export class Growth {
     const gl = this.gl, R = this.R, dt = Math.min(0.05, Math.max(0, t - (this.lt || t))); this.lt = t; this.T += dt;
     const lv = P.lv || [0, 0, 0, 0], kickEdge = lv[3] > 0.5 && this.kick <= 0.5; this.kick = lv[3];
     const resp = P.grResp ?? 0.5;
+    // reacción inmediata y visible a la música (además del crecimiento): envolventes con ataque rápido y caída suave
+    const env = (k, v, up, dn) => { const e = this[k] || 0; return (this[k] = e + (v - e) * Math.min(1, dt * (v > e ? up : dn))); };
+    const eb = env('eb', lv[0], 30, 5) * (P.grBass ?? 1), em = env('em', lv[1], 20, 3) * (P.grMid ?? 1), eh = env('eh', lv[2], 40, 8) * (P.grHigh ?? 1);
+    this.kv = Math.max(0, (this.kv || 0) - dt * 3.5); if (kickEdge) this.kv = P.grKick ?? 1; this.punch = this.kv;
     if ((P.grSrc || 'music') !== 'music' && (this.imgN++ % 10 === 0 || !this.img)) this.sampleImage(P);
     // al cambiar de patrón o de fuente: lienzo nuevo y unos segundos de crecimiento ya hechos (con un ritmo simulado)
     const key = (P.grPat || 0) + (P.grSrc || 'music'); if (key !== this.lastKey) { this.lastKey = key; this.clear(); this.warm = P.grWarm ?? 6; }
@@ -249,8 +253,8 @@ export class Growth {
       const p = this.pS.u; gl.useProgram(this.pS.p);
       gl.uniformMatrix4fv(p.VP, false, VP); gl.uniform2f(p.res, W, H); gl.uniform1f(p.t, this.T); gl.uniform1f(p.growT, 0.12);
       gl.uniform1f(p.decay, (P.grDecay ?? 0.25) * 0.4); gl.uniform1f(p.fog, P.grFog ?? 0.35); gl.uniform1f(p.camD, Math.hypot(eye[0] - tgt[0], eye[1] - tgt[1], eye[2] - tgt[2]));
-      gl.uniform1f(p.thick, P.grWidth ?? 1); gl.uniform1f(p.minPx, Math.max(0.6, W / 1400));
-      gl.uniform3fv(p.pal, new Float32Array(pal.slice(1).flat())); gl.uniform1f(p.glow, P.grGlow ?? 1); gl.uniform1f(p.bright, (P.grBright ?? 1) * 0.7 * (1 + lv[0] * 0.3 * resp) / Math.sqrt(Math.max(1, Math.round(P.grFolds || 1))));
+      gl.uniform1f(p.thick, (P.grWidth ?? 1) * (1 + em * 0.9 + this.kv * 0.35)); gl.uniform1f(p.minPx, Math.max(0.6, W / 1400));
+      gl.uniform3fv(p.pal, new Float32Array(pal.slice(1).flat())); gl.uniform1f(p.glow, (P.grGlow ?? 1) * (1 + eh * 0.9)); gl.uniform1f(p.bright, (P.grBright ?? 1) * 0.7 * (1 + eb * 0.9 + this.kv * 0.7 + eh * 0.25) / Math.sqrt(Math.max(1, Math.round(P.grFolds || 1))));
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
       gl.bindFramebuffer(gl.FRAMEBUFFER, outT ? outT.fb : null); gl.viewport(0, 0, W, H); gl.bindVertexArray(this.qv);
       const folds = Math.max(1, Math.round(P.grFolds || 1));
