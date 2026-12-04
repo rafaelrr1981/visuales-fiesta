@@ -434,7 +434,7 @@ export const CIRC_PARAMS = [
 // MUNDOS: escenarios pixel con tus invitados, sus perros y tus objetos (y una sala de recreativa con mando)
 const WG = { e: 'Escena', p: 'Personajes', a: 'Ambiente y música' };
 export const WORLD_PARAMS = [
-  { g: WG.e, k: 'wPix', l: 'Resolución (líneas)', min: 180, max: 1080, d: 1080, step: 180 },
+  { g: WG.e, k: 'wGrid', l: 'Tamaño del píxel (en HD)', min: 1, max: 6, d: 3, step: 1 },
   { g: WG.e, k: 'wSharp', l: 'Píxel nítido', min: 0, max: 1, d: 1 },
   { g: WG.e, k: 'wScan', l: 'Líneas CRT', min: 0, max: 1, d: 0 },
   { g: WG.e, k: 'wLight', l: 'Luz', min: 0.2, max: 1.6, d: 1 },

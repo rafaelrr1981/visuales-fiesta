@@ -96,6 +96,10 @@ export function scale3x(pb) { const w = pb.w, h = pb.h, o = new PixBuf(w * 3, h 
 export function zoom(pb, k) { if (k <= 1) return pb; const n = new PixBuf(pb.w * k, pb.h * k); for (let y = 0; y < n.h; y++) for (let x = 0; x < n.w; x++) n.d[y * n.w + x] = pb.d[((y / k) | 0) * pb.w + ((x / k) | 0)]; return n; }
 // foto → pixel art: reduce a una rejilla de w×h píxeles de diseño, limita la paleta y amplía g veces sin suavizar
 export function pixelate(cv, w, h, g, n = 16) { const pb = downsample(cv, Math.max(1, Math.round(w / g)), Math.max(1, Math.round(h / g))); quantize(pb, n); return zoom(pb, g); }
+// escala de diseño k (puede no ser entera): EPX hasta el entero superior y reajuste por vecino más próximo
+export function scaleArt(pb, k) { if (k <= 1.0001) return pb; const ki = Math.ceil(k - 1e-6), o = upscale(pb, ki); if (Math.abs(ki - k) < 1e-6) return o;
+  const w = Math.max(1, Math.round(pb.w * k)), h = Math.max(1, Math.round(pb.h * k)), n = new PixBuf(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) n.d[y * w + x] = o.d[Math.min(o.h - 1, ((y + 0.5) * o.h / h) | 0) * o.w + Math.min(o.w - 1, ((x + 0.5) * o.w / w) | 0)]; return n; }
 export function upscale(pb, k) { k = Math.max(1, Math.round(k)); let o = pb;
   while (k > 1 && k % 2 === 0) { o = scale2x(o); k /= 2; } while (k > 1 && k % 3 === 0) { o = scale3x(o); k /= 3; }
   if (k > 1) { const n = new PixBuf(o.w * k, o.h * k); for (let y = 0; y < n.h; y++) for (let x = 0; x < n.w; x++) n.d[y * n.w + x] = o.d[((y / k) | 0) * o.w + ((x / k) | 0)]; o = n; } return o; }
@@ -133,7 +137,7 @@ export function makeFace(seed, size = 16) {
   const r = rngf(seed), pb = new PixBuf(size, size);
   const skins = ['#f2c7a5', '#e0a77e', '#c68a5e', '#8d5a3b', '#5c3a26', '#f6d6c0'], hairs = ['#2a1a12', '#5a3418', '#c89a4a', '#e6d28a', '#8a1f1f', '#1a1a2e', '#d6d6d6', '#ff5fa8', '#3fa0ff'];
   const K = rgb(skins[(r() * skins.length) | 0]), H = rgb(hairs[(r() * hairs.length) | 0]), E = rgb('#1a1220'), M = rgb('#8a3a3a'), style = (r() * 4) | 0, c = size / 2;
-  pb.ellipse(c - 0.5, c + 0.5, size * 0.4, size * 0.44, K); pb.ellipse(c + 2.5, c + 1.5, size * 0.15, size * 0.3, shade(K, 0.9));   // sombra lisa: el tramado al 50 % se convierte en malla al ampliar
+  pb.ellipse(c - 0.5, c + 0.5, size * 0.4, size * 0.44, K); pb.ellipse(c + size * 0.27, c + 1.5, size * 0.1, size * 0.3, shade(K, 0.9));   // sombra lisa: el tramado al 50 % se convierte en malla al ampliar
   if (style === 0) pb.ellipse(c - 0.5, c - 3, size * 0.44, size * 0.28, H);
   if (style === 1) { pb.ellipse(c - 0.5, c - 3, size * 0.46, size * 0.3, H); pb.rect(1, c - 2, 2, size * 0.55, H); pb.rect(size - 3, c - 2, 2, size * 0.55, H); }
   if (style === 2) { pb.ellipse(c - 0.5, c - 3.5, size * 0.42, size * 0.24, H); pb.ellipse(c - 0.5, 2, 2.5, 2, H); }

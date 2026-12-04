@@ -2,11 +2,11 @@
 // caminable (rejilla de navegación) y sus objetos de serie con lo que se puede hacer con ellos.
 // Tres estilos de partida (bosque pintado, diorama isométrico de tramas, 8 bits sobre negro), tres mezclas nuevas
 // (ciudad con lluvia, templo synthwave, discoteca isométrica) y una sala de recreativa de principios de los 90.
-import { PixBuf, rgb, shade, mix, ramp as ramp0, bayer as bayer0, rngf, fbm, vnoise, text, textW, upscale } from './pixel.js';
-// K = escala del mundo (1 a 180 líneas; 3 a 540; 6 a 1080): las medidas de los objetos se multiplican por K y
-// los sprites se dibujan a su tamaño base y se amplían con EPX, así todo conserva el aspecto pixel a cualquier resolución
-let K = 1;
-// GR = tamaño del grano del tramado en los fondos (2 px a 1080 líneas): se lee como tramado pixel y no como ruido fino
+import { PixBuf, rgb, shade, mix, ramp as ramp0, bayer as bayer0, rngf, fbm, vnoise, text, textW, scaleArt } from './pixel.js';
+// K = escala de diseño (líneas del lienzo / 180; puede no ser entera): las medidas se multiplican por K y los sprites se
+// dibujan a su tamaño base y se amplían con EPX. KI = K entero para textos y tramas. Todo cae en la rejilla del lienzo.
+let K = 1, KI = 1;
+// el tramado va siempre a 1 píxel del lienzo (= 1 píxel de la rejilla)
 let GR = 1;
 const bayer = (x, y) => bayer0(Math.floor(x / GR), Math.floor(y / GR)), ramp = (R, t, x, y) => ramp0(R, t, Math.floor(x / GR), Math.floor(y / GR));
 
@@ -29,7 +29,7 @@ function isoBox(pb, I, gx, gy, w, d, h, top, left, right) {
   pb.poly([D, Cc, [Cc[0], Cc[1] + h], [D[0], D[1] + h]], left); pb.poly([Cc, B, [B[0], B[1] + h], [Cc[0], Cc[1] + h]], right); pb.poly([A, B, Cc, D], top);
 }
 // sprite de un objeto: lienzo pequeño + punto de apoyo (pies) dentro del lienzo
-function spr(w, h, draw) { const b = new PixBuf(w, h), g0 = GR; GR = 1; draw(b); GR = g0; const pb = K > 1 ? upscale(b, K) : b; return { pb, w: pb.w, h: pb.h, ax: Math.round(pb.w / 2), ay: pb.h - 1, base: b }; }
+function spr(w, h, draw) { const b = new PixBuf(w, h), g0 = GR; GR = 1; draw(b); GR = g0; const pb = K > 1 ? scaleArt(b, K) : b; return { pb, w: pb.w, h: pb.h, ax: Math.round(pb.w / 2), ay: pb.h - 1, base: b }; }
 
 // ---------- objetos comunes ----------
 const PROP = (name, verbs, s, extra = {}) => ({ name, verbs, s, slots: 2, weight: 1, ...extra });
@@ -48,7 +48,7 @@ export const WORLDS = {};
 
 // ---------- 1. BOSQUE ENCANTADO (pixel pintado, verdes y teal, luciérnagas) ----------
 WORLDS.bosque = { kind: 'scene', land: C(['#070b10', '#0f1f24', '#1b3a35', '#2e5b45', '#548253', '#93ad63', '#bdc06e', '#d7efe2', '#2c3c40', '#58696a', '#9aa79a', '#f4efc0']), landY: 0.6, tint: [0.85, 0.98, 0.9],
-  build(aW, aH, seed, u = 1) { K = u; GR = Math.max(1, Math.round(u / 3));
+  build(aW, aH, seed, u = 1) { K = u; KI = Math.max(1, Math.round(u)); GR = 1;
     const r = rngf(seed), G = C(['#070b10', '#0b141a', '#0f1f24', '#142b2c', '#1b3a35', '#23493d', '#2e5b45', '#3d6e4c', '#548253', '#6f985a', '#93ad63', '#bdc06e', '#e2d98a']);
     const S = C(['#1e2a2e', '#2c3c40', '#3e5054', '#58696a', '#76877f', '#9aa79a']), L = C(['#6fbfb4', '#a8dcd0', '#d7efe2', '#fffbe2']);
     const top = Math.round(aH * 0.62), sky = new PixBuf(aW, aH), mid = new PixBuf(aW, aH), fg = new PixBuf(aW, aH);
@@ -95,8 +95,8 @@ WORLDS.bosque = { kind: 'scene', land: C(['#070b10', '#0f1f24', '#1b3a35', '#2e5
 
 // ---------- 2. ISLA DIORAMA (isométrica, texturas de trama tipo texto, verdes y azules sobre negro) ----------
 WORLDS.isla = { kind: 'iso', land: C(['#000000', '#0b1e5c', '#1236b8', '#2a6cff', '#67b7ff', '#0b3d1a', '#10a33a', '#2bd94f', '#8cff6a', '#c86414', '#ff9f1a', '#e9f7ff']), tint: [1, 1, 1],
-  build(aW, aH, seed, u = 1) { K = u; GR = Math.max(1, Math.round(u / 3));
-    const r = rngf(seed), n = 12, tw = Math.max(12, Math.min(20 * K, Math.floor(aW * 0.82 / n / 2) * 2)), th = tw / 2, T = Math.round(th * 2.2);
+  build(aW, aH, seed, u = 1) { K = u; KI = Math.max(1, Math.round(u)); GR = 1;
+    const r = rngf(seed), n = 12, tw = Math.max(12, Math.min(Math.round(10 * K) * 2, Math.floor(aW * 0.82 / n / 2) * 2)), th = tw / 2, T = Math.round(th * 2.2);
     const I = isoNav(aW, aH, n, tw, Math.round(aH / 2 - n * th / 2 - T / 2 + 4 * K)), back = new PixBuf(aW, aH), base = new PixBuf(aW, aH);
     const Gr = C(['#062a12', '#0b3d1a', '#10712c', '#10a33a', '#2bd94f', '#8cff6a']), Bl = C(['#050f33', '#0b1e5c', '#1236b8', '#2a6cff', '#67b7ff', '#cfe8ff']), Dirt = C(['#3a1a08', '#6b3410', '#c86414']);
     back.clear(rgb('#000000')); for (let i = 0; i < aW * aH / (260 * K * K); i++) back.rect(r() * aW | 0, r() * aH | 0, K, K, r() < 0.8 ? rgb('#1a2a4a') : rgb('#5a7ab0'));
@@ -105,11 +105,11 @@ WORLDS.isla = { kind: 'iso', land: C(['#000000', '#0b1e5c', '#1236b8', '#2a6cff'
     // costados del bloque con columnas de trazos (como caracteres)
     const L0 = I.toS(0, n), B0 = I.toS(n, n), R0 = I.toS(n, 0);
     const side = (x, y, k) => { const d = y - (x < B0[0] ? L0[1] + (x - L0[0]) * 0.5 : R0[1] + (R0[0] - x) * 0.5); if (d < 3 * K) return ramp(Dirt, 0.6 + (bayer(x, y) - 0.5), x, y);
-      const X = Math.floor(x / Math.max(1, K >> 1)), Y = Math.floor(y / Math.max(1, K >> 1)); const g = ((X * 7 + Math.floor(Y / 3) * 13) % 5 === 0) || ((X + Y) % 7 === 0 && bayer(x, y) < 0.4); return g ? Bl[k + 2] : Bl[k]; };
+      const X = Math.floor(x / Math.max(1, KI >> 1)), Y = Math.floor(y / Math.max(1, KI >> 1)); const g = ((X * 7 + Math.floor(Y / 3) * 13) % 5 === 0) || ((X + Y) % 7 === 0 && bayer(x, y) < 0.4); return g ? Bl[k + 2] : Bl[k]; };
     base.poly([L0, B0, [B0[0], B0[1] + T], [L0[0], L0[1] + T]], (x, y) => side(x, y, 1)); base.poly([B0, R0, [R0[0], R0[1] + T], [B0[0], B0[1] + T]], (x, y) => side(x, y, 0));
     // cima: hierba con «letras» claras; agua en el río
     for (let gy = 0; gy < n; gy++) for (let gx = 0; gx < n; gx++) { const w = river.has(gy * n + gx);
-      base.poly(diamond(I, gx, gy), (x, y) => { const X = Math.floor(x / Math.max(1, K >> 1)), Y = Math.floor(y / Math.max(1, K >> 1)); if (w) return ((X * 3 + Y * 5) % 11 === 0) ? Bl[5] : ramp(Bl.slice(1, 4), 0.4 + 0.4 * vnoise(x / (5 * K), y / (3 * K), seed), x, y);
+      base.poly(diamond(I, gx, gy), (x, y) => { const X = Math.floor(x / Math.max(1, KI >> 1)), Y = Math.floor(y / Math.max(1, KI >> 1)); if (w) return ((X * 3 + Y * 5) % 11 === 0) ? Bl[5] : ramp(Bl.slice(1, 4), 0.4 + 0.4 * vnoise(x / (5 * K), y / (3 * K), seed), x, y);
         const v = fbm(x / (7 * K), y / (5 * K), seed + gx); const glyph = ((X + (Y >> 1) * 3) % 4 === 0 && (Y & 1)) || ((X * 5 + Y * 3) % 13 === 0); return glyph ? Gr[v > 0.5 ? 5 : 4] : ramp(Gr.slice(1, 4), v, x, y); });
       if (!w) for (let f = 0; f < 3; f++) if (r() < 0.25) { const [x, y] = I.toS(gx + 0.15 + r() * 0.7, gy + 0.15 + r() * 0.7); base.rect(x | 0, y | 0, K, K, C(['#ff4fd8', '#ffe14d', '#ff3b3b', '#e9f7ff'])[(r() * 4) | 0]); } }
     for (const k of river) I.walk[k] = 0;
@@ -133,22 +133,22 @@ WORLDS.isla = { kind: 'iso', land: C(['#000000', '#0b1e5c', '#1236b8', '#2a6cff'
 
 // ---------- 3. 8 BITS NOCTURNO (negro, suelo de puntos, portal, antorchas, figuras blancas) ----------
 WORLDS.ocho = { kind: 'iso', land: C(['#000000', '#ffffff', '#ff2bd6', '#2ee6ff', '#ff3b3b', '#39ff14', '#7b2cff', '#ffd400']), faceStyle: 'cga', tint: [1, 1, 1],
-  build(aW, aH, seed, u = 1) { K = u; GR = Math.max(1, Math.round(u / 3));
-    const r = rngf(seed), n = 11, tw = Math.max(12, Math.min(20 * K, Math.floor(aW * 0.8 / n / 2) * 2)), th = tw / 2;
+  build(aW, aH, seed, u = 1) { K = u; KI = Math.max(1, Math.round(u)); GR = 1;
+    const r = rngf(seed), n = 11, tw = Math.max(12, Math.min(Math.round(10 * K) * 2, Math.floor(aW * 0.8 / n / 2) * 2)), th = tw / 2;
     const I = isoNav(aW, aH, n, tw, Math.round(aH / 2 - n * th / 2 + 2 * K)), back = new PixBuf(aW, aH), base = new PixBuf(aW, aH), fg = new PixBuf(aW, aH);
     const M = rgb('#ff2bd6'), Cy = rgb('#2ee6ff'), Rd = rgb('#ff3b3b'), Gn = rgb('#39ff14'), Pu = rgb('#7b2cff'), Wh = rgb('#ffffff'), Ye = rgb('#ffd400'), Gy = rgb('#8a8a8a');
-    back.clear(rgb('#000000')); for (let i = 0; i < aW * aH / (300 * K * K); i++) back.rect(r() * aW | 0, r() * aH * 0.7 | 0, Math.max(1, K >> 1), Math.max(1, K >> 1), [Wh, Gy, Pu][(r() * 3) | 0]);
+    back.clear(rgb('#000000')); for (let i = 0; i < aW * aH / (300 * K * K); i++) back.rect(r() * aW | 0, r() * aH * 0.7 | 0, Math.max(1, KI >> 1), Math.max(1, KI >> 1), [Wh, Gy, Pu][(r() * 3) | 0]);
     back.ellipse(aW * 0.14, aH * 0.14, 6 * K, 6 * K, (x, y) => bayer(x, y) < 0.6 ? Gy : rgb('#c8c8c8'));
     // suelo de puntos en rombos (como en tus vídeos de 8 bits)
     const holes = new Set(); for (let i = 0; i < 6; i++) holes.add(((r() * n) | 0) + ((r() * n) | 0) * n);
     for (let gy = 0; gy < n; gy++) for (let gx = 0; gx < n; gx++) { if (holes.has(gy * n + gx)) { I.walk[gy * n + gx] = 0; continue; }
       const col = (gx + gy) % 3 === 0 ? Cy : (gx * gy) % 2 ? M : Rd; const D = diamond(I, gx, gy);
-      const q = Math.max(1, K >> 1); base.poly(D, (x, y) => { const X = Math.floor(x / q), Y = Math.floor(y / q); return ((X + Y) & 3) === 0 && (Y & 1) === 0 ? col : 0; }); base.line(D[0][0], D[0][1], D[1][0], D[1][1], (x, y) => (Math.floor(x / q) & 1) ? shade(col, 0.6) : 0); }
+      const q = Math.max(1, KI >> 1); base.poly(D, (x, y) => { const X = Math.floor(x / q), Y = Math.floor(y / q); return ((X + Y) & 3) === 0 && (Y & 1) === 0 ? col : 0; }); base.line(D[0][0], D[0][1], D[1][0], D[1][1], (x, y) => (Math.floor(x / q) & 1) ? shade(col, 0.6) : 0); }
     // plataforma elevada con escalones
-    { const q = Math.max(1, K >> 1); isoBox(base, I, 7, 1, 3, 3, th * 2, (x, y) => ((Math.floor(x / q) + Math.floor(y / q)) & 3) === 0 ? Gn : 0, (x, y) => (Math.floor(y / q) & 1) ? rgb('#1b5a10') : 0, (x, y) => (Math.floor(x / q) & 1) ? rgb('#0f3a08') : 0); }
+    { const q = Math.max(1, KI >> 1); isoBox(base, I, 7, 1, 3, 3, th * 2, (x, y) => ((Math.floor(x / q) + Math.floor(y / q)) & 3) === 0 ? Gn : 0, (x, y) => (Math.floor(y / q) & 1) ? rgb('#1b5a10') : 0, (x, y) => (Math.floor(x / q) & 1) ? rgb('#0f3a08') : 0); }
     // marcador tipo HUD en las esquinas (marcos, barras y contadores)
     fg.rect(6 * K, 6 * K, 9 * K, 9 * K, Wh); fg.rect(8 * K, 8 * K, 5 * K, 5 * K, rgb('#000000')); fg.rect(aW - 46 * K, 8 * K, 38 * K, 6 * K, (x, y) => (Math.floor(x / K) & 1) ? Gn : rgb('#1b5a10')); fg.rect(4 * K, aH * 0.35, K, aH * 0.4, Gn);
-    text(fg, '01:00', aW - 30 * K, aH - 12 * K, Wh, 0, K);
+    text(fg, '01:00', aW - 30 * K, aH - 12 * K, Wh, 0, KI);
     const torch = () => spr(7, 22, p => { p.rect(2, 6, 3, 16, Wh); for (let y = 7; y < 22; y += 2) p.rect(2, y, 3, 1, Gy); p.rect(1, 4, 5, 2, Wh); });
     const props = [
       { ...PROP('Portal', ['teletransporte', 'admirar'], spr(30, 34, p => { p.ellipse(15, 15, 14, 14, Pu); p.ellipse(15, 15, 12, 12, 0); p.rect(13, 29, 4, 5, Gy); }), { x: 5.5, y: 4.5, portal: 1, slots: 1, weight: 1.4 }) },
@@ -162,7 +162,7 @@ WORLDS.ocho = { kind: 'iso', land: C(['#000000', '#ffffff', '#ff2bd6', '#2ee6ff'
 
 // ---------- 4. CIUDAD DE LLUVIA (mezcla: fachadas del estilo pintado, de noche, con lluvia y neones) ----------
 WORLDS.ciudad = { kind: 'scene', land: C(['#05070d', '#0b1220', '#152238', '#223450', '#344a66', '#4d6a80', '#7f9aa8', '#c9d6dc', '#ffcf6a', '#ff8a3d', '#ff4fa3', '#3ff0ff']), landY: 0.66, tint: [0.75, 0.85, 1.05],
-  build(aW, aH, seed, u = 1) { K = u; GR = Math.max(1, Math.round(u / 3));
+  build(aW, aH, seed, u = 1) { K = u; KI = Math.max(1, Math.round(u)); GR = 1;
     const r = rngf(seed), N = C(['#05070d', '#0b1220', '#152238', '#223450', '#344a66', '#4d6a80', '#7f9aa8']), Wm = C(['#ffcf6a', '#ffe6a0', '#ff9f3a']), Ne = C(['#ff4fa3', '#3ff0ff', '#b6ff3f', '#ffd23f']);
     const walk0 = Math.round(aH * 0.66), sky = new PixBuf(aW, aH), mid = new PixBuf(aW, aH), fg = new PixBuf(aW, aH);
     sky.rect(0, 0, aW, aH, (x, y) => ramp(N.slice(0, 4), 0.2 + 0.4 * (y / aH) + (fbm(x / (30 * K), y / (12 * K), seed) - 0.5) * 0.3, x, y));
@@ -172,11 +172,11 @@ WORLDS.ciudad = { kind: 'scene', land: C(['#05070d', '#0b1220', '#152238', '#223
     let x = -(r() * 20 | 0) * K;
     while (x < aW) { const w = (54 + (r() * 30 | 0)) * K, wall = N[2 + (r() * 3 | 0)], h = Math.max(4 * K, walk0 - (62 + (r() * 48 | 0)) * K), b0 = walk0 - 2 * K;
       mid.rect(x, h, w, b0 - h, (xx, yy) => { const a = Math.floor((yy - h) / K), b = Math.floor((xx - x) / K); return (a % 6 === 5 || ((b + (Math.floor(a / 6) % 2) * 6) % 12 === 0)) ? shade(wall, 0.8) : b < 2 ? shade(wall, 1.25) : wall; }); mid.rect(x, h, w, 2 * K, shade(wall, 1.4)); mid.rect(x - K, h - 2 * K, w + 2 * K, 2 * K, N[1]);
-      for (let wy = h + 6 * K; wy < b0 - 34 * K; wy += 14 * K) for (let wx = x + 6 * K; wx < x + w - 10 * K; wx += 14 * K) { const lit = r() < 0.55; mid.rect(wx, wy, 8 * K, 9 * K, lit ? (xx, yy) => ramp(Wm, 0.3 + (yy - wy) / (12 * K), xx, yy) : N[1]); mid.rect(wx - K, wy + 9 * K, 10 * K, K, N[5]); if (lit) mid.rect(wx + 4 * K - (K >> 1), wy, Math.max(1, K >> 1), 9 * K, shade(Wm[0], 0.7)); if (r() < 0.4) mid.rect(wx, wy + 7 * K, 8 * K, 2 * K, Ne[2]); }
+      for (let wy = h + 6 * K; wy < b0 - 34 * K; wy += 14 * K) for (let wx = x + 6 * K; wx < x + w - 10 * K; wx += 14 * K) { const lit = r() < 0.55; mid.rect(wx, wy, 8 * K, 9 * K, lit ? (xx, yy) => ramp(Wm, 0.3 + (yy - wy) / (12 * K), xx, yy) : N[1]); mid.rect(wx - K, wy + 9 * K, 10 * K, K, N[5]); if (lit) mid.rect(wx + 4 * K - (KI >> 1), wy, Math.max(1, KI >> 1), 9 * K, shade(Wm[0], 0.7)); if (r() < 0.4) mid.rect(wx, wy + 7 * K, 8 * K, 2 * K, Ne[2]); }
       const sh = 26 * K, sy = b0 - sh; mid.rect(x + 4 * K, sy, w - 8 * K, sh, N[1]); mid.rect(x + 7 * K, sy + 5 * K, w - 26 * K, sh - 5 * K, (xx, yy) => ramp(Wm, 0.15 + (yy - sy) / sh * 0.6 + (bayer(xx, yy) - 0.5) * 0.2, xx, yy));
       mid.rect(x + w - 17 * K, sy + 6 * K, 9 * K, sh - 6 * K, rgb('#3a2414')); mid.rect(x + w - 10 * K, sy + 16 * K, K, K, Wm[1]);
       const aw = Ne[(r() * 4) | 0]; for (let k = 0; k < w - 4 * K; k++) mid.rect(x + 2 * K + k, sy - 5 * K, 1, 5 * K, Math.floor(k / (4 * K)) & 1 ? aw : rgb('#e8e8e8')); mid.rect(x + 2 * K, sy, w - 4 * K, K, shade(aw, 0.6));
-      const nm = names[(r() * names.length) | 0], nc = Ne[(r() * 4) | 0]; text(mid, nm, x + Math.round((w - textW(nm, K)) / 2), sy - 13 * K, nc, shade(nc, 0.4), K);
+      const nm = names[(r() * names.length) | 0], nc = Ne[(r() * 4) | 0]; text(mid, nm, x + Math.round((w - textW(nm, KI)) / 2), sy - 13 * K, nc, shade(nc, 0.4), KI);
       for (let k = 0; k < 3; k++) if (r() < 0.6) { const px = x + (8 + k * 14) * K; mid.rect(px, sy + sh - 6 * K, 5 * K, 4 * K, rgb('#7a3a1a')); mid.ellipse(px + 2 * K, sy + sh - 8 * K, 3 * K, 2.5 * K, (xx, yy) => ramp([rgb('#1f5a2c'), rgb('#3d8a4a'), rgb('#6fbf5a')], 0.6 - (yy - (sy + sh - 8 * K)) / (5 * K), xx, yy)); }
       x += w + 2 * K; }
     // acera, bordillo y calle mojada con charcos
@@ -195,10 +195,10 @@ WORLDS.ciudad = { kind: 'scene', land: C(['#05070d', '#0b1220', '#152238', '#223
 
 // ---------- 5. TEMPLO SYNTHWAVE (mezcla: paisajes de tramas, pirámides, monolitos flotantes y lago) ----------
 WORLDS.templo = { kind: 'scene', land: C(['#0a0614', '#1a0b2e', '#3b1a5c', '#6b2a8a', '#b23ac2', '#ff4fa3', '#ff8a3d', '#ffc15e', '#fff1b0', '#c8743a', '#5a2a1a']), landY: 0.64, tint: [1.05, 0.9, 1.05],
-  build(aW, aH, seed, u = 1) { K = u; GR = Math.max(1, Math.round(u / 3));
+  build(aW, aH, seed, u = 1) { K = u; KI = Math.max(1, Math.round(u)); GR = 1;
     const r = rngf(seed), Sk = C(['#0a0614', '#1a0b2e', '#3b1a5c', '#6b2a8a', '#b23ac2', '#ff4fa3', '#ff8a3d', '#ffc15e']), Sa = C(['#2a0f2e', '#5a2a3a', '#8a3a3a', '#c8743a', '#e39a52', '#f5c27a']);
     const hz = Math.round(aH * 0.58), sky = new PixBuf(aW, aH), mid = new PixBuf(aW, aH), fg = new PixBuf(aW, aH);
-    sky.rect(0, 0, aW, hz, (x, y) => ramp(Sk, Math.pow(y / hz, 1.6) * 0.98, x, y)); for (let i = 0; i < aW * hz / (140 * K * K); i++) { const y = r() * hz * 0.5; sky.rect(r() * aW | 0, y | 0, Math.max(1, K >> 1), Math.max(1, K >> 1), y < hz * 0.25 ? rgb('#fff1b0') : Sk[4]); }
+    sky.rect(0, 0, aW, hz, (x, y) => ramp(Sk, Math.pow(y / hz, 1.6) * 0.98, x, y)); for (let i = 0; i < aW * hz / (140 * K * K); i++) { const y = r() * hz * 0.5; sky.rect(r() * aW | 0, y | 0, Math.max(1, KI >> 1), Math.max(1, KI >> 1), y < hz * 0.25 ? rgb('#fff1b0') : Sk[4]); }
     // sol a franjas
     const sx = aW * 0.5, sy = hz - aH * 0.06, sr = aH * 0.2; sky.ellipse(sx, sy, sr, sr, (x, y) => { const v = (y - (sy - sr)) / (2 * sr); if (v > 0.5 && (Math.floor((y - sy) / K) % 5) < (v - 0.5) * 8) return 0; return ramp([rgb('#fff1b0'), rgb('#ffc15e'), rgb('#ff8a3d'), rgb('#ff4fa3')], v, x, y); });
     // pirámides: cara al sol dorada, cara en sombra violeta
@@ -222,8 +222,8 @@ WORLDS.templo = { kind: 'scene', land: C(['#0a0614', '#1a0b2e', '#3b1a5c', '#6b2
 
 // ---------- 6. DISCOTECA 8 BITS (mezcla: sala isométrica de fiesta con pista de luces que sigue a la música) ----------
 WORLDS.disco = { kind: 'iso', land: C(['#07020f', '#140a2a', '#241445', '#3b1f6e', '#ff2bd6', '#00e5ff', '#39ff14', '#ffd400', '#ffffff']), tint: [1, 0.95, 1.1],
-  build(aW, aH, seed, u = 1) { K = u; GR = Math.max(1, Math.round(u / 3));
-    const r = rngf(seed), n = 11, tw = Math.max(12, Math.min(20 * K, Math.floor(aW * 0.8 / n / 2) * 2)), th = tw / 2, WH = th * 5;
+  build(aW, aH, seed, u = 1) { K = u; KI = Math.max(1, Math.round(u)); GR = 1;
+    const r = rngf(seed), n = 11, tw = Math.max(12, Math.min(Math.round(10 * K) * 2, Math.floor(aW * 0.8 / n / 2) * 2)), th = tw / 2, WH = th * 5;
     const I = isoNav(aW, aH, n, tw, Math.round(aH / 2 - n * th / 2 + WH / 2)), back = new PixBuf(aW, aH), base = new PixBuf(aW, aH);
     const D = C(['#07020f', '#140a2a', '#241445', '#3b1f6e']), Ne = C(['#ff2bd6', '#00e5ff', '#39ff14', '#ffd400']);
     back.clear(D[0]);
@@ -232,7 +232,7 @@ WORLDS.disco = { kind: 'iso', land: C(['#07020f', '#140a2a', '#241445', '#3b1f6e
     base.poly([[Dc[0], Dc[1]], A, [A[0], A[1] - WH], [Dc[0], Dc[1] - WH]], (x, y) => ramp(D.slice(1, 4), 0.35 + (bayer(x, y) - 0.5) * 0.2, x, y));
     base.poly([A, Bc, [Bc[0], Bc[1] - WH], [A[0], A[1] - WH]], (x, y) => ramp(D.slice(1, 4), 0.6 + (bayer(x, y) - 0.5) * 0.2, x, y));
     base.line(Dc[0], Dc[1] - WH, A[0], A[1] - WH, Ne[0]); base.line(A[0], A[1] - WH, Bc[0], Bc[1] - WH, Ne[1]); base.line(Dc[0], Dc[1] - WH + 2, A[0], A[1] - WH + 2, shade(Ne[0], 0.5));
-    for (let k = 0; k < 3; k++) { const p = I.toS(2 + k * 3, 0, WH * 0.62); base.rect(p[0] - 4 * K, p[1] - 5 * K, 9 * K, 11 * K, Ne[k]); base.rect(p[0] - 3 * K, p[1] - 4 * K, 7 * K, 9 * K, D[0]); text(base, 'ON'[k % 2] || '', p[0] - K, p[1] - 2 * K, Ne[k], 0, K); }
+    for (let k = 0; k < 3; k++) { const p = I.toS(2 + k * 3, 0, WH * 0.62); base.rect(p[0] - 4 * K, p[1] - 5 * K, 9 * K, 11 * K, Ne[k]); base.rect(p[0] - 3 * K, p[1] - 4 * K, 7 * K, 9 * K, D[0]); text(base, 'ON'[k % 2] || '', p[0] - K, p[1] - 2 * K, Ne[k], 0, KI); }
     // suelo oscuro (la pista de luces se pinta en cada fotograma)
     for (let gy = 0; gy < n; gy++) for (let gx = 0; gx < n; gx++) base.poly(diamond(I, gx, gy), (x, y) => (gx + gy) & 1 ? D[1] : D[2]);
     const speaker = () => spr(14, 30, p => { p.rect(0, 0, 14, 30, rgb('#111018')); p.rect(0, 0, 14, 1, rgb('#3b1f6e')); for (const [cy, rr] of [[7, 4.5], [20, 5.5]]) { p.ellipse(7, cy, rr, rr, rgb('#2a2838')); p.ellipse(7, cy, rr * 0.45, rr * 0.45, rgb('#55526a')); } });
@@ -249,8 +249,8 @@ WORLDS.disco = { kind: 'iso', land: C(['#07020f', '#140a2a', '#241445', '#3b1f6e
 
 // ---------- 7. RECREATIVA 90 (sala isométrica tipo HeroQuest / Vandal Hearts, con marcador y mando) ----------
 WORLDS.arcade = { kind: 'iso', land: C(['#0a0812', '#1a1530', '#2b2440', '#3d3459', '#574a78', '#7a6a99', '#3a0d0d', '#6b1a14', '#9c2a1c', '#c9452a', '#5e3a1c', '#b98245']), arcade: 1, tint: [1, 0.95, 0.9],
-  build(aW, aH, seed, u = 1) { K = u; GR = Math.max(1, Math.round(u / 3));
-    const r = rngf(seed), n = 10, tw = Math.max(14, Math.min(24 * K, Math.floor(aW * 0.78 / n / 2) * 2)), th = tw / 2, WH = th * 6;
+  build(aW, aH, seed, u = 1) { K = u; KI = Math.max(1, Math.round(u)); GR = 1;
+    const r = rngf(seed), n = 10, tw = Math.max(14, Math.min(Math.round(12 * K) * 2, Math.floor(aW * 0.78 / n / 2) * 2)), th = tw / 2, WH = th * 6;
     const I = isoNav(aW, aH, n, tw, Math.round(aH / 2 - n * th / 2 + WH / 2 + 6 * K)), back = new PixBuf(aW, aH), base = new PixBuf(aW, aH);
     const St = C(['#1a1530', '#2b2440', '#3d3459', '#574a78', '#7a6a99', '#a596c2']), Fl = C(['#2a0808', '#3a0d0d', '#6b1a14', '#9c2a1c', '#c9452a']), Wd = C(['#2a180a', '#3b2412', '#5e3a1c', '#8a5a2b', '#b98245']);
     back.rect(0, 0, aW, aH, (x, y) => ramp(St.slice(0, 4), fbm(x / (10 * K), y / (7 * K), seed) * 0.9, x, y));
