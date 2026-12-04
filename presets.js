@@ -439,7 +439,7 @@ export const WORLD_PARAMS = [
   { g: WG.e, k: 'wScan', l: 'Líneas CRT', min: 0, max: 1, d: 0 },
   { g: WG.e, k: 'wLight', l: 'Luz', min: 0.2, max: 1.6, d: 1 },
   { g: WG.e, k: 'wLand', l: 'Paisaje', min: 0, max: 1, d: 1 },
-  { g: WG.e, k: 'wSeed', l: 'Variante', min: 1, max: 99, d: 1, step: 1 },
+  { g: WG.e, k: 'wSeed', l: 'Diseño (semilla)', min: 1, max: 99999, d: 1, step: 1 },
   { g: WG.p, k: 'wCharScale', l: 'Tamaño personajes', min: 0.6, max: 2, d: 1 },
   { g: WG.p, k: 'wObjScale', l: 'Tamaño objetos', min: 0.5, max: 2.5, d: 1.2 },
   { g: WG.p, k: 'wSpeed', l: 'Velocidad', min: 0, max: 3, d: 1 },
@@ -1083,6 +1083,7 @@ export const FACTORY = [
   { name: 'Mundo · Templo synthwave', ...BASE, view: 'world', wWorld: 'templo', bloom: 0, vignette: 0.2 },
   { name: 'Mundo · Discoteca 8 bits', ...BASE, view: 'world', wWorld: 'disco', wMusic: 1.5, wLocals: 3, bloom: 0, vignette: 0.15 },
   { name: 'Mundo · Recreativa 90', ...BASE, view: 'world', wWorld: 'arcade', bloom: 0, vignette: 0.15 },
+  { name: 'Mundo · Glitch 8 bits', ...BASE, view: 'world', wWorld: 'glitch', wGrid: 4, wAmb: 1, bloom: 0, vignette: 0 },
   // CIRCUITO (la imagen como un circuito de trazos luminosos que hierve)
   { name: 'Circuito · Cobre', ...BASE, view: 'circ', crCells: 200, crWidth: 1.4, crGlow: 1.5, crWhite: 0.4, crDiag: 0.6, crTrunk: 0.2, crHi: 0.8, crContour: 0.3, bloom: 0, vignette: 0.12 },
   { name: 'Circuito · Fósforo', ...BASE, view: 'circ', crPal: 'Fósforo', crBoil: 0.06, crTrail: 0.86, crDiag: 0.15, crGlow: 0.8, crWhite: 0.45, crWidth: 0.8, crRoots: 0.3, crFine: 0.15, bloom: 0, grain: 0.04 },

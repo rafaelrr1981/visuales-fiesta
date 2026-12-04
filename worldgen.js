@@ -2,7 +2,7 @@
 // caminable (rejilla de navegación) y sus objetos de serie con lo que se puede hacer con ellos.
 // Tres estilos de partida (bosque pintado, diorama isométrico de tramas, 8 bits sobre negro), tres mezclas nuevas
 // (ciudad con lluvia, templo synthwave, discoteca isométrica) y una sala de recreativa de principios de los 90.
-import { PixBuf, rgb, shade, mix, ramp as ramp0, bayer as bayer0, rngf, fbm, vnoise, text, textW, scaleArt } from './pixel.js';
+import { PixBuf, rgb, shade, mix, ramp as ramp0, bayer as bayer0, rngf, fbm, vnoise, text, textW, scaleArt, drawFigure } from './pixel.js';
 // K = escala de diseño (líneas del lienzo / 180; puede no ser entera): las medidas se multiplican por K y los sprites se
 // dibujan a su tamaño base y se amplían con EPX. KI = K entero para textos y tramas. Todo cae en la rejilla del lienzo.
 let K = 1, KI = 1;
@@ -39,10 +39,23 @@ function flameAt(pb, x, y, t, k = 1) { const f = Math.floor(t * 12) % 3, H = [rg
   for (let j = 0; j < 6 * k; j++) { const w = Math.max(0, Math.round((2.2 - j * 0.35 / k) * k + ((f + j) % 2 ? 0.4 : -0.2))); for (let i = -w; i <= w; i++) pb.px(x + i + (j > 2 && f === 1 ? 1 : 0), y - j, H[Math.min(3, Math.floor(Math.abs(i) / Math.max(1, w) * 2 + j / (2.5 * k)))]); } }
 export function glowDot(pb, x, y, c, r = 2) { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const d = Math.hypot(i, j); if (d <= r && bayer(x + i, y + j) > d / (r + 0.5)) pb.px(x + i, y + j, c); } }
 
+// semilla ≠ 1 → otra composición: los objetos se recolocan al azar sin pisarse (los de pared se deslizan por su pared)
+function scatter(props, v, kind, n, walk, avoid) { const used = [];
+  for (const p of props) { if (p.fixed || p.invisible) continue;
+    for (let t = 0; t < 60; t++) { let x, y;
+      if (kind === 'scene') { x = 0.07 + v() * 0.86; y = 0.06 + v() * 0.88; }
+      else if (p.wall === 'back') { x = 1 + v() * (n - 2.5); y = p.y; } else if (p.wall === 'left') { x = p.x; y = 1.5 + v() * (n - 3); }
+      else { x = 1 + Math.floor(v() * (n - 2)) + 0.5; y = 1 + Math.floor(v() * (n - 2)) + 0.5; }
+      if (kind === 'iso' && !p.wall && ((walk && !walk[Math.floor(y) * n + Math.floor(x)]) || (avoid && avoid(x, y)))) continue;
+      if (t < 50 && used.some(([ux, uy]) => kind === 'scene' ? Math.abs(ux - x) < 0.13 && Math.abs(uy - y) < 0.35 : Math.hypot(ux - x, uy - y) < 1.6)) continue;
+      p.x = x; p.y = y; break; }
+    used.push([p.x, p.y]); } }
+const vary = seed => seed !== 1 ? rngf(seed * 7919 + 3) : null;
+
 // =====================================================================================================
 export const WORLD_LIST = [
   ['bosque', 'Bosque encantado'], ['isla', 'Isla diorama'], ['ocho', '8 bits nocturno'],
-  ['ciudad', 'Ciudad de lluvia'], ['templo', 'Templo synthwave'], ['disco', 'Discoteca 8 bits'], ['arcade', 'Recreativa 90'],
+  ['ciudad', 'Ciudad de lluvia'], ['templo', 'Templo synthwave'], ['disco', 'Discoteca 8 bits'], ['arcade', 'Recreativa 90'], ['glitch', 'Glitch 8 bits'],
 ];
 export const WORLDS = {};
 
@@ -54,17 +67,17 @@ WORLDS.bosque = { kind: 'scene', land: C(['#070b10', '#0f1f24', '#1b3a35', '#2e5
     const top = Math.round(aH * 0.62), sky = new PixBuf(aW, aH), mid = new PixBuf(aW, aH), fg = new PixBuf(aW, aH);
     // fondo: masa de selva en capas, más azulada al fondo
     sky.rect(0, 0, aW, aH, (x, y) => ramp(G.slice(0, 5), 0.15 + 0.5 * fbm(x / (40 * K), y / (30 * K), seed) + 0.2 * (y / aH), x, y));
-    const dx = Math.round(aW * 0.64), dw = Math.round(aW * 0.13), dt = Math.round(aH * 0.07), db = Math.round(aH * 0.42);
+    const v = vary(seed), dx = Math.round(aW * (v ? 0.24 + v() * 0.52 : 0.64)), dw = Math.round(aW * (v ? 0.1 + v() * 0.06 : 0.13)), dt = Math.round(aH * 0.07), db = Math.round(aH * (v ? 0.36 + v() * 0.1 : 0.42)), fromR = dx < aW * 0.5;
     // abertura luminosa (puerta de piedra al fondo) con el cielo y la selva lejana
     sky.rect(dx - dw / 2, dt, dw, db - dt, (x, y) => ramp(L, 1 - (y - dt) / (db - dt) * 0.8 + (fbm(x / (9 * K), y / (9 * K), seed + 3) - 0.5) * 0.5, x, y));
     sky.rect(dx - dw / 2, Math.round(dt + (db - dt) * 0.55), dw, Math.round((db - dt) * 0.45), (x, y) => fbm(x / (6 * K), y / (5 * K), seed + 9) > 0.48 ? ramp(G.slice(6, 12), fbm(x / (4 * K), y / (4 * K), seed), x, y) : 0);
     for (const s of [-1, 1]) sky.rect(dx + s * (dw / 2 + 2 * K) - 2 * K, dt - 4 * K, 4 * K, db - dt + 6 * K, (x, y) => ramp(S, 0.3 + fbm(x / (3 * K), y / (5 * K), seed) * 0.6, x, y));
     sky.rect(dx - dw / 2 - 4 * K, dt - 6 * K, dw + 8 * K, 5 * K, (x, y) => ramp(S, 0.5 + fbm(x / (3 * K), y / (3 * K), seed) * 0.5, x, y));
     // escalera de piedra que sube hacia la luz
-    const st0 = [Math.round(aW * 0.18), top + 2 * K], st1 = [dx - dw / 2 + 2 * K, db]; const steps = 9;
+    const st0 = [Math.round(aW * (fromR ? 0.82 : 0.18)), top + 2 * K], st1 = [fromR ? dx + dw / 2 - 2 * K : dx - dw / 2 + 2 * K, db]; const steps = 9;
     for (let k = 0; k < steps; k++) { const t0 = k / steps, t1 = (k + 1) / steps, x0 = st0[0] + (st1[0] - st0[0]) * t0, y0 = st0[1] + (st1[1] - st0[1]) * t0, y1 = st0[1] + (st1[1] - st0[1]) * t1, w = (46 - k * 3.2) * K;
-      mid.rect(x0 - 6 * K, y1, w, y0 - y1, (x, y) => ramp(S, (y - y1) < 2 * K ? 0.95 : 0.45 + fbm(x / (4 * K), y / (2 * K), seed) * 0.3, x, y));
-      mid.rect(x0 - 6 * K, y1, w, 2 * K, (x, y) => fbm(x / (3 * K), y / K, seed + 5) > 0.55 ? G[8 + ((x + y) & 1)] : 0); }
+      const sx0 = fromR ? x0 + 6 * K - w : x0 - 6 * K; mid.rect(sx0, y1, w, y0 - y1, (x, y) => ramp(S, (y - y1) < 2 * K ? 0.95 : 0.45 + fbm(x / (4 * K), y / (2 * K), seed) * 0.3, x, y));
+      mid.rect(sx0, y1, w, 2 * K, (x, y) => fbm(x / (3 * K), y / K, seed + 5) > 0.55 ? G[8 + ((x + y) & 1)] : 0); }
     // matas de hojas: grupos de elipses con luz arriba a la izquierda
     const leafBlob = (pb, cx, cy, rx, ry, R) => { const k = 5 + (r() * 4 | 0), ph = r() * 6.28;
       pb.ellipse(cx, cy, rx * 1.15, ry * 1.15, (x, y, u, v) => { const a = Math.atan2(v, u), d = Math.hypot(u, v) / 1.15, edge = 1 - 0.22 * (0.5 + 0.5 * Math.sin(a * k + ph)) - 0.12 * vnoise(x / 2, y / 2, seed);
@@ -78,7 +91,7 @@ WORLDS.bosque = { kind: 'scene', land: C(['#070b10', '#0f1f24', '#1b3a35', '#2e5
     mid.rect(0, top, aW, aH - top, (x, y) => ramp(G.slice(1, 9), 0.25 + fbm(x / (14 * K), y / (6 * K), seed + 1) * 0.6 + (y - top) / (aH - top) * 0.15, x, y));
     for (let y = top + 3 * K; y < aH; y += 5 * K) for (let x = ((y / K * 3) % 9) * K; x < aW; x += (9 + (r() * 4 | 0)) * K) if (Math.abs((y - top) / (aH - top) - 0.5) < 0.38 && r() < 0.8) mid.rect(x, y, 7 * K, 3 * K, (xx, yy) => ramp(S, 0.35 + fbm(xx / (2 * K), yy / (2 * K), seed) * 0.5 + (yy - y < K ? 0.25 : 0), xx, yy));
     // haz de luz desde la puerta (tramado claro)
-    mid.poly([[dx - dw / 2, db], [dx + dw / 2, db], [dx + dw * 0.2, aH], [dx - dw * 2.2, aH]], (x, y) => { const f = 1 - (y - db) / (aH - db); return bayer(x, y) < 0.02 + 0.1 * f * f ? L[2] : 0; });
+    mid.poly(fromR ? [[dx - dw / 2, db], [dx + dw / 2, db], [dx + dw * 2.2, aH], [dx - dw * 0.2, aH]] : [[dx - dw / 2, db], [dx + dw / 2, db], [dx + dw * 0.2, aH], [dx - dw * 2.2, aH]], (x, y) => { const f = 1 - (y - db) / (aH - db); return bayer(x, y) < 0.02 + 0.1 * f * f ? L[2] : 0; });
     // primer plano: hojas grandes en las esquinas
     for (const sx of [0, aW]) for (let i = 0; i < 4; i++) leafBlob(fg, sx + (sx ? -1 : 1) * (r() * 26 * K), aH - r() * aH * 0.45, (10 + r() * 12) * K, (6 + r() * 8) * K, G.slice(6, 13));
     for (let i = 0; i < aW / (9 * K); i++) { const x = r() * aW | 0, h = 3 + r() * 6 | 0; for (let k = 0; k < h; k++) fg.rect(x + (k % 3 === 2 ? K : 0), aH - (k + 1) * K, K, K, G[7 + (k & 1)]); }
@@ -90,6 +103,7 @@ WORLDS.bosque = { kind: 'scene', land: C(['#070b10', '#0f1f24', '#1b3a35', '#2e5
       { ...PROP('Setas brillantes', ['oler', 'bailar'], spr(14, 8, p => { for (const [x, y, s] of [[3, 7, 3], [8, 7, 4], [12, 7, 2]]) { p.rect(x - 0, y - s, 1, s, rgb('#d7efe2')); p.ellipse(x, y - s, s * 0.8 + 1, s * 0.5, (xx, yy) => bayer(xx, yy) < 0.7 ? rgb('#6fffe0') : rgb('#2fb8a8')); } }), { x: 0.9, y: 0.8, glow: rgb('#6fffe0') }) },
       { ...PROP('Gato', ['acariciar'], spr(12, 10, p => { const W = rgb('#e8e4dc'), D = rgb('#9a9a9a'), P = rgb('#f2a0a0'); p.ellipse(6, 7, 5, 2.5, W); p.rect(2, 2, 5, 4, W); p.px(2, 1, W); p.px(6, 1, W); p.px(3, 3, rgb('#2a2a2a')); p.px(5, 3, rgb('#2a2a2a')); p.px(4, 4, P); p.rect(10, 4, 1, 4, D); p.px(11, 3, D); }), { x: 0.35, y: 0.25, slots: 1, cat: 'animal' }) },
     ];
+    if (v) scatter(props, v, 'scene');
     return { sky, mid, fg, nav, props, horizon: top, ambient: 'fireflies' };
   } };
 
@@ -101,7 +115,9 @@ WORLDS.isla = { kind: 'iso', land: C(['#000000', '#0b1e5c', '#1236b8', '#2a6cff'
     const Gr = C(['#062a12', '#0b3d1a', '#10712c', '#10a33a', '#2bd94f', '#8cff6a']), Bl = C(['#050f33', '#0b1e5c', '#1236b8', '#2a6cff', '#67b7ff', '#cfe8ff']), Dirt = C(['#3a1a08', '#6b3410', '#c86414']);
     back.clear(rgb('#000000')); for (let i = 0; i < aW * aH / (260 * K * K); i++) back.rect(r() * aW | 0, r() * aH | 0, K, K, r() < 0.8 ? rgb('#1a2a4a') : rgb('#5a7ab0'));
     // río: baldosas en diagonal con un meandro
-    const river = new Set(); for (let gy = 0; gy < n; gy++) { const gx = Math.round(5 + Math.sin(gy / 2.2) * 2); river.add(gy * n + gx); river.add(gy * n + gx + 1); }
+    const v = vary(seed), mc = v ? [[0, 0], [n - 3, 0], [0, n - 3]][(v() * 3) | 0] : [0, 0], inM = (gx, gy) => gx >= mc[0] && gx < mc[0] + 3 && gy >= mc[1] && gy < mc[1] + 3;
+    const rc = v ? 3 + v() * (n - 7) : 5, ra = v ? 1 + v() * 2.5 : 2, rf = v ? 1.5 + v() * 1.6 : 2.2, rp = v ? v() * 6.28 : 0;
+    const river = new Set(); for (let gy = 0; gy < n; gy++) { const gx = Math.round(rc + Math.sin(gy / rf + rp) * ra); for (const g2 of [gx, gx + 1]) if (g2 >= 0 && g2 < n && !inM(g2, gy)) river.add(gy * n + g2); }
     // costados del bloque con columnas de trazos (como caracteres)
     const L0 = I.toS(0, n), B0 = I.toS(n, n), R0 = I.toS(n, 0);
     const side = (x, y, k) => { const d = y - (x < B0[0] ? L0[1] + (x - L0[0]) * 0.5 : R0[1] + (R0[0] - x) * 0.5); if (d < 3 * K) return ramp(Dirt, 0.6 + (bayer(x, y) - 0.5), x, y);
@@ -114,11 +130,11 @@ WORLDS.isla = { kind: 'iso', land: C(['#000000', '#0b1e5c', '#1236b8', '#2a6cff'
       if (!w) for (let f = 0; f < 3; f++) if (r() < 0.25) { const [x, y] = I.toS(gx + 0.15 + r() * 0.7, gy + 0.15 + r() * 0.7); base.rect(x | 0, y | 0, K, K, C(['#ff4fd8', '#ffe14d', '#ff3b3b', '#e9f7ff'])[(r() * 4) | 0]); } }
     for (const k of river) I.walk[k] = 0;
     // montaña azul al fondo (pirámide de 3×3)
-    const m0 = I.toS(1.5, 1.5), mh = th * 5; const mA = I.toS(0, 0), mB = I.toS(3, 0), mC = I.toS(3, 3), mD = I.toS(0, 3), apex = [m0[0], m0[1] - mh];
+    const [mx, my] = mc, m0 = I.toS(mx + 1.5, my + 1.5), mh = th * 5; const mA = I.toS(mx, my), mB = I.toS(mx + 3, my), mC = I.toS(mx + 3, my + 3), mD = I.toS(mx, my + 3), apex = [m0[0], m0[1] - mh];
     base.poly([mD, mC, apex], (x, y) => ((Math.floor(x / K) * 3 + Math.floor(y / K)) % 9 === 0) ? Bl[4] : ramp(Bl.slice(1, 4), 0.5 + 0.3 * vnoise(x / (4 * K), y / (6 * K), seed), x, y));
     base.poly([mC, mB, apex], (x, y) => ((Math.floor(x / K) + Math.floor(y / K) * 2) % 7 === 0) ? Bl[3] : ramp(Bl.slice(0, 3), 0.5 + 0.3 * vnoise(x / (4 * K), y / (6 * K), seed), x, y));
     base.poly([mA, mB, apex], (x, y) => 0); base.poly([mA, mD, apex], (x, y) => 0);
-    for (let gy = 0; gy < 3; gy++) for (let gx = 0; gx < 3; gx++) I.walk[gy * n + gx] = 0;
+    for (let gy = 0; gy < 3; gy++) for (let gx = 0; gx < 3; gx++) I.walk[(my + gy) * n + mx + gx] = 0;
     const tree = () => spr(16, 24, p => { p.rect(7, 14, 2, 10, rgb('#ff9f1a')); p.rect(8, 14, 1, 10, rgb('#c86414'));
       for (let k = 0; k < 7; k++) { const x = 2 + (k * 5) % 12, y = 2 + (k * 3) % 10, s = 4; p.rect(x, y, s, s, Gr[3 + (k % 3)]); p.rect(x, y, s, 1, Gr[5]); } });
     const props = [
@@ -127,7 +143,9 @@ WORLDS.isla = { kind: 'iso', land: C(['#000000', '#0b1e5c', '#1236b8', '#2a6cff'
       { ...PROP('Barca', ['montar', 'sentarse'], spr(18, 8, p => { p.poly([[0, 2], [17, 2], [14, 7], [3, 7]], rgb('#c86414')); p.rect(1, 2, 16, 1, rgb('#ff9f1a')); }), { x: 6.5, y: 6.5, slots: 1, onWater: 1 }) },
       { ...PROP('Roca', ['sentarse', 'admirar'], spr(12, 8, p => p.ellipse(6, 5, 5.5, 3.5, (x, y, u, v) => ramp(Bl.slice(1, 5), 0.6 - u * 0.2 - v * 0.4, x, y))), { x: 3.5, y: 9.5 }) },
     ];
-    for (const [gx, gy] of [[10, 1], [11, 4], [2, 6], [9, 11], [4, 11], [1, 9]]) { if (I.walk[gy * n + gx]) props.push({ ...PROP('Árbol', ['admirar', 'sentarse'], tree(), { x: gx + 0.5, y: gy + 0.5, slots: 1, solid: 1 }) }); }
+    if (v) { scatter(props, v, 'iso', n, I.walk); const rv = [...river]; const boat = props.find(p => p.onWater); if (boat && rv.length) { const k = rv[(v() * rv.length) | 0]; boat.x = k % n + 0.5; boat.y = ((k / n) | 0) + 0.5; } }
+    const trees = v ? Array.from({ length: 5 + ((v() * 4) | 0) }, () => [(v() * n) | 0, (v() * n) | 0]) : [[10, 1], [11, 4], [2, 6], [9, 11], [4, 11], [1, 9]];
+    for (const [gx, gy] of trees) { if (I.walk[gy * n + gx] && !props.some(p => Math.floor(p.x) === gx && Math.floor(p.y) === gy)) props.push({ ...PROP('Árbol', ['admirar', 'sentarse'], tree(), { x: gx + 0.5, y: gy + 0.5, slots: 1, solid: 1 }) }); }
     return { back, base, nav: I, props, ambient: 'river', river: [...river] };
   } };
 
@@ -140,12 +158,13 @@ WORLDS.ocho = { kind: 'iso', land: C(['#000000', '#ffffff', '#ff2bd6', '#2ee6ff'
     back.clear(rgb('#000000')); for (let i = 0; i < aW * aH / (300 * K * K); i++) back.rect(r() * aW | 0, r() * aH * 0.7 | 0, Math.max(1, KI >> 1), Math.max(1, KI >> 1), [Wh, Gy, Pu][(r() * 3) | 0]);
     back.ellipse(aW * 0.14, aH * 0.14, 6 * K, 6 * K, (x, y) => bayer(x, y) < 0.6 ? Gy : rgb('#c8c8c8'));
     // suelo de puntos en rombos (como en tus vídeos de 8 bits)
+    const v = vary(seed), tri = v ? [[Cy, M, Rd], [Gn, Pu, Cy], [Ye, Rd, M], [Cy, Pu, Wh], [M, Gn, Ye]][(v() * 5) | 0] : [Cy, M, Rd], pl = v ? [1 + ((v() * (n - 5)) | 0), 1 + ((v() * (n - 5)) | 0)] : [7, 1];
     const holes = new Set(); for (let i = 0; i < 6; i++) holes.add(((r() * n) | 0) + ((r() * n) | 0) * n);
     for (let gy = 0; gy < n; gy++) for (let gx = 0; gx < n; gx++) { if (holes.has(gy * n + gx)) { I.walk[gy * n + gx] = 0; continue; }
-      const col = (gx + gy) % 3 === 0 ? Cy : (gx * gy) % 2 ? M : Rd; const D = diamond(I, gx, gy);
+      const col = (gx + gy) % 3 === 0 ? tri[0] : (gx * gy) % 2 ? tri[1] : tri[2]; const D = diamond(I, gx, gy);
       const q = Math.max(1, KI >> 1); base.poly(D, (x, y) => { const X = Math.floor(x / q), Y = Math.floor(y / q); return ((X + Y) & 3) === 0 && (Y & 1) === 0 ? col : 0; }); base.line(D[0][0], D[0][1], D[1][0], D[1][1], (x, y) => (Math.floor(x / q) & 1) ? shade(col, 0.6) : 0); }
     // plataforma elevada con escalones
-    { const q = Math.max(1, KI >> 1); isoBox(base, I, 7, 1, 3, 3, th * 2, (x, y) => ((Math.floor(x / q) + Math.floor(y / q)) & 3) === 0 ? Gn : 0, (x, y) => (Math.floor(y / q) & 1) ? rgb('#1b5a10') : 0, (x, y) => (Math.floor(x / q) & 1) ? rgb('#0f3a08') : 0); }
+    { const q = Math.max(1, KI >> 1); isoBox(base, I, pl[0], pl[1], 3, 3, th * 2, (x, y) => ((Math.floor(x / q) + Math.floor(y / q)) & 3) === 0 ? Gn : 0, (x, y) => (Math.floor(y / q) & 1) ? rgb('#1b5a10') : 0, (x, y) => (Math.floor(x / q) & 1) ? rgb('#0f3a08') : 0); }
     // marcador tipo HUD en las esquinas (marcos, barras y contadores)
     fg.rect(6 * K, 6 * K, 9 * K, 9 * K, Wh); fg.rect(8 * K, 8 * K, 5 * K, 5 * K, rgb('#000000')); fg.rect(aW - 46 * K, 8 * K, 38 * K, 6 * K, (x, y) => (Math.floor(x / K) & 1) ? Gn : rgb('#1b5a10')); fg.rect(4 * K, aH * 0.35, K, aH * 0.4, Gn);
     text(fg, '01:00', aW - 30 * K, aH - 12 * K, Wh, 0, KI);
@@ -157,6 +176,7 @@ WORLDS.ocho = { kind: 'iso', land: C(['#000000', '#ffffff', '#ff2bd6', '#2ee6ff'
       { ...PROP('Estatua', ['admirar'], spr(10, 24, p => { p.rect(1, 18, 8, 6, Gy); p.ellipse(5, 4, 2.5, 3, Wh); p.rect(3, 7, 4, 7, Wh); p.rect(2, 8, 1, 5, Wh); p.rect(7, 8, 1, 5, Wh); p.rect(3, 14, 1, 4, Wh); p.rect(6, 14, 1, 4, Wh); }), { x: 9.5, y: 4.5 }) },
       { ...PROP('Planta neón', ['oler'], spr(14, 16, p => { p.rect(4, 11, 6, 5, M); for (let k = 0; k < 5; k++) p.line(7, 11, 1 + k * 3, 1 + (k % 2) * 3, Gn); }), { x: 4.5, y: 9.5 }) },
     ];
+    if (v) scatter(props, v, 'iso', n, I.walk, (x, y) => x >= pl[0] && x < pl[0] + 3 && y >= pl[1] && y < pl[1] + 3);
     return { back, base, fg, nav: I, props, ambient: 'stars8' };
   } };
 
@@ -190,6 +210,7 @@ WORLDS.ciudad = { kind: 'scene', land: C(['#05070d', '#0b1220', '#152238', '#223
       { ...PROP('Charco', ['chapotear'], spr(20, 5, p => p.ellipse(10, 2, 9.5, 2, (xx, yy) => ramp([N[3], N[6], Ne[1]], bayer(xx, yy), xx, yy))), { x: 0.75, y: 0.7, flat: 1, water: 1 }) },
       { ...PROP('Bicicleta', ['montar'], spr(18, 11, p => { const K = rgb('#cfd8dc'); p.ellipse(4, 7, 3.5, 3.5, 0); for (const cx of [4, 14]) for (let a = 0; a < 24; a++) p.px(cx + Math.round(Math.cos(a / 3.8) * 3.5), 7 + Math.round(Math.sin(a / 3.8) * 3.5), K); p.line(4, 7, 9, 2, Ne[1]); p.line(9, 2, 14, 7, Ne[1]); p.line(9, 2, 8, 7, Ne[1]); p.rect(7, 1, 4, 1, K); }), { x: 0.88, y: 0.2, slots: 1 }) },
     ];
+    const v = vary(seed); if (v) scatter(props, v, 'scene');
     return { sky, mid, fg, nav: sceneNav(aW, aH, walk0 + 2 * K, aH - 4 * K), props, horizon: walk0, ambient: 'rain' };
   } };
 
@@ -200,23 +221,25 @@ WORLDS.templo = { kind: 'scene', land: C(['#0a0614', '#1a0b2e', '#3b1a5c', '#6b2
     const hz = Math.round(aH * 0.58), sky = new PixBuf(aW, aH), mid = new PixBuf(aW, aH), fg = new PixBuf(aW, aH);
     sky.rect(0, 0, aW, hz, (x, y) => ramp(Sk, Math.pow(y / hz, 1.6) * 0.98, x, y)); for (let i = 0; i < aW * hz / (140 * K * K); i++) { const y = r() * hz * 0.5; sky.rect(r() * aW | 0, y | 0, Math.max(1, KI >> 1), Math.max(1, KI >> 1), y < hz * 0.25 ? rgb('#fff1b0') : Sk[4]); }
     // sol a franjas
-    const sx = aW * 0.5, sy = hz - aH * 0.06, sr = aH * 0.2; sky.ellipse(sx, sy, sr, sr, (x, y) => { const v = (y - (sy - sr)) / (2 * sr); if (v > 0.5 && (Math.floor((y - sy) / K) % 5) < (v - 0.5) * 8) return 0; return ramp([rgb('#fff1b0'), rgb('#ffc15e'), rgb('#ff8a3d'), rgb('#ff4fa3')], v, x, y); });
+    const v = vary(seed), sx = aW * (v ? 0.3 + v() * 0.4 : 0.5), sy = hz - aH * (v ? 0.02 + v() * 0.1 : 0.06), sr = aH * (v ? 0.14 + v() * 0.1 : 0.2); sky.ellipse(sx, sy, sr, sr, (x, y) => { const v = (y - (sy - sr)) / (2 * sr); if (v > 0.5 && (Math.floor((y - sy) / K) % 5) < (v - 0.5) * 8) return 0; return ramp([rgb('#fff1b0'), rgb('#ffc15e'), rgb('#ff8a3d'), rgb('#ff4fa3')], v, x, y); });
     // pirámides: cara al sol dorada, cara en sombra violeta
     const pyr = (cx, w, h) => { const b = hz + 2; mid.poly([[cx - w, b], [cx, b - h], [cx, b]], (x, y) => ramp(Sa.slice(2, 6), 0.95 - (b - y) / h * 0.3 + (((Math.floor(x / K) + Math.floor(y / K)) % 5 === 0) ? -0.15 : 0), x, y)); mid.poly([[cx, b - h], [cx + w * 0.7, b], [cx, b]], (x, y) => ramp(Sk.slice(1, 4), 0.6 - (b - y) / h * 0.3, x, y)); };
-    pyr(aW * 0.3, aW * 0.17, aH * 0.3); pyr(aW * 0.62, aW * 0.12, aH * 0.21); pyr(aW * 0.82, aW * 0.07, aH * 0.12);
+    if (v) { const np = 2 + ((v() * 3) | 0), ps = Array.from({ length: np }, () => [aW * (0.1 + v() * 0.8), 0.06 + v() * 0.12, 0.1 + v() * 0.22]).sort((a, b) => b[2] - a[2]); for (const [cx, w, h] of ps) pyr(cx, aW * w, aH * h); }
+    else { pyr(aW * 0.3, aW * 0.17, aH * 0.3); pyr(aW * 0.62, aW * 0.12, aH * 0.21); pyr(aW * 0.82, aW * 0.07, aH * 0.12); }
     // dunas y lago con el reflejo del cielo
     mid.rect(0, hz, aW, aH - hz, (x, y) => ramp(Sa, 0.25 + 0.5 * fbm(x / (26 * K), y / (7 * K), seed) + (y - hz) / (aH - hz) * 0.25, x, y));
-    const lx = aW * 0.5, ly = hz + (aH - hz) * 0.42, lw = aW * 0.2, lh = (aH - hz) * 0.16;
+    const lx = aW * (v ? 0.25 + v() * 0.5 : 0.5), ly = hz + (aH - hz) * (v ? 0.3 + v() * 0.3 : 0.42), lw = aW * (v ? 0.12 + v() * 0.12 : 0.2), lh = (aH - hz) * (v ? 0.1 + v() * 0.1 : 0.16);
     mid.ellipse(lx, ly, lw, lh, (x, y) => ramp(Sk.slice(3), 1 - (y - (ly - lh)) / (2 * lh) * 0.8 + (bayer(x, y) - 0.5) * 0.3, x, y));
     const palm = (px, h) => { h *= K; for (let k = 0; k < h; k++) mid.rect(px + Math.round(Math.sin(k / (6 * K)) * 2 * K) | 0, hz + 16 * K - k, K, 1, rgb('#2a0f2e')); const tx = px + Math.round(Math.sin(h / (6 * K)) * 2 * K), ty = hz + 16 * K - h;
       for (let a = 0; a < 6; a++) for (let k = 0; k < 10 * K; k++) mid.rect(tx + Math.round(Math.cos(a * 1.05) * k) | 0, ty + Math.round(Math.sin(a * 1.05) * k * 0.5 + k * k * 0.04 / K) | 0, K, K, rgb('#1a0b2e')); };
-    palm(aW * 0.08, 30); palm(aW * 0.92, 24); palm(aW * 0.16, 20);
+    if (v) for (let k = 0, np = 1 + ((v() * 4) | 0); k < np; k++) palm(aW * (v() < 0.5 ? 0.03 + v() * 0.2 : 0.77 + v() * 0.2), 18 + v() * 14); else { palm(aW * 0.08, 30); palm(aW * 0.92, 24); palm(aW * 0.16, 20); }
     const props = [
       { ...PROP('Obelisco', ['admirar'], spr(10, 40, p => { p.poly([[2, 39], [8, 39], [7, 4], [5, 0], [3, 4]], (x, y) => x < 5 ? rgb('#f5c27a') : rgb('#8a3a3a')); for (let y = 8; y < 36; y += 5) p.px(4, y, rgb('#5a2a1a')); }), { x: 0.18, y: 0.15, slots: 2 }) },
       { ...PROP('Lago', ['chapotear', 'beber'], spr(4, 2, () => {}), { x: 0.5, y: 0.42, flat: 1, water: 1, invisible: 1, slots: 4 }) },
       { ...PROP('Hoguera', ['calentarse', 'bailar'], spr(12, 6, p => { p.rect(1, 3, 10, 2, rgb('#5a2a1a')); }), { x: 0.8, y: 0.6, fire: [6, 3], light: rgb('#ffc15e') }) },
       { ...PROP('Gato de piedra', ['acariciar', 'admirar'], spr(12, 18, p => { const A = rgb('#c8743a'), B = rgb('#5a2a1a'); p.rect(2, 12, 8, 6, B); p.ellipse(6, 9, 3, 4, A); p.rect(4, 2, 4, 5, A); p.px(4, 1, A); p.px(7, 1, A); p.px(5, 4, B); }), { x: 0.68, y: 0.1, slots: 1 }) },
     ];
+    if (v) { scatter(props, v, 'scene'); const lake = props.find(p => p.invisible); if (lake) { lake.x = lx / aW; lake.y = (ly - hz - 4 * K) / (aH - hz - 8 * K); } }
     return { sky, mid, fg, nav: sceneNav(aW, aH, hz + 4 * K, aH - 4 * K, (x, y) => ((x - lx) / lw) ** 2 + ((y - ly) / lh) ** 2 < 1), props, horizon: hz, ambient: 'monoliths', mono: { hz } };
   } };
 
@@ -225,32 +248,34 @@ WORLDS.disco = { kind: 'iso', land: C(['#07020f', '#140a2a', '#241445', '#3b1f6e
   build(aW, aH, seed, u = 1) { K = u; KI = Math.max(1, Math.round(u)); GR = 1;
     const r = rngf(seed), n = 11, tw = Math.max(12, Math.min(Math.round(10 * K) * 2, Math.floor(aW * 0.8 / n / 2) * 2)), th = tw / 2, WH = th * 5;
     const I = isoNav(aW, aH, n, tw, Math.round(aH / 2 - n * th / 2 + WH / 2)), back = new PixBuf(aW, aH), base = new PixBuf(aW, aH);
-    const D = C(['#07020f', '#140a2a', '#241445', '#3b1f6e']), Ne = C(['#ff2bd6', '#00e5ff', '#39ff14', '#ffd400']);
+    const v = vary(seed), D = C(['#07020f', '#140a2a', '#241445', '#3b1f6e']), Ne = C(['#ff2bd6', '#00e5ff', '#39ff14', '#ffd400']); if (v) Ne.sort(() => v() - 0.5);
+    const df = v ? [2 + ((v() * (n - 8)) | 0), 2 + ((v() * (n - 8)) | 0)] : [3, 3];
     back.clear(D[0]);
     // paredes del fondo con franjas de neón y carteles
     const A = I.toS(0, 0), Bc = I.toS(n, 0), Dc = I.toS(0, n);
     base.poly([[Dc[0], Dc[1]], A, [A[0], A[1] - WH], [Dc[0], Dc[1] - WH]], (x, y) => ramp(D.slice(1, 4), 0.35 + (bayer(x, y) - 0.5) * 0.2, x, y));
     base.poly([A, Bc, [Bc[0], Bc[1] - WH], [A[0], A[1] - WH]], (x, y) => ramp(D.slice(1, 4), 0.6 + (bayer(x, y) - 0.5) * 0.2, x, y));
     base.line(Dc[0], Dc[1] - WH, A[0], A[1] - WH, Ne[0]); base.line(A[0], A[1] - WH, Bc[0], Bc[1] - WH, Ne[1]); base.line(Dc[0], Dc[1] - WH + 2, A[0], A[1] - WH + 2, shade(Ne[0], 0.5));
-    for (let k = 0; k < 3; k++) { const p = I.toS(2 + k * 3, 0, WH * 0.62); base.rect(p[0] - 4 * K, p[1] - 5 * K, 9 * K, 11 * K, Ne[k]); base.rect(p[0] - 3 * K, p[1] - 4 * K, 7 * K, 9 * K, D[0]); text(base, 'ON'[k % 2] || '', p[0] - K, p[1] - 2 * K, Ne[k], 0, KI); }
+    for (let k = 0; k < 3; k++) { const p = I.toS(2 + k * 3, 0, WH * 0.62); base.rect(p[0] - 4 * K, p[1] - 5 * K, 9 * K, 11 * K, Ne[k]); base.rect(p[0] - 3 * K, p[1] - 4 * K, 7 * K, 9 * K, D[0]); text(base, (v ? 'ONDJ!?' : 'ON')[v ? (v() * 6) | 0 : k % 2] || '', p[0] - K, p[1] - 2 * K, Ne[k], 0, KI); }
     // suelo oscuro (la pista de luces se pinta en cada fotograma)
     for (let gy = 0; gy < n; gy++) for (let gx = 0; gx < n; gx++) base.poly(diamond(I, gx, gy), (x, y) => (gx + gy) & 1 ? D[1] : D[2]);
     const speaker = () => spr(14, 30, p => { p.rect(0, 0, 14, 30, rgb('#111018')); p.rect(0, 0, 14, 1, rgb('#3b1f6e')); for (const [cy, rr] of [[7, 4.5], [20, 5.5]]) { p.ellipse(7, cy, rr, rr, rgb('#2a2838')); p.ellipse(7, cy, rr * 0.45, rr * 0.45, rgb('#55526a')); } });
     const props = [
-      { ...PROP('Cabina DJ', ['pinchar'], spr(30, 22, p => { p.rect(0, 8, 30, 14, rgb('#1a1030')); p.rect(0, 8, 30, 2, Ne[0]); p.rect(2, 4, 26, 4, rgb('#2a2440')); p.ellipse(8, 5, 4, 1.5, rgb('#55526a')); p.ellipse(22, 5, 4, 1.5, rgb('#55526a')); p.rect(13, 0, 4, 4, rgb('#9fe8ff')); }), { x: 5.5, y: 1.6, slots: 1, weight: 1.6, dj: 1 }) },
-      { ...PROP('Altavoz', ['bailar'], speaker(), { x: 1.5, y: 1.5, pulse: 1 }) }, { ...PROP('Altavoz', ['bailar'], speaker(), { x: 9.5, y: 1.5, pulse: 1 }) },
-      { ...PROP('Barra', ['beber'], spr(34, 18, p => { p.rect(0, 6, 34, 12, rgb('#3a1a2a')); p.rect(0, 6, 34, 2, Ne[3]); for (let k = 0; k < 7; k++) p.rect(3 + k * 4, 0, 2, 6, Ne[k % 4]); }), { x: 1.6, y: 7.5, slots: 3, bar: 1 }) },
+      { wall: 'back', ...PROP('Cabina DJ', ['pinchar'], spr(30, 22, p => { p.rect(0, 8, 30, 14, rgb('#1a1030')); p.rect(0, 8, 30, 2, Ne[0]); p.rect(2, 4, 26, 4, rgb('#2a2440')); p.ellipse(8, 5, 4, 1.5, rgb('#55526a')); p.ellipse(22, 5, 4, 1.5, rgb('#55526a')); p.rect(13, 0, 4, 4, rgb('#9fe8ff')); }), { x: 5.5, y: 1.6, slots: 1, weight: 1.6, dj: 1 }) },
+      { wall: 'back', ...PROP('Altavoz', ['bailar'], speaker(), { x: 1.5, y: 1.5, pulse: 1 }) }, { wall: 'back', ...PROP('Altavoz', ['bailar'], speaker(), { x: 9.5, y: 1.5, pulse: 1 }) },
+      { wall: 'left', ...PROP('Barra', ['beber'], spr(34, 18, p => { p.rect(0, 6, 34, 12, rgb('#3a1a2a')); p.rect(0, 6, 34, 2, Ne[3]); for (let k = 0; k < 7; k++) p.rect(3 + k * 4, 0, 2, 6, Ne[k % 4]); }), { x: 1.6, y: 7.5, slots: 3, bar: 1 }) },
       { ...PROP('Sofá', ['sentarse'], spr(26, 14, p => { p.rect(0, 2, 26, 12, rgb('#7a1f5a')); p.rect(3, 6, 20, 4, rgb('#b23a8a')); p.rect(0, 2, 3, 12, rgb('#5a1442')); p.rect(23, 2, 3, 12, rgb('#5a1442')); }), { x: 9.0, y: 8.6, slots: 2 }) },
       { ...PROP('Fotomatón', ['posar'], spr(16, 30, p => { p.rect(0, 0, 16, 30, rgb('#e8e8f0')); p.rect(2, 4, 12, 16, rgb('#151020')); p.rect(5, 1, 6, 2, Ne[3]); text(p, 'FOTO', 0, 23, Ne[0]); }), { x: 9.5, y: 5.5, slots: 1, flash: 1 }) },
       { ...PROP('Pista de baile', ['bailar'], spr(2, 2, () => {}), { x: 5.5, y: 5.5, invisible: 1, slots: 8, weight: 1.8, flat: 1 }) },
     ];
-    return { back, base, nav: I, props, ambient: 'disco', dance: { x0: 3, y0: 3, s: 5 } };
+    if (v) { scatter(props, v, 'iso', n, I.walk, (x, y) => x >= df[0] - 0.5 && x < df[0] + 5.5 && y >= df[1] - 0.5 && y < df[1] + 5.5); const pista = props.find(p => p.invisible); pista.x = df[0] + 2.5; pista.y = df[1] + 2.5; }
+    return { back, base, nav: I, props, ambient: 'disco', dance: { x0: df[0], y0: df[1], s: 5 } };
   } };
 
 // ---------- 7. RECREATIVA 90 (sala isométrica tipo HeroQuest / Vandal Hearts, con marcador y mando) ----------
 WORLDS.arcade = { kind: 'iso', land: C(['#0a0812', '#1a1530', '#2b2440', '#3d3459', '#574a78', '#7a6a99', '#3a0d0d', '#6b1a14', '#9c2a1c', '#c9452a', '#5e3a1c', '#b98245']), arcade: 1, tint: [1, 0.95, 0.9],
   build(aW, aH, seed, u = 1) { K = u; KI = Math.max(1, Math.round(u)); GR = 1;
-    const r = rngf(seed), n = 10, tw = Math.max(14, Math.min(Math.round(12 * K) * 2, Math.floor(aW * 0.78 / n / 2) * 2)), th = tw / 2, WH = th * 6;
+    const v = vary(seed), r = rngf(seed), n = v ? 8 + ((v() * 4) | 0) : 10, tw = Math.max(14, Math.min(Math.round(12 * K) * 2, Math.floor(aW * 0.78 / n / 2) * 2)), th = tw / 2, WH = th * 6;
     const I = isoNav(aW, aH, n, tw, Math.round(aH / 2 - n * th / 2 + WH / 2 + 6 * K)), back = new PixBuf(aW, aH), base = new PixBuf(aW, aH);
     const St = C(['#1a1530', '#2b2440', '#3d3459', '#574a78', '#7a6a99', '#a596c2']), Fl = C(['#2a0808', '#3a0d0d', '#6b1a14', '#9c2a1c', '#c9452a']), Wd = C(['#2a180a', '#3b2412', '#5e3a1c', '#8a5a2b', '#b98245']);
     back.rect(0, 0, aW, aH, (x, y) => ramp(St.slice(0, 4), fbm(x / (10 * K), y / (7 * K), seed) * 0.9, x, y));
@@ -261,8 +286,8 @@ WORLDS.arcade = { kind: 'iso', land: C(['#0a0812', '#1a1530', '#2b2440', '#3d345
     base.poly([[Dc[0], Dc[1]], A, [A[0], A[1] - WH], [Dc[0], Dc[1] - WH]], brick(0.35)); base.poly([A, Bc, [Bc[0], Bc[1] - WH], [A[0], A[1] - WH]], brick(0.6));
     base.line(Dc[0], Dc[1] - WH, A[0], A[1] - WH, St[5]); base.line(A[0], A[1] - WH, Bc[0], Bc[1] - WH, St[5]);
     // ventana enrejada y puerta de madera con arco
-    const win = I.toS(3.5, 0, WH * 0.62); base.rect(win[0] - 6 * K, win[1] - 8 * K, 12 * K, 15 * K, rgb('#0b0f2a')); base.ellipse(win[0], win[1] - 8 * K, 6 * K, 4 * K, rgb('#0b0f2a')); for (let k = -4; k <= 4; k += 3) base.rect(win[0] + k * K, win[1] - 11 * K, K, 18 * K, St[4]); base.rect(win[0] + 3 * K, win[1] - 6 * K, K, K, rgb('#fff6c0'));
-    const door = I.toS(0, 6.5, WH * 0.42); base.rect(door[0] - 6 * K, door[1] - 10 * K, 12 * K, 20 * K, (x, y) => Math.floor((x - door[0] + 6 * K) / K) % 4 === 0 ? Wd[0] : Wd[2]); base.ellipse(door[0], door[1] - 10 * K, 6 * K, 4 * K, Wd[2]); base.rect(door[0] + 3 * K, door[1] + K, K, K, rgb('#ffd75e'));
+    const win = I.toS(v ? 1.5 + v() * (n - 3) : 3.5, 0, WH * 0.62); base.rect(win[0] - 6 * K, win[1] - 8 * K, 12 * K, 15 * K, rgb('#0b0f2a')); base.ellipse(win[0], win[1] - 8 * K, 6 * K, 4 * K, rgb('#0b0f2a')); for (let k = -4; k <= 4; k += 3) base.rect(win[0] + k * K, win[1] - 11 * K, K, 18 * K, St[4]); base.rect(win[0] + 3 * K, win[1] - 6 * K, K, K, rgb('#fff6c0'));
+    const door = I.toS(0, v ? 2 + v() * (n - 3.5) : 6.5, WH * 0.42); base.rect(door[0] - 6 * K, door[1] - 10 * K, 12 * K, 20 * K, (x, y) => Math.floor((x - door[0] + 6 * K) / K) % 4 === 0 ? Wd[0] : Wd[2]); base.ellipse(door[0], door[1] - 10 * K, 6 * K, 4 * K, Wd[2]); base.rect(door[0] + 3 * K, door[1] + K, K, K, rgb('#ffd75e'));
     // suelo de baldosas rojas con rombo interior (HeroQuest) y juntas oscuras
     for (let gy = 0; gy < n; gy++) for (let gx = 0; gx < n; gx++) { const D = diamond(I, gx, gy), c = I.toS(gx + 0.5, gy + 0.5), alt = (gx + gy) & 1;
       base.poly(D, (x, y) => { const u = Math.abs(x - c[0]) / (tw / 2) + Math.abs(y - c[1]) / (th / 2); if (u > 0.86) return Fl[0]; if (Math.abs(u - 0.5) < 0.09) return Fl[alt ? 4 : 3];
@@ -271,9 +296,134 @@ WORLDS.arcade = { kind: 'iso', land: C(['#0a0812', '#1a1530', '#2b2440', '#3d345
     const props = [
       { ...PROP('Mesa', ['sentarse'], spr(30, 18, p => { p.poly([[0, 6], [15, 0], [30, 6], [15, 12]], (x, y) => ramp(Wd.slice(2), 0.5 + (bayer(x, y) - 0.5) * 0.3, x, y)); p.rect(3, 7, 2, 11, Wd[1]); p.rect(25, 7, 2, 11, Wd[1]); p.rect(14, 12, 2, 6, Wd[0]); }), { x: 5, y: 4.5, slots: 3 }) },
       { ...PROP('Cofre', ['abrir'], spr(14, 12, p => { p.rect(0, 4, 14, 8, Wd[2]); p.rect(0, 2, 14, 3, Wd[3]); p.rect(0, 6, 14, 1, rgb('#ffd75e')); p.rect(6, 5, 2, 3, rgb('#ffd75e')); }), { x: 8.5, y: 1.6, chest: 1, hp: 2, slots: 1 }) },
-      { ...PROP('Barril', ['golpear'], barrel(), { x: 1.5, y: 8.5, breakable: 1, hp: 2 }) }, { ...PROP('Barril', ['golpear'], barrel(), { x: 2.5, y: 8.6, breakable: 1, hp: 2 }) }, { ...PROP('Barril', ['golpear'], barrel(), { x: 8.6, y: 7.5, breakable: 1, hp: 2 }) },
-      { ...PROP('Estantería', ['leer'], spr(18, 30, p => { p.rect(0, 0, 18, 30, Wd[1]); for (let y = 3; y < 28; y += 7) { p.rect(1, y + 5, 16, 1, Wd[3]); for (let k = 0; k < 7; k++) p.rect(2 + k * 2, y + 1 + (k % 2), 2, 4 - (k % 2), C(['#9c2a1c', '#2f4fc9', '#3d8a4a', '#ffd75e'])[(k + y) % 4]); } }), { x: 1.5, y: 1.2, slots: 1 }) },
-      { ...PROP('Chimenea', ['calentarse'], spr(24, 26, p => { p.rect(0, 0, 24, 26, St[2]); p.rect(0, 0, 24, 3, St[4]); p.rect(5, 10, 14, 16, rgb('#120a08')); p.ellipse(12, 10, 7, 4, rgb('#120a08')); }), { x: 0.6, y: 4.5, fire: [12, 22], light: rgb('#ff9f1a'), slots: 2 }) },
+      ...Array.from({ length: v ? 2 + ((v() * 4) | 0) : 3 }, (_, i) => ({ ...PROP('Barril', ['golpear'], barrel(), { x: [1.5, 2.5, 8.6, 6.5, 3.5][i], y: [8.5, 8.6, 7.5, 2.5, 5.5][i], breakable: 1, hp: 2 }) })),
+      { wall: 'back', ...PROP('Estantería', ['leer'], spr(18, 30, p => { p.rect(0, 0, 18, 30, Wd[1]); for (let y = 3; y < 28; y += 7) { p.rect(1, y + 5, 16, 1, Wd[3]); for (let k = 0; k < 7; k++) p.rect(2 + k * 2, y + 1 + (k % 2), 2, 4 - (k % 2), C(['#9c2a1c', '#2f4fc9', '#3d8a4a', '#ffd75e'])[(k + y) % 4]); } }), { x: 1.5, y: 1.2, slots: 1 }) },
+      { wall: 'left', ...PROP('Chimenea', ['calentarse'], spr(24, 26, p => { p.rect(0, 0, 24, 26, St[2]); p.rect(0, 0, 24, 3, St[4]); p.rect(5, 10, 14, 16, rgb('#120a08')); p.ellipse(12, 10, 7, 4, rgb('#120a08')); }), { x: 0.6, y: 4.5, fire: [12, 22], light: rgb('#ff9f1a'), slots: 2 }) },
     ];
-    return { back, base, nav: I, props, ambient: 'torches', torches: [[2.2, 0, WH * 0.6], [6.8, 0, WH * 0.6], [0, 3.2, WH * 0.6]], WH };
+    if (v) scatter(props, v, 'iso', n, I.walk);
+    const torches = v ? [[1 + v() * (n / 2 - 1.5), 0, WH * 0.6], [n / 2 + v() * (n / 2 - 1.5), 0, WH * 0.6], [0, 1.5 + v() * (n - 3), WH * 0.6]] : [[2.2, 0, WH * 0.6], [6.8, 0, WH * 0.6], [0, 3.2, WH * 0.6]];
+    return { back, base, nav: I, props, ambient: 'torches', torches, WH };
+  } };
+
+// ---------- 8. GLITCH 8 BITS (como tus vídeos de estilo CPC: negro, mallas isométricas de trazos, rayas, ruido) ----------
+// cuatro escenas (galería de marcos I-V, altar del orbe, campo de ruido y sala de la máquina); la semilla elige escena y
+// lo coloca todo. Los personajes son siluetas blancas mínimas con la cara de la foto encima.
+export const hsh = (a, b, s = 0) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(s | 0, 1442695041); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+// malla de rombos hecha de trazos de 2 píxeles (líneas isométricas limpias); «patch» la deja a retazos, como en los vídeos
+function lattice(pb, Pv, inside, cs, cols, dens, sd, patch = 0) {
+  const W = Math.ceil(pb.w / Pv), H = Math.ceil(pb.h / Pv);
+  for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) { const a = (X >> 1) + Y, b = (X >> 1) - Y, la = ((a % cs) + cs) % cs === 0, lb = ((b % cs) + cs) % cs === 0; if (!la && !lb) continue;
+    const x = X * Pv, y = Y * Pv; if (!inside(x, y) || hsh(X >> 1, Y, sd) > dens) continue;
+    if (patch && vnoise(x / (11 * K), y / (6 * K), sd % 997) < patch) continue;
+    const line = la ? Math.floor(a / cs) : 1000 + Math.floor(b / cs); pb.rect(x, y, Pv, Pv, cols[Math.floor(hsh(line, (X >> 2) + (hsh(line, 1, sd) < 0.5 ? 0 : Y), sd + 7) * cols.length)]); } }
+const isoIn = (cx, cy, hw, hh) => (x, y) => Math.abs(x - cx) / hw + Math.abs(y - cy) / hh <= 1;
+const skirtIn = (cx, cy, hw, hh, dp) => (x, y) => { const u = Math.abs(x - cx) / hw; if (u > 1) return false; const e = cy + hh * (1 - u); return y >= e && y < e + dp; };
+const striped = (c, Pv) => (x, y) => (Math.floor(y / Pv) & 1) ? 0 : c;
+function dotRing(pb, cx, cy, r, cols, Pv, sd, dens = 0.8) { const n = Math.max(12, Math.round(2 * Math.PI * r / (Pv * 2.2)));
+  for (let i = 0; i < n; i++) { if (hsh(i, 3, sd) > dens) continue; const a = i / n * 6.2832; pb.rect(Math.round((cx + Math.cos(a) * r) / Pv) * Pv, Math.round((cy + Math.sin(a) * r) / Pv) * Pv, Pv, Pv, cols[Math.floor(hsh(i, 9, sd) * cols.length)]); } }
+function scribble(pb, cx, cy, w, h, cols, Pv, sd, n = 70) { let x = cx, y = cy; for (let i = 0; i < n; i++) { x = Math.max(cx - w, Math.min(cx + w, x + (hsh(i, 1, sd) - 0.5) * 7 * Pv)); y = Math.max(cy - h, Math.min(cy + h, y + (hsh(i, 2, sd) - 0.5) * 4 * Pv));
+    pb.rect(Math.round(x / Pv) * Pv, Math.round(y / Pv) * Pv, Pv * (1 + (hsh(i, 4, sd) * 3 | 0)), Pv, cols[Math.floor(hsh(i, 5, sd) * cols.length)]); } }
+function noiseDash(pb, x0, y0, w, h, n, cols, Pv, sd) { for (let i = 0; i < n; i++) { const x = x0 + hsh(i, 11, sd) * w, y = y0 + hsh(i, 12, sd) * h;
+  pb.rect(Math.round(x / Pv) * Pv, Math.round(y / Pv) * Pv, Pv * (1 + (hsh(i, 13, sd) * 3 | 0)), Pv, cols[Math.floor(hsh(i, 14, sd) * cols.length)]); } }
+// sprite dibujado directamente en píxeles del lienzo (medidas de diseño ×K y trazos de un píxel de vídeo)
+function sprA(wd, hd, draw) { const pb = new PixBuf(Math.max(1, Math.round(wd * K)), Math.max(1, Math.round(hd * K))); draw(pb, K); return { pb, w: pb.w, h: pb.h, ax: Math.round(pb.w / 2), ay: pb.h - 1 }; }
+const GL = { k: rgb('#000000'), w: rgb('#ffffff'), te: rgb('#2ee6c8'), gn: rgb('#3cff4a'), mg: rgb('#ff2bd6'), rd: rgb('#ff2a2a'), bl: rgb('#2a3bff'), ye: rgb('#ffe23a'),
+  or: rgb('#ff8a1a'), pu: rgb('#8a3cff'), cy: rgb('#3ff0ff'), gy: rgb('#8a8a8a'), pk: rgb('#ff7ad0'), dr: rgb('#9c1010'), dg: rgb('#1d7a2a') };
+// marco con figura holográfica (tres variantes de color que se alternan, como en el vídeo)
+function holoFrame(Pv, sd) { const fig = new PixBuf(15, 23); drawFigure(fig, 7, 22, GL.w, 'idle', 0); fig.ellipse(7, 6, 2.2, 2.6, GL.w); const F = scaleArt(fig, K);
+  return [[GL.w, GL.cy], [GL.pk, GL.w], [GL.cy, GL.te]].map((sc, v) => sprA(19, 28, (pb) => {
+    pb.rect(0, 0, pb.w, Pv, GL.bl); pb.rect(0, pb.h - Pv, pb.w, Pv, GL.bl); for (let y = 0; y < pb.h; y += 2 * Pv) { pb.rect(0, y, Pv, Pv, GL.bl); pb.rect(pb.w - Pv, y, Pv, Pv, GL.bl); }
+    const ox = Math.round((pb.w - F.w) / 2), oy = pb.h - Pv * 2 - F.h;
+    for (let y = 0; y < F.h; y++) { const V = Math.floor(y / Pv), sh = hsh(V, v, sd) < 0.12 ? (hsh(V, v + 5, sd) < 0.5 ? -2 : 2) * Pv : 0;
+      for (let x = 0; x < F.w; x++) if (F.d[y * F.w + x] && hsh(x >> 1, V * 3 + v, sd) > 0.07) pb.px(ox + x + sh, oy + y, (V & 1) ? sc[1] : sc[0]); }
+    for (let i = 0; i < 7; i++) pb.rect(Math.round(pb.w * (0.15 + hsh(i, v, sd + 3) * 0.7)), Math.round(pb.h * (0.35 + hsh(i, v, sd + 4) * 0.55)), Pv * (1 + (i & 1)), Pv, sc[0]); })); }
+function torchA(Pv) { return sprA(7, 24, pb => { const w = pb.w, h = pb.h, cx = w >> 1; pb.rect(cx - 2 * Pv, Math.round(h * 0.2), 4 * Pv, h, striped(GL.w, Pv)); pb.rect(cx - 3 * Pv, Math.round(h * 0.16), 6 * Pv, 2 * Pv, GL.w); pb.rect(cx - 3 * Pv, h - 2 * Pv, 6 * Pv, 2 * Pv, striped(GL.w, Pv)); }); }
+function machineA(Pv, sd) { return [0, 1, 2].map(v => sprA(56, 74, (pb, k) => { const X = d => Math.round(d * k), B = GL.bl;
+  const fx0 = X(4), fx1 = X(40), fy0 = X(14), fy1 = X(72), sk = X(10), dz = X(6);
+  pb.rect(fx0, fy0, fx1 - fx0, fy1 - fy0, rgb('#05030c')); pb.poly([[fx1, fy0], [fx1 + sk, fy0 - dz], [fx1 + sk, fy1 - dz], [fx1, fy1]], rgb('#0a0618')); pb.poly([[fx0, fy0], [fx0 + sk, fy0 - dz], [fx1 + sk, fy0 - dz], [fx1, fy0]], rgb('#0a0618'));
+  for (const [a, b, c2, d] of [[fx0, fy0, fx1, fy0], [fx0, fy1, fx1, fy1], [fx0, fy0, fx0, fy1], [fx1, fy0, fx1, fy1], [fx1, fy0, fx1 + sk, fy0 - dz], [fx0, fy0, fx0 + sk, fy0 - dz], [fx0 + sk, fy0 - dz, fx1 + sk, fy0 - dz], [fx1 + sk, fy0 - dz, fx1 + sk, fy1 - dz], [fx1, fy1, fx1 + sk, fy1 - dz]])
+    for (let t = 0; t <= 1; t += 1 / Math.max(1, Math.hypot(c2 - a, d - b))) pb.rect(Math.round((a + (c2 - a) * t) / Pv) * Pv, Math.round((b + (d - b) * t) / Pv) * Pv, Pv, Pv, B);
+  pb.ellipse(X(22), fy0 - X(3), X(7), X(5), (x, y) => y < fy0 - X(3) + X(1) ? striped(GL.mg, Pv)(x, y) || GL.mg : 0);
+  for (const ax of [X(12), X(32)]) pb.rect(ax, fy0 - X(9), Pv, X(6), GL.w);
+  text(pb, 'OO', fx0 + X(3), fy0 + X(3), GL.ye, 0, Pv); text(pb, 'O', fx0 + X(12), fy0 + X(3), GL.ye, 0, Pv); for (let i = 0; i < 3; i++) pb.rect(X(26) + i * 2 * Pv, fy0 + X(2), Pv, X(6), GL.cy);
+  for (const cyy of [X(32), X(50)]) { const r = X(7.5); dotRing(pb, X(14), cyy, r, [GL.mg], Pv, sd + cyy, 1); dotRing(pb, X(14), cyy, r - Pv, [GL.mg], Pv, sd + cyy + 1, 0.6);
+    for (let i = 0; i < 40; i++) { const a = hsh(i, v, sd + cyy) * 6.28, rr = Math.sqrt(hsh(i, v + 9, sd)) * (r - 2 * Pv); pb.rect(Math.round((X(14) + Math.cos(a) * rr) / Pv) * Pv, Math.round((cyy + Math.sin(a) * rr) / Pv) * Pv, Pv * 2, Pv, hsh(i, v, 77) < 0.7 ? GL.gn : GL.w); } }
+  for (const mx of [X(25), X(31)]) for (let y = X(26); y < X(62); y += 2 * Pv) if (hsh(y, mx + v, sd) < 0.85) pb.rect(mx, y, X(4), Pv, GL.gn);
+  pb.rect(fx0 + Pv * 2, X(64), fx1 - fx0 - Pv * 4, X(6), (x, y) => (Math.floor(x / Pv) + Math.floor(y / Pv)) % 3 === 0 ? GL.mg : (Math.floor(y / Pv) & 1) ? GL.cy : 0);
+  pb.rect(fx1 + X(2), fy0 + X(2), X(4), X(4), striped(GL.or, Pv)); pb.rect(fx1 + X(3), X(34), X(3), X(3), GL.mg); pb.rect(fx1 + X(2), X(52), X(4), X(8), striped(GL.w, Pv)); })); }
+function crtA(Pv) { return sprA(24, 20, (pb, k) => { const X = d => Math.round(d * k); pb.rect(X(3), 0, X(17), X(13), striped(GL.w, Pv)); pb.rect(X(5), X(2), X(11), X(8), GL.k); pb.rect(X(6), X(3), X(4), Pv, GL.gy);
+  pb.rect(X(0), X(14), X(24), X(6), striped(GL.w, Pv)); pb.rect(X(2), X(15), X(4), Pv, GL.k); }); }
+function plantA(Pv, c1 = GL.gn, c2 = GL.dg) { return sprA(18, 22, (pb, k) => { const X = d => Math.round(d * k), cx = X(9);
+  for (const [dx, dy] of [[-8, -6], [-5, -11], [0, -13], [5, -10], [8, -4], [-3, -7], [3, -6]]) { const n = Math.max(dx < 0 ? -dx : dx, -dy); for (let i = 0; i <= n; i++) { const t = i / n; pb.rect(cx + Math.round(dx * t * k / Pv) * Pv, X(13) + Math.round(dy * t * k / Pv) * Pv, Pv * 2, Pv, i % 3 ? c1 : c2); } }
+  pb.rect(cx - X(3), X(14), X(6), X(8), striped(GL.w, Pv)); }); }
+function dogA() { return spr(12, 8, p => { const W = GL.w; p.rect(3, 3, 6, 3, W); p.rect(8, 1, 3, 3, W); p.px(8, 0, W); p.px(10, 0, W); p.rect(3, 6, 1, 2, W); p.rect(5, 6, 1, 2, W); p.rect(7, 6, 1, 2, W); p.rect(8, 6, 1, 2, W); p.rect(1, 2, 2, 1, W); p.px(10, 2, GL.k); }); }
+WORLDS.glitch = { kind: 'scene', figure: 'silhouette', land: C(['#000000', '#ffffff', '#2ee6c8', '#3cff4a', '#ff2bd6', '#ff2a2a', '#2a3bff', '#ffe23a', '#8a3cff']), tint: [1, 1, 1],
+  build(aW, aH, seed, u = 1) { K = u; KI = Math.max(1, Math.round(u)); GR = 1;
+    const r = rngf(seed), Pv = Math.max(1, Math.round(K * 0.7)), W = aW, H = aH, sd = seed * 13 + 1, free = seed > 4;
+    const sky = new PixBuf(W, H), mid = new PixBuf(W, H), fg = new PixBuf(W, H), decor = [], clocks = [], props = [];
+    const scheme = free ? [[GL.te, GL.gn], [GL.rd, GL.mg, GL.ye], [GL.pu, GL.gn], [GL.cy, GL.bl], [GL.mg, GL.cy], [GL.rd, GL.or]][(r() * 6) | 0] : null;
+    const layout = ['galeria', 'altar', 'campo', 'maquina'][free ? (r() * 4) | 0 : (seed - 1) % 4];
+    const jx = v => free ? Math.max(0.04, Math.min(0.96, v + (r() - 0.5) * 0.16)) : v, jy = v => free ? Math.max(0.05, Math.min(0.95, v + (r() - 0.5) * 0.1)) : v;
+    let top = Math.round(H * 0.64), bot = Math.round(H - 3 * K), block = null;
+    const at = (fx, fy) => ({ x: fx, y: Math.max(0.03, Math.min(0.97, (fy * H - top) / (bot - top))) });
+    if (layout === 'galeria') {
+      const L = scheme || [GL.te, GL.gn, GL.te];
+      lattice(mid, Pv, (x, y) => y > H * 0.62 - Math.abs(x - W / 2) * 0.12, 7, L, 0.78, sd, 0.42);
+      const n = free ? 4 + ((r() * 3) | 0) : 5, base = [[0.13, 0.62], [0.29, 0.45], [0.49, 0.28], [0.70, 0.45], [0.89, 0.64]];
+      for (let i = 0; i < n; i++) { const fx = free ? 0.1 + 0.8 * (i + 0.5) / n + (r() - 0.5) * 0.05 : base[i][0], fy = free ? 0.28 + r() * 0.34 : base[i][1];
+        const cx = Math.round(W * fx), by = Math.round(H * fy), hw = 13 * K, hh = 6 * K;
+        lattice(sky, Pv, isoIn(cx, by + 2 * K, hw, hh), 5, L, 0.95, sd + i); lattice(sky, Pv, skirtIn(cx, by + 2 * K, hw, hh, (fy < 0.35 ? 22 : 8) * K), 5, L, 0.85, sd + i + 50, 0.25);
+        const al = holoFrame(Pv, sd + i * 17); decor.push({ alts: al.map(a => a.pb), x: cx - al[0].ax, y: by - al[0].h, fps: 0.8 + r() * 0.6, ph: i });
+        const rn = ['I', 'II', 'III', 'IV', 'V', 'VI'][i]; text(sky, rn, cx - Math.round(textW(rn, Pv) / 2), by - al[0].h - 8 * Pv, GL.gn, 0, Pv); }
+      for (const [fx, fy, rr] of [[jx(0.14), jy(0.24), 11], [jx(0.86), jy(0.11), 11]]) { dotRing(sky, W * fx, H * fy, rr * K, [GL.mg, GL.bl, GL.cy, GL.w, GL.pu], Pv, sd + fx * 99); clocks.push([W * fx, H * fy, rr * K]); }
+      const mx = W * jx(0.7), my = H * 0.1, mr = 9 * K; sky.ellipse(mx, my, mr, mr, (x, y) => ((x - mx - mr * 0.55) ** 2 + (y - my) ** 2 < (mr * 0.95) ** 2) ? 0 : striped(GL.w, Pv)(x, y));
+      for (let x = W * 0.8; x < W * 0.99; x += 4 * Pv) sky.rect(Math.round(x / Pv) * Pv, Math.round(H * 0.25 / Pv) * Pv, 2 * Pv, Pv, (x / Pv | 0) % 3 ? GL.ye : GL.gy);
+      for (let y = H * 0.42; y < H * 0.65; y += 2 * Pv) sky.rect(Math.round(W * 0.02 / Pv) * Pv, Math.round(y / Pv) * Pv, Pv, Pv, [GL.ye, GL.mg, GL.cy, GL.w][Math.floor(hsh(y | 0, 2, sd) * 4)]);
+      sky.rect(Math.round(W * 0.05), Math.round(H * 0.06), Pv, 7 * Pv, GL.cy); sky.rect(Math.round(W * 0.06), Math.round(H * 0.06), Pv, 7 * Pv, GL.mg); sky.rect(W * 0.14, H * 0.03, 10 * Pv, Pv, GL.ye); sky.rect(W * 0.2, H * 0.09, 14 * Pv, Pv, GL.rd);
+      scribble(mid, W * jx(0.2), H * 0.82, 26 * K, 6 * K, [GL.bl, GL.mg, GL.pu, GL.cy], Pv, sd + 3, 120); scribble(mid, W * jx(0.92), H * 0.81, 10 * K, 5 * K, [GL.mg, GL.cy, GL.bl], Pv, sd + 4, 80);
+      sky.rect(Math.round(W * 0.6), Math.round(H * 0.69), 14 * Pv, Pv, GL.mg); sky.rect(Math.round(W * 0.64), Math.round(H * 0.67), 12 * Pv, Pv, GL.rd);
+      props.push({ ...PROP('Perro blanco', ['acariciar'], dogA(), { ...at(jx(0.07), 0.87), slots: 1, cat: 'animal' }) },
+        { ...PROP('Planta', ['oler'], plantA(Pv, GL.gn, GL.rd), { ...at(jx(0.71), 0.78) }) },
+        { ...PROP('Columna', ['admirar'], sprA(4, 15, pb => pb.rect(0, 0, pb.w, pb.h, striped(GL.or, Pv))), { ...at(jx(0.75), 0.7) }) },
+        { ...PROP('Libros', ['leer'], sprA(13, 9, (pb, k) => { pb.rect(0, 0, Math.round(5 * k), pb.h, (x, y) => (Math.floor(x / Pv) & 1) ? GL.dr : GL.rd); pb.rect(Math.round(6 * k), 0, Math.round(6 * k), pb.h, (x, y) => (Math.floor(x / Pv) & 1) ? GL.mg : GL.pk); }), { ...at(jx(0.82), 0.97) }) });
+    } else if (layout === 'altar') {
+      const L = scheme || [GL.rd, GL.mg, GL.ye, GL.mg], cx = Math.round(W * jx(0.53)), cy = Math.round(H * 0.55), hw = Math.min(W * 0.33, H * 0.62), hh = H * 0.22;
+      top = Math.round(H * 0.33); const inD = isoIn(cx, cy, hw, hh);
+      lattice(mid, Pv, inD, 6, L, 0.92, sd, 0.1); lattice(mid, Pv, (x, y) => y > H * 0.8 && x < W * 0.62 - (H - y) * 1.2, 6, L, 0.8, sd + 9, 0.3);
+      const orR = Math.round(H * 0.13), ox = cx, oy = Math.round(cy - hh * 0.55);
+      block = (x, y) => !(inD(x, y) || (y > H * 0.8 && x < W * 0.62 - (H - y) * 1.2)) || ((x - ox) / orR) ** 2 + ((y - (oy + orR)) / (orR * 0.4)) ** 2 < 1;
+      props.push({ ...PROP('Orbe', ['admirar', 'teletransporte'], sprA(orR * 2 / K + 2, orR * 2 / K + 2, pb => { const c = pb.w / 2, R = c - Pv; pb.ellipse(c, c, R, R, (x, y) => { const d = Math.hypot(x - c, y - c); return d > R - 3 * Pv ? ((Math.floor(y / Pv) & 1) ? GL.pu : rgb('#b070ff')) : 0; }); }), { ...at(ox / W, (oy + orR * 2) / H), orb: 1, slots: 2, weight: 1.6 }) });
+      for (const [fx, fy] of [[0, -1], [-1, 0], [1, 0], [0, 1]]) { const tx = cx + fx * hw * 0.82, ty = cy + fy * hh * 0.82; props.push({ ...PROP('Antorcha', ['calentarse'], torchA(Pv), { ...at(tx / W, ty / H), fire: [3.5, 5], light: GL.or, slots: 1 }) }); }
+      sky.rect(Math.round(W * 0.03), Math.round(H * 0.28), Pv, Math.round(H * 0.33), GL.gn); for (let y = H * 0.33; y < H * 0.55; y += 3 * Pv) sky.rect(Math.round(W * 0.045), Math.round(y), Pv * (1 + (hsh(y | 0, 1, sd) * 2 | 0)), Pv, GL.w);
+      sky.rect(Math.round(W * 0.74), Math.round(H * 0.16), Math.round(W * 0.26), Math.round(6 * K), (x, y) => x < W * 0.83 ? GL.gn : ((Math.floor(x / Pv) + Math.floor(y / Pv)) & 1) ? GL.gn : GL.gy);
+      sky.rect(Math.round(W * 0.86), Math.round(H * 0.06), Math.round(W * 0.14), Math.round(3 * K), striped(GL.rd, Pv)); noiseDash(sky, W * 0.8, H * 0.1, W * 0.18, H * 0.05, 30, [GL.w], Pv, sd + 5);
+      for (let i = 0; i < 70; i++) sky.rect(Math.round((W * 0.89 + hsh(i, 1, sd) * 8 * K) / Pv) * Pv, Math.round((H * 0.26 + hsh(i, 2, sd) * H * 0.2) / Pv) * Pv, Pv * (1 + (i & 1)), Pv, hsh(i, 3, sd) < 0.7 ? GL.mg : GL.rd);
+      text(sky, 'II', Math.round(W * 0.77), Math.round(H * 0.88), GL.bl, 0, Pv); dotRing(sky, W * 0.86, H * 0.8, 9 * K, [GL.w], Pv, sd + 8, 0.45); sky.rect(Math.round(W * 0.34), Math.round(H * 0.09), Pv, 6 * Pv, GL.w); sky.rect(Math.round(W * 0.27), Math.round(H * 0.18), 3 * Pv, 3 * Pv, rgb('#3ac0ff'));
+    } else if (layout === 'campo') {
+      top = Math.round(H * 0.5); const L = scheme || [GL.pu, GL.gn, GL.bl, GL.w, GL.mg, GL.pu];
+      noiseDash(sky, 0, 0, W, H, Math.round(W * H / (55 * Pv * Pv)), L, Pv, sd); for (const [fx, fy] of [[jx(0.27), 0.42], [jx(0.72), 0.42]]) noiseDash(sky, W * fx - 22 * K, H * fy - 9 * K, 44 * K, 18 * K, 320, [GL.w, GL.pu, GL.gn, GL.w], Pv, sd + fx * 50);
+      for (const [fx, c] of [[0.39, GL.gy], [0.03, GL.gy], [0.89, GL.cy], [0.96, GL.ye]]) for (let y = H * (0.05 + hsh(fx * 9, 1, sd) * 0.3); y < H * 0.95; y += 2 * Pv) sky.rect(Math.round(W * fx / Pv) * Pv, Math.round(y / Pv) * Pv, Pv, Pv, c);
+      for (let i = 0; i < 16; i++) text(sky, '01', Math.round(W * hsh(i, 21, sd)), Math.round(H * hsh(i, 22, sd)), GL.gn, 0, Pv);
+      sky.rect(Math.round(W * jx(0.11)), Math.round(H * 0.18), 16 * Pv, 8 * Pv, (x, y) => (Math.floor(x / Pv) + Math.floor(y / Pv)) % 3 ? GL.mg : GL.pk); sky.rect(Math.round(W * 0.16), Math.round(H * 0.34), 14 * Pv, 3 * Pv, GL.gn);
+      sky.rect(Math.round(W * jx(0.72)), Math.round(H * 0.28), 5 * Pv, 12 * Pv, GL.gn); sky.rect(Math.round(W * 0.07), Math.round(H * 0.48), 10 * Pv, 2 * Pv, GL.gy); sky.rect(Math.round(W * 0.1), Math.round(H * 0.77), 18 * Pv, 3 * Pv, GL.gn);
+      for (let i = 0; i < 4; i++) sky.rect(Math.round(W * 0.72) + i * 3 * Pv, Math.round(H * 0.1) + (i & 1) * Pv, 2 * Pv, 6 * Pv, i < 2 ? GL.bl : GL.rd);
+      sky.rect(Math.round(W * 0.88), Math.round(H * 0.64), Pv * 2, Math.round(H * 0.3), GL.gn); sky.rect(Math.round(W * 0.84), Math.round(H * 0.82), Math.round(W * 0.1), Pv, GL.gn); text(sky, 'II', Math.round(W * 0.78), Math.round(H * 0.63), GL.rd, 0, Pv);
+      props.push({ ...PROP('Esfera', ['chutar'], sprA(8, 8, pb => pb.ellipse(pb.w / 2, pb.h / 2, pb.w / 2 - 0.5, pb.h / 2 - 0.5, (x, y) => (Math.floor(y / Pv) & 1) ? 0 : (y < pb.h / 2 ? GL.ye : GL.or))), { ...at(jx(0.5), 0.62), ball: 1, flat: 1, vx: 0, vy: 0, z: 0, vz: 0 }) },
+        { ...PROP('Bloque rojo', ['mirar', 'sentarse'], sprA(11, 11, pb => pb.rect(0, 0, pb.w, pb.h, (x, y) => (Math.floor(x / Pv) % 3 === 2 || Math.floor(y / Pv) % 3 === 2) ? GL.dr : GL.rd)), { ...at(jx(0.68), 0.92), slots: 2 }) },
+        { ...PROP('Antena', ['mirar'], sprA(10, 22, (pb, k) => { pb.rect(pb.w >> 1, 0, Pv, pb.h, GL.cy); for (let y = 0; y < pb.h; y += 3 * Pv) pb.rect((pb.w >> 1) - 2 * Pv, y, 5 * Pv, Pv, (y / Pv | 0) % 2 ? GL.cy : GL.bl); }), { ...at(jx(0.28), 0.7) }) },
+        { ...PROP('Símbolo', ['admirar'], sprA(9, 8, pb => { dotRing(pb, pb.w / 2, pb.h / 2, pb.h / 2 - Pv, [GL.gn], Pv, sd, 1); pb.rect(Math.round(pb.w * 0.3), Math.round(pb.h * 0.45), Math.round(pb.w * 0.4), Pv, GL.w); }), { ...at(jx(0.18), 0.9) }) });
+    } else {
+      top = Math.round(H * 0.66); const L = scheme || [GL.rd, GL.rd, GL.dr];
+      lattice(sky, Pv, () => true, 6, L, 0.8, sd, 0.3); lattice(sky, Pv, () => true, 9, [GL.dr], 0.55, sd + 3, 0.5); for (let i = 0; i < 14; i++) { const x = W * hsh(i, 31, sd), y = H * hsh(i, 32, sd), w = (6 + hsh(i, 33, sd) * 10) * K; sky.ellipse(x, y, w, w * 0.45, (xx, yy) => (Math.floor(yy / Pv) & 1) ? GL.k : GL.rd); }
+      for (let i = 0; i < 9; i++) { const x = W * hsh(i, 41, sd), y = H * hsh(i, 42, sd), rr = (5 + hsh(i, 43, sd) * 9) * K; for (let a = 0; a < 3.5; a += 0.2) if (hsh(i, a * 10, sd) < 0.6) sky.rect(Math.round((x + Math.cos(a + i) * rr) / Pv) * Pv, Math.round((y + Math.sin(a + i) * rr) / Pv) * Pv, Pv, Pv, GL.cy); }
+      noiseDash(sky, W * 0.05, H * 0.03, W * 0.2, H * 0.22, 60, [GL.te, GL.cy, GL.gn], Pv, sd + 2); text(sky, '8101', Math.round(W * 0.78), Math.round(H * 0.1), GL.gn, 0, Pv * 2); text(sky, '01', Math.round(W * 0.06), Math.round(H * 0.84), GL.gn, 0, Pv);
+      sky.rect(Math.round(W * 0.02), Math.round(H * 0.87), Math.round(W * 0.17), 4 * Pv, GL.gn); sky.rect(Math.round(W * 0.02), Math.round(H * 0.93), Math.round(W * 0.17), 4 * Pv, GL.gn);
+      for (const [fx, fy, c] of [[0.07, 0.42, GL.mg], [0.1, 0.62, GL.mg], [0.88, 0.04, GL.gn], [0.14, 0.42, GL.te]]) sky.rect(Math.round(W * fx), Math.round(H * fy), 4 * Pv, 4 * Pv, c);
+      const M = machineA(Pv, sd); decor.push({ alts: M.map(m => m.pb), x: Math.round(W * jx(0.47)) - M[0].ax, y: Math.round(H * 0.64) - M[0].h, fps: 5 });
+      for (const [fx, fy] of [[0.19, 0.5], [0.68, 0.36], [0.93, 0.22]]) { const c = sprA(6, 16, (pb, k) => { for (let y = 0; y < pb.h * 0.7; y += Pv) pb.rect(Math.round(pb.w / 2 + Math.sin(y / (3 * k)) * 1.5 * k), y, 2 * Pv, Pv, GL.gn); pb.rect(Math.round(pb.w * 0.2), Math.round(pb.h * 0.72), Math.round(pb.w * 0.6), Math.round(pb.h * 0.28), striped(GL.w, Pv)); }); decor.push({ alts: [c.pb], x: Math.round(W * jx(fx)), y: Math.round(H * fy), fps: 0 }); }
+      props.push({ ...PROP('Ordenador', ['mirar'], crtA(Pv), { ...at(jx(0.22), 0.8), screen: 1 }) }, { ...PROP('Planta', ['oler'], plantA(Pv), { ...at(jx(0.69), 0.68) }) },
+        { ...PROP('Circuito', ['mirar', 'tocar'], sprA(24, 18, pb => { noiseDash(pb, 0, 0, pb.w, pb.h, 140, [GL.gn, GL.gn, GL.mg, GL.cy, GL.w], Pv, sd + 6); dotRing(pb, pb.w * 0.6, pb.h * 0.2, pb.h * 0.3, [GL.cy], Pv, sd + 7, 0.6); }), { ...at(jx(0.79), 0.93) }) });
+    }
+    const nav = sceneNav(aW, aH, top, bot, block);
+    return { sky, mid, fg, nav, props, horizon: top, ambient: 'glitch', skyOver: 1, decor, clocks, glitch: { cols: scheme || [GL.pu, GL.gn, GL.mg, GL.cy, GL.w], Pv, layout } };
   } };

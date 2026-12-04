@@ -3,8 +3,8 @@
 // qué hacer puntuando lo que le ofrece cada objeto y cada persona (como los «objetos inteligentes» de Los Sims);
 // camina con A* por la rejilla del suelo, se aparta de los demás y actúa con su animación. Los objetos que añades
 // pesan más en sus decisiones y se ven más grandes. «Recreativa 90» se juega con mando, teclado o cruceta táctil.
-import { PixBuf, rgb, unpack, pack, shade, bayer, rngf, text, textW, drawBody, makeFace, quantize, downsample, toPalette, scaleArt, pixelate, ANIMS } from './pixel.js';
-import { WORLDS, glowDot } from './worldgen.js';
+import { PixBuf, rgb, unpack, pack, shade, bayer, rngf, text, textW, drawBody, drawFigure, facePix, makeFace, quantize, downsample, toPalette, scaleArt, pixelate, vnoise, ANIMS } from './pixel.js';
+import { WORLDS, glowDot, hsh } from './worldgen.js';
 import { compile, FULLSCREEN_VS } from './depth.js';
 
 const FS_UP = `#version 300 es
@@ -109,7 +109,11 @@ export class World {
   // colores del cuerpo con el tinte del mundo (para que los personajes se integren en la luz de cada escenario)
   tintC(c) { const t = this.def.tint || [1, 1, 1], A = unpack(c); return pack(A[0] * t[0], A[1] * t[1], A[2] * t[2]); }
   headFor(it, hs, seed, k = 1) {
-    let pb; if (it.head) { const n = Math.round(hs * k); pb = pixelate(it.head, n, n, 1, k > 1 ? 16 : 10); } else pb = scaleArt(makeFace(seed, hs), k);
+    let pb; if (it.head) pb = facePix(it.head, Math.round(hs * k), k > 1 ? 14 : 10);
+    else if (this.def.figure === 'silhouette') { const b = new PixBuf(hs, hs), W = rgb('#ffffff'); b.ellipse(hs / 2 - 0.5, hs / 2, hs * 0.42, hs * 0.5, W);   // extras: cabeza blanca lisa como en el vídeo
+      if (seed % 3 === 0) { b.rect(0, 0, hs, Math.ceil(hs * 0.3), [rgb('#3ff0ff'), rgb('#ff2bd6'), rgb('#3cff4a')][seed % 3]); b.rect(hs >> 1, Math.ceil(hs * 0.3) - 1, hs - (hs >> 1), 1, rgb('#3ff0ff')); }
+      pb = scaleArt(b, k); return pb; }
+    else pb = scaleArt(makeFace(seed, hs), k);
     if (this.def.faceStyle === 'cga') toPalette(pb, this.def.land, 1);
     for (let i = 0; i < pb.d.length; i++) if (pb.d[i] >>> 24) pb.d[i] = this.tintC(pb.d[i]);
     return pb;
@@ -123,7 +127,10 @@ export class World {
     const k = this.k, q = this.q;
     if (dog) { const h = Math.round(20 * sc * k); let pb = it.sprite ? pixelate(it.sprite, Math.max(6, Math.round(h * it.sprite.width / it.sprite.height)), h, 1, k > 1 ? 16 : 12) : scaleArt(makeFace(it.seed || 3, Math.round(20 * sc)), k);
       for (let i = 0; i < pb.d.length; i++) if (pb.d[i] >>> 24) pb.d[i] = this.tintC(pb.d[i]); c.sprite = pb; c.fwA = pb.w + 2 * q; c.fhA = pb.h + 6 * q; c.fh = Math.round(pb.h / k) + 6; }
-    // cabeza algo mayor que el estándar chibi: se reconoce mejor la cara
+    // cabeza algo mayor que el estándar chibi: se reconoce mejor la cara. En la silueta 8 bits el cuerpo es mínimo y la
+    // cara se lleva los píxeles (12 de diseño); los extras sin foto llevan una cabecita blanca como en el vídeo
+    else if (this.def.figure === 'silhouette') { const hs = it.head ? Math.max(9, Math.round(14 * sc)) : Math.max(4, Math.round(5 * sc)); c.hs = hs; c.fig = 1;
+      c.head = this.headFor(it, hs, it.seed || 5, k); c.headLo = k > 1.0001 ? this.headFor(it, hs, it.seed || 5, 1) : c.head; c.fw = Math.max(hs + 2, 16) + 2; c.fh = hs + 18; }
     else { const hs = Math.max(10, Math.round(22 * sc)); c.head = this.headFor(it, hs, it.seed || 5, k); c.headLo = k > 1.0001 ? this.headFor(it, hs, it.seed || 5, 1) : c.head; c.hs = hs;
       const pal = ['#d0453a', '#3a7bd5', '#f2b33d', '#3fae6a', '#8e5ad6', '#e06aa8', '#e8e8e8', '#2a2a2a', '#f07a2a'];
       const col = it.colors || { shirt: pal[(r() * pal.length) | 0], pants: ['#2b3a67', '#3a3a3a', '#5a4a3a', '#1f4d7a'][(r() * 4) | 0], skin: '#e0a77e' };
@@ -153,7 +160,7 @@ export class World {
         if (sit && j >= lb) { if ((j - lb) % 2) continue; y = lb + 5 * q + Math.floor((j - lb) / 2); } pb.px(x, y, cc); }
       for (let i = 0; i < lineW(q); i++) pb.outline(rgb('#0a0a10')); }
     else { // cuerpo en su resolución de diseño, ampliado con EPX; encima, la cara de la foto en alta
-      pb = new PixBuf(c.fw, c.fh); const cx = c.fw >> 1, fy = c.fh - 2; const ty = drawBody(pb, cx, fy - (anim === 'jump' ? 2 : 0), c.cols, anim, f);
+      pb = new PixBuf(c.fw, c.fh); const cx = c.fw >> 1, fy = c.fh - 2; const ty = c.fig ? drawFigure(pb, cx, fy, rgb('#ffffff'), anim, f) : drawBody(pb, cx, fy - (anim === 'jump' ? 2 : 0), c.cols, anim, f);
       const hb = anim === 'dance' && (f & 1) ? -1 : 0, hx = cx - (c.hs >> 1), hy = ty - c.hs + 2 + hb; pb.blit(c.headLo, hx, hy); pb.outline(rgb('#0a0a10'));
       if (k > 1.0001) { pb = scaleArt(pb, k); pb.blit(c.head, Math.round(hx * k), Math.round(hy * k)); } }
     return (c.frames[key] = pb.canvas());
@@ -302,7 +309,7 @@ export class World {
   // ---------- dibujo ----------
   land(P) {
     if (!this.landSrc || (P.wLand ?? 1) <= 0) return null; if (this.landCv && this.landKey === this.key + this.landSrc.id) return this.landCv;
-    const scene = this.nav.kind === 'scene', h = scene ? Math.round((this.g.horizon || this.aH * 0.6) + 2) : this.aH, w = this.aW, img = this.landSrc.image;
+    const scene = this.nav.kind === 'scene' && !this.g.skyOver, h = scene ? Math.round((this.g.horizon || this.aH * 0.6) + 2) : this.aH, w = this.aW, img = this.landSrc.image;
     const k = Math.max(w / img.width, h / img.height), cw = Math.round(w / k), ch = Math.round(h / k), cx = document.createElement('canvas'); cx.width = cw; cx.height = ch;
     cx.getContext('2d').drawImage(img, (img.width - cw) / 2, scene ? Math.max(0, img.height - ch) * 0.55 : (img.height - ch) / 2, cw, ch, 0, 0, cw, ch);
     const g = 1, sm = downsample(cx, Math.ceil(w / g), Math.ceil(h / g)); toPalette(sm, this.def.land, 1); if (!scene) for (let i = 0; i < sm.d.length; i++) sm.d[i] = shade(sm.d[i], 0.55);
@@ -311,7 +318,8 @@ export class World {
   render(P, lv) {
     const x = this.ctx, N = this.nav, g = this.g, L = this.layers, t = this.t; x.imageSmoothingEnabled = false; x.globalAlpha = 1;
     const land = this.land(P);
-    if (N.kind === 'scene') { x.drawImage(land || L.sky, 0, 0); const lw = P.wLand ?? 1;
+    if (N.kind === 'scene' && g.skyOver) { x.fillStyle = '#000'; x.fillRect(0, 0, this.aW, this.aH); if (land) { x.globalAlpha = P.wLand ?? 1; x.drawImage(land, 0, 0); x.globalAlpha = 1; } x.drawImage(L.sky, 0, 0); x.drawImage(L.mid, 0, 0); }   // decorado con transparencias (glitch): el paisaje va detrás
+    else if (N.kind === 'scene') { if (land) x.drawImage(L.sky, 0, 0); x.drawImage(land || L.sky, 0, 0); const lw = P.wLand ?? 1;
       if (land && lw < 1) { x.globalAlpha = 1 - lw; x.drawImage(L.sky, 0, 0); x.drawImage(L.mid, 0, 0); x.globalAlpha = 1; }
       if (land) { const hz = Math.max(0, Math.round((this.g.horizon || 0) - 2)); x.drawImage(L.mid, 0, hz, this.aW, this.aH - hz, 0, hz, this.aW, this.aH - hz); }   // el paisaje sustituye al fondo; el suelo se queda
       else x.drawImage(L.mid, 0, 0); }
@@ -355,9 +363,20 @@ export class World {
     x.drawImage(cv, Math.round(sx - s.ax + ox), Math.round(sy - s.ay - bob));
     if (p.fire) flame(x, Math.round(sx - s.ax + p.fire[0] * K), Math.round(sy - s.ay + p.fire[1] * K), t, q);
     if (p.user && Math.sin(t * 3 + p.id * 2) > 0.97) { x.fillStyle = '#ffffff'; x.fillRect(Math.round(sx - s.ax + Math.random() * s.w), Math.round(sy - s.ay - bob + Math.random() * s.h), q, q); }
+    if (p.orb) this.orbFluid(x, Math.round(sx - s.ax + s.w / 2), Math.round(sy - s.ay - bob + s.h / 2), Math.round(s.w / 2 - 4 * (this.g.glitch?.Pv || q)), t);
     if (p.portal) { const cx = Math.round(sx - s.ax + 15 * K), cy = Math.round(sy - s.ay + 15 * K); for (let k = 0; k < 90; k++) { const a = k * 0.7 + t * 3, r = (k % 11) + Math.sin(t * 2 + k) * 1.5; x.fillStyle = ['#ff2bd6', '#2ee6ff', '#ffd400', '#39ff14'][k % 4]; x.fillRect(cx + Math.round(Math.cos(a) * r) * q, cy + Math.round(Math.sin(a) * r) * q, q, q); } }
     if (p.pulse) { const b = Math.round((this.music || 0) * 2) * q; if (b) { x.fillStyle = 'rgba(255,43,214,0.5)'; x.fillRect(Math.round(sx - s.ax - b), Math.round(sy - s.ay - b), s.w + 2 * b, q); } }
   }
+  // fluido psicodélico dentro del orbe: ruido deformado en paleta corta, a bloques de 2 píxeles de vídeo, a 12 fps
+  orbFluid(x, cx, cy, R, t) { if (R < 3) return; const Pv = this.g.glitch?.Pv || 1, cs = 2 * Pv, n = Math.max(4, Math.ceil(2 * R / cs)), f = Math.floor(t * 12);
+    if (!this.orbCv || this.orbCv.width !== n) { this.orbCv = document.createElement('canvas'); this.orbCv.width = this.orbCv.height = n; this.orbF = -1; }
+    if (this.orbF !== f) { this.orbF = f; const c2 = this.orbCv.getContext('2d'), im = c2.createImageData(n, n), d = new Uint32Array(im.data.buffer), tt = f / 12;
+      const PAL = ['#12020c', '#ff2a2a', '#ff2bd6', '#2b7a1a', '#7fd02a', '#2a3bff', '#ff7ad0', '#a01040'].map(rgb);
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const u = (i + 0.5) / n * 2 - 1, v = (j + 0.5) / n * 2 - 1; if (u * u + v * v > 1) continue;
+        const wx = vnoise(u * 1.6 + tt * 0.25, v * 1.6, 3) * 2.4, wy = vnoise(u * 1.6, v * 1.6 - tt * 0.2, 9) * 2.4, val = vnoise(u * 2.2 + wx, v * 2.2 + wy, 5) * 3.2 + tt * 0.15;
+        d[j * n + i] = PAL[Math.floor(((val % 1) + 1) % 1 * PAL.length)]; }
+      c2.putImageData(im, 0, 0); }
+    x.drawImage(this.orbCv, cx - Math.round(n * cs / 2), cy - Math.round(n * cs / 2), n * cs, n * cs); }
   drawChar(c, sx, sy, P) {
     const x = this.ctx; let anim = 'idle', f = 0, sp = 1;
     if (c.punchT > 0) anim = 'punch', f = 1; else if (c.z > 2) anim = 'jump'; else if (c.act) { anim = c.act.anim; sp = c.act.speed || 1; } else if (c.path || c.moving || c.chase) anim = c.carry && c.kind === 'person' ? 'carry' : 'walk';
@@ -413,6 +432,14 @@ export class World {
       x.fillStyle = '#8a8aa0'; x.fillRect(ball[0], 0, q, Math.max(0, ball[1] - 3 * q));
       for (let k = 0; k < 14 * a; k++) { const ang = k * 0.45 + t * 0.9, rr = (20 + (k % 5) * 14) * q, lx = ball[0] + Math.cos(ang) * rr * 1.6, ly = ball[1] + 46 * q + Math.sin(ang) * rr * 0.6; x.fillStyle = cols[k % 4]; x.fillRect(sn(lx), sn(ly), 2 * q, q); }
       const lv0 = Math.min(1, (lv[0] || 0) * 2 + 0.2); x.globalAlpha = 0.5 * lv0; x.lineWidth = q; for (let k = 0; k < 4; k++) { const ang = Math.sin(t * 0.8 + k * 1.7) * 0.8 + (k < 2 ? 0.6 : 2.5); x.strokeStyle = cols[k]; x.beginPath(); x.moveTo(k < 2 ? 0 : W, 4 * q); x.lineTo((k < 2 ? 0 : W) + Math.cos(ang) * W, 4 * q + Math.abs(Math.sin(ang)) * H); x.stroke(); } x.globalAlpha = 1; x.lineWidth = 1; }
+    if (amb === 'glitch') { const G = this.g.glitch, Pv = G.Pv, cols = G.cols.map(c => this.hex(c));
+      if (!front) { for (const d of this.g.decor) { d.cvs ||= d.alts.map(pb => pb.canvas()); const i = d.fps ? Math.floor(t * d.fps + (d.ph || 0)) % d.cvs.length : 0; x.drawImage(d.cvs[i], d.x, d.y); }
+        for (const [cx, cy, rr] of this.g.clocks) for (const [len, sp, c] of [[0.85, 0.6, '#ff2a2a'], [0.55, 0.08, '#3ff0ff']]) { const a = t * sp + cx; x.fillStyle = c;
+          for (let k = 0; k < rr * len; k += Pv) x.fillRect(Math.round((cx + Math.cos(a) * k) / Pv) * Pv, Math.round((cy + Math.sin(a) * k) / Pv) * Pv, Pv, Pv); } }
+      else { const fr = Math.floor(t * 10); for (let k = 0; k < 40 + 90 * a; k++) { x.fillStyle = cols[Math.floor(hsh(k, fr, 5) * cols.length)];
+          x.fillRect(Math.round(hsh(k, fr, 1) * W / Pv) * Pv, Math.round(hsh(k, fr, 2) * H / Pv) * Pv, Pv * (1 + (hsh(k, fr, 3) * 3 | 0)), Pv); }
+        const fb = Math.floor(t * 1.7); for (let k = 0; k < 4; k++) { if (hsh(k, fb, 8) > 0.3 * a + 0.05) continue; const vert = hsh(k, fb, 9) < 0.35, L = (8 + hsh(k, fb, 10) * 34) * q, T = (1 + (hsh(k, fb, 11) * 3 | 0)) * Pv;
+          x.fillStyle = ['#ff2bd6', '#3cff4a', '#2a3bff', '#ff2a2a'][k]; x.fillRect(Math.round(hsh(k, fb, 12) * W / Pv) * Pv, Math.round(hsh(k, fb, 13) * H / Pv) * Pv, vert ? T : L, vert ? L : T); } } }
     if (amb === 'torches' && !front) for (const [gx, gy, z] of this.g.torches) { const [sx, sy] = this.nav.toS(gx, gy, z).map(sn); x.fillStyle = '#3b2412'; x.fillRect(sx - q, sy, 3 * q, 6 * q); flame(x, sx, sy, t + gx, q);
       const lvl = Math.round((0.5 + 0.5 * Math.sin(t * 13 + gx)) * 3), h = this.halo(rgb('#ff9f1a'), lvl, 9, 9, 0.22); x.drawImage(h, sx - 9 * q, sy - 11 * q, h.width * q, h.height * q); }
   }

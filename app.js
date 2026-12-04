@@ -726,6 +726,9 @@ for (const [btn, inp, kind] of [['waddchar', 'wfchar', 'char'], ['waddobj', 'wfo
 for (const [btn, kind] of [['wcapchar', 'char'], ['wcapobj', 'obj'], ['wcapland', 'land']]) $(btn).onclick = () => {
   const el = image || video; if (!hasSource || !el || (!image && !video.videoWidth)) { toast('Abre la cámara (o un vídeo) para capturar desde ella'); return; }
   addWorldItem(kind, canvasOf(el, kind === 'land' ? 2048 : 1280)); };
+// 🎲 otro diseño: semilla nueva → el mundo se vuelve a generar con otra composición (posiciones, formas, colores)
+$('wseed').onclick = () => { if (cur.view !== 'world') return; cur.wSeed = 2 + Math.floor(Math.random() * 99990); syncParam('wSeed'); toast('Diseño nº ' + cur.wSeed); };
+$('wseed1').onclick = () => { if (cur.view !== 'world') return; cur.wSeed = 1; syncParam('wSeed'); toast('Diseño original'); };
 let tpad = null;
 $('wpad').onclick = () => { tpad ||= mountTouchPad(document.body, gin); const on = !tpad.classList.contains('on'); tpad.classList.toggle('on', on); $('wpad').classList.toggle('on', on); store.set('wpad', on); };
 function markWorld() {

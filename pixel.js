@@ -105,6 +105,42 @@ export function upscale(pb, k) { k = Math.max(1, Math.round(k)); let o = pb;
   if (k > 1) { const n = new PixBuf(o.w * k, o.h * k); for (let y = 0; y < n.h; y++) for (let x = 0; x < n.w; x++) n.d[y * n.w + x] = o.d[((y / k) | 0) * o.w + ((x / k) | 0)]; o = n; } return o; }
 
 // ---------- cuerpo estándar (chibi): piernas, tronco y brazos con animaciones; la cabeza es la cara de la foto ----------
+
+// figura mínima tipo 8 bits (silueta plana como en «Glitch 8 bits»): piernas de 2, tronco de 5, brazos de 1 separados por
+// un hueco, hombros de 9. Con la cara grande encima se reconoce a la persona gastando el mínimo de píxeles en el cuerpo
+export function drawFigure(pb, x0, y0, c, anim, f) {
+  const sit = anim === 'sit' || anim === 'sleep', ph = anim === 'walk' || anim === 'carry' ? [0, 1, 0, -1][f & 3] : anim === 'dance' ? (f & 2 ? 1 : -1) : 0;
+  let ty;
+  if (sit) { ty = y0 - 10; pb.rect(x0 - 2, y0 - 4, 7, 2, c); pb.rect(x0 + 3, y0 - 2, 2, 2, c); }
+  else { const tuck = anim === 'jump' ? 2 : 0; ty = y0 - 13 + tuck + (anim === 'dance' && (f & 1) ? 1 : 0);
+    pb.rect(x0 - 2 - ph, y0 - 6 + tuck + (ph > 0 ? 1 : 0), 2, 6 - tuck - (ph > 0 ? 1 : 0), c); pb.rect(x0 + 1 + ph, y0 - 6 + tuck + (ph < 0 ? 1 : 0), 2, 6 - tuck - (ph < 0 ? 1 : 0), c); }
+  pb.rect(x0 - 2, ty + 5, 5, 2, c); pb.rect(x0 - 2, ty, 5, 6, c); pb.rect(x0 - 4, ty, 9, 2, c); pb.rect(x0, ty - 1, 1, 1, c);   // cadera, tronco, hombros, cuello
+  const armDown = (ax, sw = 0) => { pb.rect(ax, ty + 2, 1, 3, c); pb.rect(ax + sw, ty + 5, 1, 2, c); };
+  const armUp = ax => pb.rect(ax, ty - 4, 1, 5, c);
+  if (anim === 'cheer') { armUp(x0 - 4); armUp(x0 + 4); }
+  else if (anim === 'dance') { if (f & 2) { armUp(x0 - 4); armDown(x0 + 4); } else { armDown(x0 - 4); armUp(x0 + 4); } }
+  else if (anim === 'wave' && (f & 1)) { armDown(x0 - 4); armUp(x0 + 4); }
+  else if (anim === 'punch' && (f & 1)) { armDown(x0 - 4); pb.rect(x0 + 4, ty + 1, 4, 1, c); }
+  else if (anim === 'carry') { pb.rect(x0 + 4, ty + 2, 3, 1, c); pb.rect(x0 - 4, ty + 2, 1, 2, c); }
+  else if (anim === 'drink' && (f & 1)) { armDown(x0 - 4); pb.rect(x0 + 4, ty - 1, 1, 3, c); pb.rect(x0 + 2, ty - 2, 2, 1, c); }
+  else { armDown(x0 - 4, anim === 'walk' ? -ph : 0); armDown(x0 + 4, anim === 'walk' ? ph : 0); }
+  return ty - 3;   // la cabeza se apoya sobre el cuello
+}
+// cara de foto → retrato pixel reconocible con muy pocos píxeles: reducción por áreas, estiramiento de contraste y
+// realce local de rasgos (ojos, cejas, boca y contorno del pelo son lo que más identifica a alguien a 12-20 px),
+// y paleta corta
+export function facePix(cv, n, ncol = 12) {
+  const pb = downsample(cv, n, n), d = pb.d, N = n * n, L = new Float32Array(N), on = new Uint8Array(N);
+  const vals = []; for (let i = 0; i < N; i++) if (d[i] >>> 24) { const A = unpack(d[i]); L[i] = A[0] * 0.299 + A[1] * 0.587 + A[2] * 0.114; on[i] = 1; vals.push(L[i]); }
+  if (vals.length < 8) { quantize(pb, ncol); return pb; }
+  vals.sort((a, b) => a - b); const lo = vals[Math.floor(vals.length * 0.03)], hi = vals[Math.floor(vals.length * 0.97)], sc = 235 / Math.max(40, hi - lo);
+  const out = new Uint32Array(d);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x; if (!on[i]) continue;
+    let m = 0, k = 0; for (let j = -1; j <= 1; j++) for (let q = -1; q <= 1; q++) { const xx = x + q, yy = y + j; if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue; const o = yy * n + xx; if (on[o]) { m += L[o]; k++; } }
+    m /= k; const target = Math.max(0, Math.min(255, (L[i] - lo) * sc + 10 + (L[i] - m) * sc * 0.9)), ratio = Math.max(0.25, Math.min(2.6, target / Math.max(8, L[i]))), A = unpack(d[i]);
+    out[i] = pack(A[0] * ratio, A[1] * ratio, A[2] * ratio); }
+  d.set(out); quantize(pb, ncol); return pb;
+}
 export const ANIMS = { idle: 2, walk: 4, sit: 1, dance: 4, wave: 2, drink: 2, punch: 2, jump: 1, carry: 4, cheer: 2, sleep: 1 };
 // dibuja un fotograma de cuerpo en pb con los pies en (x0, y0); col = { shirt, pants, skin, shoes }
 export function drawBody(pb, x0, y0, col, anim, f) {
