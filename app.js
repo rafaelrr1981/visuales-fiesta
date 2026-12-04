@@ -1484,7 +1484,9 @@ function frame(now) {
   const c0 = performance.now();
   const P0 = tickParams(dt);
   if (!R) return;
-  const dpr = Math.min(devicePixelRatio || 1, 2) * quality * (autoQ ? qAuto : 1);
+  // Mundos y Circuito siempre a la resolución nativa de la pantalla (píxeles y trazos nítidos); el resto, hasta 3× con la calidad elegida
+  const dpr = cur.view === 'world' ? (devicePixelRatio || 1) : cur.view === 'circ' ? Math.min(devicePixelRatio || 1, 3) : Math.min(devicePixelRatio || 1, 3) * quality * (autoQ ? Math.max(0.6, qAuto) : 1);
+  document.body.classList.toggle('pixelart', cur.view === 'world');
   const W = Math.max(2, Math.round(canvas.clientWidth * dpr)), H = Math.max(2, Math.round(canvas.clientHeight * dpr));
   if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
   const P = P0; P.fit = FIT; P.useDetail = cur.model === 'detail' && detail.state === 'ready';
