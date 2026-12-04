@@ -13,7 +13,7 @@ import { MZ_PALS } from './mosaic.js';
 import { PH_MODES } from './physics.js';
 import { FA_PALS } from './face.js';
 import { GR_PALS, GR_PATTERNS } from './grow.js';
-import { Head3D, HD_PALS, HD_MODES } from './head3d.js';
+import { Head3D, HD_PALS, HD_MODES, photoRelief } from './head3d.js';
 import { LM_PALS } from './longmovie.js';
 import { CR_PALS, CR_MODES } from './circuit.js';
 import { SX_PALS, SX_MODES, SX_NB } from './spectrum.js';
@@ -195,7 +195,8 @@ $('fav2').onclick = toggleFav;
 addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) toggleFav(); });
 function selectPreset(i) {
   const list = all(); curIdx = (i + list.length) % list.length; cur = { ...clone(DEFAULTS), ...clone(list[curIdx]) };
-  refreshUI(); if (cur.view === 'head' && cur.hdMode === 'busto') setTimeout(() => { try { if (!headFront && !headGLB) toast('Sube la foto de una cara: Efectos → Cara 3D → Foto de frente'); } catch {} }, 300);
+  refreshUI(); if (cur.view === 'head' && cur.hdFx) setTimeout(() => { try { applyFxSrc(); if (!headFront && !headGLB && !fxStill) toast('Sin foto: cabeza genérica. Sube la tuya en Efectos → Cara 3D (de frente o foto fija)'); } catch {} }, 300);
+  if (cur.view === 'head' && cur.hdMode === 'busto') setTimeout(() => { try { if (!headFront && !headGLB) toast('Sube la foto de una cara: Efectos → Cara 3D → Foto de frente'); } catch {} }, 300);
   requestAnimationFrame(() => { const c = document.querySelector('.pane.on .tcard.on'); if (c && !$('sheet').classList.contains('closed')) c.scrollIntoView({ block: 'nearest' }); });
   if (cur.view.startsWith('ar-') && !inAR && typeof inAR !== 'undefined') toast('Efecto AR: pulsa «AR» y mueve el móvil por la sala'); store.set('last', curIdx);
 }
@@ -425,7 +426,7 @@ function headThumbs() { for (const [id, b] of [['hdfront', headFront], ['hdside'
 function markHead() {
   [...$('hdmodes').children].forEach(b => b.classList.toggle('on', (cur.hdMode || 'foto') === b.dataset.m));
   [...$('hdpals').children].forEach(b => b.classList.toggle('on', (cur.hdMode || 'foto') !== 'foto' && (cur.hdPal || 'Mármol') === b.dataset.p));
-  $('hdsrc').classList.toggle('on', headSrc); $('hdflip').classList.toggle('on', headFlip);
+  $('hdsrc').classList.toggle('on', headSrc); $('hdflip').classList.toggle('on', headFlip); markFx();
   if (cur.view === 'head' && (headFront || headGLB) && R && (!R.head || R.head.generic) && !headBusy && !headFailed) buildHead();   // tras un fallo no reintenta en bucle (tapaba el mensaje)
 }
 async function buildHead() {
@@ -475,6 +476,29 @@ $('hdcloud').onclick = async () => {
   } catch (e) { st(e.message); }
   hdCloudBusy = false; $('hdcloud').classList.remove('on');
 };
+// ---------- efectos de vídeo de Cara 3D: la cara de origen (cabeza 3D o foto fija con relieve) y el texto en pantalla
+var fxSrc = store.get('fxSrc', '3d'), fxStill = null, fxRelBusy = false, fxRelQueued = false, fxRelFor = null;
+function fxStatus(t) { $('fxstatus').textContent = t; }
+function stillThumb() { const im = $('fxstill').querySelector('img'); if (im.dataset.url) URL.revokeObjectURL(im.dataset.url);
+  if (fxStill) { im.dataset.url = URL.createObjectURL(fxStill); im.src = im.dataset.url; } else { im.removeAttribute('src'); im.dataset.url = ''; } }
+function markFx() { if (!$('fxsrc') || !fxSrc) return; [...$('fxsrc').children].forEach(b => b.classList.toggle('on', b.dataset.v === fxSrc));
+  if (cur && document.activeElement !== $('fxstr')) $('fxstr').value = cur.fxStr ?? ''; }
+// prepara la foto fija (la propia o, si no hay, la de frente) y le dice a la cabeza cuál usar
+async function applyFxSrc() {
+  const h = headR(); if (!h) return; h.fxUsePhoto = fxSrc === 'photo';
+  if (fxSrc !== 'photo') return;
+  const blob = fxStill || headFront; if (!blob) { if (cur.hdFx) toast('Sube una foto fija: Efectos → Cara 3D → Foto fija'); return; }
+  if (fxRelFor === blob && h.fxPhotoRel) return;
+  if (fxRelBusy) { fxRelQueued = true; return; } fxRelBusy = true; await ready;
+  try { h.fxPhotoRel = await photoRelief(blob, fxStatus); fxRelFor = blob; toast('Foto fija lista para los efectos'); } catch (e) { fxStatus(e.message || String(e)); console.warn(e); }
+  fxRelBusy = false; if (fxRelQueued) { fxRelQueued = false; applyFxSrc(); }
+}
+$('fxsrc').querySelectorAll('button').forEach(b => b.onclick = () => { fxSrc = b.dataset.v; store.set('fxSrc', fxSrc); markFx(); applyFxSrc();
+  if (fxSrc === '3d') toast(headFront || headGLB ? 'Los efectos usan la cabeza 3D' : 'Los efectos usan la cabeza 3D (sube una foto de frente para que sea la tuya)'); });
+$('fxstill').querySelector('input').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  fxStill = f; kv.set('fx_still', f); stillThumb(); fxSrc = 'photo'; store.set('fxSrc', 'photo'); markFx(); applyFxSrc(); };
+$('fxstr').oninput = () => { cur.fxStr = $('fxstr').value; dirty(); };
+(async () => { fxStill = await kv.get('fx_still'); stillThumb(); markFx(); if (fxSrc === 'photo') { await ready; applyFxSrc(); } })();
 // al abrir la app: recupera las fotos y, si la cabeza era la fuente, reconstruye el modelo
 (async () => { headFront = await kv.get('hd_front'); headSide = await kv.get('hd_side'); headFlip = !!(await kv.get('hdFlip')); headGLB = await kv.get('hd_glb'); headKind = (await kv.get('hdKind')) || 'photo'; headRot = (await kv.get('hdRot')) || 0; headThumbs();
   if (await kv.get('hdSrc')) { await ready; headSrc = true; if (headFront || headGLB) buildHead(); else headR(); markHead(); } })();
@@ -915,7 +939,7 @@ $('sens').value = audio.sens; $('sensv').textContent = audio.sens.toFixed(2);
 $('sens').oninput = () => { audio.sens = +$('sens').value; $('sensv').textContent = audio.sens.toFixed(2); store.set('sens', audio.sens); };
 // ---------- música → movimiento: en cualquier efecto, cada banda (graves, medios, agudos, golpe) mueve el parámetro que
 // elijas de ese efecto o del acabado de imagen. El mismo editor aparece en la pestaña de cada efecto y en Audio
-const MOD_SKIP = new Set(['sxPeaks', 'sxSeed', 'sxWidth', 'wSeed', 'wGrid', 'wCharScale', 'wObjScale', 'wLocals', 'wWorld', 'crCells', 'grFolds', 'lmLen', 'lmVar']);
+const MOD_SKIP = new Set(['sxPeaks', 'sxSeed', 'sxWidth', 'wSeed', 'wGrid', 'wCharScale', 'wObjScale', 'wLocals', 'wWorld', 'crCells', 'grFolds', 'lmLen', 'lmVar', 'fxScene', 'fxAuto', 'fxBeat', 'fxText']);
 const MOD_IMG = ['bright', 'black', 'hue', 'saturation', 'contrast', 'bloom', 'chroma', 'strobe', 'vignette', 'master'];
 function famParams(p = cur) { const f = famOf(p), L = { 'Nube 3D': CLOUD_PARAMS, 'Mesa': MESA_PARAMS, 'Mesa 2': MESA2_PARAMS, 'Vectors': VEC_PARAMS, 'Cuerpo': BODY_PARAMS, 'Flor 3D': FLOWER_PARAMS,
     'Estratos': STRATA_PARAMS, 'Long Movie': LONG_PARAMS, 'Cara 3D': HEAD_PARAMS, 'Crecer': GROW_PARAMS, 'Rostro 3D': FACE_PARAMS, 'Física': PHYS_PARAMS.filter(q => !q.m || q.m === (p.phMode || 'memb')),
@@ -1031,6 +1055,7 @@ function gApply(slot, g, d) {
   const p = ALLP[slot.k], span = p.max - p.min, sg = slot.inv ? -1 : 1, b = gs.base; let v;
   if (g === 'r3') v = b + d * 180 / Math.PI * 1.25;                                        // media vuelta de muñeca ≈ media vuelta de color
   else if (g[0] === 'p') v = slot.mul ? (slot.inv ? b / d : b * d) : b + Math.log2(d) * span * 0.6 * sg;
+  else if (slot.st) v = b + Math.trunc(d / slot.st) * sg;                                  // a saltos (escenas)
   else v = b + d * span * (g[1] === '1' && g[0] === 'v' ? 1.1 : 1) * sg;
   v = slot.wrap ? ((v - p.min) % span + span) % span + p.min : Math.min(p.max, Math.max(p.min, v));
   if (p.step >= 1) v = Math.round(v);
@@ -1092,6 +1117,7 @@ const gest = new Gestures(canvas, ev => {
     const s = curSpec()[g]; gs.slot = s || null; if (!s) return;
     if ((g === 'v1' || g === 'h1') && cur.view === 'cflow' && cur.cfFinger) { gs.slot = null; return; }   // pintando con el dedo
     if (s.act === 'scrub') { const vm = vidMode(); gs.base = vm === 'montage' ? lm.player.lastTau : video.currentTime; scrub(0); return; }
+    if (s.k === 'fxScene' && cur.hdFx && R && R.head && R.head.fx) { cur.fxScene = R.head.fx.lastSP = R.head.fx.sc; }   // las escenas siguen desde la que se ve
     gs.base = gval(s.k); showParam(s.k); return;
   }
   const s = gs.slot; if (!s) return;

@@ -720,7 +720,7 @@ export const GROW_PARAMS = [
   { g: GRG.s, k: 'grCamSpeed', l: 'Vel. cámara', min: 0, max: 3, d: 1 },
 ];
 // CARA 3D: avatar 3D de la cabeza (foto de frente + perfil) que gira; también sirve de fuente para todos los efectos
-const HDG = { g: 'Giro', l: 'Luz', c: 'Color y malla', s: 'Escaneo', f: 'Forma', m: 'Música' };
+const HDG = { g: 'Giro', l: 'Luz', c: 'Color y malla', s: 'Escaneo', f: 'Forma', x: 'Efecto de vídeo', m: 'Música' };
 export const HEAD_PARAMS = [
   { g: HDG.g, k: 'hdSpin', l: 'Velocidad giro', min: -120, max: 120, d: 25 },
   { g: HDG.g, k: 'hdSwing', l: 'Vaivén (°)', min: 0, max: 90, d: 0 },
@@ -762,7 +762,20 @@ export const HEAD_PARAMS = [
   { g: HDG.f, k: 'hdGlassSp', l: 'Cristal: velocidad', min: 0, max: 4, d: 1 },
   { g: HDG.f, k: 'hdGlassH', l: 'Cristal: alto', min: 0.4, max: 2.5, d: 1 },
   { g: HDG.f, k: 'hdPuff', l: 'Hinchar', min: -1, max: 1, d: 0 },
+  // presets de efectos sacados de vídeos (facefx.js)
+  { g: HDG.x, k: 'fxAmt', l: 'Relieve', min: 0, max: 2.5, d: 1 },
+  { g: HDG.x, k: 'fxLines', l: 'Trama', min: 0.35, max: 3, d: 1 },
+  { g: HDG.x, k: 'fxGlitch', l: 'Glitch', min: 0, max: 2, d: 1 },
+  { g: HDG.x, k: 'fxVar', l: 'Variación', min: 0, max: 1, d: 0.5 },
+  { g: HDG.x, k: 'fxSpeed', l: 'Velocidad', min: 0, max: 3, d: 1 },
+  { g: HDG.x, k: 'fxScene', l: 'Escena', min: 0, max: 40, d: 0, step: 1 },
+  { g: HDG.x, k: 'fxLen', l: 'Duración escenas', min: 0.25, max: 4, d: 1 },
+  { g: HDG.x, k: 'fxAuto', l: 'Escenas solas', min: 0, max: 1, d: 1, step: 1 },
+  { g: HDG.x, k: 'fxBeat', l: 'Cortes al bombo', min: 0, max: 1, d: 1, step: 1 },
+  { g: HDG.x, k: 'fxText', l: 'Texto', min: 0, max: 1, d: 1, step: 1 },
   { g: HDG.m, k: 'hdBass', l: 'Graves→latido', min: 0, max: 3, d: 1 },
+  { g: HDG.m, k: 'fxBass', l: 'Graves→relieve', min: 0, max: 3, d: 1 },
+  { g: HDG.m, k: 'fxKick', l: 'Bombo→glitch', min: 0, max: 3, d: 1 },
   { g: HDG.m, k: 'hdKick', l: 'Bombo→giro', min: 0, max: 3, d: 1 },
   { g: HDG.m, k: 'hdHigh', l: 'Agudos→abanicos', min: 0, max: 3, d: 0 },
 ];
@@ -856,6 +869,8 @@ Object.assign(BASE, { mesa2: false, ntsc: false, m2t: 0, m2src: 2, m2mode: 0, m2
   m2nega: 0, m2mono: 0, m2still: 0, m2fadeW: 0, m2kinv: 0, m2bcol: '#ffffff', m2kcol: '#00ff00', m2autoKick: false });
 Object.assign(BASE, { vmode: 'field', vBg: '#050507', vAutoPulse: false, vAutoSeed: false });
 export const DEFAULTS = BASE;
+// base de los presets de efectos de vídeo de Cara 3D: la cámara la ponen las escenas (sin giro continuo)
+const FXB = { ...BASE, view: 'head', hdMode: 'foto', hdSpin: 0, hdSwing: 0, hdTilt: 0, hdSway: 0.6, hdKick: 0 };
 
 export const FACTORY = [
   { name: 'Nube · Hielo', ...BASE,
@@ -1004,6 +1019,26 @@ export const FACTORY = [
   { name: 'Cara · Alambre', ...BASE, view: 'head', hdMode: 'liso', hdPal: 'Fósforo', hdLight: 0.12, hdAmb: 0.02, hdSpec: 0, hdRim: 0.4, hdWire: 1, hdWireN: 36, bloom: 0.5, vignette: 0.2 },
   { name: 'Cara · Busto de cristal', ...BASE, view: 'head', hdMode: 'busto', hdPal: 'Busto', hdGlass: 1, hdYaw: -34, hdSwing: 10, hdSpin: 7, hdTilt: 7, hdSway: 0.5, hdZoom: 1.2, hdY: 0.7, hdFov: 26, hdLAz: -42, hdLEl: 14, hdLight: 1.15, hdAmb: 0.3, hdRim: 1.2, hdSpec: 0.6, bloom: 0.25, vignette: 0.35, grain: 0.05 },
   { name: 'Cara · Oro', ...BASE, view: 'head', hdMode: 'liso', hdPal: 'Oro', hdSpec: 1.3, hdGloss: 0.85, hdRim: 0.6, hdLight: 1.2, bloom: 0.35, vignette: 0.25 },
+  // efectos de vídeo: cada uno reproduce un vídeo de referencia (escenas incluidas) con la cabeza 3D o la foto fija
+  { name: 'Cara · Mármol magenta', ...FXB, hdFx: 'mosh', hdSwing: 6, hdLAz: -50, hdLEl: 35, hdLight: 1.1, bloom: 0.25, vignette: 0.25 },
+  { name: 'Cara · Fósforo', ...FXB, hdFx: 'phosphor', hdLAz: 15, hdLEl: 62, hdLight: 1.2, hdAmb: 0.1, bloom: 0.55, vignette: 0.35, fxStr: 'LEA-FAR/VISUALS' },
+  { name: 'Cara · Moiré iridiscente', ...FXB, hdFx: 'moire', hdLAz: -20, hdLEl: 30, bloom: 0.2, vignette: 0.2, chroma: 0.15 },
+  { name: 'Cara · Vórtice', ...FXB, hdFx: 'vortex', hdLAz: 30, hdLEl: 20, bloom: 0.4, vignette: 0.25 },
+  { name: 'Cara · Arrastre vertical', ...FXB, hdFx: 'sort', hdLAz: -25, hdLEl: 30, bloom: 0.1, vignette: 0.3, grain: 0.06 },
+  { name: 'Cara · Rutt-Etra verde', ...FXB, hdFx: 'rutt', hdSwing: 22, hdLAz: 0, hdLEl: 30, bloom: 0.35, vignette: 0.2 },
+  { name: 'Cara · Sintetizador analógico', ...FXB, hdFx: 'synth', hdSwing: 15, bloom: 0.4, vignette: 0, chroma: 0.3 },
+  { name: 'Cara · Glitch espectral', ...FXB, hdFx: 'spectral', hdLAz: -60, hdLEl: 40, bloom: 0.25, vignette: 0.25 },
+  { name: 'Cara · Líneas de cian', ...FXB, hdFx: 'cyan', hdSwing: 8, hdLAz: -40, hdLEl: 20, bloom: 0.35, vignette: 0.2 },
+  { name: 'Cara · Líneas de luz', ...FXB, hdFx: 'joy', fxVar: 0, hdSwing: 6, hdLAz: 0, hdLEl: 10, bloom: 0.45, vignette: 0.2, fxStr: 'LEA FAR VISUALS' },
+  { name: 'Cara · Corte de luz', ...FXB, hdFx: 'cut', fxVar: 0.45, bloom: 0.7, vignette: 0.3 },
+  { name: 'Cara · Sueño neón', ...FXB, hdFx: 'neon', hdLAz: 0, hdLEl: 15, bloom: 0.6, vignette: 0.3 },
+  { name: 'Cara · Cebra VHS', ...FXB, hdFx: 'vhs', hdSwing: 25, hdLAz: -40, hdLEl: 30, bloom: 0.15, chroma: 0.25, vignette: 0.15 },
+  { name: 'Cara · VHS azul', ...FXB, hdFx: 'vhs2', hdSwing: 6, hdLAz: 60, hdLEl: 20, bloom: 0.15, chroma: 0.2, vignette: 0.2 },
+  { name: 'Cara · Infierno', ...FXB, hdFx: 'fire', hdLAz: -70, hdLEl: 15, bloom: 0.5, vignette: 0.35 },
+  { name: 'Cara · Escarcha', ...FXB, hdFx: 'frost', hdSwing: 12, bloom: 0.4, vignette: 0.25 },
+  { name: 'Cara · Calavera digital', ...FXB, hdFx: 'skull', hdSwing: 8, hdLAz: -10, hdLEl: 20, bloom: 0.3, chroma: 0.2, vignette: 0.2 },
+  { name: 'Cara · Synthwave', ...FXB, hdFx: 'synthwave', hdSpin: 14, bloom: 0.75, vignette: 0.2, fxStr: 'LEA-FAR' },
+  { name: 'Cara · Cebra de mármol', ...FXB, hdFx: 'zebra', hdLAz: -40, hdLEl: 35, bloom: 0.1, vignette: 0.35, grain: 0.05 },
   // CRECIMIENTO (organismos que crecen con la música)
   { name: 'Crecer · Raíces', ...BASE, view: 'grow', grPat: 0, grPal: 'Hueso', bloom: 0.35, vignette: 0.25 },
   { name: 'Crecer · Coral', ...BASE, view: 'grow', grPat: 1, grPal: 'Coral', grThick: 1.4, bloom: 0.35, vignette: 0.25 },

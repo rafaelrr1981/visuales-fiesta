@@ -434,6 +434,10 @@ input[type=range]:disabled{opacity:.35;cursor:default}
       <div class="tgrid" id="hdplist"></div>
       <h3>Tus fotos</h3>
       <div class="hdph"><label class="hdslot" id="hdfront"><img alt=""><span>Foto de frente</span><input type="file" accept="image/*"></label><label class="hdslot" id="hdside"><img alt=""><span>Foto de perfil</span><input type="file" accept="image/*"></label></div>
+      <h3>Cara de los efectos de vídeo</h3>
+      <div class="btns" id="fxsrc"><button data-v="3d">Cabeza 3D</button><button data-v="photo">Foto fija</button></div>
+      <div class="hdph"><label class="hdslot" id="fxstill"><img alt=""><span>Foto fija</span><input type="file" accept="image/*"></label><div><p class="note" id="fxstatus" style="margin:0">Los presets de efectos de vídeo (Mármol magenta, Fósforo, Vórtice, Corte de luz…) usan la cabeza 3D o, con «Foto fija», una foto tal cual con su relieve: un retrato, una persona de cuerpo entero o una estatua. Sin foto fija se usa la de frente.</p></div></div>
+      <input id="fxstr" type="text" maxlength="40" autocomplete="off" placeholder="Texto en pantalla (Fósforo, Líneas de luz, Synthwave)" style="width:100%;margin:0 0 8px;padding:9px;background:#000;color:var(--ink);border:0;box-shadow:var(--pxb);font:18px var(--tx)">
       <div class="btns"><button id="hdglb">Cargar modelo 3D (.glb)</button><button id="hdrot">Enderezar</button><input type="file" id="hdglbf" accept=".glb,model/gltf-binary" hidden></div>
       <h3>IA en la nube (mejor en el portátil)</h3>
       <p class="note" style="margin:6px 0 4px">Motor</p><div class="btns" id="hdeng"></div>

@@ -5,6 +5,8 @@
 //   v2  dos dedos arriba/abajo      h2  dos dedos a los lados
 //   r3  girar tres dedos (siempre el tono)
 
+import { fxGestures } from './facefx.js';
+
 // Qué mueve cada gesto en cada familia. inv: invierte el sentido; mul: el pellizco multiplica (zoom, distancia).
 const ORBIT = { v1: { k: 'tilt' }, h1: { k: 'rotate' }, p2: { k: 'zoom', mul: 1 }, p3: { k: 'expl' }, v2: { k: 'trail' }, h2: { k: 'sep' } };
 const FLAT = { v1: { k: 'contrast' }, h1: { k: 'temp' }, p2: { k: 'kaleido' }, p3: { k: 'chroma' }, v2: { k: 'bloom' }, h2: { k: 'saturation' } };
@@ -39,7 +41,7 @@ const FLAT_VIEWS = ['camera', 'depth'];
 // fam: familia del preset; P: el preset; video: 'montage' | 'file' | null según lo que se está reproduciendo
 export function gestureSpec(fam, P, video) {
   const flat = FLAT_VIEWS.includes(P.view) || (P.view || '').startsWith('ar-');
-  let m = fam === 'Física' ? PHYS[P.phMode || 'memb'] || PHYS.memb : FAM[fam];
+  let m = fam === 'Física' ? PHYS[P.phMode || 'memb'] || PHYS.memb : fam === 'Cara 3D' && P.hdFx ? fxGestures(P.hdFx) || FAM[fam] : FAM[fam];
   if (!m) m = P.view === 'fluid' ? FLUID : flat ? FLAT : ORBIT;
   m = { ...m, r3: { k: 'hue', wrap: 1 }, t2: 'reset' }; if (!m.h2) m.h2 = { k: 'saturation' };
   if (fam !== 'Circuito') m.v1 = { k: 'black', inv: 1 };   // un dedo arriba/abajo: cantidad de negro en todos los efectos (Circuito usa su propio «Negro»)
