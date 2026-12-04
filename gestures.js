@@ -2,35 +2,35 @@
 // Cada gesto se bloquea en un solo eje en cuanto se reconoce, así un movimiento no toca dos parámetros a la vez.
 //   v1  un dedo arriba/abajo        h1  un dedo izquierda/derecha
 //   p2  pellizco con dos dedos      p3  pellizco con tres dedos
-//   v2  dos dedos arriba/abajo      h2  dos dedos a los lados (cambia de preset)
+//   v2  dos dedos arriba/abajo      h2  dos dedos a los lados
 //   r3  girar tres dedos (siempre el tono)
 
 // Qué mueve cada gesto en cada familia. inv: invierte el sentido; mul: el pellizco multiplica (zoom, distancia).
-const ORBIT = { v1: { k: 'tilt' }, h1: { k: 'rotate' }, p2: { k: 'zoom', mul: 1 }, p3: { k: 'expl' }, v2: { k: 'trail' } };
-const FLAT = { v1: { k: 'contrast' }, h1: { k: 'temp' }, p2: { k: 'kaleido' }, p3: { k: 'chroma' }, v2: { k: 'bloom' } };
-const FLUID = { v1: { k: 'flowForce' }, h1: { k: 'gravity', inv: 1 }, p2: { k: 'vorticity' }, p3: { k: 'expl' }, v2: { k: 'persist' } };
+const ORBIT = { v1: { k: 'tilt' }, h1: { k: 'rotate' }, p2: { k: 'zoom', mul: 1 }, p3: { k: 'expl' }, v2: { k: 'trail' }, h2: { k: 'sep' } };
+const FLAT = { v1: { k: 'contrast' }, h1: { k: 'temp' }, p2: { k: 'kaleido' }, p3: { k: 'chroma' }, v2: { k: 'bloom' }, h2: { k: 'saturation' } };
+const FLUID = { v1: { k: 'flowForce' }, h1: { k: 'gravity', inv: 1 }, p2: { k: 'vorticity' }, p3: { k: 'expl' }, v2: { k: 'persist' }, h2: { k: 'swirl' } };
 const FAM = {
-  'Mesa': { v1: { k: 'fb' }, h1: { k: 'fbRot' }, p2: { k: 'fbZoom' }, p3: { k: 'warp' }, v2: { k: 'tbar' } },
-  'Mesa 2': { v1: { k: 'w1amt' }, h1: { k: 'w1rot' }, p2: { k: 'w1zoom' }, p3: { k: 'm2mos' }, v2: { k: 'm2t' } },
-  'Vectors': { v1: { k: 'vAmp' }, h1: { k: 'vRot' }, p2: { k: 'vScale', inv: 1 }, p3: { k: 'vCount' }, v2: { k: 'vSpeed' } },
-  'Cuerpo': { v1: { k: 'bLift' }, h1: { k: 'bYaw' }, p2: { k: 'bDepth' }, p3: { k: 'bFlock' }, v2: { k: 'bDelay' } },
-  'Flor 3D': { v1: { k: 'fPitch' }, h1: { k: 'fYaw' }, p2: { k: 'fZoom', mul: 1 }, p3: { k: 'fTwist' }, v2: { k: 'fMorph' } },
-  'Estratos': { v1: { k: 'sPitch' }, h1: { k: 'sYaw' }, p2: { k: 'sFov', mul: 1, inv: 1 }, p3: { k: 'sAmp' }, v2: { k: 'sLEl' } },
-  'Flujo de color': { v1: { k: 'cfAmp' }, h1: { k: 'cfAngle' }, p2: { k: 'cfBands', inv: 1 }, p3: { k: 'cfFreq' }, v2: { k: 'cfFlow' } },
-  'Mosaico LED': { v1: { k: 'mzBright' }, h1: { k: 'mzFlow' }, p2: { k: 'mzUnits', inv: 1 }, p3: { k: 'mzWarp' }, v2: { k: 'mzRate' } },
-  'Rostro 3D': { v1: { k: 'faPitch' }, h1: { k: 'faYaw' }, p2: { k: 'faDistC', mul: 1, inv: 1 }, p3: { k: 'faAmp' }, v2: { k: 'faLines' } },
-  'Crecer': { v1: { k: 'grGrav' }, h1: { k: 'grAngle' }, p2: { k: 'grZoom', mul: 1 }, p3: { k: 'grBranch' }, v2: { k: 'grSpeed' } },
-  'Cara 3D': { v1: { k: 'hdTilt' }, h1: { k: 'hdYaw' }, p2: { k: 'hdZoom', mul: 1 }, p3: { k: 'hdPuff' }, v2: { k: 'hdSpin' } },
-  'Circuito': { v1: { k: 'crLo', inv: 1 }, h1: { k: 'crDiag' }, p2: { k: 'crCells', mul: 1, inv: 1 }, p3: { k: 'crGlow' }, v2: { k: 'crTrail' } },
-  'Long Movie': { v1: { k: 'lmMosh' }, h1: { act: 'scrub' }, p2: { k: 'lmBlock' }, p3: { k: 'lmPaint' }, v2: { k: 'lmKey' } },
+  'Mesa': { v1: { k: 'fb' }, h1: { k: 'fbRot' }, p2: { k: 'fbZoom' }, p3: { k: 'warp' }, v2: { k: 'tbar' }, h2: { k: 'fbHue' } },
+  'Mesa 2': { v1: { k: 'w1amt' }, h1: { k: 'w1rot' }, p2: { k: 'w1zoom' }, p3: { k: 'm2mos' }, v2: { k: 'm2t' }, h2: { k: 'w1hue' } },
+  'Vectors': { v1: { k: 'vAmp' }, h1: { k: 'vRot' }, p2: { k: 'vScale', inv: 1 }, p3: { k: 'vCount' }, v2: { k: 'vSpeed' }, h2: { k: 'vBright' } },
+  'Cuerpo': { v1: { k: 'bLift' }, h1: { k: 'bYaw' }, p2: { k: 'bDepth' }, p3: { k: 'bFlock' }, v2: { k: 'bDelay' }, h2: { k: 'bSize' } },
+  'Flor 3D': { v1: { k: 'fPitch' }, h1: { k: 'fYaw' }, p2: { k: 'fZoom', mul: 1 }, p3: { k: 'fTwist' }, v2: { k: 'fMorph' }, h2: { k: 'fRays' } },
+  'Estratos': { v1: { k: 'sPitch' }, h1: { k: 'sYaw' }, p2: { k: 'sFov', mul: 1, inv: 1 }, p3: { k: 'sAmp' }, v2: { k: 'sLEl' }, h2: { k: 'sLAz' } },
+  'Flujo de color': { v1: { k: 'cfAmp' }, h1: { k: 'cfAngle' }, p2: { k: 'cfBands', inv: 1 }, p3: { k: 'cfFreq' }, v2: { k: 'cfFlow' }, h2: { k: 'cfSwirl' } },
+  'Mosaico LED': { v1: { k: 'mzBright' }, h1: { k: 'mzFlow' }, p2: { k: 'mzUnits', inv: 1 }, p3: { k: 'mzWarp' }, v2: { k: 'mzRate' }, h2: { k: 'mzSpark' } },
+  'Rostro 3D': { v1: { k: 'faPitch' }, h1: { k: 'faYaw' }, p2: { k: 'faDistC', mul: 1, inv: 1 }, p3: { k: 'faAmp' }, v2: { k: 'faLines' }, h2: { k: 'faGlow' } },
+  'Crecer': { v1: { k: 'grGrav' }, h1: { k: 'grAngle' }, p2: { k: 'grZoom', mul: 1 }, p3: { k: 'grBranch' }, v2: { k: 'grSpeed' }, h2: { k: 'grCurl' } },
+  'Cara 3D': { v1: { k: 'hdTilt' }, h1: { k: 'hdYaw' }, p2: { k: 'hdZoom', mul: 1 }, p3: { k: 'hdPuff' }, v2: { k: 'hdSpin' }, h2: { k: 'hdLAz' } },
+  'Circuito': { v1: { k: 'crLo', inv: 1 }, h1: { k: 'crDiag' }, p2: { k: 'crCells', mul: 1, inv: 1 }, p3: { k: 'crGlow' }, v2: { k: 'crTrail' }, h2: { k: 'crBoil' } },
+  'Long Movie': { v1: { k: 'lmMosh' }, h1: { act: 'scrub' }, p2: { k: 'lmBlock' }, p3: { k: 'lmPaint' }, v2: { k: 'lmKey' }, h2: { k: 'lmGrade' } },
 };
 const PHYS = {
-  memb: { v1: { k: 'meSwirl' }, h1: { k: 'meAniso' }, p2: { k: 'meScale', mul: 1 }, p3: { k: 'meRiver' }, v2: { k: 'meSpeed' } },
-  pits: { v1: { k: 'piLEl' }, h1: { k: 'piLAz' }, p2: { k: 'piScale', mul: 1 }, p3: { k: 'piDepth' }, v2: { k: 'piSpeed' } },
-  coral: { v1: { k: 'coTilt' }, h1: { k: 'coTwist' }, p2: { k: 'coRing' }, p3: { k: 'coPetals' }, v2: { k: 'coSpeed' } },
-  springs: { v1: { k: 'spTilt' }, h1: { k: 'spRot' }, p2: { k: 'spZoom', mul: 1 }, p3: { k: 'spLen' }, v2: { k: 'spWander' } },
-  fur: { v1: { k: 'fuTilt' }, h1: { k: 'fuSwirl' }, p2: { k: 'fuGap' }, p3: { k: 'fuCharge' }, v2: { k: 'fuTurb' } },
-  cloth: { v1: { k: 'clAmp' }, h1: { k: 'clWarp' }, p2: { k: 'clScale', mul: 1, inv: 1 }, p3: { k: 'clCrease' }, v2: { k: 'clSpeed' } },
+  memb: { v1: { k: 'meSwirl' }, h1: { k: 'meAniso' }, p2: { k: 'meScale', mul: 1 }, p3: { k: 'meRiver' }, v2: { k: 'meSpeed' }, h2: { k: 'meGlow' } },
+  pits: { v1: { k: 'piLEl' }, h1: { k: 'piLAz' }, p2: { k: 'piScale', mul: 1 }, p3: { k: 'piDepth' }, v2: { k: 'piSpeed' }, h2: { k: 'piShadow' } },
+  coral: { v1: { k: 'coTilt' }, h1: { k: 'coTwist' }, p2: { k: 'coRing' }, p3: { k: 'coPetals' }, v2: { k: 'coSpeed' }, h2: { k: 'coMorph' } },
+  springs: { v1: { k: 'spTilt' }, h1: { k: 'spRot' }, p2: { k: 'spZoom', mul: 1 }, p3: { k: 'spLen' }, v2: { k: 'spWander' }, h2: { k: 'spGather' } },
+  fur: { v1: { k: 'fuTilt' }, h1: { k: 'fuSwirl' }, p2: { k: 'fuGap' }, p3: { k: 'fuCharge' }, v2: { k: 'fuTurb' }, h2: { k: 'fuFlow' } },
+  cloth: { v1: { k: 'clAmp' }, h1: { k: 'clWarp' }, p2: { k: 'clScale', mul: 1, inv: 1 }, p3: { k: 'clCrease' }, v2: { k: 'clSpeed' }, h2: { k: 'clLight' } },
 };
 const FLAT_VIEWS = ['camera', 'depth'];
 
@@ -39,7 +39,7 @@ export function gestureSpec(fam, P, video) {
   const flat = FLAT_VIEWS.includes(P.view) || (P.view || '').startsWith('ar-');
   let m = fam === 'Física' ? PHYS[P.phMode || 'memb'] || PHYS.memb : FAM[fam];
   if (!m) m = P.view === 'fluid' ? FLUID : flat ? FLAT : ORBIT;
-  m = { ...m, r3: { k: 'hue', wrap: 1 }, t2: 'reset' };
+  m = { ...m, r3: { k: 'hue', wrap: 1 }, t2: 'reset' }; if (!m.h2) m.h2 = { k: 'saturation' };
   // efectos que tratan el vídeo (Mesa, Mesa 2, cámara plana, Long Movie): un dedo a los lados rebobina y avanza,
   // y el toque con dos dedos pausa; los generativos conservan sus parámetros aunque la entrada sea un vídeo
   const onVideo = fam === 'Long Movie' ? video === 'montage' : !!video && (fam === 'Mesa' || fam === 'Mesa 2' || flat);

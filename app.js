@@ -928,14 +928,14 @@ function playPause() {
 }
 function resetGestures() {
   const orig = all()[curIdx] || {}, sp = curSpec();
-  for (const g of ['v1', 'h1', 'p2', 'p3', 'v2', 'r3']) { const k = sp[g] && sp[g].k; if (!k) continue; cur[k] = orig[k] ?? ALLP[k]?.d ?? cur[k]; syncParam(k); }
+  for (const g of ['v1', 'h1', 'p2', 'p3', 'v2', 'h2', 'r3']) { const k = sp[g] && sp[g].k; if (!k) continue; cur[k] = orig[k] ?? ALLP[k]?.d ?? cur[k]; syncParam(k); }
   dirty(); ghud('Gestos', 'Valores del preset');
 }
 // leyenda: qué hace cada gesto en el preset abierto (panel y al mantener pulsado)
 function gestRows() {
   const sp = curSpec(), N = GESTURE_NAMES, lab = s => s.act === 'scrub' ? 'Rebobinar / avanzar' : ALLP[s.k]?.l || s.k;
-  const rows = ['v1', 'h1', 'p2', 'p3', 'v2', 'r3'].map(g => [N[g], lab(sp[g])]);
-  rows.push([N.h2, 'Cambiar de preset'], [N.t2, sp.t2 === 'play' ? 'Reproducir / pausa' : 'Volver a los valores del preset'], [N.t1, 'Mostrar u ocultar los controles']);
+  const rows = ['v1', 'h1', 'p2', 'p3', 'v2', 'h2', 'r3'].map(g => [N[g], lab(sp[g])]);
+  rows.push([N.t2, sp.t2 === 'play' ? 'Reproducir / pausa' : 'Volver a los valores del preset'], [N.t1, 'Mostrar u ocultar los controles']);
   return rows;
 }
 function renderGestList() {
@@ -959,12 +959,6 @@ const gest = new Gestures(canvas, ev => {
   const g = ev.g;
   if (ev.type === 'start') gs.live = true;
   if (ev.type === 'end') { gs.live = false; clearTimeout(hudT); hudT = setTimeout(() => $('ghud').classList.remove('on'), 900); }
-  if (g === 'h2') {   // dos dedos a los lados: preset anterior o siguiente
-    const go = Math.abs(ev.d || 0) > 0.12;
-    if (ev.type === 'move') ghud('Cambiar de preset', go ? (ev.d < 0 ? 'Siguiente ▶' : '◀ Anterior') : '…');
-    if (ev.type === 'end' && go && !ev.cancel) { selectPreset(curIdx + (ev.d < 0 ? 1 : -1)); ghud('Preset', cur.name); }
-    return;
-  }
   if (!gestOn) return;
   if (ev.type === 'start') {
     $('glegend').classList.remove('on');
