@@ -721,11 +721,11 @@ function renderWItems() {
 }
 for (const [btn, inp, kind] of [['waddchar', 'wfchar', 'char'], ['waddobj', 'wfobj', 'obj'], ['waddland', 'wfland', 'land']]) {
   $(btn).onclick = () => $(inp).click();
-  $(inp).onchange = async e => { for (const f of [...e.target.files]) await addWorldItem(kind, await fileCanvas(f)); e.target.value = ''; };
+  $(inp).onchange = async e => { for (const f of [...e.target.files]) await addWorldItem(kind, await fileCanvas(f, kind === 'land' ? 2048 : 1280)); e.target.value = ''; };
 }
 for (const [btn, kind] of [['wcapchar', 'char'], ['wcapobj', 'obj'], ['wcapland', 'land']]) $(btn).onclick = () => {
   const el = image || video; if (!hasSource || !el || (!image && !video.videoWidth)) { toast('Abre la cámara (o un vídeo) para capturar desde ella'); return; }
-  addWorldItem(kind, canvasOf(el, 1024)); };
+  addWorldItem(kind, canvasOf(el, kind === 'land' ? 2048 : 1280)); };
 let tpad = null;
 $('wpad').onclick = () => { tpad ||= mountTouchPad(document.body, gin); const on = !tpad.classList.contains('on'); tpad.classList.toggle('on', on); $('wpad').classList.toggle('on', on); store.set('wpad', on); };
 function markWorld() {

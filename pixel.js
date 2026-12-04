@@ -79,9 +79,26 @@ const F = {
   '=': '000111000111000', '#': '101111101111101', '(': '010100100100010', ')': '010001001001010', '"': '101101000000000', '$': '011110010011110', 'x': '000101010101000',
 };
 const ACC = { 'Á': 'A', 'É': 'E', 'Í': 'I', 'Ó': 'O', 'Ú': 'U', 'Ü': 'U' };
-export function textW(s) { return s.length * 4 - 1; }
-export function text(pb, s, x, y, c, shadow) { s = s.toUpperCase(); for (const ch of s) { const g = F[ACC[ch] || ch] || F['?'];
-    for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++) if (g[j * 3 + i] === '1') { if (shadow) pb.px(x + i + 1, y + j + 1, shadow); pb.px(x + i, y + j, c); } x += 4; } }
+export function textW(s, k = 1) { return (s.length * 4 - 1) * k; }
+export function text(pb, s, x, y, c, shadow, k = 1) { s = s.toUpperCase(); for (const ch of s) { const g = F[ACC[ch] || ch] || F['?'];
+    for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++) if (g[j * 3 + i] === '1') { if (shadow) pb.rect(x + (i + 1) * k, y + (j + 1) * k, k, k, shadow); pb.rect(x + i * k, y + j * k, k, k, c); } x += 4 * k; } }
+// ampliación de pixel art (EPX / Scale2x y Scale3x): agranda los sprites sin emborronar y redondea las diagonales
+export function scale2x(pb) { const w = pb.w, h = pb.h, o = new PixBuf(w * 2, h * 2), g = (x, y) => pb.d[Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const P = g(x, y), A = g(x, y - 1), B = g(x + 1, y), C = g(x - 1, y), D = g(x, y + 1), W2 = w * 2, o0 = 2 * y * W2 + 2 * x;
+    o.d[o0] = C === A && C !== D && A !== B ? A : P; o.d[o0 + 1] = A === B && A !== C && B !== D ? B : P; o.d[o0 + W2] = D === C && D !== B && C !== A ? C : P; o.d[o0 + W2 + 1] = B === D && B !== A && D !== C ? D : P; } return o; }
+export function scale3x(pb) { const w = pb.w, h = pb.h, o = new PixBuf(w * 3, h * 3), g = (x, y) => pb.d[Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const A = g(x - 1, y - 1), B = g(x, y - 1), C = g(x + 1, y - 1), D = g(x - 1, y), E = g(x, y), F2 = g(x + 1, y), G = g(x - 1, y + 1), H = g(x, y + 1), I = g(x + 1, y + 1);
+    const r = [E, E, E, E, E, E, E, E, E];
+    if (B !== H && D !== F2) { r[0] = D === B ? D : E; r[1] = (D === B && E !== C) || (B === F2 && E !== A) ? B : E; r[2] = B === F2 ? F2 : E; r[3] = (D === B && E !== G) || (D === H && E !== A) ? D : E;
+      r[5] = (B === F2 && E !== I) || (H === F2 && E !== C) ? F2 : E; r[6] = D === H ? D : E; r[7] = (D === H && E !== I) || (H === F2 && E !== G) ? H : E; r[8] = H === F2 ? F2 : E; }
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) o.d[(3 * y + j) * w * 3 + 3 * x + i] = r[j * 3 + i]; } return o; }
+// ampliación por vecino más próximo (para fotos ya pixeladas: cada píxel de diseño se vuelve un bloque k×k)
+export function zoom(pb, k) { if (k <= 1) return pb; const n = new PixBuf(pb.w * k, pb.h * k); for (let y = 0; y < n.h; y++) for (let x = 0; x < n.w; x++) n.d[y * n.w + x] = pb.d[((y / k) | 0) * pb.w + ((x / k) | 0)]; return n; }
+// foto → pixel art: reduce a una rejilla de w×h píxeles de diseño, limita la paleta y amplía g veces sin suavizar
+export function pixelate(cv, w, h, g, n = 16) { const pb = downsample(cv, Math.max(1, Math.round(w / g)), Math.max(1, Math.round(h / g))); quantize(pb, n); return zoom(pb, g); }
+export function upscale(pb, k) { k = Math.max(1, Math.round(k)); let o = pb;
+  while (k > 1 && k % 2 === 0) { o = scale2x(o); k /= 2; } while (k > 1 && k % 3 === 0) { o = scale3x(o); k /= 3; }
+  if (k > 1) { const n = new PixBuf(o.w * k, o.h * k); for (let y = 0; y < n.h; y++) for (let x = 0; x < n.w; x++) n.d[y * n.w + x] = o.d[((y / k) | 0) * o.w + ((x / k) | 0)]; o = n; } return o; }
 
 // ---------- cuerpo estándar (chibi): piernas, tronco y brazos con animaciones; la cabeza es la cara de la foto ----------
 export const ANIMS = { idle: 2, walk: 4, sit: 1, dance: 4, wave: 2, drink: 2, punch: 2, jump: 1, carry: 4, cheer: 2, sleep: 1 };
@@ -115,8 +132,8 @@ export function drawBody(pb, x0, y0, col, anim, f) {
 export function makeFace(seed, size = 16) {
   const r = rngf(seed), pb = new PixBuf(size, size);
   const skins = ['#f2c7a5', '#e0a77e', '#c68a5e', '#8d5a3b', '#5c3a26', '#f6d6c0'], hairs = ['#2a1a12', '#5a3418', '#c89a4a', '#e6d28a', '#8a1f1f', '#1a1a2e', '#d6d6d6', '#ff5fa8', '#3fa0ff'];
-  const K = rgb(skins[(r() * skins.length) | 0]), H = rgb(hairs[(r() * hairs.length) | 0]), Kd = shade(K, 0.82), E = rgb('#1a1220'), M = rgb('#8a3a3a'), style = (r() * 4) | 0, c = size / 2;
-  pb.ellipse(c - 0.5, c + 0.5, size * 0.4, size * 0.44, K); pb.ellipse(c + 2, c + 1.5, size * 0.2, size * 0.36, (x, y) => bayer(x, y) < 0.5 ? Kd : 0);
+  const K = rgb(skins[(r() * skins.length) | 0]), H = rgb(hairs[(r() * hairs.length) | 0]), E = rgb('#1a1220'), M = rgb('#8a3a3a'), style = (r() * 4) | 0, c = size / 2;
+  pb.ellipse(c - 0.5, c + 0.5, size * 0.4, size * 0.44, K); pb.ellipse(c + 2.5, c + 1.5, size * 0.15, size * 0.3, shade(K, 0.9));   // sombra lisa: el tramado al 50 % se convierte en malla al ampliar
   if (style === 0) pb.ellipse(c - 0.5, c - 3, size * 0.44, size * 0.28, H);
   if (style === 1) { pb.ellipse(c - 0.5, c - 3, size * 0.46, size * 0.3, H); pb.rect(1, c - 2, 2, size * 0.55, H); pb.rect(size - 3, c - 2, 2, size * 0.55, H); }
   if (style === 2) { pb.ellipse(c - 0.5, c - 3.5, size * 0.42, size * 0.24, H); pb.ellipse(c - 0.5, 2, 2.5, 2, H); }

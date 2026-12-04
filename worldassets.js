@@ -59,9 +59,9 @@ export async function makeCharacter(cv, prefer) {
   if (det && prefer !== 'dog') {
     const b = det.boundingBox, W = cv.width, H = cv.height, fw = b.width * W, fh = b.height * H, cx = b.xCenter * W, cy = b.yCenter * H;
     const s = Math.max(fw * 1.75, fh * 1.9), box = [cx - s / 2, cy - s * 0.58, s, s];
-    const crop = document.createElement('canvas'); crop.width = 192; crop.height = 192; crop.getContext('2d').drawImage(cv, box[0], box[1], box[2], box[3], 0, 0, 192, 192);
-    const m = await mask(crop), head = cutout(crop, m), sq = document.createElement('canvas'), z = Math.max(head.width, head.height); sq.width = sq.height = 64;
-    sq.getContext('2d').drawImage(head, (z - head.width) / 2 * 64 / z, (z - head.height) * 64 / z, head.width * 64 / z, head.height * 64 / z);
+    const crop = document.createElement('canvas'); crop.width = 512; crop.height = 512; crop.getContext('2d').drawImage(cv, box[0], box[1], box[2], box[3], 0, 0, 512, 512);
+    const m = await mask(crop), head = cutout(crop, m), sq = document.createElement('canvas'), z = Math.max(head.width, head.height); sq.width = sq.height = 256;   // cara en alta: a 1080 líneas la cabeza ocupa ~110 px
+    sq.getContext('2d').drawImage(head, (z - head.width) / 2 * 256 / z, (z - head.height) * 256 / z, head.width * 256 / z, head.height * 256 / z);
     const full = await mask(cv);
     const skin = avgColor(cv, cx - fw * 0.18, cy - fh * 0.05, fw * 0.36, fh * 0.3) || '#e0a77e', hair = avgColor(cv, cx - fw * 0.3, cy - fh * 0.95, fw * 0.6, fh * 0.25, full) || '#3a2a1a';
     const shirt = avgColor(cv, cx - fw * 0.6, cy + fh * 0.95, fw * 1.2, fh * 0.7, full) || ['#d0453a', '#3a7bd5', '#3fae6a', '#8e5ad6', '#f2b33d'][(Math.random() * 5) | 0];
@@ -72,7 +72,7 @@ export async function makeCharacter(cv, prefer) {
   return { type: 'char', sub: 'dog', sprite, thumb: sprite };
 }
 export async function makeObject(cv) { const m = await mask(cv), sprite = cutout(cv, m); return { type: 'obj', cat: 'sorpresa', sprite, thumb: sprite }; }
-export function makeLandscape(cv) { return { type: 'land', image: canvasOf(cv, 640), thumb: cv }; }
+export function makeLandscape(cv) { return { type: 'land', image: canvasOf(cv, 2048), thumb: cv }; }
 // ---------- guardado (IndexedDB «leafar-mundos») ----------
 let dbP = null;
 const db = () => dbP ||= new Promise((res, rej) => { const q = indexedDB.open('leafar-mundos', 1); q.onupgradeneeded = () => q.result.createObjectStore('items', { keyPath: 'id' }); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
