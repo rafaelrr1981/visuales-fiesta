@@ -3,7 +3,7 @@ import { DetailDepth } from './detail.js';
 import { ARMode } from './ar.js';
 import { Renderer } from './render.js';
 import { AudioEngine, SpectrumEditor, BAND_COLORS } from './audio.js';
-import { PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
+import { PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, CIRC_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
 import { VMODES } from './vectors.js';
 import { BMODES, BAXES } from './bodyfx.js';
 import { FSHAPES, FRENDER, FCOMP } from './flower.js';
@@ -15,6 +15,7 @@ import { FA_PALS } from './face.js';
 import { GR_PALS, GR_PATTERNS } from './grow.js';
 import { Head3D, HD_PALS, HD_MODES } from './head3d.js';
 import { LM_PALS } from './longmovie.js';
+import { CR_PALS, CR_MODES } from './circuit.js';
 import { analyzeVideo, planMontage, Player, SCRIPT } from './montage.js';
 import { projects, media, collectGarbage, exportProject, importProject, storageInfo, askPersist } from './projects.js';
 import { CLOUD_ENGINES, cloudHead } from './cloud3d.js';
@@ -206,12 +207,13 @@ const isFace = p => p.view === 'face';
 const isGrow = p => p.view === 'grow';
 const isHead = p => p.view === 'head';
 const isLong = p => p.view === 'long';
+const isCirc = p => p.view === 'circ';
 const isMesa = p => !!p.mesa && !(p.view || '').startsWith('ar-') && !isVec(p);
-const FAMS = ['Nube 3D', 'Mesa', 'Mesa 2', 'Vectors', 'Cuerpo', 'Flor 3D', 'Estratos', 'Long Movie', 'Cara 3D', 'Crecer', 'Rostro 3D', 'Física', 'Mosaico LED', 'Flujo de color'];
-function famOf(p) { return isLong(p) ? 'Long Movie' : isHead(p) ? 'Cara 3D' : isGrow(p) ? 'Crecer' : isFace(p) ? 'Rostro 3D' : isPhys(p) ? 'Física' : isMosaic(p) ? 'Mosaico LED' : isCflow(p) ? 'Flujo de color' : isStrata(p) ? 'Estratos' : isFlor(p) ? 'Flor 3D' : isBody(p) ? 'Cuerpo' : isM2(p) ? 'Mesa 2' : isVec(p) ? 'Vectors' : isMesa(p) ? 'Mesa' : 'Nube 3D'; }
+const FAMS = ['Nube 3D', 'Mesa', 'Mesa 2', 'Vectors', 'Cuerpo', 'Flor 3D', 'Estratos', 'Long Movie', 'Cara 3D', 'Crecer', 'Rostro 3D', 'Física', 'Mosaico LED', 'Flujo de color', 'Circuito'];
+function famOf(p) { return isCirc(p) ? 'Circuito' : isLong(p) ? 'Long Movie' : isHead(p) ? 'Cara 3D' : isGrow(p) ? 'Crecer' : isFace(p) ? 'Rostro 3D' : isPhys(p) ? 'Física' : isMosaic(p) ? 'Mosaico LED' : isCflow(p) ? 'Flujo de color' : isStrata(p) ? 'Estratos' : isFlor(p) ? 'Flor 3D' : isBody(p) ? 'Cuerpo' : isM2(p) ? 'Mesa 2' : isVec(p) ? 'Vectors' : isMesa(p) ? 'Mesa' : 'Nube 3D'; }
 function thumbOf(p) { return liveThumbs[p.name] || (p.factory && !(p.view || '').startsWith('ar-') ? 'thumbs/' + slug(p.name) + '.webp' : ''); }
 function renderPresetList() {
-  const list = all(), favCards = [], lib = {}; $('favlist').innerHTML = ''; $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = ''; $('grplist').innerHTML = ''; $('hdplist').innerHTML = ''; $('lmplist').innerHTML = '';
+  const list = all(), favCards = [], lib = {}; $('favlist').innerHTML = ''; $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = ''; $('grplist').innerHTML = ''; $('hdplist').innerHTML = ''; $('lmplist').innerHTML = ''; $('crplist').innerHTML = '';
   list.forEach((p, i) => {
     const b = document.createElement('button'); b.className = 'tcard' + (i === curIdx ? ' on' : ''); b.setAttribute('aria-label', p.name);
     const th = thumbOf(p);
@@ -222,7 +224,7 @@ function renderPresetList() {
     b.onclick = () => selectPreset(i);
     if (isFav(p.name)) { const f = b.cloneNode(true); f.onclick = () => selectPreset(i); favCards[favs.indexOf(p.name)] = f; }
     { const fam = famOf(p), c = b.cloneNode(true); c.onclick = () => selectPreset(i); (lib[fam] ||= []).push(c); }
-    (isLong(p) ? $('lmplist') : isHead(p) ? $('hdplist') : isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist')).appendChild(b);
+    (isCirc(p) ? $('crplist') : isLong(p) ? $('lmplist') : isHead(p) ? $('hdplist') : isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist')).appendChild(b);
   });
   favCards.forEach(f => f && $('favlist').appendChild(f));
   const al = $('alllist'); al.innerHTML = '';
@@ -669,6 +671,23 @@ function markMosaic() {
 }
 $('mzshuffle').onclick = () => { if (R && R.mosaic) R.mosaic.shuffle(); };
 $('mzkick').onclick = () => { cur.mzKick = !cur.mzKick; markMosaic(); dirty(); };
+// ---------- pestaña Circuito ----------
+buildKnobs('crknobs', CIRC_PARAMS);
+Object.keys(CR_PALS).forEach(name => { const b = document.createElement('button'); b.dataset.p = name;
+  const sw = CR_PALS[name].map(c => `<i style="display:inline-block;width:7px;height:12px;background:${c}"></i>`).join('');
+  b.innerHTML = sw + ' ' + name; b.onclick = () => { cur.view = 'circ'; cur.crPal = name; if (cur.crCol === 1) cur.crCol = 0; markCirc(); markView(); dirty(); }; $('crpals').appendChild(b); });
+CR_MODES.forEach(([name, tip], i) => { const b = document.createElement('button'); b.textContent = name; b.title = tip; b.dataset.m = i;
+  b.onclick = () => { cur.view = 'circ'; cur.crCol = i; markCirc(); markView(); dirty(); }; $('crmodes').appendChild(b); });
+function markCirc() {
+  [...$('crpals').children].forEach(b => b.classList.toggle('on', cur.view === 'circ' && (cur.crPal || 'Cobre') === b.dataset.p && (cur.crCol || 0) !== 1));
+  [...$('crmodes').children].forEach(b => b.classList.toggle('on', cur.view === 'circ' && (cur.crCol || 0) === +b.dataset.m));
+}
+$('crshuffle').onclick = () => { if (R && R.circ) R.circ.shuffle(); };
+$('crsvg').onclick = async () => {
+  if (!R || !R.circ || !R.circ.n || cur.view !== 'circ') { toast('Abre un preset de Circuito para exportar el fotograma'); return; }
+  const svg = R.circ.svg(cur); await saveBlob(new Blob([svg], { type: 'image/svg+xml' }), slug(cur.name) + '-' + new Date().toISOString().slice(11, 19).replace(/:/g, '') + '.svg');
+  toast('SVG exportado · ' + R.circ.n + ' trazos');
+};
 // ---------- pestaña Flujo de color ----------
 buildKnobs('cfknobs', CFLOW_PARAMS);
 Object.keys(CF_PALS).forEach(name => { const b = document.createElement('button'); b.dataset.p = name;
@@ -741,7 +760,7 @@ function uploadB() {
   else if ($('vidB').src) R.mesa2.uploadB($('vidB'));
 }
 function buildMesa() {
-  for (const k in knobUI) drawKnob(k); markVec(); markM2(); markBody(); markFlor(); markStrata(); markCflow(); markMosaic(); markPhys(); markFace(); markGrow(); markHead(); markLong(); if (R && R.flower) { R.flower.off = {}; R.flower.mut = null; } take = null;
+  for (const k in knobUI) drawKnob(k); markVec(); markM2(); markBody(); markFlor(); markStrata(); markCflow(); markMosaic(); markPhys(); markFace(); markGrow(); markHead(); markLong(); markCirc(); if (R && R.flower) { R.flower.off = {}; R.flower.mut = null; } take = null;
   [...$('trigs').querySelectorAll('.auto')].forEach(a => a.classList.toggle('on', !!(cur.auto || {})[a.dataset.k]));
   $('mesaon').classList.toggle('on', !!cur.mesa); $('mesaon').textContent = cur.mesa ? 'MESA: encendida' : 'MESA: apagada';
   $('keyon').checked = cur.keyOn !== false; $('tbar').value = cur.tbar ?? 1; $('bgcol').value = cur.bgColor || cur.palette[2]; $('edgecol').value = cur.edgeColor || cur.palette[3]; evoS.hue = 0; evoS.bgHue = 0;
@@ -865,7 +884,7 @@ let idleT; function poke() { document.body.classList.remove('hidden'); clearTime
 
 // ---------- gestos táctiles sobre la imagen ----------
 const ALLP = {};
-for (const L of [MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
+for (const L of [CIRC_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
   for (const p of L) if (!ALLP[p.k]) ALLP[p.k] = { ...p, d: p.d ?? DEFAULTS[p.k] };
 ALLP.tbar = { k: 'tbar', l: 'T-BAR', min: 0, max: 1, d: 1 }; ALLP.m2t = { k: 'm2t', l: 'T-BAR', min: 0, max: 1, d: 0 };
 let gestOn = store.get('gestures', true);
@@ -923,7 +942,7 @@ function renderGestList() {
   const html = gestRows().map(([g, l]) => `<div><b>${g}</b><span>${l}</span></div>`).join('');
   $('gestlist').innerHTML = html; $('glegend').innerHTML = `<h4>${cur.name}</h4>` + html; $('gestchk').checked = gestOn;
 }
-window.__g = { cur: () => cur, spec: () => curSpec(), sel: i => selectPreset(i), names: () => all().map(p => p.name), vid: () => ({ t: video.currentTime, paused: video.paused }), gest: () => gest };   // para las pruebas automáticas
+window.__g = { cur: () => cur, spec: () => curSpec(), sel: i => selectPreset(i), names: () => all().map(p => p.name), vid: () => ({ t: video.currentTime, paused: video.paused }), gest: () => gest, R: () => R };   // para las pruebas automáticas
 $('gestchk').onchange = () => { gestOn = $('gestchk').checked; store.set('gestures', gestOn); };
 let legT;
 const gest = new Gestures(canvas, ev => {

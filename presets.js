@@ -396,6 +396,40 @@ export const CFLOW_PARAMS = [
   { g: CG.m, k: 'cfHigh', l: 'Agudos→puntos', min: 0, max: 3, d: 1 },
   { g: CG.m, k: 'cfKickJump', l: 'Bombo→salto', min: 0, max: 3, d: 1 },
 ];
+// CIRCUITO: la imagen dibujada con trazos luminosos sobre una rejilla, como un circuito o un laberinto vivo (réplica de reel)
+const RG = { e: 'Estructura', l: 'Luz', r: 'Raíces y contornos', t: 'Trazo y halo', c: 'Color', m: 'Música' };
+export const CIRC_PARAMS = [
+  { g: RG.e, k: 'crCells', l: 'Rejilla', min: 40, max: 300, d: 150, step: 1 },
+  { g: RG.e, k: 'crDiag', l: 'Diagonales', min: 0, max: 1, d: 0.35 },
+  { g: RG.e, k: 'crContour', l: 'Seguir contornos', min: 0, max: 2, d: 0.6 },
+  { g: RG.e, k: 'crBoil', l: 'Ebullición', min: 0, max: 1, d: 1 },
+  { g: RG.e, k: 'crCont', l: 'Continuidad', min: 0, max: 1, d: 0.7 },
+  { g: RG.e, k: 'crFine', l: 'Textura fina', min: 0, max: 1.5, d: 0 },
+  { g: RG.l, k: 'crLo', l: 'Negro', min: 0, max: 0.7, d: 0.08 },
+  { g: RG.l, k: 'crHi', l: 'Blanco', min: 0.1, max: 1, d: 0.6 },
+  { g: RG.l, k: 'crDensity', l: 'Densidad', min: 0.2, max: 2, d: 1 },
+  { g: RG.l, k: 'crTrunk', l: 'Troncos', min: 0, max: 1, d: 0.35 },
+  { g: RG.l, k: 'crInv', l: 'Negativo', min: 0, max: 1, d: 0 },
+  { g: RG.r, k: 'crRoots', l: 'Raíces', min: 0, max: 2, d: 0.5 },
+  { g: RG.r, k: 'crRootLen', l: 'Largo raíces', min: 0.1, max: 2, d: 1 },
+  { g: RG.r, k: 'crBranch', l: 'Ramas', min: 0, max: 3, d: 1 },
+  { g: RG.r, k: 'crEdge', l: 'Bordes', min: 0, max: 1.5, d: 0.4 },
+  { g: RG.r, k: 'crIso', l: 'Curvas de nivel', min: 0, max: 10, d: 0, step: 1 },
+  { g: RG.r, k: 'crIsoSm', l: 'Curvas suaves', min: 0, max: 1, d: 0.3 },
+  { g: RG.t, k: 'crWidth', l: 'Grosor', min: 0.3, max: 4, d: 1 },
+  { g: RG.t, k: 'crGlow', l: 'Halo', min: 0, max: 3, d: 1 },
+  { g: RG.t, k: 'crGlowR', l: 'Radio halo', min: 0.3, max: 3, d: 1 },
+  { g: RG.t, k: 'crWide', l: 'Resplandor', min: 0, max: 2, d: 0.6 },
+  { g: RG.t, k: 'crWhite', l: 'Núcleo blanco', min: 0, max: 1, d: 0.6 },
+  { g: RG.t, k: 'crGain', l: 'Intensidad', min: 0.2, max: 3, d: 1 },
+  { g: RG.t, k: 'crTrail', l: 'Persistencia', min: 0, max: 0.97, d: 0.3 },
+  { g: RG.t, k: 'crPads', l: 'Pads', min: 0, max: 1, d: 0 },
+  { g: RG.c, k: 'crHue', l: 'Tono (°)', min: -180, max: 180, d: 0 },
+  { g: RG.c, k: 'crSat', l: 'Saturación', min: 0, max: 2, d: 1 },
+  { g: RG.m, k: 'crBass', l: 'Graves→brillo', min: 0, max: 2, d: 0.6 },
+  { g: RG.m, k: 'crKick', l: 'Bombo→barajar', min: 0, max: 1, d: 0.7 },
+  { g: RG.m, k: 'crHigh', l: 'Agudos→ebullición', min: 0, max: 2, d: 0.5 },
+];
 // MOSAICO LED: pantalla de LEDs con columnas de filamentos enredados y teselas de ondas (réplica de vídeo)
 const MG = { b: 'Bloques', f: 'Filamentos y destellos', c: 'Color', t: 'Teselas', l: 'LEDs', m: 'Cámara y música' };
 export const MOSAIC_PARAMS = [
@@ -745,6 +779,8 @@ for (const p of FLOWER_PARAMS) BASE[p.k] = p.d;
 for (const p of STRATA_PARAMS) BASE[p.k] = p.d;
 for (const p of CFLOW_PARAMS) BASE[p.k] = p.d;
 for (const p of MOSAIC_PARAMS) BASE[p.k] = p.d;
+for (const p of CIRC_PARAMS) BASE[p.k] = p.d;
+Object.assign(BASE, { crPal: 'Cobre', crCol: 0 });
 for (const p of PHYS_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { phMode: 'memb' });
 for (const p of FACE_PARAMS) BASE[p.k] = p.d;
@@ -1017,6 +1053,15 @@ export const FACTORY = [
     mods: [{ t: 'vAmp', s: 'low', a: 0.5 }, { t: 'vBright', s: 'kick', a: 0.3 }] },
   { name: 'Matriz de puntos', ...BASE, view: 'dots', palette: PALETTES.Blanco, cell: 9, cut: 0.2, sparkle: 0, exposure: 1.2,
     mods: [{ t: 'bright', s: 'low', a: 0.25 }] },
+  // CIRCUITO (la imagen como un circuito de trazos luminosos que hierve)
+  { name: 'Circuito · Cobre', ...BASE, view: 'circ', crCells: 200, crWidth: 1.4, crGlow: 1.5, crWhite: 0.4, crDiag: 0.6, crTrunk: 0.2, crHi: 0.8, crContour: 0.3, bloom: 0.12, vignette: 0.12 },
+  { name: 'Circuito · Fósforo', ...BASE, view: 'circ', crPal: 'Fósforo', crBoil: 0.06, crTrail: 0.86, crDiag: 0.15, crGlow: 0.8, crWhite: 0.45, crWidth: 0.8, crRoots: 0.3, crFine: 0.15, bloom: 0.1, grain: 0.04 },
+  { name: 'Circuito · Placa base', ...BASE, view: 'circ', crPal: 'Oro', crCells: 90, crDiag: 0.55, crContour: 1.2, crBoil: 0.03, crPads: 0.6, crWidth: 1.5, crGlow: 0.5, crWhite: 0.3, crRoots: 0.4, crFine: 0, crTrail: 0, crKick: 0.25, bloom: 0.1 },
+  { name: 'Circuito · Relámpago', ...BASE, view: 'circ', crPal: 'Hielo', crRoots: 1.6, crRootLen: 1.6, crBranch: 1.6, crDensity: 0.55, crDiag: 0.8, crGlow: 1.6, crGlowR: 1.4, crTrail: 0.25, crWhite: 0.75, crFine: 0.2, bloom: 0.2 },
+  { name: 'Circuito · Laberinto neón', ...BASE, view: 'circ', crPal: 'Neón', crCol: 2, crCells: 70, crDiag: 0, crContour: 1.5, crBoil: 0.02, crWidth: 1.4, crGlow: 0.9, crFine: 0, crRoots: 0, crDensity: 1.3, crKick: 0.35, bloom: 0.15 },
+  { name: 'Circuito · Raíces de luz', ...BASE, view: 'circ', crPal: 'Oro', crTrunk: 0.7, crRoots: 1.1, crDiag: 0.9, crBoil: 0.25, crTrail: 0.5, crGlow: 1.2, crFine: 0.3, bloom: 0.15 },
+  { name: 'Circuito · Color real', ...BASE, view: 'circ', crCol: 1, crCells: 190, crFine: 0.7, crBoil: 0.6, crGlow: 0.8, crWhite: 0.3, crDensity: 1.2, bloom: 0.1 },
+  { name: 'Circuito · Curvas de nivel', ...BASE, view: 'circ', crPal: 'Tiza', crIso: 7, crIsoSm: 0.8, crDensity: 0.35, crBoil: 0.1, crRoots: 0, crFine: 0, crGlow: 0.6, crWhite: 0.5, bloom: 0.1 },
 ];
 
 export function applyMods(base, mods, src) {

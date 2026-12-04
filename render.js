@@ -14,6 +14,7 @@ import { FaceScan } from './face.js';
 import { Growth } from './grow.js';
 import { Head3D } from './head3d.js';
 import { LongMovie } from './longmovie.js';
+import { Circuit } from './circuit.js';
 import { FS_FX, VS_LINES, FS_LINES, VS_VOX, FS_VOX, FS_SCAN, makeGlyphAtlas } from './fx.js';
 const FS_POST = `#version 300 es
 precision highp float;
@@ -397,6 +398,7 @@ export class Renderer {
     if (P.view === 'strata') { if (!this.strata) this.strata = new Strata(gl, this); this.strata.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'flor') { if (!this.flower) this.flower = new Flower(gl, this); this.flower.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'body') { if (!this.body) this.body = new BodyFX(gl, this); this.body.draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'circ') { if (!this.circ) this.circ = new Circuit(gl, this); this.circ.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'vec') { if (!this.vec) this.vec = new Vectors(gl, this); this.vec.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'fluid' || P.view === 'particles') this.sim.step(P, t);
     if (P.view === 'fluid') { if (!this.sim.drawFluid(P, this.outT, W, H)) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); } return; }

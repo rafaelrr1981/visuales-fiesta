@@ -326,7 +326,7 @@ input[type=range]:disabled{opacity:.35;cursor:default}
   </div>
   <div class="tabs" role="tablist">
     <button class="ib" data-sec="lib" data-tab="projects" data-ico="folder" aria-label="Proyectos"></button><button class="ib" data-sec="lib" data-tab="favs" data-ico="heart" aria-label="Favoritos"></button><button class="ib on" data-sec="lib" data-tab="presets" data-ico="grid" aria-label="Presets"></button>
-    <button data-sec="fx" data-tab="cloud">Nube 3D</button><button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button>
+    <button data-sec="fx" data-tab="cloud">Nube 3D</button><button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button><button data-sec="fx" data-tab="circ">Circuito</button>
     <button class="ib" data-sec="scene" data-tab="layers" data-ico="layers" aria-label="Capas"></button><button class="ib" data-sec="scene" data-tab="source" data-ico="camera" aria-label="Fuente"></button><button class="ib" data-sec="scene" data-tab="audio" data-ico="speaker" aria-label="Audio"></button><button class="ib" data-sec="scene" data-tab="params" data-ico="sliders" aria-label="Ajustes"></button>
   </div>
   <div class="body">
@@ -483,6 +483,15 @@ input[type=range]:disabled{opacity:.35;cursor:default}
       <div id="cfknobs"></div>
       <div class="row"><label for="cfbg">Color de fondo</label><span></span><input type="color" id="cfbg" style="grid-column:1/-1;width:100%;height:36px;border:0;background:none"></div>
       <p class="note">Las bandas de color fluyen por la retícula: «Bandas» las hace más finas o anchas, «Dirección» las inclina, «Dureza» pasa de degradado a franjas nítidas y «Color×altura» hace que las cumbres cambien de color. Con «✋ Pintar con el dedo», al arrastrar sobre la imagen la retícula se ondula como una tela y el color se desvía a tu paso (los gestos de cambiar preset quedan desactivados mientras tanto). «Cámara→ondas» hace que el movimiento de la gente mande ondas suaves por la tela; «Silueta» la levanta un poco donde hay alguien.</p>
+    </section>
+    <section class="pane" id="p-circ">
+      <h3>Presets de Circuito</h3>
+      <div class="tgrid" id="crplist"></div>
+      <p class="note" style="margin:6px 0 4px">Paleta</p><div class="btns" id="crpals"></div>
+      <p class="note" style="margin:6px 0 4px">Color de cada trazo</p><div class="btns" id="crmodes"></div>
+      <div class="btns"><button id="crshuffle" class="primary">Barajar</button><button id="crsvg">Exportar fotograma en SVG</button></div>
+      <div id="crknobs"></div>
+      <p class="note">La imagen se dibuja con trazos luminosos sobre una rejilla, como un circuito: donde hay luz los tramos se encienden y forman un laberinto denso; en la penumbra solo aguantan los troncos, y desde el borde de la luz salen raíces hacia la oscuridad. «Ebullición» rehace el laberinto en cada fotograma (1) o lo deja quieto (0); «Seguir contornos» hace que los caminos corran por los bordes de la imagen; «Diagonales» pasa de circuito recto a orgánico. Todo es vectorial: «Exportar fotograma en SVG» guarda el dibujo para Illustrator o para imprimir.</p>
     </section>
     <section class="pane" id="p-strata">
       <h3>Presets de Estratos</h3>
