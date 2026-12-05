@@ -25,7 +25,8 @@ const FAM = {
   'Cara 3D': { v1: { k: 'hdTilt' }, h1: { k: 'hdYaw' }, p2: { k: 'hdZoom', mul: 1 }, p3: { k: 'hdPuff' }, v2: { k: 'hdSpin' }, h2: { k: 'hdLAz' } },
   'Mundos': { v1: { k: 'black', inv: 1 }, h1: { k: 'wLight' }, p2: { k: 'wGrid', mul: 1 }, p3: { k: 'wCharScale' }, v2: { k: 'wSpeed' }, h2: { k: 'wAmb' } },
   'Espectro': { h1: { k: 'sxExtrude' }, p2: { k: 'sxHeight', mul: 1 }, p3: { k: 'sxStripes' }, v2: { k: 'sxRise' }, h2: { k: 'sxGlow' } },
-  'Sintetizador': { h1: { k: 'syLDepth' }, p2: { k: 'syZoom', mul: 1 }, p3: { k: 'syLines', mul: 1 }, v2: { k: 'syFold' }, h2: { k: 'syMoDf' } },
+  // un dedo, libre en las dos direcciones: el mezclador de 4 esquinas sobre la propia imagen; 2 y 3 dedos, según el preset (syGest)
+  'Sintetizador': { xy1: { act: 'mix' }, p2: { k: 'syZoom', mul: 1 }, p3: { k: 'syLines', mul: 1 }, v2: { k: 'black', inv: 1 }, h2: { k: 'syMoDf' } },
   'Circuito': { v1: { k: 'crLo', inv: 1 }, h1: { k: 'crDiag' }, p2: { k: 'crCells', mul: 1, inv: 1 }, p3: { k: 'crGlow' }, v2: { k: 'crTrail' }, h2: { k: 'crBoil' } },
   'Long Movie': { v1: { k: 'lmMosh' }, h1: { act: 'scrub' }, p2: { k: 'lmBlock' }, p3: { k: 'lmPaint' }, v2: { k: 'lmKey' }, h2: { k: 'lmGrade' } },
 };
@@ -45,7 +46,9 @@ export function gestureSpec(fam, P, video) {
   let m = fam === 'Física' ? PHYS[P.phMode || 'memb'] || PHYS.memb : fam === 'Cara 3D' && P.hdFx ? fxGestures(P.hdFx) || FAM[fam] : FAM[fam];
   if (!m) m = P.view === 'fluid' ? FLUID : flat ? FLAT : ORBIT;
   m = { ...m, r3: { k: 'hue', wrap: 1 }, t2: 'reset' }; if (!m.h2) m.h2 = { k: 'saturation' };
-  if (fam !== 'Circuito') m.v1 = { k: 'black', inv: 1 };   // un dedo arriba/abajo: cantidad de negro en todos los efectos (Circuito usa su propio «Negro»)
+  if (fam === 'Sintetizador' && P.syGest) for (const [s, k] of Object.entries(P.syGest)) m[s] = { k, ...(s === 'p3' && /syLines|syZoom|syFbZoom/.test(k) ? { mul: 1 } : {}) };
+  if (m.xy1) { delete m.v1; delete m.h1; }
+  else if (fam !== 'Circuito') m.v1 = { k: 'black', inv: 1 };   // un dedo arriba/abajo: cantidad de negro en todos los efectos (Circuito usa su propio «Negro»)
   // efectos que tratan el vídeo (Mesa, Mesa 2, cámara plana, Long Movie): un dedo a los lados rebobina y avanza,
   // y el toque con dos dedos pausa; los generativos conservan sus parámetros aunque la entrada sea un vídeo
   const onVideo = fam === 'Long Movie' ? video === 'montage' : !!video && (fam === 'Mesa' || fam === 'Mesa 2' || flat);
@@ -53,14 +56,14 @@ export function gestureSpec(fam, P, video) {
   if (onVideo) { m.h1 = { act: 'scrub' }; m.t2 = 'play'; }
   return m;
 }
-export const GESTURE_NAMES = { v1: '1 dedo ↕', h1: '1 dedo ↔', p2: 'Pellizco 2 dedos', p3: 'Pellizco 3 dedos', v2: '2 dedos ↕', r3: 'Girar 3 dedos', h2: '2 dedos ↔', t2: 'Toque con 2 dedos', t1: 'Toque', hold: 'Mantener pulsado' };
+export const GESTURE_NAMES = { xy1: '1 dedo (arrastrar)', v1: '1 dedo ↕', h1: '1 dedo ↔', p2: 'Pellizco 2 dedos', p3: 'Pellizco 3 dedos', v2: '2 dedos ↕', r3: 'Girar 3 dedos', h2: '2 dedos ↔', t2: 'Toque con 2 dedos', t1: 'Toque', hold: 'Mantener pulsado' };
 
 // Reconocedor: emite on({ type, g, d }) con
 //   start/move/end  g = v1|h1|p2|p3|v2|h2|r3, d = desplazamiento (fracción de pantalla), escala o ángulo acumulado
 //   tap             n = dedos del toque          hold  un dedo quieto 0,55 s
 export class Gestures {
   constructor(el, on) {
-    this.el = el; this.on = on; this.pts = new Map(); this.g = null; this.wait = false; this.enabled = true;
+    this.el = el; this.on = on; this.pts = new Map(); this.g = null; this.wait = false; this.enabled = true; this.free1 = () => false;
     this.t0 = 0; this.maxN = 0; this.travel = 0; this.held = false; this.holdT = 0;
     el.addEventListener('pointerdown', e => this.down(e));
     el.addEventListener('pointermove', e => this.move(e));
@@ -102,7 +105,7 @@ export class Gestures {
     const dx = s.cx - b.cx, dy = s.cy - b.cy, sc = s.d / b.d;
     if (!this.g) {
       let g = null;
-      if (s.n === 1 && Math.hypot(dx, dy) > 12) g = Math.abs(dy) > Math.abs(dx) ? 'v1' : 'h1';
+      if (s.n === 1 && Math.hypot(dx, dy) > 12) g = this.free1() ? 'xy1' : Math.abs(dy) > Math.abs(dx) ? 'v1' : 'h1';
       else if (s.n === 2) { if (Math.abs(Math.log(sc)) > 0.09) g = 'p2'; else if (Math.hypot(dx, dy) > 20) g = Math.abs(dy) > Math.abs(dx) ? 'v2' : 'h2'; }
       else if (s.n === 3) { if (Math.abs(this.rot) > 0.2) g = 'r3'; else if (Math.abs(Math.log(sc)) > 0.11) g = 'p3'; }
       if (!g) return;
@@ -110,7 +113,7 @@ export class Gestures {
       this.on({ type: 'start', g }); return;
     }
     const g = this.g;
-    this.d = g === 'v1' || g === 'v2' ? -dy / H : g === 'h1' || g === 'h2' ? dx / W : g === 'r3' ? this.rot : sc;
+    this.d = g === 'xy1' ? [dx / W, dy / H] : g === 'v1' || g === 'v2' ? -dy / H : g === 'h1' || g === 'h2' ? dx / W : g === 'r3' ? this.rot : sc;
     this.on({ type: 'move', g, d: this.d });
   }
   up(e, cancel) {

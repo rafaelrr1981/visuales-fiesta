@@ -1161,7 +1161,7 @@ function resetGestures() {
 // leyenda: qué hace cada gesto en el preset abierto (panel y al mantener pulsado)
 function gestRows() {
   const sp = curSpec(), N = GESTURE_NAMES, lab = s => s.act === 'scrub' ? 'Rebobinar / avanzar' : ALLP[s.k]?.l || s.k;
-  const rows = ['v1', 'h1', 'p2', 'p3', 'v2', 'h2', 'r3'].map(g => [N[g], lab(sp[g])]);
+  const rows = ['xy1', 'v1', 'h1', 'p2', 'p3', 'v2', 'h2', 'r3'].filter(g => sp[g]).map(g => [N[g], sp[g].act === 'mix' ? 'Mezclador de las 4 esquinas (A·B·C·D)' : lab(sp[g])]);
   rows.push([N.t2, sp.t2 === 'play' ? 'Reproducir / pausa' : 'Volver a los valores del preset'], [N.t1, 'Mostrar u ocultar los controles']);
   return rows;
 }
@@ -1172,6 +1172,13 @@ function renderGestList() {
 window.__g = { ff: cv => fullFace(cv), cur: () => cur, spec: () => curSpec(), sel: i => selectPreset(i), names: () => all().map(p => p.name), vid: () => ({ t: video.currentTime, paused: video.paused }), gest: () => gest, R: () => R,
   wAdd: async (kind, url) => { const b = await (await fetch(url)).blob(); await addWorldItem(kind, await fileCanvas(b)); return wItems.map(i => [i.type, i.sub || i.cat, i.name]); }, wItems: () => wItems };   // para las pruebas automáticas
 $('gestchk').onchange = () => { gestOn = $('gestchk').checked; store.set('gestures', gestOn); };
+// mezclador sobre la imagen: ligero mientras se arrastra (solo los valores), y al soltar se refresca el panel
+function padLive() { const { x, y } = syPad, w = [(1 - x) * (1 - y), x * (1 - y), (1 - x) * y, x * y], top = w.indexOf(Math.max(...w));
+  for (const q of SYN_PARAMS) cur[q.k] = q.step ? syCorners[top][q.k] : w.reduce((s, wi, i) => s + wi * syCorners[i][q.k], 0);
+  for (const k of SYCOL) cur[k] = xh([0, 1, 2].map(c => w.reduce((s, wi, i) => s + wi * hx(syCorners[i][k])[c], 0)));
+  cur.syMod = clone(syCorners[top].syMod); cur.syPal = ''; }
+function mixHud() { const { x, y } = syPad, w = [(1 - x) * (1 - y), x * (1 - y), (1 - x) * y, x * y];
+  ghud('Mezclador', w.map((v, i) => 'ABCD'[i] + ' ' + Math.round(v * 100)).join(' · '), x); }
 let legT;
 const gest = new Gestures(canvas, ev => {
   if (ev.type === 'tap') {
@@ -1196,14 +1203,17 @@ const gest = new Gestures(canvas, ev => {
     const s = curSpec()[g]; gs.slot = s || null; if (!s) return;
     if ((g === 'v1' || g === 'h1') && cur.view === 'cflow' && cur.cfFinger) { gs.slot = null; return; }   // pintando con el dedo
     if (s.act === 'scrub') { const vm = vidMode(); gs.base = vm === 'montage' ? lm.player.lastTau : video.currentTime; scrub(0); return; }
+    if (s.act === 'mix') { gs.base = { ...syPad }; mixHud(); return; }
     if (s.k === 'fxScene' && cur.hdFx && R && R.head && R.head.fx) { cur.fxScene = R.head.fx.lastSP = R.head.fx.sc; }   // las escenas siguen desde la que se ve
     gs.base = gval(s.k); showParam(s.k); return;
   }
   const s = gs.slot; if (!s) return;
   if (s.act === 'scrub') { scrub(ev.d, ev.type === 'end'); return; }
+  if (s.act === 'mix') { if (ev.type === 'end') { gs.slot = null; padMix(); return; } syPad = { x: Math.max(0, Math.min(1, gs.base.x + ev.d[0] * 1.3)), y: Math.max(0, Math.min(1, gs.base.y + ev.d[1] * 1.3)) }; padLive(); mixHud(); return; }
   gApply(s, g, ev.d);
   if (ev.type === 'end') { gs.slot = null; dirty(); }
 });
+gest.free1 = () => gestOn && !!curSpec().xy1;
 addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '') || $('dlg').open) return; if (e.key === 'ArrowRight') selectPreset(curIdx + 1); if (e.key === 'ArrowLeft') selectPreset(curIdx - 1); if (e.key === 'h') document.body.classList.toggle('hidden'); });
 
 // ---------- capas (como en Photoshop) ----------
