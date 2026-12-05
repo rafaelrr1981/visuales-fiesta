@@ -25,6 +25,7 @@ const FAM = {
   'Cara 3D': { v1: { k: 'hdTilt' }, h1: { k: 'hdYaw' }, p2: { k: 'hdZoom', mul: 1 }, p3: { k: 'hdPuff' }, v2: { k: 'hdSpin' }, h2: { k: 'hdLAz' } },
   'Mundos': { v1: { k: 'black', inv: 1 }, h1: { k: 'wLight' }, p2: { k: 'wGrid', mul: 1 }, p3: { k: 'wCharScale' }, v2: { k: 'wSpeed' }, h2: { k: 'wAmb' } },
   'Espectro': { h1: { k: 'sxExtrude' }, p2: { k: 'sxHeight', mul: 1 }, p3: { k: 'sxStripes' }, v2: { k: 'sxRise' }, h2: { k: 'sxGlow' } },
+  'Sintetizador': { h1: { k: 'syLDepth' }, p2: { k: 'syZoom', mul: 1 }, p3: { k: 'syLines', mul: 1 }, v2: { k: 'syFold' }, h2: { k: 'syMoDf' } },
   'Circuito': { v1: { k: 'crLo', inv: 1 }, h1: { k: 'crDiag' }, p2: { k: 'crCells', mul: 1, inv: 1 }, p3: { k: 'crGlow' }, v2: { k: 'crTrail' }, h2: { k: 'crBoil' } },
   'Long Movie': { v1: { k: 'lmMosh' }, h1: { act: 'scrub' }, p2: { k: 'lmBlock' }, p3: { k: 'lmPaint' }, v2: { k: 'lmKey' }, h2: { k: 'lmGrade' } },
 };

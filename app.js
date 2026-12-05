@@ -3,7 +3,8 @@ import { DetailDepth } from './detail.js';
 import { ARMode } from './ar.js';
 import { Renderer } from './render.js';
 import { AudioEngine, SpectrumEditor, BAND_COLORS } from './audio.js';
-import { MOD_INFO, PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, CIRC_PARAMS, WORLD_PARAMS, SPECTRO_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
+import { MOD_INFO, PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, CIRC_PARAMS, WORLD_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, SY_PALS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
+import { SY_SRC } from './synth.js';
 import { VMODES } from './vectors.js';
 import { BMODES, BAXES } from './bodyfx.js';
 import { FSHAPES, FRENDER, FCOMP } from './flower.js';
@@ -200,7 +201,7 @@ function selectPreset(i) {
   requestAnimationFrame(() => { const c = document.querySelector('.pane.on .tcard.on'); if (c && !$('sheet').classList.contains('closed')) c.scrollIntoView({ block: 'nearest' }); });
   if (cur.view.startsWith('ar-') && !inAR && typeof inAR !== 'undefined') toast('Efecto AR: pulsa «AR» y mueve el móvil por la sala'); store.set('last', curIdx);
 }
-function refreshUI() { thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; try { renderGestList(); } catch {} }
+function refreshUI() { thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; try { renderGestList(); } catch {} try { markSynth(); } catch {} }
 // miniaturas: las de fábrica vienen hechas (thumbs/); las tuyas se capturan solas de la pantalla al usarlas
 const slug = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 let liveThumbs = store.get('thumbs', {});
@@ -219,9 +220,10 @@ const isLong = p => p.view === 'long';
 const isCirc = p => p.view === 'circ';
 const isWorld = p => p.view === 'world';
 const isSpectro = p => p.view === 'spectro';
+const isSynth = p => p.view === 'synth';
 const isMesa = p => !!p.mesa && !(p.view || '').startsWith('ar-') && !isVec(p);
-const FAMS = ['Nube 3D', 'Mesa', 'Mesa 2', 'Vectors', 'Cuerpo', 'Flor 3D', 'Estratos', 'Long Movie', 'Cara 3D', 'Crecer', 'Rostro 3D', 'Física', 'Mosaico LED', 'Flujo de color', 'Circuito', 'Mundos', 'Espectro'];
-function famOf(p) { return isSpectro(p) ? 'Espectro' : isWorld(p) ? 'Mundos' : isCirc(p) ? 'Circuito' : isLong(p) ? 'Long Movie' : isHead(p) ? 'Cara 3D' : isGrow(p) ? 'Crecer' : isFace(p) ? 'Rostro 3D' : isPhys(p) ? 'Física' : isMosaic(p) ? 'Mosaico LED' : isCflow(p) ? 'Flujo de color' : isStrata(p) ? 'Estratos' : isFlor(p) ? 'Flor 3D' : isBody(p) ? 'Cuerpo' : isM2(p) ? 'Mesa 2' : isVec(p) ? 'Vectors' : isMesa(p) ? 'Mesa' : 'Nube 3D'; }
+const FAMS = ['Nube 3D', 'Mesa', 'Mesa 2', 'Vectors', 'Cuerpo', 'Flor 3D', 'Estratos', 'Long Movie', 'Cara 3D', 'Crecer', 'Rostro 3D', 'Física', 'Mosaico LED', 'Flujo de color', 'Circuito', 'Mundos', 'Espectro', 'Sintetizador'];
+function famOf(p) { return isSynth(p) ? 'Sintetizador' : isSpectro(p) ? 'Espectro' : isWorld(p) ? 'Mundos' : isCirc(p) ? 'Circuito' : isLong(p) ? 'Long Movie' : isHead(p) ? 'Cara 3D' : isGrow(p) ? 'Crecer' : isFace(p) ? 'Rostro 3D' : isPhys(p) ? 'Física' : isMosaic(p) ? 'Mosaico LED' : isCflow(p) ? 'Flujo de color' : isStrata(p) ? 'Estratos' : isFlor(p) ? 'Flor 3D' : isBody(p) ? 'Cuerpo' : isM2(p) ? 'Mesa 2' : isVec(p) ? 'Vectors' : isMesa(p) ? 'Mesa' : 'Nube 3D'; }
 function thumbOf(p) { return liveThumbs[p.name] || (p.factory && !(p.view || '').startsWith('ar-') ? 'thumbs/' + slug(p.name) + '.webp' : ''); }
 function renderPresetList() {
   const list = all(), favCards = [], lib = {}; $('favlist').innerHTML = ''; $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = ''; $('grplist').innerHTML = ''; $('hdplist').innerHTML = ''; $('lmplist').innerHTML = ''; $('crplist').innerHTML = ''; $('wplist').innerHTML = ''; $('sxplist').innerHTML = '';
@@ -230,12 +232,12 @@ function renderPresetList() {
     const th = thumbOf(p);
     if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.onerror = () => im.remove(); b.appendChild(im); }
     else { const s = document.createElement('div'); s.className = 'tsw'; p.palette.forEach(c => { const x = document.createElement('b'); x.style.background = c; s.appendChild(x); }); b.appendChild(s); }
-    const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
+    const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
     if (isFav(p.name)) b.classList.add('isfav');
     b.onclick = () => selectPreset(i);
     if (isFav(p.name)) { const f = b.cloneNode(true); f.onclick = () => selectPreset(i); favCards[favs.indexOf(p.name)] = f; }
     { const fam = famOf(p), c = b.cloneNode(true); c.onclick = () => selectPreset(i); (lib[fam] ||= []).push(c); }
-    (isSpectro(p) ? $('sxplist') : isWorld(p) ? $('wplist') : isCirc(p) ? $('crplist') : isLong(p) ? $('lmplist') : isHead(p) ? $('hdplist') : isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist')).appendChild(b);
+    (isSynth(p) ? $('syplist') : isSpectro(p) ? $('sxplist') : isWorld(p) ? $('wplist') : isCirc(p) ? $('crplist') : isLong(p) ? $('lmplist') : isHead(p) ? $('hdplist') : isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist')).appendChild(b);
   });
   favCards.forEach(f => f && $('favlist').appendChild(f));
   const al = $('alllist'); al.innerHTML = '';
@@ -781,6 +783,82 @@ canvas.addEventListener('pointermove', e => { if (wDrag !== e.pointerId || !R.wo
 for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, e => { if (wDrag === e.pointerId) { R.world && R.world.dragEnd(); wDrag = null; } });
 // ---------- pestaña Circuito ----------
 buildKnobs('crknobs', CIRC_PARAMS);
+// ---------- pestaña Sintetizador: mezclador de 4 esquinas, mutar/nuevo, paletas y faders con música ----------
+const toSynth = () => { if (cur.view !== 'synth') { const i = all().findIndex(isSynth); if (i >= 0) selectPreset(i); } };
+const SYK = Object.fromEntries(SYN_PARAMS.map(p => [p.k, p])), syRows = {}, SYCOL = ['syC1', 'syC2', 'syC3', 'syC4', 'syBg'];
+const syFmt = (p, v) => p.step ? String(Math.round(v)) : p.max - p.min >= 20 ? (+v).toFixed(0) : (+v).toFixed(2);
+function syncRow(k) { const o = syRows[k]; if (!o) return; const p = SYK[k], v = cur[k] ?? p.d; o.r.value = v; o.val.textContent = syFmt(p, v);
+  const m = (cur.syMod || {})[k]; o.mb.textContent = m ? '♪' + SY_SRC[m[0]][0] : '♪'; o.mb.classList.toggle('on', !!m); o.amt.hidden = !m;
+  if (m) { o.ar.value = m[1]; o.ai.textContent = Math.round(m[1] * 100) + '%'; } }
+(function buildSynth() {
+  const box = $('syfaders'); let g = null, wrap; const DEF_OPEN = ['Forma', 'Líneas', 'Moiré'];
+  for (const p of SYN_PARAMS) {
+    if (p.g !== g) { g = p.g; const gg = g, h = document.createElement('div'); h.className = 'sygrp'; h.textContent = g; wrap = document.createElement('div');
+      const w = wrap, set = o => { h.classList.toggle('open', o); w.hidden = !o; }; set(store.get('syOpen', DEF_OPEN).includes(g));
+      h.onclick = () => { const o = w.hidden; set(o); const L = store.get('syOpen', DEF_OPEN).filter(x => x !== gg); if (o) L.push(gg); store.set('syOpen', L); }; box.append(h, wrap); }
+    const row = document.createElement('div'); row.className = 'syrow';
+    const lab = document.createElement('span'); lab.textContent = p.l;
+    const r = document.createElement('input'); r.type = 'range'; r.min = p.min; r.max = p.max; r.step = p.step || (p.max - p.min) / 1000; r.setAttribute('aria-label', p.l);
+    const val = document.createElement('i'), mb = document.createElement('button'); mb.setAttribute('aria-label', 'Música para ' + p.l);
+    const amt = document.createElement('div'); amt.className = 'syamt'; const ar = document.createElement('input'); ar.type = 'range'; ar.min = -1; ar.max = 1; ar.step = 0.01; ar.setAttribute('aria-label', 'Cantidad de música para ' + p.l); const ai = document.createElement('i'); amt.append(ar, ai);
+    r.oninput = () => { toSynth(); cur[p.k] = +r.value; val.textContent = syFmt(p, +r.value); dirty(); };
+    mb.onclick = () => { toSynth(); const M = cur.syMod = { ...(cur.syMod || {}) }, m = M[p.k] || [0, 0.4], n = (m[0] + 1) % SY_SRC.length;
+      if (n === 0) delete M[p.k]; else M[p.k] = [n, m[1] || 0.4]; syncRow(p.k); dirty(); toast(p.l + ': ' + SY_SRC[n][1]); };
+    ar.oninput = () => { const M = cur.syMod = { ...(cur.syMod || {}) }; if (!M[p.k]) return; M[p.k] = [M[p.k][0], +ar.value]; ai.textContent = Math.round(ar.value * 100) + '%'; dirty(); };
+    row.append(lab, r, val, mb); wrap.append(row, amt); syRows[p.k] = { r, val, mb, amt, ar, ai };
+  }
+  Object.entries(SY_PALS).forEach(([name, c]) => { const b = document.createElement('button'); b.dataset.p = name;
+    b.innerHTML = c.slice(0, 4).map(x => `<i style="display:inline-block;width:7px;height:12px;background:${x}"></i>`).join('') + ' ' + name;
+    b.onclick = () => { toSynth(); cur.syPal = name; SYCOL.forEach((k, i) => cur[k] = c[i]); markSynth(); dirty(); }; $('sypals').appendChild(b); });
+  document.querySelectorAll('.sycols input').forEach(i => i.oninput = () => { toSynth(); cur[i.dataset.k] = i.value; cur.syPal = ''; markSynth(); dirty(); });
+})();
+// mezclador: cada esquina guarda un juego completo de mandos; el punto los mezcla (bilineal; colores en RGB)
+const snapSy = p => { const o = { name: p.name, syMod: clone(p.syMod || {}) }; for (const q of SYN_PARAMS) o[q.k] = p[q.k] ?? q.d; for (const k of SYCOL) o[k] = p[k] || '#000000'; return o; };
+let syCorners = store.get('syCorners', null), syPad = { x: 0.5, y: 0.5 };
+if (!syCorners || syCorners.length !== 4) syCorners = FACTORY.filter(isSynth).slice(0, 4).map(snapSy);
+const hx = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }, xh = a => '#' + a.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+function padMix() { const { x, y } = syPad, w = [(1 - x) * (1 - y), x * (1 - y), (1 - x) * y, x * y], top = w.indexOf(Math.max(...w));
+  for (const q of SYN_PARAMS) cur[q.k] = q.step ? syCorners[top][q.k] : w.reduce((s, wi, i) => s + wi * syCorners[i][q.k], 0);
+  for (const k of SYCOL) cur[k] = xh([0, 1, 2].map(c => w.reduce((s, wi, i) => s + wi * hx(syCorners[i][k])[c], 0)));
+  cur.syMod = clone(syCorners[top].syMod); cur.syPal = ''; markSynth(); dirty(); }
+function drawPad() { const c = $('sypad'), r = c.getBoundingClientRect(); if (!r.width) return; const d = devicePixelRatio || 1, W = Math.round(r.width * d), H = Math.round(r.height * d);
+  if (c.width !== W) { c.width = W; c.height = H; } const x = c.getContext('2d'); x.clearRect(0, 0, W, H);
+  const pos = [[0, 0], [1, 0], [0, 1], [1, 1]];
+  syCorners.forEach((k, i) => { const g = x.createRadialGradient(pos[i][0] * W, pos[i][1] * H, 0, pos[i][0] * W, pos[i][1] * H, W * 0.75);
+    const cs = [k.syC1, k.syC2, k.syC3, k.syC4]; g.addColorStop(0, cs[1] + 'aa'); g.addColorStop(0.5, cs[2] + '33'); g.addColorStop(1, cs[3] + '00'); x.fillStyle = g; x.fillRect(0, 0, W, H); });
+  x.strokeStyle = 'rgba(0,240,255,.25)'; x.lineWidth = d; for (let i = 1; i < 8; i++) { x.beginPath(); x.moveTo(i * W / 8, 0); x.lineTo(i * W / 8, H); x.moveTo(0, i * H / 8); x.lineTo(W, i * H / 8); x.stroke(); }
+  const px = syPad.x * W, py = syPad.y * H; x.strokeStyle = '#00f0ff'; x.lineWidth = 2 * d; x.beginPath(); x.moveTo(px, 0); x.lineTo(px, H); x.moveTo(0, py); x.lineTo(W, py); x.stroke();
+  x.fillStyle = '#fff'; x.beginPath(); x.arc(px, py, 9 * d, 0, 7); x.fill(); x.fillStyle = '#000'; x.beginPath(); x.arc(px, py, 4 * d, 0, 7); x.fill();
+  document.querySelectorAll('.sycor').forEach(b => b.textContent = 'ABCD'[+b.dataset.c] + ' · ' + syCorners[+b.dataset.c].name.replace(/^Sinte · /, '')); }
+{ const c = $('sypad'); let on = false; const mv = e => { const r = c.getBoundingClientRect(); syPad = { x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) }; padMix(); };
+  c.addEventListener('pointerdown', e => { on = true; c.setPointerCapture(e.pointerId); toSynth(); mv(e); e.stopPropagation(); });
+  c.addEventListener('pointermove', e => { if (on) { mv(e); e.stopPropagation(); } }); c.addEventListener('pointerup', () => on = false); c.addEventListener('pointercancel', () => on = false); }
+document.querySelectorAll('.sycor').forEach(b => { let tm = 0, long = false; const i = +b.dataset.c;
+  b.addEventListener('pointerdown', () => { long = false; tm = setTimeout(() => { long = true; syCorners[i] = snapSy(cur); syCorners[i].name = cur.dirty || !isSynth(cur) ? 'Mezcla ' + 'ABCD'[i] : cur.name; store.set('syCorners', syCorners); drawPad(); toast('Esquina ' + 'ABCD'[i] + ': guardado lo que se ve'); }, 600); });
+  b.addEventListener('pointerup', () => clearTimeout(tm)); b.addEventListener('pointerleave', () => clearTimeout(tm));
+  b.onclick = () => { if (long) return; toSynth(); syPad = { x: i % 2, y: i >> 1 }; padMix(); }; });
+// mutar: todos los mandos se mueven un poco; nuevo: un patrón al azar con proporciones que suelen funcionar
+const rr = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+$('symut').onclick = () => { toSynth(); const m = +$('symutamt').value;
+  for (const q of SYN_PARAMS) { if (q.step) { if (Math.random() < m * 0.25) cur[q.k] = Math.round(rr(q.min, q.max + 0.99)); continue; }
+    const v = (cur[q.k] ?? q.d) + (Math.random() * 2 - 1) * (q.max - q.min) * m * 0.5; cur[q.k] = Math.max(q.min, Math.min(q.max, v)); }
+  markSynth(); dirty(); toast('Mutado'); };
+$('syrnd').onclick = () => { toSynth(); const P0 = Object.fromEntries(SYN_PARAMS.map(q => [q.k, q.d])), c = pick(Object.entries(SY_PALS));
+  Object.assign(cur, P0, { syPal: c[0], syC1: c[1][0], syC2: c[1][1], syC3: c[1][2], syC4: c[1][3], syBg: c[1][4],
+    syLines: pick([0, rr(25, 60), rr(80, 160), rr(160, 280)]), syLAng: pick([0, 0, 90, 45, -30, rr(-90, 90)]), syLDepth: rr(1, 18), syLSharp: rr(0.5, 1), syLCurve: Math.random() < 0.25 ? rr(-2, 2) : 0,
+    syMo: Math.random() < 0.5 ? 0 : rr(0.3, 1), syMoAng: pick([rr(2, 9), rr(85, 90), rr(-9, -2)]), syMoDf: rr(-0.1, 0.1),
+    syAx: rr(0, 1), syFx: rr(0.15, 3), syAy: rr(0, 1), syFy: rr(0.15, 3), syAr: Math.random() < 0.4 ? rr(0.3, 1) : 0, syFr: rr(0.3, 2), syAn: Math.random() < 0.5 ? 0 : rr(0.4, 1.4), syNs: rr(0.6, 3),
+    sySkew: Math.random() < 0.3 ? rr(-1.5, 1.5) : 0, syFold: Math.random() < 0.5 ? 0 : rr(0.5, 3),
+    syKey: Math.random() < 0.45 ? -1.5 : rr(-0.3, 0.6), syKeySoft: rr(0.02, 0.35), syOut: rr(0, 0.6), syOutL: rr(0, 1), syEdge: Math.random() < 0.5 ? 0 : rr(0.4, 1.4),
+    syMirX: Math.random() < 0.25 ? 1 : 0, syMirY: Math.random() < 0.2 ? 1 : 0, syKal: Math.random() < 0.15 ? Math.round(rr(3, 8)) : 0, syWarp: Math.random() < 0.3 ? rr(0.2, 1) : 0,
+    syFb: Math.random() < 0.4 ? rr(0.3, 0.85) : 0, syFbMode: Math.round(rr(0, 2)), syColS: rr(0.3, 2), syColL: rr(0, 0.4), syFringe: rr(0.2, 1.2), sySpeed: rr(0.15, 0.45), syGamma: rr(1, 1.6),
+    syMod: { syLDepth: [1, 0.12] } });
+  markSynth(); dirty(); toast('Patrón nuevo'); };
+$('sysave').onclick = () => $('psave').click();
+addEventListener('resize', () => { try { drawPad(); } catch {} });
+function markSynth() { if (!syRows.syZoom) return; for (const k in syRows) syncRow(k);
+  document.querySelectorAll('.sycols input').forEach(i => i.value = cur[i.dataset.k] || '#000000');
+  [...$('sypals').children].forEach(b => b.classList.toggle('on', cur.syPal === b.dataset.p)); drawPad(); }
 // ---------- pestaña Espectro ----------
 buildKnobs('sxknobs', SPECTRO_PARAMS);
 const toSpectro = () => { if (cur.view !== 'spectro') { const i = all().findIndex(isSpectro); if (i >= 0) selectPreset(i); } };
@@ -943,9 +1021,9 @@ const MOD_SKIP = new Set(['sxPeaks', 'sxSeed', 'sxWidth', 'wSeed', 'wGrid', 'wCh
 const MOD_IMG = ['bright', 'black', 'hue', 'saturation', 'contrast', 'bloom', 'chroma', 'strobe', 'vignette', 'master'];
 function famParams(p = cur) { const f = famOf(p), L = { 'Nube 3D': CLOUD_PARAMS, 'Mesa': MESA_PARAMS, 'Mesa 2': MESA2_PARAMS, 'Vectors': VEC_PARAMS, 'Cuerpo': BODY_PARAMS, 'Flor 3D': FLOWER_PARAMS,
     'Estratos': STRATA_PARAMS, 'Long Movie': LONG_PARAMS, 'Cara 3D': HEAD_PARAMS, 'Crecer': GROW_PARAMS, 'Rostro 3D': FACE_PARAMS, 'Física': PHYS_PARAMS.filter(q => !q.m || q.m === (p.phMode || 'memb')),
-    'Mosaico LED': MOSAIC_PARAMS, 'Flujo de color': CFLOW_PARAMS, 'Circuito': CIRC_PARAMS, 'Mundos': WORLD_PARAMS, 'Espectro': SPECTRO_PARAMS }[f] || PARAMS;
+    'Mosaico LED': MOSAIC_PARAMS, 'Flujo de color': CFLOW_PARAMS, 'Circuito': CIRC_PARAMS, 'Mundos': WORLD_PARAMS, 'Espectro': SPECTRO_PARAMS, 'Sintetizador': SYN_PARAMS }[f] || PARAMS;
   return L.filter(q => q && q.min != null && q.max != null && !MOD_SKIP.has(q.k)); }
-for (const L of [PARAMS, CLOUD_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, LONG_PARAMS, HEAD_PARAMS, GROW_PARAMS, FACE_PARAMS, PHYS_PARAMS, MOSAIC_PARAMS, CFLOW_PARAMS, CIRC_PARAMS, WORLD_PARAMS, SPECTRO_PARAMS])
+for (const L of [PARAMS, CLOUD_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, LONG_PARAMS, HEAD_PARAMS, GROW_PARAMS, FACE_PARAMS, PHYS_PARAMS, MOSAIC_PARAMS, CFLOW_PARAMS, CIRC_PARAMS, WORLD_PARAMS, SPECTRO_PARAMS, SYN_PARAMS])
   for (const q of L || []) if (q && q.min != null && q.max != null && !MOD_INFO.has(q.k)) MOD_INFO.set(q.k, { r: (q.max - q.min) * 0.5, min: q.min, max: q.max, d: q.d, l: q.l });
 function modTargets() { const own = famParams(), ownK = new Set(own.map(q => q.k));
   const img = MOD_IMG.filter(k => !ownK.has(k)).map(k => { const T = TARGETS.find(t => t.k === k); const I = MOD_INFO.get(k); return { k, l: (T || I || { l: k }).l }; });
@@ -994,6 +1072,7 @@ function openTab(tab) {
   document.querySelectorAll('.tabs button').forEach(x => { x.hidden = x.dataset.sec !== sec; x.classList.toggle('on', x === b); });
   document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + tab));
   if (tab === 'projects') renderProjects();
+  if (tab === 'synth') setTimeout(() => { try { drawPad(); } catch {} }, 60);
   if (sec === 'fx' || tab === 'audio') buildMods();
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => openTab(b.dataset.tab));

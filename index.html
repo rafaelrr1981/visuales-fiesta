@@ -128,6 +128,17 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 .tbar{display:flex;flex-direction:column;align-items:center;gap:4px;width:52px}
 .tbar input{writing-mode:vertical-lr;direction:rtl;height:210px;width:44px;accent-color:#ff8a1a}
 .tbar span{font-size:11px;color:var(--dim);font-weight:600}
+.sypadw{position:relative;width:100%;aspect-ratio:1/1;max-width:420px;margin:0 auto 4px;box-shadow:var(--pxb);touch-action:none}
+#sypad{width:100%;height:100%;display:block;background:#000;touch-action:none}
+.sycor{position:absolute;font:16px var(--tx);padding:4px 8px;background:#000;color:var(--acc);border:0;box-shadow:var(--pxb);max-width:46%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sycor[data-c="0"]{left:4px;top:4px}.sycor[data-c="1"]{right:4px;top:4px}.sycor[data-c="2"]{left:4px;bottom:4px}.sycor[data-c="3"]{right:4px;bottom:4px}
+.sycols{display:flex;gap:8px;align-items:center;margin:6px 0 10px;flex-wrap:wrap}.sycols input{width:40px;height:34px;border:0;padding:0;background:none;box-shadow:var(--pxb)}
+.syrow{display:grid;grid-template-columns:minmax(0,9em) 1fr 3.4em 2.4em;gap:6px;align-items:center;margin:3px 0}
+.syrow span{font-size:16px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.syrow i{font-style:normal;font-size:14px;color:var(--dim);text-align:right}
+.syrow input[type=range]{width:100%;accent-color:var(--acc);height:26px}
+.syrow button{font:14px var(--tx);padding:2px 0;background:#000;color:var(--dim);border:0;box-shadow:var(--pxb)}.syrow button.on{color:#000;background:var(--acc)}
+.syamt{grid-column:2/5;display:grid;grid-template-columns:1fr 3.4em;gap:6px;align-items:center;margin:-2px 0 5px}.syamt input{accent-color:#ff3df0;width:100%}
+.sygrp{margin:8px 0 2px;font:16px var(--px);color:var(--acc);letter-spacing:.08em;cursor:pointer}.sygrp::before{content:"▸ "}.sygrp.open::before{content:"▾ "}
 .kgrp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 4px;margin-bottom:6px}
 .knob{display:flex;flex-direction:column;align-items:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:ns-resize;padding:2px 0}
 .knob svg{width:58px;height:58px}
@@ -341,7 +352,7 @@ input[type=range]:disabled{opacity:.35;cursor:default}
   </div>
   <div class="tabs" role="tablist">
     <button class="ib" data-sec="lib" data-tab="projects" data-ico="folder" aria-label="Proyectos"></button><button class="ib" data-sec="lib" data-tab="favs" data-ico="heart" aria-label="Favoritos"></button><button class="ib on" data-sec="lib" data-tab="presets" data-ico="grid" aria-label="Presets"></button>
-    <button data-sec="fx" data-tab="cloud">Nube 3D</button><button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button><button data-sec="fx" data-tab="circ">Circuito</button><button data-sec="fx" data-tab="world">Mundos</button><button data-sec="fx" data-tab="spectro">Espectro</button>
+    <button data-sec="fx" data-tab="cloud">Nube 3D</button><button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button><button data-sec="fx" data-tab="circ">Circuito</button><button data-sec="fx" data-tab="world">Mundos</button><button data-sec="fx" data-tab="spectro">Espectro</button><button data-sec="fx" data-tab="synth">Sintetizador</button>
     <button class="ib" data-sec="scene" data-tab="layers" data-ico="layers" aria-label="Capas"></button><button class="ib" data-sec="scene" data-tab="source" data-ico="camera" aria-label="Fuente"></button><button class="ib" data-sec="scene" data-tab="audio" data-ico="speaker" aria-label="Audio"></button><button class="ib" data-sec="scene" data-tab="params" data-ico="sliders" aria-label="Ajustes"></button>
   </div>
   <div class="body">
@@ -525,6 +536,21 @@ input[type=range]:disabled{opacity:.35;cursor:default}
       <p class="note" style="margin:6px 0 4px">Color</p><div class="btns" id="sxmodes"></div>
       <div id="sxknobs"></div>
       <p class="note">Analizador de espectro en 3D: cada pico está hecho de franjas y la altura es la frecuencia. La franja de abajo escucha los graves y, subiendo, cada franja escucha una banda más aguda hasta los agudos arriba; con la energía de su banda la franja brilla, engorda y se extruye (el pico se ensancha a esa altura). Cada pico además crece con su propia zona del espectro y el bombo da un destello. Usa el micrófono o el audio del vídeo (pestaña Audio); en silencio suena una música simulada.</p>
+    </section>
+    <section class="pane" id="p-synth">
+      <h3>Presets del Sintetizador</h3>
+      <div class="tgrid" id="syplist"></div>
+      <h3>Mezclador de presets</h3>
+      <div class="sypadw"><canvas id="sypad" aria-label="Mezclador: arrastra el punto entre las cuatro esquinas"></canvas>
+        <button class="sycor" data-c="0">A</button><button class="sycor" data-c="1">B</button><button class="sycor" data-c="2">C</button><button class="sycor" data-c="3">D</button></div>
+      <p class="note" style="margin:4px 0 8px">Arrastra el punto: la imagen se mezcla entre los presets de las cuatro esquinas. Mantén pulsada una esquina para guardar ahí lo que se ve ahora.</p>
+      <div class="btns"><button id="symut">🧬 Mutar</button><button id="syrnd">🎲 Nuevo patrón</button><button id="sysave">💾 Guardar como preset</button></div>
+      <div class="syrow"><span>Mutación</span><input type="range" id="symutamt" min="0.02" max="0.6" step="0.01" value="0.15" style="grid-column:2/5" aria-label="Cuánto cambia al mutar"></div>
+      <h3>Color</h3>
+      <div class="btns" id="sypals"></div>
+      <div class="sycols"><input type="color" data-k="syC1"><input type="color" data-k="syC2"><input type="color" data-k="syC3"><input type="color" data-k="syC4"><input type="color" data-k="syBg"><span class="note" style="margin:0">4 colores y fondo</span></div>
+      <div id="syfaders"></div>
+      <p class="note">Sintetizador de vídeo: una forma lenta (ondas, ruido, química) dobla unas líneas finas y una segunda rejilla casi igual crea el moiré. Cada mando tiene su botón ♪: tócalo para que siga a los graves, medios, agudos, el bombo o una onda lenta, y ajusta cuánto con la barra que aparece debajo (a la izquierda, al revés).</p>
     </section>
     <section class="pane" id="p-circ">
       <h3>Presets de Circuito</h3>
