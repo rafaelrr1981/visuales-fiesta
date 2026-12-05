@@ -559,6 +559,7 @@ export const WORLD_PARAMS = [
   { g: WG.p, k: 'wLocals', l: 'Vecinos de serie', min: 0, max: 6, d: 2, step: 1 },
   { g: WG.a, k: 'wAmb', l: 'Ambiente', min: 0, max: 2, d: 1 },
   { g: WG.a, k: 'wMusic', l: 'Música→baile', min: 0, max: 2, d: 1 },
+  { g: WG.a, k: 'wFaces', l: 'Caras (boca)', min: 0, max: 1, d: 1 },
 ];
 // MOSAICO LED: pantalla de LEDs con columnas de filamentos enredados y teselas de ondas (réplica de vídeo)
 const MG = { b: 'Bloques', f: 'Filamentos y destellos', c: 'Color', t: 'Teselas', l: 'LEDs', m: 'Cámara y música' };
@@ -1120,6 +1121,7 @@ export const FACTORY = [
   { name: 'Cara · Calavera digital', ...FXB, hdFx: 'skull', hdSwing: 8, hdLAz: -10, hdLEl: 20, bloom: 0.3, chroma: 0.2, vignette: 0.2 },
   { name: 'Cara · Synthwave', ...FXB, hdFx: 'synthwave', hdSpin: 14, bloom: 0.75, vignette: 0.2, fxStr: 'LEA-FAR' },
   { name: 'Cara · Cebra de mármol', ...FXB, hdFx: 'zebra', hdLAz: -40, hdLEl: 35, bloom: 0.1, vignette: 0.35, grain: 0.05 },
+  { name: 'Cara · Manos de neón', ...FXB, hdFx: 'hands', fxVar: 0.5, hdLAz: -25, hdLEl: 25, bloom: 0.5, chroma: 0.35, vignette: 0.15 },
   // CRECIMIENTO (organismos que crecen con la música)
   { name: 'Crecer · Raíces', ...BASE, view: 'grow', grPat: 0, grPal: 'Hueso', bloom: 0.35, vignette: 0.25 },
   { name: 'Crecer · Coral', ...BASE, view: 'grow', grPat: 1, grPal: 'Coral', grThick: 1.4, bloom: 0.35, vignette: 0.25 },
@@ -1266,6 +1268,12 @@ export const FACTORY = [
   { name: 'Mundo · Discoteca 8 bits', ...BASE, view: 'world', wWorld: 'disco', wMusic: 1.5, wLocals: 3, bloom: 0, vignette: 0.15 },
   { name: 'Mundo · Recreativa 90', ...BASE, view: 'world', wWorld: 'arcade', bloom: 0, vignette: 0.15 },
   { name: 'Mundo · Glitch 8 bits', ...BASE, view: 'world', wWorld: 'glitch', wGrid: 4, wAmb: 1, bloom: 0, vignette: 0 },
+  // vídeos de referencia del 5-dic
+  { name: 'Mundo · Oasis del faraón', ...BASE, view: 'world', wWorld: 'faraon', bloom: 0.15, vignette: 0 },
+  { name: 'Mundo · Skyline synthwave', ...BASE, view: 'world', wWorld: 'skyline', wMusic: 1.3, bloom: 0.1, vignette: 0.1 },
+  { name: 'Mundo · Volcán ASCII', ...BASE, view: 'world', wWorld: 'volcan', bloom: 0.2, vignette: 0 },
+  { name: 'Mundo · Cúpula de cristal', ...BASE, view: 'world', wWorld: 'cupula', wMusic: 1.3, bloom: 0.2, vignette: 0 },
+  { name: 'Mundo · Montaña del río', ...BASE, view: 'world', wWorld: 'montana', bloom: 0.1, vignette: 0 },
   // CIRCUITO (la imagen como un circuito de trazos luminosos que hierve)
   { name: 'Circuito · Cobre', ...BASE, view: 'circ', crCells: 200, crWidth: 1.4, crGlow: 1.5, crWhite: 0.4, crDiag: 0.6, crTrunk: 0.2, crHi: 0.8, crContour: 0.3, bloom: 0, vignette: 0.12 },
   { name: 'Circuito · Fósforo', ...BASE, view: 'circ', crPal: 'Fósforo', crBoil: 0.06, crTrail: 0.86, crDiag: 0.15, crGlow: 0.8, crWhite: 0.45, crWidth: 0.8, crRoots: 0.3, crFine: 0.15, bloom: 0, grain: 0.04 },

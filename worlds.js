@@ -3,9 +3,11 @@
 // qué hacer puntuando lo que le ofrece cada objeto y cada persona (como los «objetos inteligentes» de Los Sims);
 // camina con A* por la rejilla del suelo, se aparta de los demás y actúa con su animación. Los objetos que añades
 // pesan más en sus decisiones y se ven más grandes. «Recreativa 90» se juega con mando, teclado o cruceta táctil.
+// Cuando la música tiene bombo todos se ponen a bailar coreografías al pulso y ponen caras (dance.js).
 import { PixBuf, rgb, unpack, pack, shade, bayer, rngf, text, textW, drawBody, drawFigure, facePix, makeFace, quantize, downsample, toPalette, scaleArt, pixelate, vnoise, ANIMS } from './pixel.js';
 import { WORLDS, glowDot, hsh } from './worldgen.js';
 import { compile, FULLSCREEN_VS } from './depth.js';
+import { Groove, CHOREOS, drawPose, drawFigurePose, drawMouth } from './dance.js';
 
 const FS_UP = `#version 300 es
 precision highp float;
@@ -62,7 +64,7 @@ export class World {
     this.cv = document.createElement('canvas'); this.ctx = this.cv.getContext('2d');
     this.items = []; this.itemsKey = ''; this.chars = []; this.props = []; this.parts = []; this.t = 0; this.lt = 0; this.key = '';
     this.sel = null; this.selT = 0; this.flashT = 0; this.input = null; this.hud = { score: 0, coins: 0, msg: '', msgT: 0, hearts: 3 }; this.uid = 1; this.drag = null;
-    this.k = 1; this.q = 1; this.tc = new Map(); this.fxc = new Map();
+    this.k = 1; this.q = 1; this.tc = new Map(); this.fxc = new Map(); this.groove = new Groove(); this.mob = null; this.bar = 0;
   }
   setItems(items) { this.items = items || []; this.itemsKey = ''; }
   // ---------- construcción del mundo y de sus habitantes ----------
@@ -149,8 +151,17 @@ export class World {
   randomWalk(r = Math.random, avoidEdge) { const N = this.nav; for (let k = 0; k < 400; k++) { const x = Math.floor(r() * N.gw), y = Math.floor(r() * N.gh);
       if (N.walk[y * N.gw + x] && (!avoidEdge || (x > 1 && y > 0 && x < N.gw - 2 && y < N.gh - 1))) return [x + 0.5, y + 0.5]; } return [N.gw / 2, N.gh / 2]; }
   // ---------- fotogramas de cada personaje (se dibujan una vez y se reutilizan) ----------
-  frame(c, anim, f) {
-    const key = anim + f; if (c.frames[key]) return c.frames[key];
+  // cabeza con la boca de un gesto (sorpresa, alegría, grito); la posición de la boca sale de la foto (detectada al
+  // añadir el personaje) o, en las caras de serie, de su dibujo
+  exHead(c, ex) {
+    if (!ex || !c.head) return [c.headLo, c.head]; const it = c.item, mo = it.mouth || null;
+    if (c.exMo !== mo) { c.exH = {}; c.exMo = mo; c.frames = {}; } let h = c.exH[ex]; if (h) return h;
+    const [mu, mv] = mo || (it.head ? [0.5, 0.75] : c.fig ? [0.5, 0.68] : [0.5, 0.5 + 4.5 / c.hs]);
+    const cp = pb => { const o = new PixBuf(pb.w, pb.h); o.d.set(pb.d); drawMouth(o, mu, mv, ex); return o; };
+    const lo = cp(c.headLo); return (c.exH[ex] = [lo, c.head === c.headLo ? lo : cp(c.head)]);
+  }
+  frame(c, anim, f, ex) {
+    const key = anim + f + (ex || ''); if (c.frames[key]) return c.frames[key];
     let pb;
     const k = this.k, q = this.q;
     if (c.kind === 'dog') { const s = c.sprite; pb = new PixBuf(c.fwA, c.fhA); const lb = Math.round(s.h * 0.68);
@@ -159,10 +170,18 @@ export class World {
         if (j >= lb && anim === 'walk') x += ((i < s.w / 2) === ((f & 2) === 0)) ? q : -q;
         if (sit && j >= lb) { if ((j - lb) % 2) continue; y = lb + 5 * q + Math.floor((j - lb) / 2); } pb.px(x, y, cc); }
       for (let i = 0; i < lineW(q); i++) pb.outline(rgb('#0a0a10')); }
+    else if (anim === 'dance') { // pose de la coreografía: piernas y tronco, la cabeza y, delante, los brazos
+      const pose = (CHOREOS[Math.floor(f / 100)] || CHOREOS[0]).p[f % 100] || CHOREOS[0].p[0], W = Math.max(c.fw, 30), Hh = c.fh + 5, cx = W >> 1, fy = Hh - 2, [hLo, hHi] = this.exHead(c, ex);
+      pb = new PixBuf(W, Hh); const arms = new PixBuf(W, Hh), o = c.fig ? drawFigurePose(pb, arms, cx, fy, rgb('#ffffff'), pose) : drawPose(pb, arms, cx, fy, c.cols, pose);
+      const hx = cx - (c.hs >> 1) + o.ln, hy = o.ty - c.hs + 2; pb.blit(hLo, hx, hy); pb.outline(rgb('#0a0a10')); arms.outline(rgb('#0a0a10'));
+      if (k > 1.0001) { pb = scaleArt(pb, k); pb.blit(hHi, Math.round(hx * k), Math.round(hy * k)); pb.blit(scaleArt(arms, k), 0, 0); } else pb.blit(arms, 0, 0); }
     else { // cuerpo en su resolución de diseño, ampliado con EPX; encima, la cara de la foto en alta
+      const [hLo, hHi] = this.exHead(c, ex);
       pb = new PixBuf(c.fw, c.fh); const cx = c.fw >> 1, fy = c.fh - 2; const ty = c.fig ? drawFigure(pb, cx, fy, rgb('#ffffff'), anim, f) : drawBody(pb, cx, fy - (anim === 'jump' ? 2 : 0), c.cols, anim, f);
-      const hb = anim === 'dance' && (f & 1) ? -1 : 0, hx = cx - (c.hs >> 1), hy = ty - c.hs + 2 + hb; pb.blit(c.headLo, hx, hy); pb.outline(rgb('#0a0a10'));
-      if (k > 1.0001) { pb = scaleArt(pb, k); pb.blit(c.head, Math.round(hx * k), Math.round(hy * k)); } }
+      const hx = cx - (c.hs >> 1), hy = ty - c.hs + 2; pb.blit(hLo, hx, hy); pb.outline(rgb('#0a0a10'));
+      if (k > 1.0001) { pb = scaleArt(pb, k); pb.blit(hHi, Math.round(hx * k), Math.round(hy * k)); } }
+    // caché acotada: las coreografías y los gestos dan muchas combinaciones
+    const ks = Object.keys(c.frames), lim = Math.max(48, Math.round(220 / (k * k))); if (ks.length > lim) for (const kk of ks.slice(0, ks.length >> 2)) delete c.frames[kk];
     return (c.frames[key] = pb.canvas());
   }
   // ---------- A* en la rejilla (8 vecinos, sin cortar esquinas) ----------
@@ -221,9 +240,9 @@ export class World {
     c.act = { v, p, t: 0, dur, anim: c.kind === 'dog' && !['sit', 'jump', 'idle'].includes(V.anim) ? 'idle' : V.anim };
     if (p) c.dir = p.x >= c.x ? 1 : -1;
     if (V.icon && Math.random() < 0.8) this.bubble(c, { icon: V.icon }, Math.min(dur, 2.5));
-    if (V.special === 'kick' && p) { const a = Math.atan2(p.y - c.y, p.x - c.x) + (Math.random() - 0.5); const k = this.nav.kind === 'iso' ? 5 : 18; p.vx = Math.cos(a) * k; p.vy = Math.sin(a) * k * 0.6; p.vz = 60; this.pop(p, '¡GOL!', '#ffffff', 0.25); }
+    if (V.special === 'kick' && p) { this.face(c, 'grito', 0.8); const a = Math.atan2(p.y - c.y, p.x - c.x) + (Math.random() - 0.5); const k = this.nav.kind === 'iso' ? 5 : 18; p.vx = Math.cos(a) * k; p.vy = Math.sin(a) * k * 0.6; p.vz = 60; this.pop(p, '¡GOL!', '#ffffff', 0.25); }
     if (V.special === 'carry' && p && !p.carriedBy) { p.carriedBy = c; c.carry = p; this.rebuildNav(); const s = this.randomWalk(); c.act = null; this.go(c, s[0], s[1], () => { this.drop(c); this.bubble(c, { icon: 'star' }, 1.5); }); }
-    if (V.special === 'teleport') { this.burst(c, '#c070ff', 14); setTimeout(() => { const s = this.randomWalk(); c.x = s[0]; c.y = s[1]; this.burst(c, '#70ffff', 14); }, 400); }
+    if (V.special === 'teleport') { this.face(c, 'sorpresa', 1.6); this.burst(c, '#c070ff', 14); setTimeout(() => { const s = this.randomWalk(); c.x = s[0]; c.y = s[1]; this.burst(c, '#70ffff', 14); }, 400); }
     if (V.special === 'ride' && p) { c.ride = p; p.carriedBy = c; this.rebuildNav(); const s = this.randomWalk(); c.act = null; this.go(c, s[0], s[1], () => { c.ride = null; p.carriedBy = null; p.x = c.x + 0.6; p.y = c.y; this.rebuildNav(); this.release(c); }); }
     if (V.fx === 'flash') this.flashT = 0.12;
     if (V.special === 'open' && p && !p.open) { p.open = 1; this.hud.score += 200; this.say('¡TESORO!', 2.5); for (let k = 0; k < 6; k++) this.coin(p.x + (Math.random() - 0.5), p.y + (Math.random() - 0.5)); }
@@ -235,11 +254,14 @@ export class World {
     this.bubble(c, { icon: ic }, 2); if (v === 'charlar') setTimeout(() => this.bubble(b, { icon: ['heart', '!', '?', 'note'][(Math.random() * 4) | 0] }, 2), 900);
     if (b.kind === 'dog' && v === 'acariciarPerro') this.bubble(b, { text: '¡GUAU!' }, 1.6);
     c.needs.social = Math.min(1, c.needs.social + 0.4); b.needs.social = Math.min(1, b.needs.social + 0.3);
-    if (v === 'chocar') this.burst({ x: (c.x + b.x) / 2, y: (c.y + b.y) / 2, z: 18 }, '#ffe14d', 8);
+    if (v === 'chocar') { this.burst({ x: (c.x + b.x) / 2, y: (c.y + b.y) / 2, z: 18 }, '#ffe14d', 8); this.face(c, 'alegria', 1.2); this.face(b, 'alegria', 1.2); }
+    if (v === 'saludar' && Math.random() < 0.5) this.face(c, 'alegria', 1);
   }
   release(c) { if (c.claim) { c.claim.busy = Math.max(0, c.claim.busy - 1); c.claim = null; } }
   drop(c) { const p = c.carry; if (!p) return; p.carriedBy = null; p.x = c.x + (this.nav.kind === 'iso' ? 0.6 : 2) * c.dir; p.y = c.y; [p.x, p.y] = this.nearestWalk(p.x | 0, p.y | 0).map(v => v + 0.5); c.carry = null; this.rebuildNav(); }
   bubble(c, b, dur) { c.bubble = { ...b, t: dur }; }
+  // gesto de la cara durante un rato (los perros no tienen)
+  face(c, k, dur) { if (c && c.kind === 'person' && (this.P?.wFaces ?? 1) > 0) c.ex = { k, t: dur }; }
   say(s, dur = 2.5) { this.hud.msg = s; this.hud.msgT = dur; this.hud.msgStart = this.t; }
   pop(e, txt, col, z = 0.2) { const [x, y] = this.S(e.x, e.y, (e.z || 0) + 24); this.parts.push({ x, y, vx: 0, vy: -14 * this.q, life: 1.2, max: 1.2, txt, c: rgb(col) }); }
   burst(e, col, n = 10) { const [x, y] = this.S(e.x, e.y, (e.z || 0) + 10), q = this.k; const c = rgb(col); for (let k = 0; k < n; k++) { const a = Math.random() * 6.28, s = (10 + Math.random() * 30) * q; this.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 10 * q, life: 0.6 + Math.random() * 0.5, max: 1, c, g: 30 * q }); } }
@@ -247,17 +269,32 @@ export class World {
 
   // ---------- simulación ----------
   update(dt, P, lv) {
-    dt *= P.wSpeed ?? 1; this.t += dt; const N = this.nav, iso = N.kind === 'iso';
+    dt *= P.wSpeed ?? 1; this.t += dt; const N = this.nav, iso = N.kind === 'iso'; this.P = P;
     const music = Math.min(1, (lv[0] + lv[1]) * 0.8) * (P.wMusic ?? 1);
+    // pulso y fiesta: con bombo y energía se baila; al entrar la música, todos la misma coreografía durante dos compases
+    const G = this.groove, faces = P.wFaces ?? 1; G.update(dt, lv, P.wMusic ?? 1);
+    if (G.drop) { this.mob = { c: (Math.random() * CHOREOS.length) | 0, end: G.ph + 8 }; for (const c of this.chars) if (Math.random() < 0.85 * faces) this.face(c, 'sorpresa', 0.5 + Math.random() * 0.4); }
+    if (this.mob && G.ph > this.mob.end) this.mob = null;
+    const bar = Math.floor(G.ph / 4), newBar = bar !== this.bar; this.bar = bar;
     // jugador (Recreativa 90): mando, teclado o cruceta táctil
     let pl = null; if (this.def.arcade) { pl = this.player(); if (pl && this.input) this.drive(pl, this.input.poll(), dt); }
     for (const c of this.chars) {
       for (const n of NEEDS) c.needs[n] = Math.max(0, c.needs[n] - dt * 0.012 * c.pers[n]);
       if (c.bubble && (c.bubble.t -= dt) <= 0) c.bubble = null;
+      if (c.ex && (c.ex.t -= dt) <= 0) c.ex = null;
+      if (c.chor === undefined || (newBar && bar % 2 === 0 && Math.random() < 0.45)) c.chor = (Math.random() * CHOREOS.length) | 0;
+      // se une a la fiesta (cada uno con un pequeño retraso) o la deja cuando la música se calma
+      const ctl = c === pl && this.input?.used && this.t - (c.lastInput || -99) < 25, free = !c.act?.locked && !c.carry && !c.ride && !c.carriedBy && !ctl;
+      if (G.on && free && !c.act?.party) { c.joinT = (c.joinT ?? Math.random() * 0.9) - dt;
+        if (c.joinT <= 0) { if (c.act) this.release(c); c.act = { v: 'fiesta', t: 0, dur: 1e9, anim: c.kind === 'dog' ? 'idle' : 'dance', party: 1 }; c.path = null; c.follow = null; c.chase = null; c.joinT = undefined;
+          if (c.kind === 'person' && Math.random() < 0.3) this.bubble(c, { icon: 'note' }, 1.2); } }
+      if (!G.on && c.act?.party) { c.act = null; c.think = 0.3 + Math.random(); c.joinT = undefined; }
+      if (c.act?.anim === 'dance' && G.edge && Math.random() < 0.13 * faces && !c.ex) this.face(c, G.level > 0.85 && Math.random() < 0.35 ? 'grito' : Math.random() < 0.2 ? 'sorpresa' : 'alegria', 0.4 + Math.random() * 0.35);
+      if (c.act?.party && c.kind === 'dog' && G.beatEdge) { if (c.z === 0) c.vz = 50 + Math.random() * 25; if (G.beat % 2 === 0) c.dir = -c.dir; }
       c.vz -= 240 * dt; c.z = Math.max(0, c.z + c.vz * dt); if (c.z === 0) c.vz = 0;
       if (Math.abs(c.vx) + Math.abs(c.vy) > 0.01) { const nx = c.x + c.vx * dt, ny = c.y + c.vy * dt; if (N.walk[Math.floor(ny) * N.gw + Math.floor(nx)]) { c.x = nx; c.y = ny; } c.vx *= Math.pow(0.02, dt); c.vy *= Math.pow(0.02, dt); }
       if (c === pl && this.input?.used && this.t - (c.lastInput || -99) < 25) continue;
-      if (c.act) { c.act.t += dt; if (c.act.v === 'bailar' || c.act.v === 'pinchar' || c.act.v === 'bailarJuntos') c.act.speed = 1 + music * 2;
+      if (c.act) { c.act.t += dt;
         if (c.act.t >= c.act.dur) { const V = VERBS[c.act.v]; if (V) for (const n in V.need) c.needs[n] = Math.min(1, c.needs[n] + V.need[n] * 0.8); if (V?.fx === 'splash' || c.act.v === 'chapotear') this.burst(c, '#8fd8ff', 8);
           if (V?.fx === 'sparkle') this.burst(c, '#ffe0ff', 6); c.act = null; this.release(c); c.think = 0.4 + Math.random() * 1.5 / Math.max(0.2, P.wActivity ?? 0.6); }
         continue; }
@@ -301,7 +338,7 @@ export class World {
         p.shake = 0.3; this.input.rumble(90, 0.7); if (p.chest) { if (!p.open) this.start(c, 'abrir', p); c.act = null; continue; }
         if (--p.hp <= 0) { p.broken = 1; this.rebuildNav(); this.burst(p, '#8a5a2b', 12); this.coin(p.x, p.y); this.hud.score += 100; this.pop(p, '¡CRAC!', '#ffd75e'); } }
       for (const b of this.chars) { if (b === c) continue; const dx = b.x - c.x, dy = b.y - c.y, d = Math.hypot(dx, dy); if (d > 1.2 || dx * f[0] + dy * f[1] < -0.2) continue;
-        b.vx = dx / (d || 1) * 4; b.vy = dy / (d || 1) * 4; b.vz = 60; b.act = null; b.path = null; this.release(b); this.bubble(b, b.kind === 'dog' ? { text: '¡GUAU!' } : { text: '¡AY!' }, 1.2); this.pop(b, '¡POW!', '#ffe14d'); this.hud.score += 10; this.input.rumble(120, 0.9); } }
+        b.vx = dx / (d || 1) * 4; b.vy = dy / (d || 1) * 4; b.vz = 60; b.act = null; b.path = null; this.release(b); this.bubble(b, b.kind === 'dog' ? { text: '¡GUAU!' } : { text: '¡AY!' }, 1.2); this.face(b, 'grito', 0.9); this.pop(b, '¡POW!', '#ffe14d'); this.hud.score += 10; this.input.rumble(120, 0.9); } }
     if (s.actP) { let best = null, bd = 1.6; for (const p of this.props) { if (p.broken || p.coin || !p.verbs.length) continue; const d = this.dist(c, p); if (d < bd) { bd = d; best = p; } } if (best) this.start(c, best.verbs[0], best); }
     if (c.punchT > 0) c.punchT -= dt;
   }
@@ -326,6 +363,9 @@ export class World {
     else { x.drawImage(L.back, 0, 0); if (land) { x.globalAlpha = 0.8 * (P.wLand ?? 1); x.drawImage(land, 0, 0); x.globalAlpha = 1; } }
     this.ambient(P, lv, false);
     if (N.kind === 'iso') x.drawImage(L.base, 0, 0);
+    // capas animadas del escenario (lava, río, pista) y lo que cada mundo pinta en cada fotograma, bajo los personajes
+    if (g.anim) for (const a of g.anim) { a.cvs ||= a.fr.map(pb => pb.canvas()); const sp = a.music ? 1 + (this.music || 0) * 1.5 : 1; a.ph = (a.ph || 0) + (this.dtR || 0) * a.fps * sp; x.drawImage(a.cvs[Math.floor(a.ph) % a.cvs.length], a.x, a.y); }
+    if (g.paint) g.paint(this, 'base', lv, P);
     if (this.id === 'disco') this.danceFloor(lv);
     // todo lo que tiene pies, ordenado por profundidad
     const items = [];
@@ -359,7 +399,8 @@ export class World {
     if (p.user && !p.carriedBy) { x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(Math.round(sx - s.w * 0.35), Math.round(sy), Math.round(s.w * 0.7), 2 * q); }
     const bob = p.user && !p.carriedBy && !p.ball ? Math.round(Math.max(0, Math.sin(t * 2 + p.id)) * 1.5) * q : 0;
     if (p.broken) return;
-    let cv = s.cv; if (p.open && p.chest) { if (!p.openCv) { const B = s.base || s.pb, pb = new PixBuf(B.w, B.h); pb.blit(B, 0, 3); pb.rect(0, 0, B.w, 3, rgb('#5e3a1c')); pb.rect(2, 4, B.w - 4, 2, rgb('#ffd75e')); p.openCv = (s.base ? scaleArt(pb, K) : pb).canvas(); } cv = p.openCv; }
+    let cv = s.cv; if (s.frames) { s.cvs ||= s.frames.map(f => f.canvas()); cv = s.cvs[Math.floor(t * (s.fps || 6) + p.id) % s.cvs.length]; }
+    if (p.open && p.chest) { if (!p.openCv) { const B = s.base || s.pb, pb = new PixBuf(B.w, B.h); pb.blit(B, 0, 3); pb.rect(0, 0, B.w, 3, rgb('#5e3a1c')); pb.rect(2, 4, B.w - 4, 2, rgb('#ffd75e')); p.openCv = (s.base ? scaleArt(pb, K) : pb).canvas(); } cv = p.openCv; }
     x.drawImage(cv, Math.round(sx - s.ax + ox), Math.round(sy - s.ay - bob));
     if (p.fire) flame(x, Math.round(sx - s.ax + p.fire[0] * K), Math.round(sy - s.ay + p.fire[1] * K), t, q);
     if (p.user && Math.sin(t * 3 + p.id * 2) > 0.97) { x.fillStyle = '#ffffff'; x.fillRect(Math.round(sx - s.ax + Math.random() * s.w), Math.round(sy - s.ay - bob + Math.random() * s.h), q, q); }
@@ -381,9 +422,12 @@ export class World {
     const x = this.ctx; let anim = 'idle', f = 0, sp = 1;
     if (c.punchT > 0) anim = 'punch', f = 1; else if (c.z > 2) anim = 'jump'; else if (c.act) { anim = c.act.anim; sp = c.act.speed || 1; } else if (c.path || c.moving || c.chase) anim = c.carry && c.kind === 'person' ? 'carry' : 'walk';
     if (c.ride) anim = 'sit';
-    const n = ANIMS[anim] || 1, rate = anim === 'walk' || anim === 'carry' ? 8 : anim === 'dance' ? 4 * sp : 2.5; f = c.punchT > 0 ? 1 : Math.floor(this.t * rate + c.id) % n;
+    const n = ANIMS[anim] || 1, rate = anim === 'walk' || anim === 'carry' ? 8 : 2.5; f = c.punchT > 0 ? 1 : Math.floor(this.t * rate + c.id) % n;
     if (c.kind === 'dog' && !['idle', 'walk', 'sit', 'jump'].includes(anim)) anim = 'idle';
-    const cv = this.frame(c, anim, c.kind === 'dog' ? (anim === 'walk' ? Math.floor(this.t * 10 + c.id) % 4 : 0) : f);
+    let ex = (P.wFaces ?? 1) > 0 && c.ex ? c.ex.k : null;
+    // baile: dos poses por pulso; los que bailan juntos (o todos al entrar la música) llevan la misma coreografía
+    if (anim === 'dance' && c.kind === 'person') { const pa = c.act?.with, ci = this.mob ? this.mob.c : pa && pa.id < c.id && pa.chor !== undefined ? pa.chor : c.chor ?? 0, ch = CHOREOS[ci] || CHOREOS[0], pi = this.groove.pose % ch.p.length; f = ci * 100 + pi; if (!ex && (P.wFaces ?? 1) > 0) ex = ch.p[pi].ex || null; }
+    const cv = this.frame(c, anim, c.kind === 'dog' ? (anim === 'walk' ? Math.floor(this.t * 10 + c.id) % 4 : 0) : f, c.kind === 'dog' ? null : ex);
     const q = this.q; x.fillStyle = 'rgba(0,0,0,0.35)'; const shw = Math.round(cv.width * 0.45); x.fillRect(Math.round(sx - shw / 2), Math.round(sy + c.z * this.k - q), shw, 2 * q);
     const dx = Math.round(sx - cv.width / 2), dy = Math.round(sy - cv.height + (c.kind === 'dog' ? 2 * q : 2 * this.k));
     if (c.dir < 0) { x.save(); x.translate(dx + cv.width, dy); x.scale(-1, 1); x.drawImage(cv, 0, 0); x.restore(); } else x.drawImage(cv, dx, dy);
@@ -418,6 +462,7 @@ export class World {
   }
   ambient(P, lv, front) {
     const x = this.ctx, a = P.wAmb ?? 1, t = this.t, W = this.aW, H = this.aH, amb = this.g.ambient, r = rngf(7), q = this.q, sn = v => Math.round(v / q) * q;
+    if (this.g.paint) this.g.paint(this, front ? 'front' : 'back', lv, P);
     if (amb === 'fireflies' && front) for (let k = 0; k < 34 * a; k++) { const px = sn((r() * W + (Math.sin(t * 0.3 + k) * 14 + t * 2) * q) % W), py = sn(H * 0.2 + r() * H * 0.7 + Math.sin(t * 0.7 + k * 1.3) * 6 * q), on = Math.sin(t * 2 + k * 2.1) > -0.2;
       if (!on) continue; x.globalAlpha = 0.35; x.fillStyle = '#c0e84f'; x.fillRect(px - q, py, 3 * q, q); x.fillRect(px, py - q, q, 3 * q); x.globalAlpha = 1; x.fillStyle = '#f4ff9a'; x.fillRect(px, py, q, q); }
     if (amb === 'rain' && front) { const rw = Math.max(1, Math.round(q / 2)); x.fillStyle = 'rgba(170,200,235,0.55)'; for (let k = 0; k < 160 * a; k++) { const px = (r() * W * 1.3 - t * 60 * q * (0.8 + r() * 0.4)) % W, py = (r() * H + t * 190 * q * (0.8 + r() * 0.4)) % H; x.fillRect(Math.round((px + W) % W), Math.round(py), rw, 3 * q); }
@@ -475,7 +520,7 @@ export class World {
 
   draw(P, W, H, t, outT) {
     const gl = this.gl, dt = Math.min(0.1, Math.max(0, t - (this.lt || t))); this.lt = t;
-    this.ensure(P, W, H); this.update(dt, P, P.lv || [0, 0, 0, 0]); this.render(P, P.lv || [0, 0, 0, 0]);
+    this.ensure(P, W, H); this.dtR = dt * (P.wSpeed ?? 1); this.update(dt, P, P.lv || [0, 0, 0, 0]); this.render(P, P.lv || [0, 0, 0, 0]);
     gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.cv);
     const u = this.p.u; gl.useProgram(this.p.p); this.R.bind(0, this.tex, u.T); gl.uniform2f(u.res, W, H); gl.uniform2f(u.tsize, this.aW, this.aH);
     gl.uniform1f(u.sharp, P.wSharp ?? 1); gl.uniform1f(u.scan, P.wScan ?? 0); gl.uniform1f(u.light, P.wLight ?? 1); gl.uniform1f(u.flash, this.flashT > 0 ? 0.6 : 0);

@@ -1,4 +1,4 @@
-// CARA 3D · EFECTOS DE VÍDEO: 19 presets sacados de vídeos de referencia (1 de cada 3 fotogramas analizados).
+// CARA 3D · EFECTOS DE VÍDEO: 20 presets sacados de vídeos de referencia (1 de cada 3 fotogramas analizados).
 // Cada efecto trabaja en dos pasos:
 //  1) GEOMETRÍA: la cabeza 3D de la pestaña Cara 3D (o la FOTO FIJA con su relieve estimado) se pinta en tres búferes:
 //     color de la foto + máscara (1 superficie, 0,5 interior visto por un corte), profundidad + normal + luz, y la
@@ -6,6 +6,8 @@
 //  2) ACABADO: un sombreador por efecto lee esos búferes y la imagen anterior (para arrastres, datamosh, ecos) y
 //     dibuja el look del vídeo. Las ESCENAS de cada vídeo (cortes, cámaras, variantes) se encadenan solas, con cortes
 //     que caen en el bombo; con el gesto de 1 dedo ↔ se salta de escena.
+//  En «Manos de neón» un paso más dibuja unas manos procedurales (distancia con signo de palma, dedos y antebrazo) con su
+//  relieve en otro búfer; se mueven entre las poses de cada escena, abren los dedos con el bombo y tapan la cara.
 import { compile, FULLSCREEN_VS } from './depth.js';
 
 // ------------------------------------------------------------------ geometría
@@ -56,12 +58,36 @@ precision highp float;
 uniform sampler2D S; uniform vec2 res; out vec4 o;
 void main(){ o = vec4(texture(S, gl_FragCoord.xy / res).rgb, 1.0); }`;
 
+// manos: relieve (r), máscara (g) y número de mano (b) por píxel, a partir de una mano con distancia con signo
+const FS_HANDS = `#version 300 es
+precision highp float;
+uniform vec4 HA[3]; uniform vec4 HB[3]; uniform float nh;
+out vec4 o;
+float cap(vec2 p, vec2 a, vec2 b, float r){ vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h) - r; }
+float smin(float a, float b, float k){ float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
+// mano en unidades de cara (dedos hacia +y, pulgar hacia +x): palma, antebrazo, cuatro dedos de dos falanges y pulgar
+float hand(vec2 q, float spread, float curl, float wig){
+  vec2 dq = abs(q - vec2(0.0, 0.02)) - vec2(0.15, 0.16); float d = length(max(dq, 0.0)) + min(max(dq.x, dq.y), 0.0) - 0.075;
+  d = smin(d, cap(q, vec2(0.0, -0.12), vec2(0.0, -2.2), 0.105 - 0.012 * q.y), 0.09);
+  for (int i = 0; i < 4; i++) { float fi = float(i), a = (fi - 1.5) * 0.2 * spread + sin(wig + fi * 1.9) * 0.07, L = fi == 0.0 ? 0.29 : fi == 3.0 ? 0.31 : 0.36;
+    vec2 b0 = vec2(-0.135 + fi * 0.09, 0.19), b1 = b0 + vec2(sin(a), cos(a)) * L * 0.56; float ca = a + curl * (0.9 + 0.2 * sin(wig * 0.7 + fi)) * (fi == 0.0 ? 1.2 : 1.0);
+    vec2 b2 = b1 + vec2(sin(ca), cos(ca)) * L * 0.46; d = smin(d, min(cap(q, b0, b1, 0.043), cap(q, b1, b2, 0.037)), 0.03); }
+  float ta = 0.95 + 0.55 * spread; vec2 t0 = vec2(0.13, -0.04), t1 = t0 + vec2(sin(ta), cos(ta)) * 0.17, t2 = t1 + vec2(sin(ta - 0.45 - curl), cos(ta - 0.45 - curl)) * 0.13;
+  return smin(d, min(cap(q, t0, t1, 0.05), cap(q, t1, t2, 0.042)), 0.04); }
+void main(){
+  vec2 f = gl_FragCoord.xy; vec4 r = vec4(0.0);
+  for (int i = 0; i < 3; i++) { if (float(i) >= nh) break; vec4 A = HA[i], B = HB[i];
+    vec2 p = (f - A.xy) / A.w; float c = cos(A.z), s = sin(A.z); vec2 q = vec2(c * p.x + s * p.y, -s * p.x + c * p.y); q.x *= B.w;
+    if (q.y < -2.3 || q.y > 0.85 || abs(q.x) > 0.75) continue;
+    float d = hand(q, B.x, B.y, B.z); if (d < 0.0) r = vec4(sqrt(clamp(-d / 0.07, 0.0, 1.0)) * (0.85 + 0.15 * smoothstep(-0.6, 0.0, q.y)), 1.0, (float(i) + 0.5) / 3.0, 1.0); }
+  o = r; }`;
+
 // ------------------------------------------------------------------ acabados
 const PRE = `#version 300 es
 precision highp float;
-uniform sampler2D G0, G1, G2, FB, TX;
+uniform sampler2D G0, G1, G2, FB, TX, HT;
 uniform vec2 res, vc, gapv, toff;
-uniform float t, px, sv, st, amt, lines, glitch, vari, lo, mi, hi, kick, kenv, seed, yTop, yBot, txt, nseg, nwin, isPh, spd;
+uniform float t, px, sv, st, amt, lines, glitch, vari, lo, mi, hi, kick, kenv, seed, yTop, yBot, txt, nseg, nwin, isPh, spd, chin;
 uniform vec3 hc; uniform vec4 K, ex;
 uniform vec4 seg[24]; uniform vec2 segz[24]; uniform vec4 win[4]; uniform vec4 wino[4];
 out vec4 o;
@@ -491,6 +517,33 @@ vec3 fx(vec2 f){
   col = mix(col, vec3(0.0), clamp(crs + hole, 0.0, 1.0) * K.y * m0);
   return mix(col, vec3(0.92, 0.9, 1.0) * (0.8 + 0.2 * h21(floor(f / (2.0 * px)))), ring * K.y * m0); }`,
 
+// 20 · MANOS DE NEÓN: la cara hecha de rayas horizontales onduladas (Rutt-Etra con el temblor de una señal analógica),
+// azul violeta con los párpados encendidos en rosa; unas manos de cian, hechas con las mismas rayas, la acarician y la
+// tapan; desgarros con el bombo (la aberración cromática va en el acabado general del preset)
+hands: `
+vec4 wl(vec2 f, float P, float D, float w, float inH){
+  float best = 1e9, bv = 0.0, lay = 0.0, j0 = floor(f.y / P);
+  for (int k = 0; k < 16; k++) { float yb = (j0 - float(k)) * P + 0.5 * P; if (f.y - yb > D * 1.35 + 4.0 * px + P) break;
+    vec2 s = vec2(f.x, yb); vec4 hh = texture(HT, s / res); float v, L;
+    if (hh.g > 0.5) { v = 0.3 + 0.7 * hh.r; L = 2.0; } else { if (inH > 0.5 || msk(g0(s)) < 0.5 || g2(s).y < chin) continue; v = rel(s); L = 1.0; }   // la cara se corta bajo la barbilla
+    float wob = (vn(vec2(f.x / (7.0 * px), yb * 0.23 + t * 6.0)) - 0.5) * 3.2 * px * (0.4 + glitch) + (vn(vec2(f.x / (1.8 * px), yb + t * 30.0)) - 0.5) * 0.9 * px * glitch + sin(f.x / px * 0.16 + yb * 0.5 + t * 3.0) * 1.1 * px;
+    float d = abs(f.y - (yb + v * D * (L > 1.5 ? 1.3 : 1.0) + wob)); if (d < best) { best = d; bv = v; lay = L; } }
+  return vec4(1.0 - smoothstep(w * 0.5, w * 0.5 + 1.4 * px, best), bv, lay, 0.0); }
+vec3 sh3(vec2 f){
+  float P = 8.0 * px / lines, D = 30.0 * px * amt * (1.0 + 0.4 * lo), inH = texture(HT, f / res).g, inF = msk(g0(f)) * step(chin, g2(f).y);
+  vec4 r = wl(f, P, D, 1.6 * px, inH);
+  vec3 fill = inH > 0.5 ? vec3(0.0, 0.07, 0.1) : vec3(0.025, 0.02, 0.11) * inF;
+  if (r.z < 0.5) return fill;
+  vec3 lc;
+  if (r.z > 1.5) lc = mix(vec3(0.08, 0.55, 0.75), vec3(0.62, 1.0, 1.0), smoothstep(0.3, 1.0, r.y));
+  else { lc = mix(vec3(0.2, 0.18, 0.82), vec3(0.6, 0.5, 1.0), smoothstep(0.25, 1.0, r.y)) + vec3(0.25, 0.0, 0.2) * smoothstep(0.75, 1.0, r.y) * vari;
+    float S = hc.z; vec2 e1 = (f - ex.xy) / vec2(0.14 * S, 0.055 * S), e2 = (f - ex.zw) / vec2(0.14 * S, 0.055 * S);
+    lc = mix(lc, vec3(1.0, 0.38, 0.72), smoothstep(0.0, 0.55, max(1.0 - length(e1), 1.0 - length(e2))) * (0.75 + 0.25 * sin(t * 2.3))); }
+  return mix(fill, lc * (0.7 + 0.6 * r.y), r.x); }
+vec3 fx(vec2 f){
+  float tear = step(0.86, h21(vec2(floor(f.y / (9.0 * px)), floor(t * 14.0)))) * kenv * 14.0 * px * glitch; f.x += tear;
+  return sh3(f) + vec3(0.01, 0.012, 0.03) * h21(floor(f / (2.0 * px)) + floor(t * 20.0)); }`,   // la aberración cromática la pone el acabado general (preset: chroma)
+
 // 17 · SYNTHWAVE: la cabeza roja hecha de capas apiladas sobre una rejilla de neón que avanza, columna de partículas
 // y un rótulo de neón que aparece de vez en cuando
 synthwave: `
@@ -619,6 +672,17 @@ export const FX = {
     E(6.0, 0, 0, { yaw: 10, tilt: 8, zoom: 0.8, y: -0.1 }, { win: [[0.0, -0.75, 0.3, 1, 0.05, 0.05, 0.5, 1.0]] })],
     gest: { h1: 'fxScene', p3: 'fxLines', v2: 'fxGlitch', h2: 'fxAmt' } },
 };
+// manos de neón: cada escena trae dos poses de mano [x, y (en caras, desde el centro de la cara), giro, tamaño, abrir dedos,
+// doblar dedos] y una tercera que cruza por debajo cuando «Variación» pasa de 0,75
+const HAND3 = [0.05, -1.05, 0.15, 1.05, 0.9, 0.2];
+FX.hands = { n: 'Manos de neón', hands: 1, scenes: [
+  E(5.5, 0, [1, 0, 0, 0], { yaw: -10, tilt: 4, zoom: 1.15 }, { ease: 1.6, hands: [[0.62, 0.12, 0.45, 1.0, 0.85, 0.15], [-0.95, 0.05, -0.35, 0.95, 0.9, 0.1]] }),
+  E(5.0, 0, [1, 0, 0, 0], { yaw: 6, tilt: 2, zoom: 1.2 }, { ease: 1.6, hands: [[0.42, 0.98, 1.7, 1.05, 0.95, 0.35], [-0.92, -0.05, -0.25, 0.95, 0.95, 0.15]] }),
+  E(4.5, 0, [1, 0, 0, 0], { yaw: -4, tilt: 6, zoom: 1.3 }, { ease: 1.4, hands: [[0.27, 0.2, 0.75, 0.95, 0.6, 0.1], [-0.85, -0.55, -0.7, 0.9, 0.8, 0.25]] }),
+  E(5.0, 0, [1, 0, 0, 0], { yaw: 0, tilt: 0, zoom: 1.1 }, { ease: 1.8, hands: [[0.9, 0.05, 0.25, 1.0, 1.0, 0.05], [-0.9, 0.05, -0.25, 1.0, 1.0, 0.05]] }),
+  E(4.5, 0, [1, 0, 0, 0], { yaw: 12, tilt: -3, zoom: 1.25 }, { ease: 1.5, hands: [[0.15, -0.35, 1.25, 1.0, 0.5, 0.3], [-0.62, 0.88, -1.35, 0.95, 0.9, 0.3]] }),
+  E(5.0, 0, [1, 0, 0, 0], { yaw: -6, tilt: 8, zoom: 1.15 }, { ease: 1.6, hands: [[0.72, 0.78, 1.0, 1.05, 0.9, 0.55], [-0.76, 0.72, -1.0, 1.05, 0.9, 0.55]] })],
+  gest: { h1: 'fxScene', p3: 'fxLines', v2: 'fxAmt', h2: 'fxVar' } };
 export const FX_LIST = Object.entries(FX).map(([k, v]) => [k, v.n]);
 // qué mueve cada gesto en cada efecto (el resto, como en Cara 3D: pellizco = zoom, 1 dedo ↕ = negro, 3 dedos = tono)
 export function fxGestures(id) { const g = (FX[id] || {}).gest; if (!g) return null; const m = { p2: { k: 'hdZoom', mul: 1 } };
@@ -635,7 +699,7 @@ const TXT = { pixel: 'LEA-FAR\nVISUALS', stack: 'LEA FAR VISUALS', neon: 'LEA-FA
 export class FaceFX {
   constructor(gl, R, head) {
     this.gl = gl; this.R = R; this.head = head; gl.getExtension('EXT_color_buffer_float');
-    this.pG = compile(gl, VS_G, FS_G); this.pP = compile(gl, VS_P, FS_G); this.pC = compile(gl, FULLSCREEN_VS, FS_CP);
+    this.pG = compile(gl, VS_G, FS_G); this.pP = compile(gl, VS_P, FS_G); this.pC = compile(gl, FULLSCREEN_VS, FS_CP); this.pH = null; this.hp = null;
     this.progs = {}; this.qv = gl.createVertexArray(); this.cur = 0; this.tt = 0; this.sc = 0; this.st = 0; this.kenv = 0; this.k0 = 0; this.id = null;
     this.cv = null; this.ang = 0; this.toff = [0, 0]; this.photo = null; this.usePhoto = false; this.mid = null;
     this.TX = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.TX); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); this.lin();
@@ -671,6 +735,8 @@ export class FaceFX {
     this.G = { t, d, fb, w: W, h: H };
     this.F = [0, 1].map(() => { const x = mk(gl.RGBA8), f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, x, 0);
       gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return { t: x, fb: f }; });
+    if (this.HB) { gl.deleteTexture(this.HB.t); gl.deleteFramebuffer(this.HB.fb); }
+    { const x = mk(gl.RGBA8), f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, x, 0); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); this.HB = { t: x, fb: f }; }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
   clearFB() { const gl = this.gl; if (!this.F) return; for (const f of this.F) { gl.bindFramebuffer(gl.FRAMEBUFFER, f.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); } }
@@ -769,16 +835,18 @@ export class FaceFX {
       offs = zR > zL ? [[-far, 0, 0], [near, -0.12 * near, 0]] : [[-near, -0.12 * near, 0], [far, 0, 0]]; }
     this.offs = offs;
     this.geometry(P, mt, W, H, !!def.split, offs);
+    if (def.hands) this.handPass(P, def, S, mt, W, H, dt, lv);
     const pr = this.prog(P.hdFx), u = pr.u, src = this.F[this.cur], dst = this.F[1 - this.cur];
     if (def.txt) this.text(P, def, W, H);
     gl.useProgram(pr.p); const R = this.R;
-    R.bind(0, this.G.t[0], u.G0); R.bind(1, this.G.t[1], u.G1); R.bind(2, this.G.t[2], u.G2); R.bind(3, src.t, u.FB); R.bind(4, this.TX, u.TX);
+    R.bind(0, this.G.t[0], u.G0); R.bind(1, this.G.t[1], u.G1); R.bind(2, this.G.t[2], u.G2); R.bind(3, src.t, u.FB); R.bind(4, this.TX, u.TX); if (def.hands) R.bind(5, this.HB.t, u.HT);
     const k = S.k || [0, 0, 0, 0], amt = (P.fxAmt ?? 1) * (1 + lv[0] * (P.fxBass ?? 1) * 0.6), ph = this.usePhoto;
     gl.uniform2f(u.res, W, H); gl.uniform1f(u.t, this.tt); gl.uniform1f(u.px, Math.max(0.5, Math.min(W, H) / 1080)); gl.uniform1f(u.sv, S.v || 0); gl.uniform1f(u.st, this.st);
     gl.uniform1f(u.amt, amt); gl.uniform1f(u.lines, P.fxLines ?? 1); gl.uniform1f(u.glitch, (P.fxGlitch ?? 1) * (1 + lv[2] * 0.3)); gl.uniform1f(u.vari, P.fxVar ?? 0.5); gl.uniform1f(u.spd, P.fxSpeed ?? 1);
     gl.uniform1f(u.lo, lv[0]); gl.uniform1f(u.mi, lv[1]); gl.uniform1f(u.hi, lv[2]); gl.uniform1f(u.kick, lv[3]); gl.uniform1f(u.kenv, this.kenv * (P.fxKick ?? 1));
     gl.uniform1f(u.seed, (this.sc * 7.13) % 13); gl.uniform1f(u.txt, (P.fxText ?? 1) > 0.5 ? 1 : 0); gl.uniform1f(u.isPh, ph ? 1 : 0); gl.uniform4fv(u.K, k);
     const yT = ph ? 1 : this.head.m.yTop, yB = ph ? -1 : this.head.m.yBot; gl.uniform1f(u.yTop, yT); gl.uniform1f(u.yBot, yB);
+    gl.uniform1f(u.chin, def.hands ? (ph ? this.photo.center[1] - this.photo.unit * 0.58 : (this.head.m.yChin ?? yB) - 0.06) : -99);
     // cara en pantalla: centro y escala (1 = de la frente a la barbilla)
     const cen = ph ? this.photo.center : [0, (this.head.m.yTop + (this.head.m.yChin ?? this.head.m.yBot)) / 2, 0.05], un = ph ? this.photo.unit : 1;
     const c0 = this.scr(mt, cen, W, H), c1 = this.scr(mt, [cen[0], cen[1] + un, cen[2]], W, H);
@@ -812,6 +880,22 @@ export class FaceFX {
     gl.uniform2f(u.toff, this.toff[0], this.toff[1]);
     gl.bindVertexArray(this.qv); R.quad(pr, dst, W, H); gl.bindVertexArray(null);
     this.cur = 1 - this.cur; this.copy(dst, outT, W, H);
+  }
+  // centro y escala de la cara en pantalla (1 = de la frente a la barbilla)
+  faceScr(mt, W, H) { const ph = this.usePhoto, cen = ph ? this.photo.center : [0, (this.head.m.yTop + (this.head.m.yChin ?? this.head.m.yBot)) / 2, 0.05], un = ph ? this.photo.unit : 1;
+    const c0 = this.scr(mt, cen, W, H), c1 = this.scr(mt, [cen[0], cen[1] + un, cen[2]], W, H); return [c0[0], c0[1], Math.max(20, Math.hypot(c1[0] - c0[0], c1[1] - c0[1]))]; }
+  // manos de neón: se deslizan hacia las poses de la escena con una deriva lenta; el bombo abre los dedos y los agudos
+  // los mueven; «Variación» decide cuántas (0: ninguna, 2 o 3)
+  handPass(P, def, S, mt, W, H, dt, lv) {
+    const gl = this.gl, vr = P.fxVar ?? 0.5, n = vr < 0.12 ? 0 : vr < 0.75 ? 2 : 3, tgt = [...(S.hands || def.scenes[0].hands), HAND3].slice(0, n), sp = P.fxSpeed ?? 1, T = this.tt;
+    if (!this.hp || this.hp.length !== tgt.length) this.hp = tgt.map(h => [...h]);
+    const k = 1 - Math.exp(-dt * 1.3 * Math.max(0.2, sp)), [fx, fy, fs] = this.faceScr(mt, W, H), A = new Float32Array(12), B = new Float32Array(12);
+    tgt.forEach((h, i) => { const c = this.hp[i]; for (let j = 0; j < 6; j++) c[j] += (h[j] - c[j]) * k;
+      const x = c[0] + 0.07 * Math.sin(T * 0.6 * sp + i * 2.1) + (i === 2 ? 0.55 * Math.sin(T * 0.25 * sp) : 0), y = c[1] + 0.06 * Math.sin(T * 0.8 * sp + i * 3.3), ang = c[2] + 0.13 * Math.sin(T * 0.45 * sp + i * 1.3);
+      A.set([fx + x * fs, fy + y * fs, ang, c[3] * fs * 0.82], i * 4);
+      B.set([Math.min(1.3, c[4] + 0.12 * Math.sin(T * 1.1 * sp + i) + this.kenv * 0.45), Math.max(0, c[5] + 0.1 * Math.sin(T * 0.9 * sp + i * 2) - this.kenv * 0.3), T * (2 + 5 * (lv[2] || 0)) * sp + i * 3, x > 0 ? -1 : 1], i * 4); });
+    const p = this.pH ||= compile(gl, FULLSCREEN_VS, FS_HANDS); gl.useProgram(p.p); gl.uniform4fv(p.u.HA, A); gl.uniform4fv(p.u.HB, B); gl.uniform1f(p.u.nh, n);
+    gl.bindVertexArray(this.qv); this.R.quad(p, this.HB, W, H); gl.bindVertexArray(null);
   }
   copy(src, outT, W, H) { const gl = this.gl, u = this.pC.u; gl.useProgram(this.pC.p); this.R.bind(0, src.t, u.S); gl.uniform2f(u.res, W, H); gl.bindVertexArray(this.qv); this.R.quad(this.pC, outT, W, H); gl.bindVertexArray(null); }
 }

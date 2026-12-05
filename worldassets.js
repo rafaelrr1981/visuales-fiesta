@@ -42,8 +42,8 @@ function cutout(cv, mask, box) {
   const img = x.getImageData(0, 0, W, H), d = img.data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const u = Math.min(319, Math.floor((bx + i * bw / W) / cv.width * 320)), v = Math.min(319, Math.floor((by + j * bh / H) / cv.height * 320));
     const m = mask[v * 320 + u], a = Math.max(0, Math.min(1, (m - 0.3) / 0.3)); d[(j * W + i) * 4 + 3] = Math.round(a * 255); if (a > 0.5) { x0 = Math.min(x0, i); y0 = Math.min(y0, j); x1 = Math.max(x1, i); y1 = Math.max(y1, j); } }
-  x.putImageData(img, 0, 0); if (x1 < 0) return c;
-  const out = document.createElement('canvas'); out.width = x1 - x0 + 1; out.height = y1 - y0 + 1; out.getContext('2d').drawImage(c, x0, y0, out.width, out.height, 0, 0, out.width, out.height); return out;
+  x.putImageData(img, 0, 0); if (x1 < 0) { c.ox = 0; c.oy = 0; return c; }
+  const out = document.createElement('canvas'); out.width = x1 - x0 + 1; out.height = y1 - y0 + 1; out.getContext('2d').drawImage(c, x0, y0, out.width, out.height, 0, 0, out.width, out.height); out.ox = x0; out.oy = y0; return out;
 }
 function avgColor(cv, x0, y0, w, h, mask) {
   const x = cv.getContext('2d', { willReadFrequently: true }), X = Math.max(0, Math.round(x0)), Y = Math.max(0, Math.round(y0)), Wd = Math.max(1, Math.min(cv.width - X, Math.round(w))), Hd = Math.max(1, Math.min(cv.height - Y, Math.round(h)));
@@ -58,18 +58,26 @@ export async function makeCharacter(cv, prefer) {
   let det = null; if (prefer !== 'dog' && faceFn) try { det = await faceFn(cv); } catch {}
   if (det && prefer !== 'dog') {
     const b = det.boundingBox, W = cv.width, H = cv.height, fw = b.width * W, fh = b.height * H, cx = b.xCenter * W, cy = b.yCenter * H;
-    const s = Math.max(fw * 1.75, fh * 1.9), box = [cx - s / 2, cy - s * 0.58, s, s];
+    const s = Math.max(fw * 1.75, fh * 1.9), box = [cx - s / 2, cy - s * 0.58, s, s], lm = det.landmarks || [], mo = lm[3] ? [lm[3].x * W, lm[3].y * H] : [cx, cy + fh * 0.25];
     const crop = document.createElement('canvas'); crop.width = 512; crop.height = 512; crop.getContext('2d').drawImage(cv, box[0], box[1], box[2], box[3], 0, 0, 512, 512);
     const m = await mask(crop), head = cutout(crop, m), sq = document.createElement('canvas'), z = Math.max(head.width, head.height); sq.width = sq.height = 256;   // cara en alta: a 1080 líneas la cabeza ocupa ~110 px
     sq.getContext('2d').drawImage(head, (z - head.width) / 2 * 256 / z, (z - head.height) * 256 / z, head.width * 256 / z, head.height * 256 / z);
+    // centro de la boca dentro de la cabeza (0-1): para los gestos de la cara al bailar
+    const kc = 512 / s, cl = v => Math.max(0.05, Math.min(0.95, v)), mouth = [cl(((z - head.width) / 2 + (mo[0] - box[0]) * kc - (head.ox || 0)) / z), cl(((z - head.height) + (mo[1] - box[1]) * kc - (head.oy || 0)) / z)];
     const full = await mask(cv);
     const skin = avgColor(cv, cx - fw * 0.18, cy - fh * 0.05, fw * 0.36, fh * 0.3) || '#e0a77e', hair = avgColor(cv, cx - fw * 0.3, cy - fh * 0.95, fw * 0.6, fh * 0.25, full) || '#3a2a1a';
     const shirt = avgColor(cv, cx - fw * 0.6, cy + fh * 0.95, fw * 1.2, fh * 0.7, full) || ['#d0453a', '#3a7bd5', '#3fae6a', '#8e5ad6', '#f2b33d'][(Math.random() * 5) | 0];
     const pants = avgColor(cv, cx - fw * 0.5, cy + fh * 2.6, fw, fh * 0.8, full) || '#2b3a67';
-    return { type: 'char', sub: 'person', head: sq, colors: { skin, hair, shirt, pants }, thumb: sq };
+    return { type: 'char', sub: 'person', head: sq, colors: { skin, hair, shirt, pants }, thumb: sq, mouth };
   }
   const m = await mask(cv), sprite = cutout(cv, m);
   return { type: 'char', sub: 'dog', sprite, thumb: sprite };
+}
+// personajes guardados antes de que se midiera la boca: se busca la cara en la propia cabeza recortada
+export async function findMouth(it) {
+  let det = null; if (faceFn && it.head) try { det = await faceFn(it.head); } catch {}
+  const lm = det && det.landmarks; if (lm && lm[3]) return [Math.max(0.05, Math.min(0.95, lm[3].x)), Math.max(0.05, Math.min(0.95, lm[3].y))];
+  if (det) { const b = det.boundingBox; return [b.xCenter, Math.min(0.95, b.yCenter + b.height * 0.25)]; } return [0.5, 0.74];
 }
 export async function makeObject(cv) { const m = await mask(cv), sprite = cutout(cv, m); return { type: 'obj', cat: 'sorpresa', sprite, thumb: sprite }; }
 export function makeLandscape(cv) { return { type: 'land', image: canvasOf(cv, 2048), thumb: cv }; }

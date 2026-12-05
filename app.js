@@ -19,7 +19,7 @@ import { LM_PALS } from './longmovie.js';
 import { CR_PALS, CR_MODES } from './circuit.js';
 import { SX_PALS, SX_MODES, SX_NB } from './spectrum.js';
 import { OBJ_CATS } from './worlds.js';
-import { setFaceDetector, fileCanvas, canvasOf, makeCharacter, makeObject, makeLandscape, saveItem, deleteItem, loadItems } from './worldassets.js';
+import { setFaceDetector, fileCanvas, canvasOf, makeCharacter, makeObject, makeLandscape, saveItem, deleteItem, loadItems, findMouth } from './worldassets.js';
 import { GameInput, mountTouchPad } from './gamepad.js';
 import { analyzeVideo, planMontage, Player, SCRIPT } from './montage.js';
 import { projects, media, collectGarbage, exportProject, importProject, storageInfo, askPersist } from './projects.js';
@@ -727,7 +727,10 @@ async function fullFace(cv) {
   if (!d) return null; const b = d.boundingBox; return b.width > 0.02 && b.height > 0.02 ? d : null;
 }
 setFaceDetector(fullFace);
-loadItems().then(it => { wItems = it; syncWorld(); renderWItems(); });
+loadItems().then(async it => { wItems = it; syncWorld(); renderWItems();
+  // los invitados añadidos antes de medir la boca: se mide ahora una vez (para las caras de sorpresa, alegría y grito)
+  for (const c of it) if (c.type === 'char' && c.sub === 'person' && c.head && !c.mouth) { try { c.mouth = await findMouth(c); saveItem(c).catch(() => {}); } catch {} }
+});
 function wStatus(s) { $('wstatus').textContent = s || ''; }
 function wName(it) { const n = wItems.filter(i => i.type === it.type && i.sub === it.sub).length + 1; return it.type === 'char' ? (it.sub === 'dog' ? 'Perro ' : 'Invitado ') + n : it.type === 'obj' ? 'Objeto ' + n : 'Paisaje'; }
 async function addWorldItem(kind, cv) {
@@ -1640,7 +1643,7 @@ function tickParams(dt) {
   audio.update(dt);
   if (!$('sheet').classList.contains('closed') && document.querySelector('#p-audio.on')) spec.draw();
   const src = audio.sources; meters.forEach((m, i) => m.style.height = (2 + 20 * audio.levels[i]) + 'px'); $('kickdot').style.background = src.kick > 0.3 ? '#fff' : '#333';
-  const P = applyTriggers(evolve(applyMods({ ...DEFAULTS, ...cur }, cur.mods, src), dt, src), dt, src); P.lv = [src.low, src.mid, src.high, src.kick];
+  const P = applyTriggers(evolve(applyMods({ ...DEFAULTS, ...cur }, cur.mods, src), dt, src), dt, src); P.lv = window.__lv ? window.__lv(performance.now() / 1000) : [src.low, src.mid, src.high, src.kick];   // __lv: música simulada en las pruebas automáticas
   if (cur.view === 'spectro') P.spec = audio.bandsN(SX_NB, dt);
   return P;
 }
