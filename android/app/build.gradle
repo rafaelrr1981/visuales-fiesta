@@ -1,0 +1,37 @@
+plugins { id 'com.android.application' }
+
+// número de versión = número de compilación de GitHub Actions (así cada APK nuevo se instala encima del anterior)
+def vc = (System.getenv('VERSION_CODE') ?: '1') as int
+def ks = System.getenv('LF_KEYSTORE')
+
+android {
+    namespace 'com.leafar.visuals'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.leafar.visuals'
+        minSdk 26
+        targetSdk 34
+        versionCode vc
+        versionName "1.0.${vc}"
+    }
+    signingConfigs {
+        release {
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('LF_KS_PASS')
+                keyAlias 'leafar'
+                keyPassword System.getenv('LF_KS_PASS')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig ks ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

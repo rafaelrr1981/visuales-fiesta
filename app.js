@@ -25,6 +25,7 @@ import { analyzeVideo, planMontage, Player, SCRIPT } from './montage.js';
 import { projects, media, collectGarbage, exportProject, importProject, storageInfo, askPersist } from './projects.js';
 import { CLOUD_ENGINES, cloudHead } from './cloud3d.js';
 import { Gestures, gestureSpec, GESTURE_NAMES } from './gestures.js';
+import { Projector, LF, lfDownloads } from './proyector.js';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -1101,13 +1102,25 @@ $('fpscap').value = String(fpsCap); $('fpscap').onchange = () => { fpsCap = +$('
 $('autoq').checked = autoQ; $('autoq').onchange = () => { autoQ = $('autoq').checked; qAuto = 1; store.set('autoQ', autoQ); };
 $('quality').value = quality; $('qualityv').textContent = Math.round(quality * 100) + '%';
 $('quality').oninput = () => { quality = +$('quality').value; $('qualityv').textContent = Math.round(quality * 100) + '%'; store.set('quality', quality); };
+// proyector por cable (app Android): ⛶ manda los visuales al proyector y el teléfono se queda con los controles
+const APK = 'https://github.com/rafaelrr1981/visuales-fiesta/releases/download/android/LeaFar-Visuals.apk';
+const proj = new Projector(canvas, {
+  toast,
+  state(on, p) { document.body.classList.toggle('proj', on); if (on) { const z = p.size(); document.body.style.setProperty('--pa', (z.w / z.h).toFixed(4)); document.body.classList.remove('hidden'); }
+    $('fs').classList.toggle('on', on); $('fs').setAttribute('aria-label', on ? 'Dejar de proyectar' : 'Pantalla completa');
+    $('projbadge').textContent = !on ? '' : p.mode === 'jpeg' ? '● EN EL PROYECTOR (modo básico)' : p.live ? '● EN EL PROYECTOR' : '● CONECTANDO CON EL PROYECTOR…'; },
+});
+$('projnote').innerHTML = LF ? 'Conecta el proyector por USB-C → HDMI (si el teléfono pregunta, elige duplicar la pantalla, no DeX) y pulsa ⛶: los visuales salen solo por el proyector y el teléfono se queda con los controles y una vista previa. Vuelve a pulsar ⛶ para dejar de proyectar. Deja la app abierta en el teléfono mientras proyectas.'
+  : 'En Android el navegador solo puede duplicar la pantalla por HDMI. Para mandar los visuales al proyector y quedarte con los controles en el teléfono (como la galería o el reproductor de vídeo), instala la app <a href="' + APK + '">Lea-Far Visuals para Android (.apk)</a>: es esta misma web, siempre actualizada.';
 $('fs').onclick = async () => {
+  if (proj.on) { proj.stop(); return; }
+  if (LF) { if (proj.available) proj.start(); else { try { LF.immersive(!LF.isImmersive()); } catch {} toast('No hay proyector conectado: conéctalo por USB-C → HDMI y vuelve a pulsar ⛶'); } return; }
   try { if (document.fullscreenElement) await document.exitFullscreen(); else { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); try { await screen.orientation.lock?.('landscape'); } catch {} } }
   catch { toast('Pantalla completa no disponible aquí'); }
 };
 
 // ocultar controles (modo TV) y gestos sobre la imagen
-let idleT; function poke() { document.body.classList.remove('hidden'); clearTimeout(idleT); if (tvMode) idleT = setTimeout(() => { document.body.classList.add('hidden'); $('sheet').classList.add('closed'); }, 3000); }
+let idleT; function poke() { document.body.classList.remove('hidden'); clearTimeout(idleT); if (tvMode && !proj.on) idleT = setTimeout(() => { document.body.classList.add('hidden'); $('sheet').classList.add('closed'); }, 3000); }
 // tocar la imagen ya no muestra los controles por sí solo: lo decide el toque (los gestos no deben destapar la interfaz)
 ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, e => { if (e.target !== canvas) poke(); }, { passive: true }));
 
@@ -1588,7 +1601,7 @@ $('ar').onclick = () => inAR ? ar.stop() : enterAR();
 
 // ---------- grabación de clips ----------
 let rec = null, chunks = [];
-let downloads = null; try { window.claude?.use?.('downloads').then(d => downloads = d).catch(() => {}); } catch {}
+let downloads = lfDownloads; if (!downloads) try { window.claude?.use?.('downloads').then(d => downloads = d).catch(() => {}); } catch {}
 $('rec').onclick = async () => {
   if (rec) { rec.stop(); return; }
   if (inAR) { toast('En modo AR no se puede grabar desde la app: usa la grabación de pantalla del móvil'); return; }
@@ -1660,7 +1673,9 @@ function frame(now) {
   // Mundos y Circuito siempre a la resolución nativa de la pantalla (píxeles y trazos nítidos); el resto, hasta 3× con la calidad elegida
   const dpr = cur.view === 'world' ? (devicePixelRatio || 1) : cur.view === 'circ' ? Math.min(devicePixelRatio || 1, 3) : Math.min(devicePixelRatio || 1, 2) * quality * (autoQ ? qAuto : 1);
   document.body.classList.toggle('pixelart', cur.view === 'world');
-  const W = Math.max(2, Math.round(canvas.clientWidth * dpr)), H = Math.max(2, Math.round(canvas.clientHeight * dpr));
+  // proyectando: la imagen se dibuja al tamaño y forma del proyector (el teléfono enseña una vista previa)
+  const pz = proj.on ? proj.size() : null, pk = pz ? (cur.view === 'world' || cur.view === 'circ' ? 1 : Math.min(1, quality * 1.3 * (autoQ ? qAuto : 1))) : 0;
+  const W = pz ? Math.round(pz.w * pk) : Math.max(2, Math.round(canvas.clientWidth * dpr)), H = pz ? Math.round(pz.h * pk) : Math.max(2, Math.round(canvas.clientHeight * dpr));
   if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
   const P = P0; P.fit = FIT; P.useDetail = cur.model === 'detail' && detail.state === 'ready';
   if (cur.model === 'detail' && detail.state === 'off') wantDetail();
@@ -1686,6 +1701,7 @@ function frame(now) {
   const hasLayers = layers.some(L => L.kind === 'video');
   if (!hasSource && !hasLayers && !headOn && !lmOn && cur.view !== 'head' && cur.view !== 'world') { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
   else { uploadLayers(); uploadB(); R.draw(P, W, H, now / 1000, layers); grabThumb(); grabProjThumb(); }
+  if (proj.on) proj.afterDraw();
   cpuAcc += performance.now() - c0; perfAcc += dt; perfN++;
   if (now - perfT > 2000) { // calidad automática: baja o sube la resolución para mantener la fluidez
     const fpsNow = perfN / perfAcc, target = Math.min(fpsCap || 60, 60);
