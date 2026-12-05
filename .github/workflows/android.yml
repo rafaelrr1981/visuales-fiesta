@@ -48,7 +48,7 @@ jobs:
         if: github.event_name != 'schedule'
         # Maven Central a veces responde «demasiadas peticiones»: hasta tres intentos
         run: |
-          for i in 1 2 3; do gradle -p android :app:assembleRelease --no-daemon && exit 0; echo "Reintento $i"; sleep 60; done
+          for i in 1 2 3; do gradle -p android :app:assembleRelease --no-daemon > build.log 2>&1 && exit 0; cat build.log; grep -q "status code 429\|Could not resolve\|Could not GET" build.log || exit 1; echo "Reintento $i"; sleep 60; done
           exit 1
       - name: Publicar el APK
         if: github.event_name != 'schedule'

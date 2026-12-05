@@ -89,7 +89,7 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new Chrome());
         web.setWebViewClient(new Client());
         setContentView(web);
-        setImmersive(true);
+        setFullScreen(true);
 
         dm = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
         dm.registerDisplayListener(displays, ui);
@@ -374,7 +374,7 @@ public class MainActivity extends Activity {
             } catch (Exception e) { /* fotograma roto: se salta */ }
         }
 
-        @JavascriptInterface public void immersive(final boolean on) { ui.post(() -> setImmersive(on)); }
+        @JavascriptInterface public void immersive(final boolean on) { ui.post(() -> setFullScreen(on)); }
 
         @JavascriptInterface public boolean isImmersive() { return immersive; }
 
@@ -444,7 +444,7 @@ public class MainActivity extends Activity {
     }
 
     // ---------- pantalla completa del teléfono ----------
-    void setImmersive(boolean on) {
+    void setFullScreen(boolean on) {
         immersive = on;
         Window w = getWindow();
         if (Build.VERSION.SDK_INT >= 30) {
@@ -465,7 +465,7 @@ public class MainActivity extends Activity {
     @Override
     public void onWindowFocusChanged(boolean has) {
         super.onWindowFocusChanged(has);
-        if (has && immersive) setImmersive(true);
+        if (has && immersive) setFullScreen(true);
     }
 
     void toast(String m) { Toast.makeText(this, m, Toast.LENGTH_SHORT).show(); }
