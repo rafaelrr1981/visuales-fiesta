@@ -179,7 +179,7 @@ showFocus(); showExpo();
 
 // ---------- interfaz: presets ----------
 // iconos de píxel (estándar reconocibles), dibujados como SVG nítido
-const ICONS = {"books":["##.##....","##.##.##.","##.##.##.","#..#..##.","##.##.##.","##.##.##.","##.##.##.","##.##.##.","#########"],"spark":["...#.....","...#.....","..###....","#######..","..###....","...#...#.","...#..###",".......#.","........."],"clap":["#..#..#..","##.##.##.","#########",".........","#########","#.......#","#.......#","#.......#","#########"],"folder":[".........","####.....","#...####.","#########","#.......#","#.......#","#.......#","#########","........."],"heart":[".##.##.","#######","#######",".#####.","..###..","...#..."],"grid":["####.####","####.####","####.####","####.####",".........","####.####","####.####","####.####","####.####"],"sliders":["..##.....","#########","..##.....",".....##..","#########",".....##..",".##......","#########",".##......"],"layers":["....#....","..##.##..","##.....##","..##.##..","##..#..##","..##.##..","##..#..##","..##.##..","....#...."],"camera":[".........","######...","#....#..#","#....#.##","#....####","#....#.##","#....#..#","######...","........."],"speaker":["...#.....","..##...#.","###.#...#","#...#.#.#","#...#.#.#","#...#.#.#","###.#...#","..##...#.","...#....."],"close":["#.......#",".#.....#.","..#...#..","...#.#...","....#....","...#.#...","..#...#..",".#.....#.","#.......#"],"save":["##....#.","##..#.##","##....##","########","########","#......#","#.####.#","#......#"],"saveas":["##....#.","##..#.##","##....##","########","########","#..#...#","#.###..#","#..#...#"],"new":["#####...","#...##..","#...#.#.","#...####","#..#...#","#.###..#","#..#...#","#......#","########"],"import":["....#....","....#....","....#....","..#####..","...###...","....#....","#.......#","#.......#","#########"],"export":["....#....","...###...","..#####..","....#....","....#....","....#....","#.......#","#.......#","#########"],"pencil":["......##.",".....#..#","....#..#.","...#..#..","..#..#...",".#..#....","##.#.....","###......","........."],"copy":["...######","...#....#","######..#","#....#..#","#....#..#","#....####","#....#...","#....#...","######..."],"trash":["...###...","#########",".#.....#.",".#.#.#.#.",".#.#.#.#.",".#.#.#.#.",".#.#.#.#.",".#.....#.",".#######."],"invert":["..#####..",".#..####.","#...#####","#...#####","#...#####","#...#####","#...#####",".#..####.","..#####.."],"play":["##.......","####.....","######...","########.","#########","########.","######...","####.....","##......."],"plus":["....#....","....#....","....#....","....#....","#########","....#....","....#....","....#....","....#...."]};
+const ICONS = {"books":["##.##....","##.##.##.","##.##.##.","#..#..##.","##.##.##.","##.##.##.","##.##.##.","##.##.##.","#########"],"spark":["...#.....","...#.....","..###....","#######..","..###....","...#...#.","...#..###",".......#.","........."],"clap":["#..#..#..","##.##.##.","#########",".........","#########","#.......#","#.......#","#.......#","#########"],"folder":[".........","####.....","#...####.","#########","#.......#","#.......#","#.......#","#########","........."],"heart":[".##.##.","#######","#######",".#####.","..###..","...#..."],"grid":["####.####","####.####","####.####","####.####",".........","####.####","####.####","####.####","####.####"],"sliders":["..##.....","#########","..##.....",".....##..","#########",".....##..",".##......","#########",".##......"],"layers":["....#....","..##.##..","##.....##","..##.##..","##..#..##","..##.##..","##..#..##","..##.##..","....#...."],"camera":[".........","######...","#....#..#","#....#.##","#....####","#....#.##","#....#..#","######...","........."],"speaker":["...#.....","..##...#.","###.#...#","#...#.#.#","#...#.#.#","#...#.#.#","###.#...#","..##...#.","...#....."],"close":["#.......#",".#.....#.","..#...#..","...#.#...","....#....","...#.#...","..#...#..",".#.....#.","#.......#"],"save":["##....#.","##..#.##","##....##","########","########","#......#","#.####.#","#......#"],"saveas":["##....#.","##..#.##","##....##","########","########","#..#...#","#.###..#","#..#...#"],"new":["#####...","#...##..","#...#.#.","#...####","#..#...#","#.###..#","#..#...#","#......#","########"],"import":["....#....","....#....","....#....","..#####..","...###...","....#....","#.......#","#.......#","#########"],"export":["....#....","...###...","..#####..","....#....","....#....","....#....","#.......#","#.......#","#########"],"pencil":["......##.",".....#..#","....#..#.","...#..#..","..#..#...",".#..#....","##.#.....","###......","........."],"copy":["...######","...#....#","######..#","#....#..#","#....#..#","#....####","#....#...","#....#...","######..."],"trash":["...###...","#########",".#.....#.",".#.#.#.#.",".#.#.#.#.",".#.#.#.#.",".#.#.#.#.",".#.....#.",".#######."],"invert":["..#####..",".#..####.","#...#####","#...#####","#...#####","#...#####","#...#####",".#..####.","..#####.."],"play":["##.......","####.....","######...","########.","#########","########.","######...","####.....","##......."],"fold":["#########",".........","....#....","...###...","..#####..",".........","..#####..","...###...","....#...."],"plus":["....#....","....#....","....#....","....#....","#########","....#....","....#....","....#....","....#...."]};
 function icoSVG(n) { const R = ICONS[n]; if (!R) return ''; let d = '';
   R.forEach((row, y) => { let x = 0; while (x < row.length) { if (row[x] === '#') { let w = 1; while (row[x + w] === '#') w++; d += `M${x} ${y}h${w}v1h-${w}z`; x += w; } else x++; } });
   return `<svg viewBox="0 0 ${R[0].length} ${R.length}" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`; }
@@ -209,7 +209,7 @@ function selectPreset(i) {
   requestAnimationFrame(() => { const c = document.querySelector('.pane.on .tcard.on'); if (c && !$('sheet').classList.contains('closed')) c.scrollIntoView({ block: 'nearest' }); });
   if (cur.view.startsWith('ar-') && !inAR && typeof inAR !== 'undefined') toast('Efecto AR: pulsa «AR» y mueve el móvil por la sala'); store.set('last', curIdx);
 }
-function refreshUI() { thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; try { renderGestList(); } catch {} try { markSynth(); } catch {} }
+function refreshUI() { thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; try { renderGestList(); } catch {} try { markSynth(); } catch {} try { syncFxPane(); } catch {} }
 // miniaturas: las de fábrica vienen hechas (thumbs/); las tuyas se capturan solas de la pantalla al usarlas
 const slug = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 let liveThumbs = store.get('thumbs', {});
@@ -330,57 +330,72 @@ function buildParams() {
   sliderRows('depthparams', PARAMS.filter(p => DEPTH_K.includes(p.k)), false);
 }
 function sliderRows(boxId, list, heads) {
-  const el = $(boxId); if (!el) return; el.innerHTML = ''; let g = null;
+  const el = $(boxId); if (!el) return; unreg(el); el.innerHTML = ''; let g = null, body = el, n = 0;
   for (const p of list) {
-    if (heads && p.g !== g) { g = p.g; const h = document.createElement('h3'); h.textContent = g; el.appendChild(h); }
-    const row = document.createElement('div'); row.className = 'row';
-    const id = 'prm-' + p.k;
-    const l = document.createElement('label'); l.htmlFor = id; l.textContent = p.l;
-    const o = document.createElement('output'); o.textContent = fmt(p, cur[p.k]);
-    const r = document.createElement('input'); r.type = 'range'; r.id = id; r.min = p.min; r.max = p.max; r.step = p.step; r.value = cur[p.k];
-    r.oninput = () => { cur[p.k] = +r.value; o.textContent = fmt(p, r.value); dirty(); };
-    row.append(l, o, r); el.appendChild(row);
+    if (heads && p.g !== g) { g = p.g; const sc = mkSec('Imagen · ' + g, boxId + '/' + g, n++ < 1); el.appendChild(sc.s); body = sc.b; }
+    const d = DEFAULTS[p.k] ?? p.d ?? p.min;
+    const sl = mkSlider({ label: p.l, min: p.min, max: p.max, step: p.step, def: d, get: () => cur[p.k] ?? d, set: v => { cur[p.k] = v; drawKnob(p.k); dirty(); }, fmt: v => fmt(p, v) });
+    body.appendChild(sl.el); knobUI[p.k] = { p, draw: sl.draw, box: el, next: knobUI[p.k] };
   }
 }
 
 // ---------- interfaz: mesa analógica ----------
 const knobUI = {};
 function kfmt(p, v) { return p.opts ? p.opts[Math.round(v)] : (p.step >= 1 ? String(Math.round(v)) : (+v).toFixed(2)) + (p.u || ''); }
-// un mismo mando puede estar en dos pestañas (Mundos y Create): se dibujan todos
-function drawKnob(k) { for (let o = knobUI[k]; o; o = o.next) drawKnob1(k, o); }
-function drawKnob1(k, o) {
-  const { p, path, ptr, val } = o; const v = cur[k] ?? p.d; const f = (v - p.min) / (p.max - p.min);
-  const a0 = -225, a = a0 + 270 * f, rad = d => d * Math.PI / 180, R = 22;
-  const x0 = 29 + R * Math.cos(rad(a0)), y0 = 29 + R * Math.sin(rad(a0)), x1 = 29 + R * Math.cos(rad(a)), y1 = 29 + R * Math.sin(rad(a));
-  path.setAttribute('d', f <= 0.001 ? '' : `M${x0} ${y0} A${R} ${R} 0 ${270 * f > 180 ? 1 : 0} 1 ${x1} ${y1}`);
-  ptr.setAttribute('x2', 29 + 13 * Math.cos(rad(a))); ptr.setAttribute('y2', 29 + 13 * Math.sin(rad(a)));
-  val.textContent = kfmt(p, v);
-}
+// un mismo mando puede estar en dos sitios (Mundos y Create): se dibujan todos
+function drawKnob(k) { for (let o = knobUI[k]; o; o = o.next) o.draw(); }
 function setKnob(p, v) { v = Math.min(p.max, Math.max(p.min, v)); if (p.step === 1) v = Math.round(v); cur[p.k] = v; drawKnob(p.k); dirty(); }
+// al reconstruir una caja de mandos se olvidan los suyos de antes
+function unreg(box) { for (const k of Object.keys(knobUI)) { const L = []; for (let o = knobUI[k]; o; o = o.next) if (o.box !== box) L.push(o);
+  L.forEach((o, i) => o.next = L[i + 1] || null); if (L.length) knobUI[k] = L[0]; else delete knobUI[k]; } }
+// grupos plegables (como los paneles de Lightroom): cada uno se abre y se cierra por su cuenta y se recuerda
+const lrOpen = store.get('lrOpen', {});
+function mkSec(title, key, def = true) {
+  const s = document.createElement('section'); s.className = 'lr'; s.dataset.key = key;
+  const h = document.createElement('button'); h.type = 'button'; h.className = 'lrh'; h.innerHTML = '<span></span><i aria-hidden="true"></i>'; h.firstChild.textContent = title.replace(/\s*\(.*\)\s*$/, ''); h.title = title;
+  const b = document.createElement('div'); b.className = 'lrb'; s.append(h, b);
+  const set = o => { s.classList.toggle('open', o); h.setAttribute('aria-expanded', o); };
+  set(lrOpen[key] ?? def); s.setOpen = o => { set(o); lrOpen[key] = o; store.set('lrOpen', lrOpen); if (o && s.querySelector('#sypad')) setTimeout(() => { try { drawPad(); } catch {} }, 30); };
+  h.onclick = () => s.setOpen(!s.classList.contains('open'));
+  return { s, b };
+}
+// deslizador: nombre · barra · valor. Arrastrar en horizontal mueve el valor (relativo, sin saltos); en vertical deja hacer scroll;
+// un toque en la barra salta a ese punto; doble toque devuelve el valor inicial. Los bipolares se rellenan desde el cero.
+function mkSlider(o) {
+  const el = document.createElement('div'); el.className = 'sl'; el.tabIndex = 0; el.setAttribute('role', 'slider'); el.setAttribute('aria-label', o.label);
+  el.setAttribute('aria-valuemin', o.min); el.setAttribute('aria-valuemax', o.max);
+  const lab = document.createElement('span'); lab.className = 'sll'; lab.textContent = o.label; lab.title = o.label;
+  const tr = document.createElement('span'); tr.className = 'slt'; const fill = document.createElement('i'), knob = document.createElement('b'); tr.append(fill, knob);
+  const val = document.createElement('output'); val.className = 'slv'; el.append(lab, tr, val);
+  const span = (o.max - o.min) || 1, bip = o.min < 0 && o.max > 0, z = bip ? -o.min / span : 0; if (bip) tr.classList.add('bip');
+  const clamp = v => { v = Math.min(o.max, Math.max(o.min, v)); return o.step >= 1 ? Math.round(v) : v; };
+  const draw = () => { const v = +o.get(), f = Math.min(1, Math.max(0, (v - o.min) / span));
+    fill.style.left = Math.min(f, z) * 100 + '%'; fill.style.width = Math.abs(f - z) * 100 + '%'; knob.style.left = f * 100 + '%';
+    val.textContent = o.fmt(v); el.setAttribute('aria-valuenow', v); el.setAttribute('aria-valuetext', val.textContent); };
+  const put = v => { o.set(clamp(v)); draw(); };
+  let st = null, lastTap = 0;
+  el.addEventListener('pointerdown', e => { if (e.button > 0 || e.target.closest('button')) return; st = { x: e.clientX, y: e.clientY, v: +o.get(), id: e.pointerId, t: performance.now(), m: 0 }; });
+  el.addEventListener('pointermove', e => { if (!st || e.pointerId !== st.id) return; const dx = e.clientX - st.x, dy = e.clientY - st.y;
+    if (!st.m) { if (Math.abs(dx) > 5 && Math.abs(dx) > Math.abs(dy)) { st.m = 1; st.x = e.clientX; try { el.setPointerCapture(e.pointerId); } catch {} el.classList.add('act'); } else if (Math.abs(dy) > 8) st = null; return; }
+    e.preventDefault(); const w = tr.getBoundingClientRect().width || 100; put(st.v + (e.clientX - st.x) / (w * 1.25) * span); });
+  const end = e => { if (!st || e.pointerId !== st.id) return; el.classList.remove('act');
+    if (!st.m && e.type === 'pointerup' && performance.now() - st.t < 400) { const now = performance.now();
+      if (now - lastTap < 330) { put(o.def); lastTap = 0; }
+      else { lastTap = now; const r = tr.getBoundingClientRect(); if (e.clientX >= r.left - 8 && e.clientX <= r.right + 8) put(o.min + Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * span); } }
+    st = null; };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('keydown', e => { const d = o.step >= 1 ? 1 : span / 100;
+    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { put(+o.get() + d); e.preventDefault(); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { put(+o.get() - d); e.preventDefault(); }
+    if (e.key === 'Home' || e.key === 'Delete') { put(o.def); e.preventDefault(); } });
+  draw(); return { el, draw };
+}
 function buildKnobs(boxId = 'knobs', list = MESA_PARAMS) {
-  const box = $(boxId); box.innerHTML = ''; let g = null, grp;
-  const NS = 'http://www.w3.org/2000/svg';
+  const box = $(boxId); unreg(box); box.innerHTML = ''; box.classList.add('kbox'); let g, body = null, n = 0;
   for (const p of list) {
-    if (p.g !== g) { g = p.g; const h = document.createElement('h3'); h.textContent = g; box.appendChild(h); grp = document.createElement('div'); grp.className = 'kgrp'; box.appendChild(grp); }
-    const el = document.createElement('div'); el.className = 'knob'; el.tabIndex = 0; el.setAttribute('role', 'slider'); el.setAttribute('aria-label', p.l);
-    const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 58 58');
-    const mk = (tag, at) => { const e = document.createElementNS(NS, tag); for (const [a, b] of Object.entries(at)) e.setAttribute(a, b); svg.appendChild(e); return e; };
-    mk('path', { d: 'M13.44 44.56 A22 22 0 1 1 44.56 44.56', fill: 'none', stroke: '#333', 'stroke-width': 4, 'stroke-linecap': 'round' });
-    const path = mk('path', { fill: 'none', stroke: '#ff8a1a', 'stroke-width': 4, 'stroke-linecap': 'round' });
-    mk('circle', { cx: 29, cy: 29, r: 16, fill: '#1d1d1d', stroke: '#444' });
-    const ptr = mk('line', { x1: 29, y1: 29, x2: 29, y2: 16, stroke: '#f2f2f0', 'stroke-width': 2.5, 'stroke-linecap': 'round' });
-    const name = document.createElement('b'); name.textContent = p.l; const val = document.createElement('i');
-    el.append(svg, name, val); grp.appendChild(el);
-    knobUI[p.k] = { p, path, ptr, val, next: knobUI[p.k] }; drawKnob(p.k);
-    let sy = 0, sv = 0, lastTap = 0;
-    el.addEventListener('pointerdown', e => {
-      e.preventDefault(); el.setPointerCapture(e.pointerId); sy = e.clientY; sv = cur[p.k] ?? p.d;
-      const now = performance.now(); if (now - lastTap < 300) setKnob(p, p.d); lastTap = now;
-    });
-    el.addEventListener('pointermove', e => { if (!el.hasPointerCapture(e.pointerId)) return; setKnob(p, sv + (sy - e.clientY) / 170 * (p.max - p.min)); });
-    el.addEventListener('keydown', e => { const st = p.step === 1 ? 1 : (p.max - p.min) / 50;
-      if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { setKnob(p, (cur[p.k] ?? p.d) + st); e.preventDefault(); }
-      if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { setKnob(p, (cur[p.k] ?? p.d) - st); e.preventDefault(); } });
+    if (!body || p.g !== g) { g = p.g; const sc = mkSec(g || 'Ajustes', boxId + '/' + (g || ''), n++ < 2); box.appendChild(sc.s); body = sc.b; }
+    const sl = mkSlider({ label: p.l, min: p.min, max: p.max, step: p.step, def: p.d, get: () => cur[p.k] ?? p.d, set: v => { cur[p.k] = v; drawKnob(p.k); dirty(); }, fmt: v => kfmt(p, v) });
+    body.appendChild(sl.el); knobUI[p.k] = { p, draw: sl.draw, box, next: knobUI[p.k] };
   }
 }
 const trig = { held: {}, env: {}, rnd: [0, 0, 0, 0, 0, 0], rt: 0, kick: 0 };
@@ -868,25 +883,22 @@ buildKnobs('crknobs', CIRC_PARAMS);
 const toSynth = () => { if (cur.view !== 'synth') { const i = all().findIndex(isSynth); if (i >= 0) selectPreset(i); } };
 const SYK = Object.fromEntries(SYN_PARAMS.map(p => [p.k, p])), syRows = {}, SYCOL = ['syC1', 'syC2', 'syC3', 'syC4', 'syBg'];
 const syFmt = (p, v) => p.step ? String(Math.round(v)) : p.max - p.min >= 20 ? (+v).toFixed(0) : (+v).toFixed(2);
-function syncRow(k) { const o = syRows[k]; if (!o) return; const p = SYK[k], v = cur[k] ?? p.d; o.r.value = v; o.val.textContent = syFmt(p, v);
-  const m = (cur.syMod || {})[k]; o.mb.textContent = m ? '♪' + SY_SRC[m[0]][0] : '♪'; o.mb.classList.toggle('on', !!m); o.amt.hidden = !m;
-  if (m) { o.ar.value = m[1]; o.ai.textContent = Math.round(m[1] * 100) + '%'; } }
+function syncRow(k) { const o = syRows[k]; if (!o) return; o.draw();
+  const m = (cur.syMod || {})[k]; o.mb.textContent = m ? '♪' + SY_SRC[m[0]][0] : '♪'; o.mb.classList.toggle('on', !!m); o.amt.hidden = !m; if (m) o.adraw(); }
 (function buildSynth() {
   const box = $('syfaders'); let g = null, wrap; const DEF_OPEN = ['Forma', 'Líneas', 'Moiré'];
   for (const p of SYN_PARAMS) {
-    if (p.g !== g) { g = p.g; const gg = g, h = document.createElement('div'); h.className = 'sygrp'; h.textContent = g; wrap = document.createElement('div');
-      const w = wrap, set = o => { h.classList.toggle('open', o); w.hidden = !o; }; set(store.get('syOpen', DEF_OPEN).includes(g));
-      h.onclick = () => { const o = w.hidden; set(o); const L = store.get('syOpen', DEF_OPEN).filter(x => x !== gg); if (o) L.push(gg); store.set('syOpen', L); }; box.append(h, wrap); }
-    const row = document.createElement('div'); row.className = 'syrow';
-    const lab = document.createElement('span'); lab.textContent = p.l;
-    const r = document.createElement('input'); r.type = 'range'; r.min = p.min; r.max = p.max; r.step = p.step || (p.max - p.min) / 1000; r.setAttribute('aria-label', p.l);
-    const val = document.createElement('i'), mb = document.createElement('button'); mb.setAttribute('aria-label', 'Música para ' + p.l);
-    const amt = document.createElement('div'); amt.className = 'syamt'; const ar = document.createElement('input'); ar.type = 'range'; ar.min = -1; ar.max = 1; ar.step = 0.01; ar.setAttribute('aria-label', 'Cantidad de música para ' + p.l); const ai = document.createElement('i'); amt.append(ar, ai);
-    r.oninput = () => { toSynth(); cur[p.k] = +r.value; val.textContent = syFmt(p, +r.value); dirty(); };
+    if (p.g !== g) { g = p.g; const sc = mkSec(g, 'syfaders/' + g, DEF_OPEN.includes(g)); box.appendChild(sc.s); wrap = sc.b; }
+    const sl = mkSlider({ label: p.l, min: p.min, max: p.max, step: p.step || 0, def: p.d, get: () => cur[p.k] ?? p.d, set: v => { toSynth(); cur[p.k] = v; dirty(); }, fmt: v => syFmt(p, v) });
+    sl.el.classList.add('sym');
+    const mb = document.createElement('button'); mb.type = 'button'; mb.className = 'mb'; mb.setAttribute('aria-label', 'Música para ' + p.l);
     mb.onclick = () => { toSynth(); const M = cur.syMod = { ...(cur.syMod || {}) }, m = M[p.k] || [0, 0.4], n = (m[0] + 1) % SY_SRC.length;
       if (n === 0) delete M[p.k]; else M[p.k] = [n, m[1] || 0.4]; syncRow(p.k); dirty(); toast(p.l + ': ' + SY_SRC[n][1]); };
-    ar.oninput = () => { const M = cur.syMod = { ...(cur.syMod || {}) }; if (!M[p.k]) return; M[p.k] = [M[p.k][0], +ar.value]; ai.textContent = Math.round(ar.value * 100) + '%'; dirty(); };
-    row.append(lab, r, val, mb); wrap.append(row, amt); syRows[p.k] = { r, val, mb, amt, ar, ai };
+    sl.el.appendChild(mb);
+    const am = mkSlider({ label: '♪ cantidad', min: -1, max: 1, step: 0, def: 0.4, get: () => ((cur.syMod || {})[p.k] || [0, 0])[1],
+      set: v => { const M = cur.syMod = { ...(cur.syMod || {}) }; if (!M[p.k]) return; M[p.k] = [M[p.k][0], v]; dirty(); }, fmt: v => Math.round(v * 100) + '%' });
+    am.el.classList.add('syamt'); am.el.setAttribute('aria-label', 'Cantidad de música para ' + p.l);
+    wrap.append(sl.el, am.el); syRows[p.k] = { draw: sl.draw, mb, amt: am.el, adraw: am.draw };
   }
   Object.entries(SY_PALS).forEach(([name, c]) => { const b = document.createElement('button'); b.dataset.p = name;
     b.innerHTML = c.slice(0, 4).map(x => `<i style="display:inline-block;width:7px;height:12px;background:${x}"></i>`).join('') + ' ' + name;
@@ -1137,34 +1149,105 @@ function addMod() { const own = famParams(), pick = [/bright|brillo|glow|resplan
   const used = new Set((cur.mods || []).map(m => m.s)), s = ['low', 'mid', 'high', 'kick'].find(b => !used.has(b)) || 'low';
   (cur.mods ||= []).push({ t: pick ? pick.k : 'bright', s, a: 0.5 }); buildMods(); dirty(); }
 $('addmod').onclick = addMod;
-// sección «Música → movimiento» al final de la pestaña de cada efecto
-document.querySelectorAll('.tabs button[data-sec="fx"]').forEach(b => { const pane = $('p-' + b.dataset.tab); if (!pane || pane.querySelector('.modlist')) return;
-  const box = document.createElement('div'); box.className = 'modbox';
-  box.innerHTML = '<h3>🎵 Música → movimiento</h3><p class="note">Elige qué mueve cada banda en este preset: graves, medios, agudos o golpe → cualquier ajuste del efecto o de la imagen. Cantidad negativa = al revés.</p><div class="modlist"></div><button class="addmod2">Añadir asignación</button>';
-  box.querySelector('.addmod2').onclick = addMod; pane.appendChild(box); });
-
-// ---------- interfaz: fuente y panel ----------
-// panel en tres secciones (Biblioteca · Efectos · Escena); cada una recuerda su última subpestaña
-const secLast = { lib: 'presets', fx: 'cloud', scene: 'layers' };
-for (const [s, t] of Object.entries(store.get('secLast', {}))) { const b = document.querySelector(`.tabs button[data-tab="${t}"]`); if (b && b.dataset.sec === s) secLast[s] = t; }
-function openTab(tab) {
-  const b = document.querySelector(`.tabs button[data-tab="${tab}"]`); if (!b) return; const sec = b.dataset.sec; secLast[sec] = tab; store.set('secLast', secLast);
-  document.querySelectorAll('.secs button').forEach(x => x.classList.toggle('on', x.dataset.sec === sec));
-  document.querySelectorAll('.tabs button').forEach(x => { x.hidden = x.dataset.sec !== sec; x.classList.toggle('on', x === b); });
-  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + tab));
-  if (tab === 'projects') renderProjects();
-  if (tab === 'synth') setTimeout(() => { try { drawPad(); } catch {} }, 60);
-  if (sec === 'fx' || tab === 'audio') buildMods();
+// ---------- panel apilable (tipo Lightroom) ----------
+// Tres módulos: Biblioteca (presets y proyectos), Efecto (todo lo del preset que se ve, en una columna: los mandos de su efecto,
+// la imagen y la música) y Escena (capas, cámara/fuente y audio). Ya no hay pestañas de efecto: el panel enseña siempre el efecto
+// del preset actual, que se elige en el desplegable de arriba. Cada grupo se pliega por su cuenta y se recuerda.
+const sheetBody = document.querySelector('#sheet .body');
+(() => { const pane = document.createElement('section'); pane.className = 'pane'; pane.id = 'p-music';
+  pane.innerHTML = '<h3>Música → movimiento</h3><p class="note">Qué mueve cada banda (graves, medios, agudos o golpe) en este preset. Cantidad negativa = al revés.</p><div class="modlist"></div><button class="addmod2">Añadir asignación</button>';
+  pane.querySelector('.addmod2').onclick = addMod; sheetBody.appendChild(pane); })();
+for (const id of ['p-params', 'p-music', 'p-layers', 'p-source', 'p-audio']) sheetBody.appendChild($(id));
+$('p-presets').after($('p-projects'));
+// filas de botones excluyentes → desplegable (o conmutador si son 2-3 opciones cortas); las paletas, solo con sus tiras de color
+const DDL = { views: 'Vista', pals: 'Paleta', blends: 'Mezcla', m2src: 'Fuente B', m2mode: 'Mezcla', m2wipe: 'Cortinilla', wmode: 'Retardo', wmirror: 'Espejo',
+  nTape: 'Cinta', nLines: 'Líneas', lmorder: 'Orden', lmpals: 'Guion', fxsrc: 'Cara', hdeng: 'Motor', hdmodes: 'Acabado', hdpals: 'Colores', grpats: 'Patrón',
+  grpals: 'Paleta', grsrc: 'Fuente', grcam: 'Cámara', famode: 'Captura', faloop: 'Bucle', fadir: 'Líneas', fapals: 'Color', phmodes: 'Motor', mzpals: 'Paleta',
+  cfpals: 'Paleta', cstyles: 'Estilo', ccstyles: 'Personajes', sxpals: 'Paleta', sxmodes: 'Color', sypals: 'Paleta', crpals: 'Paleta', crmodes: 'Trazo',
+  ssrc: 'Relieve', fshapes: 'Forma', frender: 'Render', fcomp: 'Combinar', bmodes: 'Efecto', baxes: 'Eje', vmodes: 'Algoritmo', engines: 'Modelo' };
+const isPgrid = el => el && (el.classList.contains('pgrid') || /plist$|favlist/.test(el.id));
+const isKbox = el => el && (el.classList.contains('kbox') || /(knobs|faders)$|^phk_/.test(el.id));
+function swStrip(btn) { const w = document.createElement('span'); w.className = 'ddsw';
+  if (btn) for (const e of btn.querySelectorAll('i[style], .swatch b')) { const x = document.createElement('b'); x.style.background = e.style.background; w.appendChild(x); }
+  return w; }
+function closeDD(except) { document.querySelectorAll('.dd.open').forEach(x => { if (x === except) return; x.classList.remove('open'); x.querySelector('.ddb').setAttribute('aria-expanded', 'false'); }); }
+function ddify(id, label) {
+  const c = $(id); if (!c || c.closest('.dd')) return;
+  const prev = c.previousElementSibling, nx = c.nextElementSibling;
+  if (prev && prev.matches('p.note') && !prev.id && prev.textContent.trim().length < 40) prev.remove();
+  else if (prev && prev.tagName === 'H3' && (prev.textContent.trim().toLowerCase() === label.toLowerCase() || !nx || nx.tagName === 'H3' || isKbox(nx) || DDL[nx.id] || (nx.matches('p.note') && DDL[nx.nextElementSibling?.id]))) prev.remove();
+  const dd = document.createElement('div'); dd.className = 'dd'; c.before(dd);
+  const row = document.createElement('div'); row.className = 'ddr';
+  const l = document.createElement('span'); l.className = 'ddl'; l.textContent = label; l.title = label;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'ddb'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', label);
+  b.innerHTML = '<span class="ddv"></span><i aria-hidden="true">▾</i>'; row.append(l, b); dd.append(row, c); c.classList.add('ddo');
+  const tog = [...c.children].filter(x => x.id); if (tog.length) { const t = document.createElement('div'); t.className = 'btns'; t.append(...tog); dd.after(t); }
+  const opts = () => [...c.children].filter(x => !x.id);
+  const refresh = () => { const os = opts(), pal = os.some(x => x.dataset.p); dd.classList.toggle('pal', pal);
+    const tl = os.reduce((a, x) => a + x.textContent.trim().length, 0), seg = !pal && (os.length === 2 && tl <= 18 || os.length === 3 && tl <= 13);
+    if (seg !== dd.classList.contains('seg')) { dd.classList.toggle('seg', seg); (seg ? row : dd).appendChild(c); }
+    const on = os.find(x => x.classList.contains('on')), v = b.firstChild;
+    if (pal) { if (on) v.replaceChildren(swStrip(on)); else v.textContent = '—'; b.setAttribute('aria-label', label + ': ' + (on ? on.dataset.p : '—'));
+      os.forEach(x => { if (x.getAttribute('aria-label') !== x.dataset.p) { x.setAttribute('aria-label', x.dataset.p); x.title = x.dataset.p; } }); }
+    else { v.textContent = on ? on.textContent.trim() : '—'; b.setAttribute('aria-label', label + ': ' + v.textContent); } };
+  b.onclick = () => { const o = !dd.classList.contains('open'); closeDD(dd); dd.classList.toggle('open', o); b.setAttribute('aria-expanded', o);
+    if (o) requestAnimationFrame(() => { const on = c.querySelector('.on'); (on || c).scrollIntoView({ block: 'nearest' }); }); };
+  c.addEventListener('click', e => { if (e.target.closest('button') && !dd.classList.contains('seg')) setTimeout(() => { dd.classList.remove('open'); b.setAttribute('aria-expanded', 'false'); }, 0); });
+  new MutationObserver(refresh).observe(c, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); refresh();
 }
-// sin los recuadros de presets, abrir la pestaña de un efecto pone un preset de ese efecto (el último que se usó)
+for (const [id, l] of Object.entries(DDL)) ddify(id, l);
+// cada pestaña → grupos plegables: cada título abre un grupo; las explicaciones largas van juntas al final, en «Cómo funciona» (plegado)
+function lrify(pane, title, keyBase = pane.id, nOpen = 2) {
+  if (pane.dataset.lr) return; pane.dataset.lr = 1; let cs = null, n = 0; const help = [];
+  const sec = t => mkSec(t, keyBase + '/' + t, n++ < nOpen);
+  for (const kid of [...pane.children]) {
+    if (kid.tagName === 'H3') { if (isPgrid(kid.nextElementSibling)) continue; cs = sec(kid.textContent.trim()); kid.replaceWith(cs.s); continue; }
+    if (isPgrid(kid) || kid.id === 'alllist' || (kid.tagName === 'INPUT' && kid.type === 'file')) continue;
+    if (isKbox(kid) || kid.querySelector('.lr, h3')) { if (kid.querySelector('h3') && !kid.querySelector('.lr')) lrify(kid, title, keyBase, 0); cs = null; continue; }
+    if (kid.matches('p.note') && !kid.id && kid.textContent.length > 150) { help.push(kid); continue; }
+    if (!cs) { cs = sec(n === 0 ? title : kid.querySelector('input[type=color]') || kid.matches('.row:has(input[type=color])') ? 'Colores' : 'Más opciones'); kid.before(cs.s); }
+    cs.b.appendChild(kid);
+  }
+  if (help.length) { const h = mkSec('Cómo funciona', keyBase + '/help', false); h.s.classList.add('help'); h.b.append(...help); pane.appendChild(h.s); }
+  if (nOpen) mergeDup(pane);
+}
+function mergeDup(pane) { const seen = {}; const tt = s => s.querySelector('.lrh span').textContent.trim().toLowerCase();
+  for (const s of [...pane.querySelectorAll('.lr')]) { if (s.closest('.phk')) continue; const t = tt(s), f = seen[t]; if (!f) { seen[t] = s; continue; }
+    f.querySelector('.lrb').append(...s.querySelector('.lrb').childNodes); s.remove(); } }
+const FXTAB = {}; document.querySelectorAll('.tabs button[data-sec="fx"]').forEach(b => FXTAB[b.textContent.trim()] = b.dataset.tab);
+for (const [fam, tab] of Object.entries(FXTAB)) { const p = $('p-' + tab); if (p) lrify(p, fam); }
+$('p-params').dataset.lr = 1;
+lrify($('p-music'), 'Música', 'p-music', 0);
+lrify($('p-presets'), 'Presets'); lrify($('p-projects'), 'Proyectos'); lrify($('p-layers'), 'Capas'); lrify($('p-source'), 'Cámara', 'p-source', 1); lrify($('p-audio'), 'Audio', 'p-audio', 1);
+{ const m = $('mods')?.closest('.lr'); if (m) m.hidden = true; }   // las asignaciones de música ya están en Efecto
+const MODS = { lib: ['p-presets', 'p-projects'], scene: ['p-layers', 'p-source', 'p-audio'] };
+const famPane = () => 'p-' + (FXTAB[famOf(cur)] || 'cloud');
+let curSec = null, lastFamPane = null; const secScroll = {};
+function paneIds(sec) { return sec === 'fx' ? [famPane(), 'p-params', 'p-music'] : MODS[sec] || []; }
+function showSec(sec) {
+  if (curSec) secScroll[curSec] = sheetBody.scrollTop;
+  curSec = sec; store.set('lrSec', sec); closeDD();
+  document.querySelectorAll('.secs button').forEach(x => { x.classList.toggle('on', x.dataset.sec === sec); x.setAttribute('aria-selected', x.dataset.sec === sec); });
+  const ids = paneIds(sec); document.querySelectorAll('#sheet .pane').forEach(p => p.classList.toggle('on', ids.includes(p.id)));
+  if (sec === 'lib') renderProjects();
+  if (sec === 'fx') { buildMods(); lastFamPane = ids[0]; if (cur.view === 'synth') setTimeout(() => { try { drawPad(); } catch {} }, 60); }
+  sheetBody.scrollTop = secScroll[sec] || 0;
+}
+// al cambiar de preset (desde arriba o con gestos) el módulo Efecto enseña el efecto nuevo
+function syncFxPane() { if (curSec !== 'fx') return; const id = famPane(); if (id === lastFamPane) return; lastFamPane = id; closeDD();
+  const ids = paneIds('fx'); document.querySelectorAll('#sheet .pane').forEach(p => p.classList.toggle('on', ids.includes(p.id))); sheetBody.scrollTop = 0;
+  if (cur.view === 'synth') setTimeout(() => { try { drawPad(); } catch {} }, 60); }
+function openTab(tab) { const b = document.querySelector(`.tabs button[data-tab="${tab}"]`); if (!b) return; showSec(b.dataset.sec);
+  if (b.dataset.sec === 'fx') return; const p = $('p-' + tab), sc = p && p.querySelector('.lr:not([hidden])');
+  if (sc) { if (!sc.classList.contains('open')) sc.setOpen(true); requestAnimationFrame(() => p.scrollIntoView({ block: 'start' })); } }
+// sin los recuadros de presets, rememberTab sigue sabiendo cuál fue el último preset de cada efecto
 const tabPre = store.get('tabPre', {});
 function tabPresets(tab) { const pane = $('p-' + tab); if (!pane) return []; const out = []; all().forEach((p, i) => { const el = plistOf(p); if (el && pane.contains(el)) out.push(i); }); return out; }
-document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { const tab = b.dataset.tab; openTab(tab);
-  if (b.dataset.sec !== 'fx') return; const ids = tabPresets(tab); if (!ids.length || ids.includes(curIdx)) return;
-  const nm = tabPre[tab], j = all().findIndex(p => p.name === nm); selectPreset(ids.includes(j) ? j : ids[0]); });
-document.querySelectorAll('.secs button').forEach(b => b.onclick = () => openTab(secLast[b.dataset.sec]));
-openTab(store.get('lastTab', 'presets'));
-document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => store.set('lastTab', b.dataset.tab)));
+document.querySelectorAll('.secs button').forEach(b => b.onclick = () => showSec(b.dataset.sec));
+showSec(store.get('lrSec', 'fx'));
+// plegar o desplegar todos los grupos del módulo abierto
+$('lrfold').onclick = () => { const L = [...document.querySelectorAll('#sheet .pane.on .lr:not([hidden])')]; if (!L.length) return;
+  const any = L.some(x => x.classList.contains('open')); L.forEach(x => x.setOpen(!any)); closeDD(); if (any) sheetBody.scrollTop = 0; };
 function syncPanel() { document.body.classList.toggle('panel', !$('sheet').classList.contains('closed')); }
 $('menu').onclick = () => { $('sheet').classList.toggle('closed'); syncPanel(); };
 $('close').onclick = () => { $('sheet').classList.add('closed'); syncPanel(); };

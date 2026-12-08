@@ -359,6 +359,93 @@ body.camopen .camhud{display:flex}
 .hud{top:calc(max(10px,env(safe-area-inset-top)) + 30px)!important}
 body.camopen .hud{top:calc(max(10px,env(safe-area-inset-top)) + 54px)!important}
 </style>
+<style id="lrpanel">
+/* PANEL APILABLE (tipo Lightroom): tres módulos (Biblioteca · Efecto · Escena) y, en cada uno, todos los grupos en una sola columna
+   que se pliegan y despliegan por separado. Todo el panel va un 35 % más pequeño (zoom .65); los textos tienen un tamaño mínimo
+   para que sigan leyéndose en el teléfono. */
+:root{--z:.85;--pw:min(323px,74.8vw)}
+/* en el teléfono (vertical u horizontal) el panel va un 35 % más pequeño; en el portátil, algo menos para que se lea bien */
+@media (max-width:600px),(max-height:500px){:root{--z:.65;--pw:min(247px,57.2vw)}}
+.sheet{zoom:var(--z)}
+body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
+@media (min-width:700px){body.panel #gl{width:calc(100vw - var(--pw))}}
+.sheet .tabs,#alllist,#p-favs{display:none!important}
+.sheet .head{padding:8px 8px 6px;border-bottom:2px solid var(--acc)}
+.sheet .head .hgap{flex:1 1 auto}
+.sheet .body{padding:0 12px 40px;scroll-padding-top:4px}
+/* grupos plegables */
+.lr{border-top:2px solid rgba(47,116,255,.38)}
+.lr[hidden]{display:none}
+.lrh{display:flex!important;align-items:center;justify-content:space-between;gap:8px;width:100%;height:40px;min-height:40px!important;margin:0!important;padding:0 2px!important;background:transparent!important;box-shadow:none!important;
+  font:700 15px/1 var(--px)!important;letter-spacing:.06em;text-transform:uppercase;color:var(--acc2)!important;text-shadow:0 0 6px rgba(47,116,255,.55);text-align:left;transform:none!important}
+.lrh span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrh i{font-style:normal;font-size:18px;color:var(--acc);width:18px;text-align:center}
+.lrh i::before{content:"◂"}
+.lr.open>.lrh{color:var(--acc)!important;text-shadow:var(--glow)}
+.lr.open>.lrh i::before{content:"▾"}
+.lrb{display:none;padding:2px 0 14px}
+.lr.open>.lrb{display:block}
+.kbox>.lr:first-child,.pane>.lr:first-child{border-top-width:2px}
+.lr.help>.lrh{color:var(--dim)!important;text-shadow:none}
+/* deslizadores tipo Lightroom: nombre · barra · valor en una línea; arrastrar en horizontal (relativo), tocar la barra salta, doble toque = valor inicial */
+.sl{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l v" "t t";align-items:end;gap:2px 8px;height:44px;padding:4px 2px 0;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:ew-resize;outline-offset:-2px}
+.sl.sym{grid-template-columns:minmax(0,1fr) auto 40px;grid-template-areas:"l v m" "t t m"}
+.sll{grid-area:l;font:20px/1 var(--tx);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slt{grid-area:t;position:relative;height:16px}
+.slt::before{content:"";position:absolute;left:0;right:0;top:calc(50% - 1px);height:2px;background:#0b3946}
+.slt.bip::after{content:"";position:absolute;left:calc(50% - 1px);top:2px;bottom:2px;width:2px;background:#0b3946}
+.slt i{position:absolute;top:calc(50% - 2px);height:4px;background:var(--acc);box-shadow:0 0 5px rgba(0,240,255,.7)}
+.slt b{position:absolute;top:1px;bottom:1px;width:6px;margin-left:-3px;background:var(--acc);box-shadow:0 0 0 2px #000,0 0 8px rgba(0,240,255,.8)}
+.slv{grid-area:v;font:20px/1 var(--tx);color:var(--acc);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sl.act{background:rgba(0,240,255,.08)}.sl.act .sll{color:#fff}.sl.act .slt b{background:#fff}
+.sl:focus-visible{outline:2px dashed var(--acc)}
+.sl .mb{grid-area:m;align-self:center;width:40px;min-width:0!important;height:30px;min-height:0!important;margin:0!important;padding:0!important;font:18px/1 var(--tx)!important;color:var(--dim);background:#000;box-shadow:var(--pxb)}
+.sl .mb.on{color:#000;background:var(--acc);box-shadow:var(--pxa)}
+.sl.syamt{grid-template-columns:minmax(0,1fr) auto 40px;grid-template-areas:"l v ." "t t .";height:38px;padding-left:14px}
+.sl.syamt .sll{font-size:18px;color:var(--dim)}
+.sl.syamt .slt i,.sl.syamt .slt b{background:#ff3df0}
+.sl[hidden]{display:none}
+/* desplegables (listas) y conmutadores cortos */
+.dd{margin:2px 0}
+.ddr{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);align-items:center;gap:0 10px;min-height:40px}
+.ddl{font:20px/1 var(--tx);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:2px}
+.ddb{display:flex!important;align-items:center;gap:8px;width:100%;height:32px;min-height:32px!important;margin:0!important;padding:0 8px!important;justify-content:space-between;font:400 13px/1 var(--px)!important}
+.ddv{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left}
+.ddb i{font-style:normal;color:var(--acc)}
+.dd.open .ddb{box-shadow:var(--pxa)}
+.dd>.ddo{display:none!important}
+.dd.open>.ddo{display:flex!important;flex-direction:column;gap:0;margin:6px 0 10px;padding:2px 0;background:#000;box-shadow:var(--pxb),0 0 14px rgba(0,240,255,.25)}
+.dd.open>.ddo>button{display:flex;align-items:center;justify-content:flex-start;width:100%;min-height:34px!important;height:34px;margin:0!important;padding:0 10px!important;text-align:left;font-size:13px!important;box-shadow:none;border-bottom:1px solid rgba(10,143,168,.3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dd.open>.ddo>button.on{box-shadow:inset 4px 0 0 var(--acc)}
+.dd.seg .ddo{display:flex!important;gap:4px;margin:0;flex-wrap:nowrap}
+.dd.seg .ddo>button{flex:1 1 0;min-width:0;height:32px;min-height:32px!important;margin:0!important;padding:0 4px!important;font-size:12px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dd.seg .ddb{display:none!important}
+/* paletas: solo las tiras de color, sin nombres */
+.ddsw{display:flex;height:16px;width:100%;box-shadow:0 0 0 1px #000}
+.ddsw b{flex:1}
+.dd.pal .ddb{padding:0 6px!important}
+.dd.pal.open>.ddo{gap:4px;padding:6px}
+.dd.pal.open>.ddo>button{font-size:0!important;height:24px;min-height:24px!important;padding:0!important;border:0;display:flex;align-items:stretch;gap:0;background:#000;box-shadow:0 0 0 1px #000}
+.dd.pal.open>.ddo>button i{flex:1;display:block!important;width:auto!important;height:auto!important}
+.dd.pal.open>.ddo>button span{display:none}
+.dd.pal.open>.ddo>.card .swatch{flex:1;height:auto;border-radius:0}
+.dd.pal.open>.ddo>button.on{box-shadow:0 0 0 3px var(--acc),0 0 10px rgba(0,240,255,.8)!important;z-index:1}
+/* filas de color, casillas y deslizadores nativos en una línea */
+.sheet .row>span:empty{display:none}
+.sheet .row:has(>input[type=color]){grid-template-columns:minmax(0,1fr) 84px;padding:3px 0}
+.sheet .row>input[type=color]{grid-column:auto!important;width:84px!important;height:30px!important}
+.sheet .row:has(>input[type=range]){grid-template-columns:minmax(0,1fr) auto;gap:0 8px;padding:4px 2px 0}
+.sheet .row>label{grid-column:1;grid-row:1;font:20px/1 var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet .row>output{grid-column:2;grid-row:1;font:20px/1 var(--tx)}
+.sheet .row>input[type=range]{grid-column:1/-1!important;grid-row:2;height:24px}
+.sheet .chk{min-height:38px;font:21px/1.1 var(--tx)}
+.sheet .note{font:19px/1.15 var(--tx)}
+.sheet .body .btns{gap:6px;margin:6px 0}
+.sheet .body .btns button,.sheet .body .mtop button,.sheet .body>.pane button:not(.lrh):not(.ddb):not(.ib):not(.mb):not(.sycor):not(.mkplus){font-size:13px}
+.sheet .body .btns button{min-height:34px}
+.lrb>button,.lrb>.btns:last-child{margin-bottom:4px}
+.sheet select{font:20px var(--tx)}
+</style>
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -389,7 +476,7 @@ body.camopen .hud{top:calc(max(10px,env(safe-area-inset-top)) + 54px)!important}
     <div class="secs" role="tablist" aria-label="Secciones"><button class="ib on" data-sec="lib" data-ico="books" aria-label="Biblioteca"></button><button class="ib" data-sec="fx" data-ico="spark" aria-label="Efectos"></button><button class="ib" data-sec="scene" data-ico="clap" aria-label="Escena"></button></div>
     <span class="hgap"></span>
     <button class="favbtn" id="fav2" aria-label="Añadir a favoritos" aria-pressed="false"></button><button class="savebtn" id="save2" aria-label="Guardar proyecto"></button>
-    <button id="close" class="ib bare" data-ico="close" aria-label="Cerrar panel"></button>
+    <button id="lrfold" class="ib bare" data-ico="fold" aria-label="Plegar o desplegar todos los grupos"></button><button id="close" class="ib bare" data-ico="close" aria-label="Cerrar panel"></button>
   </div>
   <div class="tabs" role="tablist">
     <button class="ib" data-sec="lib" data-tab="projects" data-ico="folder" aria-label="Proyectos"></button><button class="ib" data-sec="lib" data-tab="favs" data-ico="heart" aria-label="Favoritos"></button><button class="ib on" data-sec="lib" data-tab="presets" data-ico="grid" aria-label="Presets"></button>
@@ -484,22 +571,23 @@ body.camopen .hud{top:calc(max(10px,env(safe-area-inset-top)) + 54px)!important}
     <section class="pane" id="p-head">
       <h3>Presets de Cara 3D</h3>
       <div class="tgrid" id="hdplist"></div>
+      <h3>Cabeza 3D</h3>
+      <p class="note" style="margin:6px 0 4px">Acabado</p><div class="btns" id="hdmodes"></div>
+      <p class="note" style="margin:6px 0 4px">Colores</p><div class="btns" id="hdpals"></div>
+      <input id="fxstr" type="text" maxlength="40" autocomplete="off" placeholder="Texto en pantalla (Fósforo, Líneas de luz, Synthwave)" style="width:100%;margin:6px 0 8px;padding:9px;background:#000;color:var(--ink);border:0;box-shadow:var(--pxb);font:18px var(--tx)">
+      <div class="btns"><button id="hdsrc">Usar en todos los efectos</button><button id="hdflip">Perfil al revés</button><button id="hdclear">Quitar fotos y modelo</button></div>
       <h3>Tus fotos</h3>
       <div class="hdph"><label class="hdslot" id="hdfront"><img alt=""><span>Foto de frente</span><input type="file" accept="image/*"></label><label class="hdslot" id="hdside"><img alt=""><span>Foto de perfil</span><input type="file" accept="image/*"></label></div>
-      <h3>Cara de los efectos de vídeo</h3>
+      <p class="note" id="hdstatus">Sube una foto de frente (y, si puedes, otra de perfil) y la cabeza se construye sola. Mejor con buena luz, fondo liso, pelo recogido y sin gafas.</p>
+      <div class="btns"><button id="hdglb">Cargar modelo 3D (.glb)</button><button id="hdrot">Enderezar</button><input type="file" id="hdglbf" accept=".glb,model/gltf-binary" hidden></div>
+      <h3>Cara de los efectos</h3>
       <div class="btns" id="fxsrc"><button data-v="3d">Cabeza 3D</button><button data-v="photo">Foto fija</button></div>
       <div class="hdph"><label class="hdslot" id="fxstill"><img alt=""><span>Foto fija</span><input type="file" accept="image/*"></label><div><p class="note" id="fxstatus" style="margin:0">Los presets de efectos de vídeo (Mármol magenta, Fósforo, Vórtice, Corte de luz…) usan la cabeza 3D o, con «Foto fija», una foto tal cual con su relieve: un retrato, una persona de cuerpo entero o una estatua. Sin foto fija se usa la de frente.</p></div></div>
-      <input id="fxstr" type="text" maxlength="40" autocomplete="off" placeholder="Texto en pantalla (Fósforo, Líneas de luz, Synthwave)" style="width:100%;margin:0 0 8px;padding:9px;background:#000;color:var(--ink);border:0;box-shadow:var(--pxb);font:18px var(--tx)">
-      <div class="btns"><button id="hdglb">Cargar modelo 3D (.glb)</button><button id="hdrot">Enderezar</button><input type="file" id="hdglbf" accept=".glb,model/gltf-binary" hidden></div>
       <h3>IA en la nube (mejor en el portátil)</h3>
       <p class="note" style="margin:6px 0 4px">Motor</p><div class="btns" id="hdeng"></div>
       <input id="hdtok" type="password" autocomplete="off" placeholder="Token de Hugging Face (opcional, da más cuota)" style="width:100%;margin:6px 0;padding:9px;background:#000;color:var(--ink);border:0;box-shadow:var(--pxb);font:18px var(--tx)">
       <div class="btns"><button id="hdcloud" class="primary">Generar cabeza con IA</button></div>
       <p class="note" id="hdcstatus">Usa la foto de frente y crea en un servidor con GPU una cabeza completa con pelo y textura (TRELLIS, modelo abierto de Microsoft). Tarda de medio minuto a unos minutos y necesita internet.</p>
-      <div class="btns"><button id="hdsrc">Usar en todos los efectos</button><button id="hdflip">Perfil al revés</button><button id="hdclear">Quitar fotos y modelo</button></div>
-      <p class="note" id="hdstatus">Sube una foto de frente (y, si puedes, otra de perfil) y la cabeza se construye sola. Mejor con buena luz, fondo liso, pelo recogido y sin gafas.</p>
-      <p class="note" style="margin:6px 0 4px">Acabado</p><div class="btns" id="hdmodes"></div>
-      <p class="note" style="margin:6px 0 4px">Colores</p><div class="btns" id="hdpals"></div>
       <div id="hdknobs"></div>
       <p class="note">La forma sale de dos modelos de IA abiertos que funcionan en el teléfono (MediaPipe Face Mesh y Selfie Segmentation, Apache 2.0): la malla de la cara viene de la foto de frente y el volumen de la cabeza, de las siluetas de las dos fotos. «Foto» pinta la cabeza con tus colores; «Liso», «Degradado», «Iridiscente» y «Bandas» la convierten en una superficie de color (con «Color de la foto» mezclas tus colores encima) y «Malla» dibuja el alambre. Con «Usar en todos los efectos», la cabeza girando sustituye a la cámara en todas las pestañas, con su profundidad exacta. «Escaneo» imita un escaneo de fotogrametría: malla de triángulos, abanicos con huecos, picaduras, tinte cambiante y recuadros de seguimiento. Para un escaneo real, escanéate con una app de fotogrametría (Scaniverse, Polycam o KIRI Engine), exporta en .glb sin compresión y cárgalo con «Cargar modelo 3D»; si sale tumbado, pulsa «Enderezar».</p>
     </section>
