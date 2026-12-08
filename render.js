@@ -97,15 +97,27 @@ precision highp float; precision highp int;`;
 
 // 224×224: profundidad en metros -> proximidad 0..1 normalizada + suavizado temporal
 const FS_PROX = HEAD + `
-uniform sampler2D D; uniform sampler2D P; uniform vec2 range; uniform float keep; uniform float gamma; uniform vec4 crop;
+uniform sampler2D D; uniform sampler2D P; uniform vec2 range; uniform float keep; uniform float gamma; uniform vec4 crop; uniform float bandOn;
 out vec4 o;
 void main(){ ivec2 f = ivec2(gl_FragCoord.xy);
   vec2 uv = gl_FragCoord.xy / 224.0; uv = (uv - crop.xy) / crop.zw;
   float d = texture(D, uv).r;
   float p = clamp((range.y - d) / max(range.y - range.x, 1e-3), 0.0, 1.0);
   p = pow(p, gamma);
+  if (bandOn > 0.5 && (d < range.x || d > range.y)) p = 0.0;   // franja de enfoque: lo de fuera desaparece
   float prev = texelFetch(P, f, 0).r;
   o = vec4(mix(p, prev, keep), 0.0, 0.0, 1.0); }`;
+
+// FRANJA DE ENFOQUE: con el enfoque manual de la cámara a una distancia d, solo queda lo que está entre d·0,8 y d·1,2
+// (metros de la red de profundidad); lo demás se apaga en la imagen de la cámara, así ningún efecto lo usa.
+const FS_BAND = HEAD + `
+uniform sampler2D V, D; uniform vec2 size, band; uniform vec4 crop; uniform float mirror;
+out vec4 o;
+void main(){ vec2 uv = gl_FragCoord.xy / size; vec3 c = texture(V, uv).rgb;
+  vec2 du = uv; if (mirror > 0.5) du.x = 1.0 - du.x; du = (du - crop.xy) / crop.zw;
+  float d = texture(D, du).r, e = band.x * 0.04;
+  float k = smoothstep(band.x - e, band.x + e, d) * (1.0 - smoothstep(band.y - e, band.y + e, d));
+  o = vec4(c * k, 1.0); }`;
 
 // miniatura 32×32 de la profundidad para calcular el rango (lectura barata en CPU)
 const FS_SMALL = HEAD + `
@@ -216,7 +228,7 @@ function trans(x, y, z) { return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1
 export class Renderer {
   constructor(gl, net) {
     this.gl = gl; this.net = net;
-    this.pProx = compile(gl, FULLSCREEN_VS, FS_PROX); this.pSmall = compile(gl, FULLSCREEN_VS, FS_SMALL);
+    this.pProx = compile(gl, FULLSCREEN_VS, FS_PROX); this.pBand = compile(gl, FULLSCREEN_VS, FS_BAND); this.pSmall = compile(gl, FULLSCREEN_VS, FS_SMALL);
     this.pUps = compile(gl, FULLSCREEN_VS, FS_UPS); this.pPts = compile(gl, VS_POINTS, FS_POINTS);
     this.pFade = compile(gl, FULLSCREEN_VS, FS_FADE); this.pRes = compile(gl, FULLSCREEN_VS, FS_RES);
     this.detD = makeTarget(gl, 224, 224); this.detSrc = gl.createTexture(); this.hasDetail = false; this.detSize = [0, 0]; this.pPresent = compile(gl, FULLSCREEN_VS, FS_PRESENT);
@@ -228,6 +240,7 @@ export class Renderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+    this.vidRaw = this.video;   // imagen de la cámara tal cual (this.video puede ser la versión recortada por la franja de enfoque)
     this.vw = 16; this.vh = 9; this.grid = null; this.scene = null; this.si = 0;
     this.vao = gl.createVertexArray();
     this.pFx = compile(gl, FULLSCREEN_VS, FS_FX); this.pLines = compile(gl, VS_LINES, FS_LINES);
@@ -295,7 +308,7 @@ export class Renderer {
     this.quad(this.pPost, dst, W, H);
   }
   uploadVideo(el, w, h) {
-    const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, this.video);
+    const gl = this.gl; this.video = this.vidRaw; gl.bindTexture(gl.TEXTURE_2D, this.vidRaw);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, el);
     this.vw = w; this.vh = h; this._vidOwner = 'cam'; this.depthOverride = null;
@@ -328,7 +341,7 @@ export class Renderer {
   }
   // Ejecuta la red y actualiza el mapa de proximidad (solo cuando llega un fotograma nuevo)
   updateDepth(P) {
-    const gl = this.gl; const mirror = P.mirror ? 1 : 0;
+    const gl = this.gl; const mirror = P.mirror ? 1 : 0; this.video = this.vidRaw;
     const a = this.vw / this.vh, pad = P.fit === 'pad';
     let dTex;
     if (this.depthOverride) { this.crop = [0, 0, 1, 1]; this.net.prep(this.video, this.crop, mirror); dTex = this.depthOverride; }   // profundidad exacta (cabeza 3D)
@@ -362,9 +375,16 @@ export class Renderer {
     const u = this.pProx.u; gl.useProgram(this.pProx.p);
     this.bind(0, dTex, u.D); this.bind(1, src.t, u.P);
     const span = this.range[1] - this.range[0];
-    gl.uniform2f(u.range, this.range[0] + span * P.near, this.range[1] - span * P.far * 0.5);
+    // con franja de enfoque, el relieve se reparte solo dentro de la franja (más detalle donde está el foco)
+    const fb = P.focusBand && this._vidOwner === 'cam' && !this.depthOverride ? P.focusBand : null;
+    if (fb) gl.uniform2f(u.range, fb[0], fb[1]); else gl.uniform2f(u.range, this.range[0] + span * P.near, this.range[1] - span * P.far * 0.5); gl.uniform1f(u.bandOn, fb ? 1 : 0);
     gl.uniform1f(u.keep, P.smooth * 0.92); gl.uniform1f(u.gamma, P.gamma); gl.uniform4fv(u.crop, this.crop);
     this.quad(this.pProx, dst, 224, 224);
+    if (P.focusBand && this._vidOwner === 'cam' && !this.depthOverride) {
+      const W = this.vw, H = this.vh; if (!this.vband || this.vband.w !== W || this.vband.h !== H) { if (this.vband) this.free(this.vband); this.vband = makeTarget(gl, W, H, 'RGBA8', gl.LINEAR); this.vband.w = W; this.vband.h = H; }
+      const ub = this.pBand.u; gl.useProgram(this.pBand.p); this.bind(0, this.vidRaw, ub.V); this.bind(1, dTex, ub.D);
+      gl.uniform2f(ub.size, W, H); gl.uniform2f(ub.band, P.focusBand[0], P.focusBand[1]); gl.uniform4fv(ub.crop, this.crop); gl.uniform1f(ub.mirror, mirror);
+      this.quad(this.pBand, this.vband, W, H); this.video = this.vband.t; }
     this.ensureGrid(P.density);
     const g = this.grid, uu = this.pUps.u; gl.useProgram(this.pUps.p);
     this.bind(0, dst.t, uu.P); this.bind(1, this.net.tex.input.t, uu.C); this.bind(2, this.video, uu.V);

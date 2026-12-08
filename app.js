@@ -114,10 +114,11 @@ async function camApply(key, cons) {
   catch (e) { toast('La cámara no aceptó el ajuste: ' + e.message); }
   q.busy = false;
 }
-// enfoque: 7 marcas repartidas por igual (0,5 · 1 · 2 · 3 · 5 · 10 · ∞); entre marcas se interpola en dioptrías
-const FT = [0.5, 1, 2, 3, 5, 10, Infinity];
-let focusPos = store.get('focus2', null);
-function focusDist(p) { const k = Math.min(5, Math.floor(p / 100)), f = p / 100 - k; if (p >= 600) return Infinity;
+// enfoque: 6 marcas repartidas por igual (0,5 · 1 · 3 · 5 · 10 · ∞); entre marcas se interpola en dioptrías.
+// La misma barra decide la franja del efecto: a d metros solo queda lo que está entre d·0,8 y d·1,2; en ∞, toda la escena
+const FT = [0.5, 1, 3, 5, 10, Infinity];
+let focusPos = store.get('focus3', null);
+function focusDist(p) { const k = Math.min(4, Math.floor(p / 100)), f = p / 100 - k; if (p >= 500) return Infinity;
   const d0 = 1 / FT[k], d1 = FT[k + 1] === Infinity ? 0 : 1 / FT[k + 1], D = d0 + (d1 - d0) * f; return D <= 1e-4 ? Infinity : 1 / D; }
 function focusLabel(p) { const d = focusDist(p); return d === Infinity ? '∞' : d < 1 ? Math.round(d * 100) + ' cm' : d.toFixed(d < 3 ? 1 : 0).replace('.', ',') + ' m'; }
 function showFocus() { $('focusv').textContent = focusPos === null ? 'AF' : focusLabel(focusPos); $('afbtn').classList.toggle('on', focusPos === null); if (focusPos !== null) $('focus').value = focusPos; }
@@ -129,8 +130,10 @@ function applyFocus() {
   const raw = fd.min === 0 ? (d === Infinity ? 0 : 1 / d) : (d === Infinity ? fd.max : d);
   camApply('focus', { focusMode: 'manual', focusDistance: Math.min(fd.max, Math.max(fd.min, raw)) });
 }
-$('focus').oninput = () => { focusPos = +$('focus').value; showFocus(); store.set('focus2', focusPos); applyFocus(); };
-$('afbtn').onclick = () => { focusPos = null; showFocus(); store.set('focus2', null); applyFocus(); };
+$('focus').oninput = () => { focusPos = +$('focus').value; showFocus(); store.set('focus3', focusPos); applyFocus(); };
+$('afbtn').onclick = () => { focusPos = null; showFocus(); store.set('focus3', null); applyFocus(); };
+// franja del efecto según el enfoque (solo con la cámara en directo): null = sin recorte
+function focusBand() { if (focusPos === null || !camTrack()) return null; const d = focusDist(focusPos); return d === Infinity ? 'all' : [d * 0.8, d * 1.2]; }
 // exposición (compensación en EV, manteniendo la exposición automática)
 let expo = store.get('expo', 0);
 function showExpo() { $('expov').textContent = (expo > 0 ? '+' : expo < 0 ? '−' : '') + Math.abs(expo).toFixed(1).replace('.', ',') + ' EV'; $('expo').value = expo; }
@@ -163,7 +166,8 @@ function setupCamCtl() {
   const tr = camTrack(); document.body.classList.toggle('cam', !!tr); if (!tr) return;
   const c = camCaps();
   const okF = !!(c.focusDistance && (c.focusMode || []).includes('manual'));
-  $('focus').disabled = !okF; $('afbtn').disabled = !okF; if (!okF) $('focusv').textContent = '—';
+  // la barra también decide la franja del efecto: funciona aunque la cámara no deje enfocar a mano
+  $('focus').disabled = false; $('afbtn').disabled = false; showFocus();
   const ec = c.exposureCompensation; $('expo').disabled = !ec;
   if (ec) { $('expo').min = ec.min; $('expo').max = ec.max; $('expo').step = ec.step || 0.1; expo = Math.min(ec.max, Math.max(ec.min, expo)); } else $('expov').textContent = '—';
   if (okF) { showFocus(); if (focusPos !== null) applyFocus(); }
@@ -1757,6 +1761,7 @@ function frame(now) {
   const W = pz ? Math.round(pz.w * pk) : Math.max(2, Math.round(canvas.clientWidth * dpr)), H = pz ? Math.round(pz.h * pk) : Math.max(2, Math.round(canvas.clientHeight * dpr));
   if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
   const P = P0; P.fit = FIT; P.useDetail = cur.model === 'detail' && detail.state === 'ready';
+  { const fb = focusBand(); P.focusBand = Array.isArray(fb) ? fb : null; if (fb === 'all') { P.near = 0; P.far = 0; P.cut = 0; } else if (P.focusBand) P.cut = Math.max(P.cut || 0, 0.015); }   // en ∞: toda la escena, sin recortes de fondo
   if (cur.model === 'detail' && detail.state === 'off') wantDetail();
   const headOn = headSrc && R.head && R.head.ready && cur.view !== 'head';
   // Long Movie: el montaje (dos vídeos que se turnan) es la imagen de entrada

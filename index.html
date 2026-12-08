@@ -22,6 +22,8 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font:15px/1.45 s
 body.pixelart #gl{image-rendering:pixelated}
 .ui{transition:opacity .35s}
 body.hidden .ui{opacity:0;pointer-events:none}
+/* con los menús ocultos no sale ningún texto encima de la imagen (avisos, valores de los gestos ni leyenda) */
+body.hidden .toast,body.hidden #ghud,body.hidden #glegend{display:none!important}
 button,select,input{font:inherit;color:inherit}
 button{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -349,9 +351,10 @@ input[type=range]:disabled{opacity:.35;cursor:default}
 body.cam .camhud{display:none}
 body.camopen .camhud{display:flex}
 .camhud button{min-height:18px!important;height:18px!important;padding:0 6px;margin:0!important;font-size:9px!important}
-.camhud .track{height:18px!important}
-.camhud input[type=range]{height:16px!important}
-.camhud .ticks{display:none}
+.camhud .hs-f{flex:0 1 230px!important;max-width:230px}
+.camhud .track{height:22px!important}
+.camhud input[type=range]{height:12px!important}
+.camhud .ticks{display:block!important;height:9px!important;font:9px/1 var(--tx)!important}
 .camhud output{font-size:12px!important;min-width:30px}
 .hud{top:calc(max(10px,env(safe-area-inset-top)) + 30px)!important}
 body.camopen .hud{top:calc(max(10px,env(safe-area-inset-top)) + 54px)!important}
@@ -374,7 +377,7 @@ body.camopen .hud{top:calc(max(10px,env(safe-area-inset-top)) + 54px)!important}
 <div class="camhud ui" id="camhud">
   <div class="lens"><button id="lens1" class="on" aria-label="Objetivo principal 1x">1×</button><button id="lens3" aria-label="Teleobjetivo 3x">3×</button></div>
   <div class="hs hs-f"><button id="afbtn" class="on" aria-label="Enfoque automático">AF</button>
-    <div class="track"><input type="range" id="focus" min="0" max="600" step="1" value="600" aria-label="Distancia de enfoque, de 50 centímetros a infinito"><div class="ticks"><span style="left:calc(9px + (100% - 18px) * 0/6)">0,5</span><span style="left:calc(9px + (100% - 18px) * 1/6)">1</span><span style="left:calc(9px + (100% - 18px) * 2/6)">2</span><span style="left:calc(9px + (100% - 18px) * 3/6)">3</span><span style="left:calc(9px + (100% - 18px) * 4/6)">5</span><span style="left:calc(9px + (100% - 18px) * 5/6)">10</span><span style="left:calc(9px + (100% - 18px) * 6/6)">∞</span></div></div><output id="focusv">AF</output></div>
+    <div class="track"><input type="range" id="focus" min="0" max="500" step="1" value="500" aria-label="Distancia de enfoque y franja del efecto, de 50 centímetros a infinito"><div class="ticks"><span style="left:calc(9px + (100% - 18px) * 0/5)">0,5</span><span style="left:calc(9px + (100% - 18px) * 1/5)">1</span><span style="left:calc(9px + (100% - 18px) * 2/5)">3</span><span style="left:calc(9px + (100% - 18px) * 3/5)">5</span><span style="left:calc(9px + (100% - 18px) * 4/5)">10</span><span style="left:calc(9px + (100% - 18px) * 5/5)">∞</span></div></div><output id="focusv">AF</output></div>
   <div class="hs hs-e"><span class="ico" aria-hidden="true">☀</span>
     <div class="track"><input type="range" id="expo" min="-2" max="2" step="0.1" value="0" aria-label="Exposición"><div class="ticks"><span style="left:9px">−</span><span style="left:50%">0</span><span style="left:calc(100% - 9px)">+</span></div></div><output id="expov">0</output></div>
 </div>
