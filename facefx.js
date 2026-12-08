@@ -83,9 +83,46 @@ void main(){
   o = r; }`;
 
 // ------------------------------------------------------------------ acabados
+// CARA LÍNEAS: las líneas son geometría de verdad (vectorial): cada línea es una tira de cuadriláteros que se calcula
+// en el sombreador de vértices leyendo la profundidad de la cabeza (Rutt-Etra: la línea sube con el relieve). Bordes
+// duros, sin suavizado ni emborronado: a la resolución de la pantalla cada línea es un trazo nítido de 1 a 3 píxeles.
+const VS_LN = `#version 300 es
+precision highp float;
+uniform sampler2D G0, G1; uniform vec2 res; uniform float M, sp, ph, D, wpx, bgA, t, lo, kenv, j0, colMode, vert;
+uniform vec3 c1, c2, c3;
+out vec3 vC; out float vA; out float vS;
+vec3 hue(float h){ return clamp(abs(fract(h + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0); }
+// punto s de la línea j: posición en pantalla, ¿sobre la cabeza?, luz
+vec4 pt(float s, float j, out float h){
+  float along = s / M * (vert > 0.5 ? res.y : res.x), yb = (j + j0 + ph) * sp;
+  vec2 f = vert > 0.5 ? vec2(yb, along) : vec2(along, yb);
+  vec4 a = texture(G0, clamp(f / res, 0.001, 0.999)), b = texture(G1, clamp(f / res, 0.001, 0.999));
+  float m = step(0.75, a.a); h = m * clamp(0.55 + b.r * 0.9, 0.0, 1.4);
+  float sh = m * clamp((0.22 + 0.9 * b.a) * (0.45 + 0.85 * dot(a.rgb, vec3(0.299, 0.587, 0.114))), 0.0, 1.5);
+  vec2 p = f; if (vert > 0.5) p.x += h * D; else p.y += h * D;
+  return vec4(p, m, sh); }
+void main(){
+  int id = gl_VertexID, q = id / 6, k = id - q * 6;
+  float j = floor(float(q) / M), s = float(q) - j * M;
+  float e = (k == 1 || k == 4 || k == 5) ? 1.0 : 0.0, side = (k == 2 || k == 3 || k == 5) ? 1.0 : -1.0;
+  float h0, h1; vec4 P0 = pt(s, j, h0), P1 = pt(s + 1.0, j, h1);
+  vec2 d = P1.xy - P0.xy; float L = length(d); d = L > 1e-4 ? d / L : vec2(1.0, 0.0); vec2 n = vec2(-d.y, d.x);
+  vec2 p = mix(P0.xy, P1.xy, e) + side * n * wpx * 0.5;
+  float on = max(min(P0.z, P1.z), bgA * (1.0 - max(P0.z, P1.z)) + bgA * min(P0.z, P1.z));
+  float sh = mix(P0.w, P1.w, e), hh = mix(h0, h1, e);
+  vec3 c = colMode < 0.5 ? mix(c1, c2, clamp(sh, 0.0, 1.0)) + c3 * pow(clamp(sh - 0.6, 0.0, 1.0), 2.0) * 2.5
+         : hue(j * 0.045 + hh * 0.6 + t * 0.08) * (0.55 + 0.6 * sh) + c3 * pow(clamp(sh - 0.7, 0.0, 1.0), 2.0) * 2.0;
+  if (bgA > 0.0 && max(P0.z, P1.z) < 0.5) c = mix(c1, c2, 0.25) * 0.8;
+  vC = c * (1.0 + kenv * 0.5); vA = on; vS = (s + e) * (vert > 0.5 ? res.y : res.x) / M;
+  gl_Position = vec4(p / res * 2.0 - 1.0, 0.0, 1.0); }`;
+const FS_LN = `#version 300 es
+precision highp float;
+in vec3 vC; in float vA; in float vS; uniform float dash; out vec4 o;
+void main(){ if (vA < 0.5) discard; if (dash > 0.0 && fract(vS / dash) > 0.5) discard; o = vec4(vC, 1.0); }`;
+
 const PRE = `#version 300 es
 precision highp float;
-uniform sampler2D G0, G1, G2, FB, TX, HT;
+uniform sampler2D G0, G1, G2, FB, TX, HT, LN; uniform vec4 V0, V1, V2, V3;
 uniform vec2 res, vc, gapv, toff;
 uniform float t, px, sv, st, amt, lines, glitch, vari, lo, mi, hi, kick, kenv, seed, yTop, yBot, txt, nseg, nwin, isPh, spd, chin;
 uniform vec3 hc; uniform vec4 K, ex;
@@ -122,6 +159,27 @@ void main(){ o = vec4(max(fx(gl_FragCoord.xy), 0.0), 1.0); }
 `;
 
 const LOOK = {
+// CARA LÍNEAS (composición): las líneas vectoriales + estela de la imagen anterior arrastrada píxel a píxel (sin
+// emborronar: se toma el píxel exacto), relleno de la cabeza con trama de puntos, fondo y destellos
+vec: `
+vec3 fx(vec2 f){
+  vec3 Lc = texture(LN, f / res).rgb; vec4 a = g0(f), b = g1(f); float m = msk(a), s = shd(a, b);
+  vec3 bg = V2.rgb * (1.0 - V2.w * dot((f - hc.xy) / res.y, (f - hc.xy) / res.y) * 1.6);
+  // relleno de la cabeza: trama de puntos cuyo tamaño sigue la luz (y, si se pide, más claro abajo: el cuello que brilla)
+  vec3 fill = vec3(0.0);
+  if (V1.x > 0.0 && m > 0.5) { float ds = max(2.0, V1.y * px), r = clamp(s * (V1.z > 0.5 ? 0.6 + 1.6 * clamp((hc.y - f.y) / hc.z + 0.3, 0.0, 1.5) : 1.0), 0.0, 1.4) * 0.55 * ds;
+    vec2 c = (floor(f / ds) + 0.5) * ds; float dt = step(length(f - c), r); fill = V3.rgb * V1.x * (0.25 + 0.75 * dt) * (0.35 + 0.8 * s); }
+  // halo alrededor de la silueta
+  float halo = 0.0; if (V3.w > 0.0) { for (int i = 0; i < 8; i++) { float an = float(i) * 0.785; halo += msk(g0(f + vec2(cos(an), sin(an)) * 26.0 * px)); } halo = halo / 8.0 * (1.0 - m); }
+  vec3 col = bg * (1.0 - m * min(1.0, V1.x)) + fill + V3.rgb * halo * V3.w * 0.45 + Lc;
+  // destellos de fondo
+  if (V1.w > 0.0) { vec2 cc = floor(f / (3.0 * px)); float h = h21(cc + floor(t * 3.0) * 0.37); col += V3.rgb * step(1.0 - 0.004 * V1.w, h) * (0.6 + 0.6 * hi); }
+  // estela: la imagen anterior, desplazada un número entero de píxeles (hacia arriba o abajo y abriéndose en abanico)
+  if (V0.z > 0.0) { vec2 v = vec2(V0.y * (f.x - hc.x) / max(hc.z, 1.0), V0.x) * px * (1.0 + lo * 0.5);
+    float zone = V0.w > 0.5 ? smoothstep(hc.y + 0.2 * hc.z, hc.y - 0.4 * hc.z, f.y) : V0.w < -0.5 ? smoothstep(hc.y - 0.6 * hc.z, hc.y, f.y) : 1.0;
+    vec3 pv = texelFetch(FB, ivec2(floor(f - v)), 0).rgb; col = max(col, pv * V0.z * zone); }
+  return col * (1.0 + kenv * 0.25); }`,
+
 // 1 · MÁRMOL MAGENTA: busto en relieve de crestas finas (verde y blanco) y láminas de color líquido magenta y rojo
 // que entran como un datamosh y arrastran trozos de la cara
 mosh: `
@@ -683,11 +741,29 @@ FX.hands = { n: 'Manos de neón', hands: 1, scenes: [
   E(4.5, 0, [1, 0, 0, 0], { yaw: 12, tilt: -3, zoom: 1.25 }, { ease: 1.5, hands: [[0.15, -0.35, 1.25, 1.0, 0.5, 0.3], [-0.62, 0.88, -1.35, 0.95, 0.9, 0.3]] }),
   E(5.0, 0, [1, 0, 0, 0], { yaw: -6, tilt: 8, zoom: 1.15 }, { ease: 1.6, hands: [[0.72, 0.78, 1.0, 1.05, 0.9, 0.55], [-0.76, 0.72, -1.0, 1.05, 0.9, 0.55]] })],
   gest: { h1: 'fxScene', p3: 'fxLines', v2: 'fxAmt', h2: 'fxVar' } };
+// ---- CARA LÍNEAS (7 vídeos): líneas de relieve vectoriales con estela, color y relleno propios.
+// vec: sp separación (px a 1080), D cuánto suben con el relieve (fracción del alto), w grosor (px), bgA líneas también en el
+// fondo, col 0 = de c1 a c2 según la luz (c3 = brillo) / 1 = arcoíris, dash = puntos (px). V0 = estela (velocidad vertical
+// en px por fotograma, + arriba / − abajo; abanico; persistencia; zona: 1 solo debajo de la cara, −1 encima), V1 = relleno
+// (cantidad, tamaño de punto, más claro abajo, destellos), V2 = fondo (color y viñeta), V3 = color del relleno y halo
+const LG = { h1: 'hdYaw', p3: 'fxLines', v2: 'fxAmt', h2: 'hdLAz', r2: 'fxLSp' };
+const VEC = (n, cam, vec, x = {}) => ({ n, vec, gest: LG, scenes: [E(60, 0, [0, 0, 0, 0], cam)], ...x });
+Object.assign(FX, {
+  lnFlame: VEC('Líneas · Llama', { yaw: -58, tilt: -22, zoom: 1.0, y: -0.25, sx: 0.12 }, { sp: 7, D: 0.3, w: 1.6, bgA: 0, col: 0, c1: '#6a0808', c2: '#ff3a1a', c3: '#ffe27a', V0: [3.6, 0.35, 0.988, -1], V1: [0, 0, 0, 0], V2: [0.12, 0.0, 0.0, 0.6], V3: [1, 0.3, 0.1, 0.0] }),
+  lnViolet: VEC('Líneas · Perfil violeta', { yaw: -64, tilt: -28, roll: -18, zoom: 1.05, y: -0.05 }, { sp: 38, D: 0.06, w: 1.5, bgA: 0, col: 0, c1: '#6a7aff', c2: '#c8f4ff', c3: '#ffffff', V0: [0, 0, 0, 0], V1: [0.9, 3, 0, 0], V2: [0.07, 0.02, 0.16, 0.8], V3: [0.62, 0.2, 0.95, 0.9] }),
+  lnGold: VEC('Líneas · Embudo dorado', { yaw: 0, tilt: 8, zoom: 0.85, y: -0.55 }, { sp: 12, D: 0.16, w: 1.6, bgA: 0, col: 0, c1: '#7a3a00', c2: '#ffb21a', c3: '#fff2a0', V0: [3.0, 1.1, 0.975, -1], V1: [1.0, 2, 1, 0], V2: [0.06, 0.025, 0.0, 0.7], V3: [1.0, 0.68, 0.12, 1.2] }),
+  lnSilver: VEC('Líneas · Plata derretida', { yaw: 6, tilt: 18, zoom: 1.15, y: 0.05 }, { sp: 6, D: 0.12, w: 1.3, bgA: 0, col: 0, c1: '#3a4a6a', c2: '#dfe8ff', c3: '#ffffff', V0: [-3.0, 0.0, 0.975, 1], V1: [0, 0, 0, 0], V2: [0.02, 0.03, 0.06, 0.7], V3: [0.6, 0.75, 1.0, 0.5] }),
+  lnBlue: VEC('Líneas · Velo azul', { yaw: 0, tilt: 2, zoom: 0.95, y: 0.1 }, { sp: 8, D: 0.09, w: 2.2, bgA: 0, col: 0, dash: 5, c1: '#0a3a8a', c2: '#4ab8ff', c3: '#d8f4ff', V0: [-2.4, 1.6, 0.965, 1], V1: [0, 0, 0, 0], V2: [0.0, 0.03, 0.09, 0.8], V3: [0.2, 0.55, 1.0, 0.7] }),
+  lnRainbow: VEC('Líneas · Arcoíris líquido', { yaw: 32, tilt: 6, zoom: 1.0, y: 0.05 }, { sp: 9, D: 0.1, w: 2.6, bgA: 0, col: 1, c1: '#000000', c2: '#ffffff', c3: '#ffffff', V0: [-3.4, 0.0, 0.982, 0], V1: [0, 0, 0, 0], V2: [0.0, 0.0, 0.0, 0.5], V3: [1, 1, 1, 0.35] }),
+  lnMagenta: VEC('Líneas · Polvo magenta', { yaw: -62, tilt: -30, roll: -10, zoom: 0.95, y: -0.1 }, { sp: 5, D: 0.07, w: 1.1, bgA: 0, col: 0, dash: 3, c1: '#7a1ac0', c2: '#ff9af8', c3: '#ffffff', V0: [0, 0, 0, 0], V1: [0.25, 2, 0, 1], V2: [0.05, 0.0, 0.12, 0.8], V3: [0.85, 0.3, 1.0, 1.0] }),
+});
+for (const k of Object.keys(FX)) if (FX[k].vec) FX[k].look = 'vec';
 export const FX_LIST = Object.entries(FX).map(([k, v]) => [k, v.n]);
 // qué mueve cada gesto en cada efecto (el resto, como en Cara 3D: pellizco = zoom, 1 dedo ↕ = negro, 3 dedos = tono)
 export function fxGestures(id) { const g = (FX[id] || {}).gest; if (!g) return null; const m = { p2: { k: 'hdZoom', mul: 1 } };
   // la escena va a saltos: cada décima de pantalla, una escena (y da la vuelta)
-  for (const [s, k] of Object.entries(g)) m[s] = k === 'hdZoom' ? { k, mul: 1 } : k === 'fxScene' ? { k, st: 0.1, wrap: 1 } : { k }; return m; }
+  for (const [s, k] of Object.entries(g)) m[s] = k === 'hdZoom' ? { k, mul: 1 } : k === 'fxScene' ? { k, st: 0.1, wrap: 1 } : { k };
+  if (!m.r2) m.r2 = { k: 'fxSpeed' }; return m; }
 
 // ------------------------------------------------------------------ motor
 const D2R = Math.PI / 180;
@@ -836,10 +912,14 @@ export class FaceFX {
     this.offs = offs;
     this.geometry(P, mt, W, H, !!def.split, offs);
     if (def.hands) this.handPass(P, def, S, mt, W, H, dt, lv);
+    if (def.vec) this.linePass(P, def.vec, W, H, dt, lv);
     const pr = this.prog(P.hdFx), u = pr.u, src = this.F[this.cur], dst = this.F[1 - this.cur];
     if (def.txt) this.text(P, def, W, H);
     gl.useProgram(pr.p); const R = this.R;
     R.bind(0, this.G.t[0], u.G0); R.bind(1, this.G.t[1], u.G1); R.bind(2, this.G.t[2], u.G2); R.bind(3, src.t, u.FB); R.bind(4, this.TX, u.TX); if (def.hands) R.bind(5, this.HB.t, u.HT);
+    if (def.vec) { R.bind(6, this.LT.t, u.LN); const V = def.vec, dk = Math.pow(V.V0[2], dt * 60);
+      const fr = Math.min(4, dt * 60);   // desplazamiento por fotograma a 60 fps: la estela mide lo mismo a cualquier velocidad de refresco
+      gl.uniform4f(u.V0, V.V0[0] * (P.fxSpeed ?? 1) * fr, V.V0[1] * fr, V.V0[2] > 0 ? dk : 0, V.V0[3]); gl.uniform4fv(u.V1, V.V1); gl.uniform4fv(u.V2, V.V2); gl.uniform4fv(u.V3, V.V3); }
     const k = S.k || [0, 0, 0, 0], amt = (P.fxAmt ?? 1) * (1 + lv[0] * (P.fxBass ?? 1) * 0.6), ph = this.usePhoto;
     gl.uniform2f(u.res, W, H); gl.uniform1f(u.t, this.tt); gl.uniform1f(u.px, Math.max(0.5, Math.min(W, H) / 1080)); gl.uniform1f(u.sv, S.v || 0); gl.uniform1f(u.st, this.st);
     gl.uniform1f(u.amt, amt); gl.uniform1f(u.lines, P.fxLines ?? 1); gl.uniform1f(u.glitch, (P.fxGlitch ?? 1) * (1 + lv[2] * 0.3)); gl.uniform1f(u.vari, P.fxVar ?? 0.5); gl.uniform1f(u.spd, P.fxSpeed ?? 1);
@@ -886,6 +966,24 @@ export class FaceFX {
     const c0 = this.scr(mt, cen, W, H), c1 = this.scr(mt, [cen[0], cen[1] + un, cen[2]], W, H); return [c0[0], c0[1], Math.max(20, Math.hypot(c1[0] - c0[0], c1[1] - c0[1]))]; }
   // manos de neón: se deslizan hacia las poses de la escena con una deriva lenta; el bombo abre los dedos y los agudos
   // los mueven; «Variación» decide cuántas (0: ninguna, 2 o 3)
+  // líneas vectoriales: tiras de cuadriláteros (sin atributos: todo sale de gl_VertexID) sobre un lienzo negro
+  linePass(P, V, W, H, dt, lv) {
+    const gl = this.gl; if (!this.pL) this.pL = compile(gl, VS_LN, FS_LN);
+    if (!this.LT || this.LT.w !== W || this.LT.h !== H) { if (this.LT) { gl.deleteTexture(this.LT.t); gl.deleteFramebuffer(this.LT.fb); }
+      const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, W, H); this.lin(gl.NEAREST);
+      const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); this.LT = { t, fb, w: W, h: H }; }
+    const px = Math.max(0.5, Math.min(W, H) / 1080), sp = Math.max(2, V.sp * px / Math.max(0.35, P.fxLines ?? 1)), vert = V.vert ? 1 : 0, len = vert ? H : W, acr = vert ? W : H;
+    const amt = (P.fxAmt ?? 1) * (1 + lv[0] * (P.fxBass ?? 1) * 0.6), D = V.D * H * amt, M = Math.max(32, Math.ceil(len / (3 * px))), j0 = -Math.ceil(D * 1.4 / sp) - 1, N = Math.ceil(acr / sp) - j0 + 2;
+    this.lph = ((this.lph || 0) + dt * (P.fxLSp ?? 0.4)) % 1e4;   // las líneas avanzan: separaciones por segundo
+    const u = this.pL.u; gl.bindFramebuffer(gl.FRAMEBUFFER, this.LT.fb); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.useProgram(this.pL.p); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+    this.R.bind(0, this.G.t[0], u.G0); this.R.bind(1, this.G.t[1], u.G1);
+    gl.uniform2f(u.res, W, H); gl.uniform1f(u.M, M); gl.uniform1f(u.sp, sp); gl.uniform1f(u.ph, this.lph - Math.floor(this.lph)); gl.uniform1f(u.D, D); gl.uniform1f(u.j0, j0);
+    gl.uniform1f(u.wpx, Math.max(1, Math.round(V.w * px))); gl.uniform1f(u.bgA, V.bgA || 0); gl.uniform1f(u.t, this.tt); gl.uniform1f(u.lo, lv[0]); gl.uniform1f(u.kenv, this.kenv * (P.fxKick ?? 1));
+    gl.uniform1f(u.colMode, V.col || 0); gl.uniform1f(u.vert, vert); gl.uniform1f(u.dash, (V.dash || 0) * px);
+    for (const k of ['c1', 'c2', 'c3']) { const n = parseInt(V[k].slice(1), 16); gl.uniform3f(u[k], (n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255); }
+    gl.bindVertexArray(this.qv); gl.drawArrays(gl.TRIANGLES, 0, N * M * 6); gl.bindVertexArray(null); gl.disable(gl.BLEND);
+  }
   handPass(P, def, S, mt, W, H, dt, lv) {
     const gl = this.gl, vr = P.fxVar ?? 0.5, n = vr < 0.12 ? 0 : vr < 0.75 ? 2 : 3, tgt = [...(S.hands || def.scenes[0].hands), HAND3].slice(0, n), sp = P.fxSpeed ?? 1, T = this.tt;
     if (!this.hp || this.hp.length !== tgt.length) this.hp = tgt.map(h => [...h]);

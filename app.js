@@ -1175,7 +1175,7 @@ let idleT; function poke() { document.body.classList.remove('hidden'); clearTime
 
 // ---------- gestos táctiles sobre la imagen ----------
 const ALLP = {};
-for (const L of [WORLD_PARAMS, CIRC_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
+for (const L of [WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, CIRC_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
   for (const p of L) if (!ALLP[p.k]) ALLP[p.k] = { ...p, d: p.d ?? DEFAULTS[p.k] };
 ALLP.tbar = { k: 'tbar', l: 'T-BAR', min: 0, max: 1, d: 1 }; ALLP.m2t = { k: 'm2t', l: 'T-BAR', min: 0, max: 1, d: 0 };
 let gestOn = store.get('gestures', true);
@@ -1197,7 +1197,8 @@ function ghud(label, value, f) {
 function showParam(k) { const p = ALLP[k]; ghud(p.l, kfmt(p, cur[k]), (cur[k] - p.min) / (p.max - p.min)); }
 function gApply(slot, g, d) {
   const p = ALLP[slot.k], span = p.max - p.min, sg = slot.inv ? -1 : 1, b = gs.base; let v;
-  if (g === 'r3') v = b + d * 180 / Math.PI * 1.25;                                        // media vuelta de muñeca ≈ media vuelta de color
+  if (g === 'r3') v = b + d * 180 / Math.PI * 1.25;
+  else if (g === 'r2') v = b + d / Math.PI * span * 0.9;                                       // media vuelta de muñeca ≈ todo el recorrido                                        // media vuelta de muñeca ≈ media vuelta de color
   else if (g[0] === 'p') v = slot.mul ? (slot.inv ? b / d : b * d) : b + Math.log2(d) * span * 0.6 * sg;
   else if (slot.st) v = b + Math.trunc(d / slot.st) * sg;                                  // a saltos (escenas)
   else v = b + d * span * (g[1] === '1' && g[0] === 'v' ? 1.1 : 1) * sg;
@@ -1220,13 +1221,13 @@ function playPause() {
 }
 function resetGestures() {
   const orig = all()[curIdx] || {}, sp = curSpec();
-  for (const g of ['v1', 'h1', 'p2', 'p3', 'v2', 'h2', 'r3']) { const k = sp[g] && sp[g].k; if (!k) continue; cur[k] = orig[k] ?? ALLP[k]?.d ?? cur[k]; syncParam(k); }
+  for (const g of ['v1', 'h1', 'p2', 'p3', 'v2', 'h2', 'r2', 'r3']) { const k = sp[g] && sp[g].k; if (!k) continue; cur[k] = orig[k] ?? ALLP[k]?.d ?? cur[k]; syncParam(k); }
   dirty(); ghud('Gestos', 'Valores del preset');
 }
 // leyenda: qué hace cada gesto en el preset abierto (panel y al mantener pulsado)
 function gestRows() {
   const sp = curSpec(), N = GESTURE_NAMES, lab = s => s.act === 'scrub' ? 'Rebobinar / avanzar' : ALLP[s.k]?.l || s.k;
-  const rows = ['xy1', 'v1', 'h1', 'p2', 'p3', 'v2', 'h2', 'r3'].filter(g => sp[g]).map(g => [N[g], sp[g].act === 'mix' ? 'Mezclador de las 4 esquinas (A·B·C·D)' : lab(sp[g])]);
+  const rows = ['xy1', 'v1', 'h1', 'p2', 'p3', 'v2', 'h2', 'r2', 'r3'].filter(g => sp[g]).map(g => [N[g], sp[g].act === 'mix' ? 'Mezclador de las 4 esquinas (A·B·C·D)' : lab(sp[g])]);
   rows.push([N.t2, sp.t2 === 'play' ? 'Reproducir / pausa' : 'Volver a los valores del preset'], [N.t1, 'Mostrar u ocultar los controles']);
   return rows;
 }

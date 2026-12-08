@@ -856,6 +856,7 @@ export const HEAD_PARAMS = [
   { g: HDG.x, k: 'fxGlitch', l: 'Glitch', min: 0, max: 2, d: 1 },
   { g: HDG.x, k: 'fxVar', l: 'Variación', min: 0, max: 1, d: 0.5 },
   { g: HDG.x, k: 'fxSpeed', l: 'Velocidad', min: 0, max: 3, d: 1 },
+  { g: HDG.x, k: 'fxLSp', l: 'Velocidad de las líneas', min: -4, max: 4, d: 0.4 },
   { g: HDG.x, k: 'fxScene', l: 'Escena', min: 0, max: 40, d: 0, step: 1 },
   { g: HDG.x, k: 'fxLen', l: 'Duración escenas', min: 0.25, max: 4, d: 1 },
   { g: HDG.x, k: 'fxAuto', l: 'Escenas solas', min: 0, max: 1, d: 1, step: 1 },
@@ -1109,6 +1110,14 @@ export const FACTORY = [
   { name: 'Cara · Busto de cristal', ...BASE, view: 'head', hdMode: 'busto', hdPal: 'Busto', hdGlass: 1, hdYaw: -34, hdSwing: 10, hdSpin: 7, hdTilt: 7, hdSway: 0.5, hdZoom: 1.2, hdY: 0.7, hdFov: 26, hdLAz: -42, hdLEl: 14, hdLight: 1.15, hdAmb: 0.3, hdRim: 1.2, hdSpec: 0.6, bloom: 0.25, vignette: 0.35, grain: 0.05 },
   { name: 'Cara · Oro', ...BASE, view: 'head', hdMode: 'liso', hdPal: 'Oro', hdSpec: 1.3, hdGloss: 0.85, hdRim: 0.6, hdLight: 1.2, bloom: 0.35, vignette: 0.25 },
   // efectos de vídeo: cada uno reproduce un vídeo de referencia (escenas incluidas) con la cabeza 3D o la foto fija
+  // CARA LÍNEAS: líneas de relieve vectoriales (nítidas, sin emborronar) con estela; girar dos dedos = velocidad de las líneas
+  { name: 'Cara · Líneas · Llama', ...FXB, hdFx: 'lnFlame', hdSwing: 6, fxLSp: 0.5, bloom: 0.2, vignette: 0.1 },
+  { name: 'Cara · Líneas · Perfil violeta', ...FXB, hdFx: 'lnViolet', hdSwing: 5, fxLSp: 0.25, hdLAz: -20, hdLEl: 40, bloom: 0.25, vignette: 0.1 },
+  { name: 'Cara · Líneas · Embudo dorado', ...FXB, hdFx: 'lnGold', hdSwing: 4, fxLSp: 0.6, hdLAz: 0, hdLEl: 60, bloom: 0.3, vignette: 0.1 },
+  { name: 'Cara · Líneas · Plata derretida', ...FXB, hdFx: 'lnSilver', hdSwing: 6, fxLSp: -0.4, hdLAz: -30, hdLEl: 55, bloom: 0.15, vignette: 0.15 },
+  { name: 'Cara · Líneas · Velo azul', ...FXB, hdFx: 'lnBlue', hdSwing: 4, fxLSp: 0.35, hdLAz: 0, hdLEl: 35, bloom: 0.25, vignette: 0.15 },
+  { name: 'Cara · Líneas · Arcoíris líquido', ...FXB, hdFx: 'lnRainbow', hdSwing: 8, fxLSp: 0.5, hdLAz: -40, hdLEl: 30, bloom: 0.2, vignette: 0.1 },
+  { name: 'Cara · Líneas · Polvo magenta', ...FXB, hdFx: 'lnMagenta', hdSwing: 5, fxLSp: 0.3, hdLAz: 20, hdLEl: 45, bloom: 0.3, vignette: 0.1 },
   { name: 'Cara · Mármol magenta', ...FXB, hdFx: 'mosh', hdSwing: 6, hdLAz: -50, hdLEl: 35, hdLight: 1.1, bloom: 0.25, vignette: 0.25 },
   { name: 'Cara · Fósforo', ...FXB, hdFx: 'phosphor', hdLAz: 15, hdLEl: 62, hdLight: 1.2, hdAmb: 0.1, bloom: 0.55, vignette: 0.35, fxStr: 'LEA-FAR/VISUALS' },
   { name: 'Cara · Moiré iridiscente', ...FXB, hdFx: 'moire', hdLAz: -20, hdLEl: 30, bloom: 0.2, vignette: 0.2, chroma: 0.15 },
