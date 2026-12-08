@@ -3,8 +3,10 @@ import { DetailDepth } from './detail.js';
 import { ARMode } from './ar.js';
 import { Renderer } from './render.js';
 import { AudioEngine, SpectrumEditor, BAND_COLORS } from './audio.js';
-import { MOD_INFO, PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, CIRC_PARAMS, WORLD_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, SY_PALS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
+import { MOD_INFO, PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, CIRC_PARAMS, WORLD_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, SY_PALS, CREATE_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
 import { SY_SRC } from './synth.js';
+import { CR_STYLES } from './create.js';
+import { CH_STYLES } from './charstyle.js';
 import { VMODES } from './vectors.js';
 import { BMODES, BAXES } from './bodyfx.js';
 import { FSHAPES, FRENDER, FCOMP } from './flower.js';
@@ -220,11 +222,12 @@ const isHead = p => p.view === 'head';
 const isLong = p => p.view === 'long';
 const isCirc = p => p.view === 'circ';
 const isWorld = p => p.view === 'world';
+const isCreate = p => p.view === 'world' && p.wWorld === 'create';
 const isSpectro = p => p.view === 'spectro';
 const isSynth = p => p.view === 'synth';
 const isMesa = p => !!p.mesa && !(p.view || '').startsWith('ar-') && !isVec(p);
-const FAMS = ['Nube 3D', 'Mesa', 'Mesa 2', 'Vectors', 'Cuerpo', 'Flor 3D', 'Estratos', 'Long Movie', 'Cara 3D', 'Crecer', 'Rostro 3D', 'Física', 'Mosaico LED', 'Flujo de color', 'Circuito', 'Mundos', 'Espectro', 'Sintetizador'];
-function famOf(p) { return isSynth(p) ? 'Sintetizador' : isSpectro(p) ? 'Espectro' : isWorld(p) ? 'Mundos' : isCirc(p) ? 'Circuito' : isLong(p) ? 'Long Movie' : isHead(p) ? 'Cara 3D' : isGrow(p) ? 'Crecer' : isFace(p) ? 'Rostro 3D' : isPhys(p) ? 'Física' : isMosaic(p) ? 'Mosaico LED' : isCflow(p) ? 'Flujo de color' : isStrata(p) ? 'Estratos' : isFlor(p) ? 'Flor 3D' : isBody(p) ? 'Cuerpo' : isM2(p) ? 'Mesa 2' : isVec(p) ? 'Vectors' : isMesa(p) ? 'Mesa' : 'Nube 3D'; }
+const FAMS = ['Nube 3D', 'Mesa', 'Mesa 2', 'Vectors', 'Cuerpo', 'Flor 3D', 'Estratos', 'Long Movie', 'Cara 3D', 'Crecer', 'Rostro 3D', 'Física', 'Mosaico LED', 'Flujo de color', 'Circuito', 'Create', 'Mundos', 'Espectro', 'Sintetizador'];
+function famOf(p) { return isSynth(p) ? 'Sintetizador' : isSpectro(p) ? 'Espectro' : isCreate(p) ? 'Create' : isWorld(p) ? 'Mundos' : isCirc(p) ? 'Circuito' : isLong(p) ? 'Long Movie' : isHead(p) ? 'Cara 3D' : isGrow(p) ? 'Crecer' : isFace(p) ? 'Rostro 3D' : isPhys(p) ? 'Física' : isMosaic(p) ? 'Mosaico LED' : isCflow(p) ? 'Flujo de color' : isStrata(p) ? 'Estratos' : isFlor(p) ? 'Flor 3D' : isBody(p) ? 'Cuerpo' : isM2(p) ? 'Mesa 2' : isVec(p) ? 'Vectors' : isMesa(p) ? 'Mesa' : 'Nube 3D'; }
 function thumbOf(p) { return liveThumbs[p.name] || (p.factory && !(p.view || '').startsWith('ar-') ? 'thumbs/' + slug(p.name) + '.webp' : ''); }
 function renderPresetList() {
   const list = all(), favCards = [], lib = {}; $('favlist').innerHTML = ''; $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = ''; $('grplist').innerHTML = ''; $('hdplist').innerHTML = ''; $('lmplist').innerHTML = ''; $('crplist').innerHTML = ''; $('wplist').innerHTML = ''; $('sxplist').innerHTML = '';
@@ -233,12 +236,12 @@ function renderPresetList() {
     const th = thumbOf(p);
     if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.onerror = () => im.remove(); b.appendChild(im); }
     else { const s = document.createElement('div'); s.className = 'tsw'; p.palette.forEach(c => { const x = document.createElement('b'); x.style.background = c; s.appendChild(x); }); b.appendChild(s); }
-    const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
+    const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
     if (isFav(p.name)) b.classList.add('isfav');
     b.onclick = () => selectPreset(i);
     if (isFav(p.name)) { const f = b.cloneNode(true); f.onclick = () => selectPreset(i); favCards[favs.indexOf(p.name)] = f; }
     { const fam = famOf(p), c = b.cloneNode(true); c.onclick = () => selectPreset(i); (lib[fam] ||= []).push(c); }
-    (isSynth(p) ? $('syplist') : isSpectro(p) ? $('sxplist') : isWorld(p) ? $('wplist') : isCirc(p) ? $('crplist') : isLong(p) ? $('lmplist') : isHead(p) ? $('hdplist') : isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist')).appendChild(b);
+    (isSynth(p) ? $('syplist') : isSpectro(p) ? $('sxplist') : isCreate(p) ? $('cplist') : isWorld(p) ? $('wplist') : isCirc(p) ? $('crplist') : isLong(p) ? $('lmplist') : isHead(p) ? $('hdplist') : isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist')).appendChild(b);
   });
   favCards.forEach(f => f && $('favlist').appendChild(f));
   const al = $('alllist'); al.innerHTML = '';
@@ -315,8 +318,10 @@ function sliderRows(boxId, list, heads) {
 // ---------- interfaz: mesa analógica ----------
 const knobUI = {};
 function kfmt(p, v) { return p.opts ? p.opts[Math.round(v)] : (p.step >= 1 ? String(Math.round(v)) : (+v).toFixed(2)) + (p.u || ''); }
-function drawKnob(k) {
-  const { p, path, ptr, val } = knobUI[k]; const v = cur[k] ?? p.d; const f = (v - p.min) / (p.max - p.min);
+// un mismo mando puede estar en dos pestañas (Mundos y Create): se dibujan todos
+function drawKnob(k) { for (let o = knobUI[k]; o; o = o.next) drawKnob1(k, o); }
+function drawKnob1(k, o) {
+  const { p, path, ptr, val } = o; const v = cur[k] ?? p.d; const f = (v - p.min) / (p.max - p.min);
   const a0 = -225, a = a0 + 270 * f, rad = d => d * Math.PI / 180, R = 22;
   const x0 = 29 + R * Math.cos(rad(a0)), y0 = 29 + R * Math.sin(rad(a0)), x1 = 29 + R * Math.cos(rad(a)), y1 = 29 + R * Math.sin(rad(a));
   path.setAttribute('d', f <= 0.001 ? '' : `M${x0} ${y0} A${R} ${R} 0 ${270 * f > 180 ? 1 : 0} 1 ${x1} ${y1}`);
@@ -338,7 +343,7 @@ function buildKnobs(boxId = 'knobs', list = MESA_PARAMS) {
     const ptr = mk('line', { x1: 29, y1: 29, x2: 29, y2: 16, stroke: '#f2f2f0', 'stroke-width': 2.5, 'stroke-linecap': 'round' });
     const name = document.createElement('b'); name.textContent = p.l; const val = document.createElement('i');
     el.append(svg, name, val); grp.appendChild(el);
-    knobUI[p.k] = { p, path, ptr, val }; drawKnob(p.k);
+    knobUI[p.k] = { p, path, ptr, val, next: knobUI[p.k] }; drawKnob(p.k);
     let sy = 0, sv = 0, lastTap = 0;
     el.addEventListener('pointerdown', e => {
       e.preventDefault(); el.setPointerCapture(e.pointerId); sy = e.clientY; sv = cur[p.k] ?? p.d;
@@ -717,7 +722,7 @@ $('mzkick').onclick = () => { cur.mzKick = !cur.mzKick; markMosaic(); dirty(); }
 buildKnobs('wknobs', WORLD_PARAMS);
 let wItems = [], wBusy = false, wDrag = null;
 const gin = new GameInput();
-const syncWorld = () => { if (R) { R.worldItems = wItems; R.gameInput = gin; if (R.world) R.world.items = wItems; } };
+const syncWorld = () => { if (R) { R.worldItems = wItems; R.gameInput = gin; if (R.world) { R.world.items = wItems; R.world.onItemMove = it => saveItem(it).catch(() => {}); } } };
 // detector propio para las fotos de Mundos: modelo de largo alcance (caras pequeñas en fotos de cuerpo entero) y más exigente,
 // para no confundir caras de animales con caras de personas
 let wfd = null;
@@ -733,23 +738,27 @@ loadItems().then(async it => { wItems = it; syncWorld(); renderWItems();
   for (const c of it) if (c.type === 'char' && c.sub === 'person' && c.head && !c.mouth) { try { c.mouth = await findMouth(c); saveItem(c).catch(() => {}); } catch {} }
 });
 function wStatus(s) { $('wstatus').textContent = s || ''; }
-function wName(it) { const n = wItems.filter(i => i.type === it.type && i.sub === it.sub).length + 1; return it.type === 'char' ? (it.sub === 'dog' ? 'Perro ' : 'Invitado ') + n : it.type === 'obj' ? 'Objeto ' + n : 'Paisaje'; }
-async function addWorldItem(kind, cv) {
+function wName(it) { const n = wItems.filter(i => i.type === it.type && i.sub === it.sub).length + 1; return it.type === 'part' ? 'Pieza ' + n : it.type === 'scene' ? 'Escena' : it.type === 'char' ? (it.sub === 'dog' ? 'Perro ' : 'Invitado ') + n : it.type === 'obj' ? 'Objeto ' + n : 'Paisaje'; }
+async function addWorldItem(kind, cv, opt = {}) {
   if (wBusy) return; wBusy = true; wStatus('Procesando la foto… (la primera vez carga el recorte, unos segundos)');
   try {
-    const it = kind === 'char' ? await makeCharacter(cv) : kind === 'obj' ? await makeObject(cv) : makeLandscape(cv);
+    const it = kind === 'char' ? await makeCharacter(cv) : kind === 'obj' || kind === 'part' ? await makeObject(cv) : kind === 'scene' ? { type: 'scene', image: canvasOf(cv, 1600), thumb: cv } : makeLandscape(cv);
+    if (kind === 'part') { it.type = 'part'; it.slot = opt.slot || 'suelo'; it.size = 1; delete it.cat; }
+    if (it.type === 'char' && cur.wWorld === 'create' && $('cconly').checked) it.cstyle = cur.wCStyle || '';
     it.id = 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); it.created = Date.now(); it.name = wName(it); it.seed = (Math.random() * 1e9) | 0;
-    if (it.type === 'land') { for (const o of wItems.filter(i => i.type === 'land')) deleteItem(o.id); wItems = wItems.filter(i => i.type !== 'land'); }
+    for (const one of ['land', 'scene']) if (it.type === one) { for (const o of wItems.filter(i => i.type === one)) deleteItem(o.id); wItems = wItems.filter(i => i.type !== one); }
     wItems.push(it); syncWorld(); renderWItems(); saveItem(it).catch(e => console.warn(e));
-    if (!isWorld(cur)) { const i = all().findIndex(p => p.view === 'world'); if (i >= 0) selectPreset(i); }
+    if ((it.type === 'scene' || it.type === 'part') && !isCreate(cur)) { const i = all().findIndex(isCreate); if (i >= 0) selectPreset(i); }
+    else if (!isWorld(cur)) { const i = all().findIndex(p => p.view === 'world'); if (i >= 0) selectPreset(i); }
+    if (it.type === 'scene' || it.type === 'part') toast(it.type === 'scene' ? 'Escena convertida en pixel art' : 'Pieza recortada: arrástrala para colocarla');
     wStatus(it.type === 'char' ? (it.sub === 'dog' ? 'Sin cara: entra como perro (o animal) completo.' : 'Cara detectada: ya pasea con su cuerpo estándar.') : it.type === 'obj' ? 'Objeto recortado. Elige qué es para que lo usen con lógica.' : 'Paisaje aplicado al mundo.');
   } catch (e) { console.error(e); wStatus('No se pudo procesar la foto: ' + (e.message || e)); }
   wBusy = false;
 }
-function removeWorldItem(id) { wItems = wItems.filter(i => i.id !== id); deleteItem(id); syncWorld(); renderWItems(); }
+function removeWorldItem(id) { wItems = wItems.filter(i => i.id !== id); deleteItem(id); syncWorld(); renderWItems(); renderCItems(); }
 function renderWItems() {
   const box = $('witems'); box.innerHTML = '';
-  for (const it of wItems) {
+  for (const it of wItems) { if (it.type === 'scene' || it.type === 'part') continue;
     const d = document.createElement('div'); d.className = 'witem'; const th = document.createElement('canvas'); th.width = 40; th.height = 40; const tc = th.getContext('2d'); tc.imageSmoothingEnabled = false;
     const src = it.thumb || it.head || it.sprite || it.image; if (src) { const k = Math.min(40 / src.width, 40 / src.height); tc.drawImage(src, (40 - src.width * k) / 2, (40 - src.height * k) / 2, src.width * k, src.height * k); }
     const nm = document.createElement('span'); nm.textContent = it.name + (it.type === 'char' ? (it.sub === 'dog' ? ' · perro' : ' · persona') : '');
@@ -760,6 +769,7 @@ function renderWItems() {
     box.appendChild(d);
   }
   $('wempty').style.display = wItems.length ? 'none' : '';
+  renderCItems();
 }
 for (const [btn, inp, kind] of [['waddchar', 'wfchar', 'char'], ['waddobj', 'wfobj', 'obj'], ['waddland', 'wfland', 'land']]) {
   $(btn).onclick = () => $(inp).click();
@@ -785,6 +795,45 @@ canvas.addEventListener('pointerdown', e => { if (!isWorld(cur) || !R || !R.worl
   wDrag = R.world.dragStart((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height) ? e.pointerId : null; });
 canvas.addEventListener('pointermove', e => { if (wDrag !== e.pointerId || !R.world) return; const r = canvas.getBoundingClientRect(); R.world.dragMove((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); });
 for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, e => { if (wDrag === e.pointerId) { R.world && R.world.dragEnd(); wDrag = null; } });
+// ---------- pestaña Create: escena desde una foto, estilo de píxel, piezas que se funden y estilo de los personajes ----------
+const toCreate = () => { if (!isCreate(cur)) { const i = all().findIndex(isCreate); if (i >= 0) selectPreset(i); } };
+buildKnobs('cknobs', CREATE_PARAMS.concat(WORLD_PARAMS.filter(p => ['wGrid', 'wCharScale', 'wLocals', 'wSpeed', 'wMusic', 'wAmb', 'wScan', 'wFaces'].includes(p.k))));
+$('cscene').onclick = () => $('cfscene').click();
+$('cfscene').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) await addWorldItem('scene', await fileCanvas(f, 2048)); };
+$('ccapscene').onclick = () => { const el = image || video; if (!hasSource || !el || (!image && !video.videoWidth)) { toast('Abre la cámara (o un vídeo) para capturar desde ella'); return; } addWorldItem('scene', canvasOf(el, 2048)); };
+$('cscene0').onclick = () => { for (const o of wItems.filter(i => i.type === 'scene')) deleteItem(o.id); wItems = wItems.filter(i => i.type !== 'scene'); syncWorld(); renderCItems(); toCreate(); toast('Sala de ejemplo'); };
+let cSlot = 'suelo';
+for (const sl of ['techo', 'pared', 'suelo']) $('cpart-' + sl).onclick = () => { cSlot = sl; $('cfpart').click(); };
+$('cfpart').onchange = async e => { for (const f of [...e.target.files]) await addWorldItem('part', await fileCanvas(f, 1280), { slot: cSlot }); e.target.value = ''; };
+$('cchar').onclick = () => { toCreate(); $('wfchar').click(); };
+$('ccapchar').onclick = () => { toCreate(); $('wcapchar').click(); };
+CR_STYLES.forEach(([k, l]) => { const b = document.createElement('button'); b.dataset.v = k; b.textContent = l; b.onclick = () => { toCreate(); cur.wPix = k; markCreate(); dirty(); toast('Estilo ' + l); }; $('cstyles').appendChild(b); });
+CH_STYLES.forEach(([k, l]) => { const b = document.createElement('button'); b.dataset.v = k; b.textContent = l;
+  b.onclick = () => { toCreate();
+    // «solo a los nuevos»: los que ya están se quedan con el estilo que tenían
+    if ($('cconly').checked) { for (const it of wItems) if (it.type === 'char' && it.cstyle === undefined) { it.cstyle = cur.wCStyle || ''; saveItem(it).catch(() => {}); } }
+    else { for (const it of wItems) if (it.type === 'char' && it.cstyle !== undefined) { delete it.cstyle; saveItem(it).catch(() => {}); } }
+    cur.wCStyle = k; syncWorld(); markCreate(); renderCItems(); dirty(); toast('Personajes: ' + l + ($('cconly').checked ? ' (los nuevos)' : ' (todos)')); };
+  $('ccstyles').appendChild(b); });
+function markCreate() { if (!isCreate(cur)) return; [...$('cstyles').children].forEach(b => b.classList.toggle('on', b.dataset.v === (cur.wPix || '8bit')));
+  [...$('ccstyles').children].forEach(b => b.classList.toggle('on', b.dataset.v === (cur.wCStyle || ''))); }
+function itemThumb(it) { const th = document.createElement('canvas'); th.width = 40; th.height = 40; const tc = th.getContext('2d'); tc.imageSmoothingEnabled = false;
+  const src = it.thumb || it.head || it.sprite || it.image; if (src) { const k = Math.min(40 / src.width, 40 / src.height); tc.drawImage(src, (40 - src.width * k) / 2, (40 - src.height * k) / 2, src.width * k, src.height * k); } return th; }
+function mkSelect(opts, v, on) { const s = document.createElement('select'); for (const [k, l] of opts) { const o = document.createElement('option'); o.value = k; o.textContent = l; s.appendChild(o); } s.value = v; s.onchange = () => on(s.value); return s; }
+function renderCItems() {
+  const box = $('cparts'), cb = $('cchars'); if (!box) return; box.innerHTML = ''; cb.innerHTML = '';
+  const sc = wItems.find(i => i.type === 'scene'); if (sc) { const d = document.createElement('div'); d.className = 'witem'; const nm = document.createElement('span'); nm.textContent = 'Escena (tu foto)';
+    const x = document.createElement('button'); x.className = 'wx'; x.textContent = '✕'; x.onclick = () => removeWorldItem(sc.id); d.append(itemThumb(sc), nm, x); box.appendChild(d); }
+  for (const it of wItems.filter(i => i.type === 'part')) { const d = document.createElement('div'); d.className = 'witem'; const nm = document.createElement('span'); nm.textContent = it.name;
+    const upd = () => { syncWorld(); if (R && R.world) R.world.itemsKey = ''; saveItem(it).catch(() => {}); };
+    const ss = mkSelect([['techo', 'Techo'], ['pared', 'Pared'], ['suelo', 'Suelo / mesa']], it.slot || 'suelo', v => { it.slot = v; delete it.pos; upd(); });
+    const mn = document.createElement('button'); mn.textContent = '−'; mn.onclick = () => { it.size = Math.max(0.3, +((it.size || 1) / 1.2).toFixed(2)); upd(); };
+    const pl = document.createElement('button'); pl.textContent = '＋'; pl.onclick = () => { it.size = Math.min(4, +((it.size || 1) * 1.2).toFixed(2)); upd(); };
+    const x = document.createElement('button'); x.className = 'wx'; x.textContent = '✕'; x.onclick = () => removeWorldItem(it.id); d.append(itemThumb(it), nm, ss, mn, pl, x); box.appendChild(d); }
+  for (const it of wItems.filter(i => i.type === 'char' && i.sub === 'person')) { const d = document.createElement('div'); d.className = 'witem'; const nm = document.createElement('span'); nm.textContent = it.name;
+    const ss = mkSelect([['*', 'Como todos'], ...CH_STYLES], it.cstyle === undefined ? '*' : it.cstyle, v => { if (v === '*') delete it.cstyle; else it.cstyle = v; syncWorld(); saveItem(it).catch(() => {}); });
+    d.append(itemThumb(it), nm, ss); cb.appendChild(d); }
+}
 // ---------- pestaña Circuito ----------
 buildKnobs('crknobs', CIRC_PARAMS);
 // ---------- pestaña Sintetizador: mezclador de 4 esquinas, mutar/nuevo, paletas y faders con música ----------
@@ -959,7 +1008,7 @@ function uploadB() {
   else if ($('vidB').src) R.mesa2.uploadB($('vidB'));
 }
 function buildMesa() {
-  for (const k in knobUI) drawKnob(k); markVec(); markM2(); markBody(); markFlor(); markStrata(); markCflow(); markMosaic(); markPhys(); markFace(); markGrow(); markHead(); markLong(); markCirc(); markWorld(); markSpectro(); if (R && R.flower) { R.flower.off = {}; R.flower.mut = null; } take = null;
+  for (const k in knobUI) drawKnob(k); markVec(); markM2(); markBody(); markFlor(); markStrata(); markCflow(); markMosaic(); markPhys(); markFace(); markGrow(); markHead(); markLong(); markCirc(); markWorld(); markCreate(); markSpectro(); if (R && R.flower) { R.flower.off = {}; R.flower.mut = null; } take = null;
   [...$('trigs').querySelectorAll('.auto')].forEach(a => a.classList.toggle('on', !!(cur.auto || {})[a.dataset.k]));
   $('mesaon').classList.toggle('on', !!cur.mesa); $('mesaon').textContent = cur.mesa ? 'MESA: encendida' : 'MESA: apagada';
   $('keyon').checked = cur.keyOn !== false; $('tbar').value = cur.tbar ?? 1; $('bgcol').value = cur.bgColor || cur.palette[2]; $('edgecol').value = cur.edgeColor || cur.palette[3]; evoS.hue = 0; evoS.bgHue = 0;
@@ -1025,9 +1074,9 @@ const MOD_SKIP = new Set(['sxPeaks', 'sxSeed', 'sxWidth', 'wSeed', 'wGrid', 'wCh
 const MOD_IMG = ['bright', 'black', 'hue', 'saturation', 'contrast', 'bloom', 'chroma', 'strobe', 'vignette', 'master'];
 function famParams(p = cur) { const f = famOf(p), L = { 'Nube 3D': CLOUD_PARAMS, 'Mesa': MESA_PARAMS, 'Mesa 2': MESA2_PARAMS, 'Vectors': VEC_PARAMS, 'Cuerpo': BODY_PARAMS, 'Flor 3D': FLOWER_PARAMS,
     'Estratos': STRATA_PARAMS, 'Long Movie': LONG_PARAMS, 'Cara 3D': HEAD_PARAMS, 'Crecer': GROW_PARAMS, 'Rostro 3D': FACE_PARAMS, 'Física': PHYS_PARAMS.filter(q => !q.m || q.m === (p.phMode || 'memb')),
-    'Mosaico LED': MOSAIC_PARAMS, 'Flujo de color': CFLOW_PARAMS, 'Circuito': CIRC_PARAMS, 'Mundos': WORLD_PARAMS, 'Espectro': SPECTRO_PARAMS, 'Sintetizador': SYN_PARAMS }[f] || PARAMS;
+    'Mosaico LED': MOSAIC_PARAMS, 'Flujo de color': CFLOW_PARAMS, 'Circuito': CIRC_PARAMS, 'Mundos': WORLD_PARAMS, 'Create': CREATE_PARAMS.concat(WORLD_PARAMS), 'Espectro': SPECTRO_PARAMS, 'Sintetizador': SYN_PARAMS }[f] || PARAMS;
   return L.filter(q => q && q.min != null && q.max != null && !MOD_SKIP.has(q.k)); }
-for (const L of [PARAMS, CLOUD_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, LONG_PARAMS, HEAD_PARAMS, GROW_PARAMS, FACE_PARAMS, PHYS_PARAMS, MOSAIC_PARAMS, CFLOW_PARAMS, CIRC_PARAMS, WORLD_PARAMS, SPECTRO_PARAMS, SYN_PARAMS])
+for (const L of [PARAMS, CLOUD_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, LONG_PARAMS, HEAD_PARAMS, GROW_PARAMS, FACE_PARAMS, PHYS_PARAMS, MOSAIC_PARAMS, CFLOW_PARAMS, CIRC_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS])
   for (const q of L || []) if (q && q.min != null && q.max != null && !MOD_INFO.has(q.k)) MOD_INFO.set(q.k, { r: (q.max - q.min) * 0.5, min: q.min, max: q.max, d: q.d, l: q.l });
 function modTargets() { const own = famParams(), ownK = new Set(own.map(q => q.k));
   const img = MOD_IMG.filter(k => !ownK.has(k)).map(k => { const T = TARGETS.find(t => t.k === k); const I = MOD_INFO.get(k); return { k, l: (T || I || { l: k }).l }; });

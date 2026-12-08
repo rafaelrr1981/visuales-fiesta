@@ -8,6 +8,8 @@ import { PixBuf, rgb, unpack, pack, shade, bayer, rngf, text, textW, drawBody, d
 import { WORLDS, glowDot, hsh } from './worldgen.js';
 import { compile, FULLSCREEN_VS } from './depth.js';
 import { Groove, CHOREOS, drawPose, drawFigurePose, drawMouth } from './dance.js';
+import { stylizePart } from './create.js';
+import { hasStyle, rigOf, poseOf, drawRig, finish, styleHead, drawHat, makeToon, rigSize, frames as rigFrames, rate as rigRate } from './charstyle.js';
 
 const FS_UP = `#version 300 es
 precision highp float;
@@ -72,8 +74,11 @@ export class World {
     // salida siempre pensada para 1080 líneas; wGrid = tamaño del píxel en esa salida (1…6 px). El lienzo tiene 1080/wGrid
     // líneas y todo (fondos, sprites, fotos, textos) se dibuja en esa rejilla: la estética pixel es uniforme a cualquier tamaño
     const gp = Math.max(1, Math.min(6, Math.round(P.wGrid ?? 3))), short = Math.round(1080 / gp), u = short / 180, aW = W >= H ? Math.round(short * W / H) : short, aH = W >= H ? short : Math.round(short * H / W);
-    const id = WORLDS[P.wWorld] ? P.wWorld : 'bosque', key = id + ':' + aW + 'x' + aH + ':' + (P.wSeed || 1) + ':' + (P.wCharScale ?? 1).toFixed(2) + ':' + Math.round(P.wLocals ?? 2);
-    const ik = this.items.map(i => i.id + (i.cat || '') + (i.sub || '')).join(',');
+    const id = WORLDS[P.wWorld] ? P.wWorld : 'bosque', cr = WORLDS[id].create, scene = cr ? this.items.find(i => i.type === 'scene') : null;
+    // estilo de los personajes (global del preset o propio de cada invitado) y, en Create, la foto, el estilo y el suelo
+    const cst = (P.wCStyle || '') + '|' + this.items.filter(i => i.type === 'char').map(i => i.cstyle ?? '*').join(',');
+    const key = id + ':' + aW + 'x' + aH + ':' + (P.wSeed || 1) + ':' + (P.wCharScale ?? 1).toFixed(2) + ':' + Math.round(P.wLocals ?? 2) + ':' + cst + (cr ? ':' + (scene ? scene.id : 'demo') + ':' + (P.wPix || '8bit') + ':' + (P.wFloor ?? 0.72).toFixed(2) : '');
+    const ik = this.items.map(i => i.id + (i.cat || '') + (i.sub || '') + (i.type === 'part' ? i.slot + (i.size || 1) : '')).join(',');
     if (key === this.key && ik === this.itemsKey) return;
     const rebuild = key !== this.key; this.key = key; this.itemsKey = ik;
     if (rebuild) {
@@ -81,7 +86,7 @@ export class World {
       const same = this.id === id && this.seed === (P.wSeed || 1); this.seed = P.wSeed || 1;
       this.keep = same ? new Map([...this.chars.map(c => [c.item.id, { x: c.x, y: c.y, dir: c.dir, needs: c.needs }]), ...this.props.filter(p => p.user).map(p => [p.item.id, { x: p.x, y: p.y }])]) : null;
       this.id = id; this.def = WORLDS[id]; this.aW = aW; this.aH = aH; this.cv.width = aW; this.cv.height = aH; this.k = u; this.q = Math.max(1, Math.round(u)); this.tc.clear(); this.fxc.clear();
-      const g = this.def.build(aW, aH, P.wSeed || 1, u); this.g = g; this.nav = g.nav; this.layers = {};
+      const g = this.def.build(aW, aH, P.wSeed || 1, u, { P, items: this.items }); this.g = g; this.nav = g.nav; this.layers = {};
       for (const k of ['sky', 'mid', 'fg', 'back', 'base']) if (g[k]) this.layers[k] = g[k].canvas();
       this.landCv = null; this.landSrc = null;
       this.props = g.props.map(p => this.placeProp({ ...p, user: false }));
@@ -94,9 +99,10 @@ export class World {
     this.chars = this.chars.filter(c => c.local || want.has(c.item.id)); this.props = this.props.filter(p => !p.user || want.has(p.item.id));
     for (const it of this.items) {
       if (it.type === 'char' && !this.chars.some(c => c.item.id === it.id)) this.addChar(it, P);
+      else if (it.type === 'part' && this.def.create) { const sig = it.slot + (it.size || 1), ex = this.props.find(p => p.user && p.item.id === it.id); if (ex && ex.sig === sig) continue; if (ex) this.props = this.props.filter(p => p !== ex); this.addPart(it, P).sig = sig; }
       else if (it.type === 'obj') { const ex = this.props.find(p => p.user && p.item.id === it.id); if (ex) { ex.verbs = CAT_VERBS[it.cat] || CAT_VERBS.sorpresa; ex.cat = it.cat; } else this.addObj(it, P); }
     }
-    const land = this.items.find(i => i.type === 'land'); this.landSrc = land || null; this.landCv = null;
+    const land = this.def.create ? null : this.items.find(i => i.type === 'land'); this.landSrc = land || null; this.landCv = null;
     this.rebuildNav();
     if (this.keep) { const N = this.nav; for (const e of [...this.chars, ...this.props.filter(p => p.user)]) { const o = this.keep.get(e.item?.id); if (!o) continue;
         e.x = Math.max(0.5, Math.min(N.gw - 0.5, o.x)); e.y = Math.max(0.5, Math.min(N.gh - 0.5, o.y)); if (o.dir) e.dir = o.dir; if (o.needs) e.needs = o.needs; }
@@ -133,6 +139,15 @@ export class World {
     // cara se lleva los píxeles (12 de diseño); los extras sin foto llevan una cabecita blanca como en el vídeo
     else if (this.def.figure === 'silhouette') { const hs = it.head ? Math.max(9, Math.round(14 * sc)) : Math.max(4, Math.round(5 * sc)); c.hs = hs; c.fig = 1;
       c.head = this.headFor(it, hs, it.seed || 5, k); c.headLo = k > 1.0001 ? this.headFor(it, hs, it.seed || 5, 1) : c.head; c.fw = Math.max(hs + 2, 16) + 2; c.fh = hs + 18; }
+    else if (hasStyle(it.cstyle ?? P.wCStyle)) { const cs = it.cstyle ?? P.wCStyle, Rg = rigOf(cs, sc), hs = Rg.head, sd = it.seed || 5; c.cs = cs; c.R = Rg; c.hs = hs; c.ip = (sd >>> 3) % 5;
+      const mk = kk => { let pb = it.head ? facePix(it.head, Math.round(hs * kk), cs === 'toon' ? 7 : kk > 1 ? 14 : 10) : scaleArt(cs === 'toon' ? makeToon(sd, hs) : makeFace(sd, hs), kk); styleHead(pb, cs);
+        for (let i = 0; i < pb.d.length; i++) if (pb.d[i] >>> 24) pb.d[i] = this.tintC(pb.d[i]); return pb; };
+      c.head = mk(k); c.headLo = k > 1.0001 ? mk(1) : c.head; const z = rigSize(Rg); c.fw = z.w; c.fh = z.h; c.up = z.up;
+      const pal = ['#d0453a', '#3a7bd5', '#f2b33d', '#3fae6a', '#8e5ad6', '#e06aa8', '#e8e8e8', '#2a2a2a', '#f07a2a'], col = it.colors || { shirt: pal[(r() * pal.length) | 0], pants: ['#2b3a67', '#3a3a3a', '#5a4a3a', '#1f4d7a'][(r() * 4) | 0], skin: '#e0a77e', hair: ['#2a1a12', '#5a3418', '#c89a4a', '#8a1f1f'][(r() * 4) | 0] };
+      c.cols = { shirt: this.tintC(rgb(col.shirt)), pants: this.tintC(rgb(col.pants)), skin: this.tintC(rgb(col.skin || '#e0a77e')), shoes: this.tintC(rgb('#1a1418')), hair: this.tintC(rgb(col.hair || '#2a1a12')) };
+      if (cs === 'concierto' && r() < 0.35) c.jacket = this.tintC(rgb(['#1a1a22', '#5a3a22', '#2a3a5a'][(r() * 3) | 0]));
+      if (cs === 'brisa' && r() < Rg.dress) c.dress = 1;
+      if (cs === 'mini' && !it.head) c.hat = 1; }
     else { const hs = Math.max(10, Math.round(22 * sc)); c.head = this.headFor(it, hs, it.seed || 5, k); c.headLo = k > 1.0001 ? this.headFor(it, hs, it.seed || 5, 1) : c.head; c.hs = hs;
       const pal = ['#d0453a', '#3a7bd5', '#f2b33d', '#3fae6a', '#8e5ad6', '#e06aa8', '#e8e8e8', '#2a2a2a', '#f07a2a'];
       const col = it.colors || { shirt: pal[(r() * pal.length) | 0], pants: ['#2b3a67', '#3a3a3a', '#5a4a3a', '#1f4d7a'][(r() * 4) | 0], skin: '#e0a77e' };
@@ -148,6 +163,17 @@ export class World {
     const p = { name: it.name || 'Objeto', verbs: CAT_VERBS[it.cat] || CAT_VERBS.sorpresa, cat: it.cat || 'sorpresa', s: { pb: big, w: big.w, h: big.h, ax: big.w >> 1, ay: big.h - 1 }, slots: 3, weight: 1, user: true, item: it,
       x: spot[0], y: spot[1], id: this.uid++, busy: 0, born: this.t, ball: it.cat === 'pelota', vx: 0, vy: 0, z: 0, vz: 0, flat: it.cat === 'pelota' };
     p.s.cv = big.canvas(); this.props.push(p); return p; }
+  // pieza de Create (techo, pared, suelo/mesa): recortada, pintada con la paleta de la escena y con su sitio guardado.
+  // Techo y pared van pegadas al decorado (por detrás de todos); las de suelo son obstáculos con profundidad
+  addPart(it, P) { const s0 = it.sprite, sz = it.size || 1, aW = this.aW, aH = this.aH, slot = it.slot || 'suelo', top = this.nav.top;
+    let h = Math.round(aH * (slot === 'techo' ? 0.26 : slot === 'pared' ? 0.3 : 0.24) * sz), w = Math.round(h * s0.width / s0.height); const mw = Math.round(aW * (slot === 'techo' ? 0.9 : 0.6)); if (w > mw) { h = Math.round(h * mw / w); w = mw; }
+    const pb = stylizePart(s0, Math.max(4, w), Math.max(4, h), this.g.crStyle, this.g.crPal), cv = pb.canvas(), s = { pb, cv, w: pb.w, h: pb.h, ax: pb.w >> 1, ay: pb.h - 1 };
+    const p = { name: it.name || 'Pieza', verbs: slot === 'suelo' ? ['mirar', 'bailar'] : [], cat: 'pieza', s, slots: 3, weight: 1.2, user: true, item: it, id: this.uid++, busy: 0, born: this.t, z: 0, part: slot };
+    if (slot !== 'suelo') { p.free = 1; p.flat = 1; p.invisible = false; const ps = it.pos || (slot === 'techo' ? [0.5, (pb.h + 1) / aH] : [0.5 + (Math.random() - 0.5) * 0.5, top / aH]); p.fx = ps[0]; p.fy = ps[1]; p.x = 0; p.y = -1; }
+    else { const N = this.nav, ps = it.pos; if (ps) { p.x = Math.max(1, Math.min(N.gw - 2, ps[0] * N.gw)); p.y = Math.max(0.5, Math.min(N.gh - 0.5, ps[1] * N.gh)); } else { const sp = this.randomWalk(Math.random, true); p.x = sp[0]; p.y = sp[1]; } }
+    this.props.push(p); return p; }
+  // posición en pantalla de lo que tiene pies (las piezas de pared y techo van donde se dejaron)
+  at(p) { return p.free ? [p.fx * this.aW, p.fy * this.aH] : this.S(p.x, p.y, p.z || 0); }
   randomWalk(r = Math.random, avoidEdge) { const N = this.nav; for (let k = 0; k < 400; k++) { const x = Math.floor(r() * N.gw), y = Math.floor(r() * N.gh);
       if (N.walk[y * N.gw + x] && (!avoidEdge || (x > 1 && y > 0 && x < N.gw - 2 && y < N.gh - 1))) return [x + 0.5, y + 0.5]; } return [N.gw / 2, N.gh / 2]; }
   // ---------- fotogramas de cada personaje (se dibujan una vez y se reutilizan) ----------
@@ -170,6 +196,13 @@ export class World {
         if (j >= lb && anim === 'walk') x += ((i < s.w / 2) === ((f & 2) === 0)) ? q : -q;
         if (sit && j >= lb) { if ((j - lb) % 2) continue; y = lb + 5 * q + Math.floor((j - lb) / 2); } pb.px(x, y, cc); }
       for (let i = 0; i < lineW(q); i++) pb.outline(rgb('#0a0a10')); }
+    else if (c.cs) { // estilos de Create: mismo esqueleto con las medidas, el sombreado y el movimiento de cada estilo
+      const Rg = c.R, pose = anim === 'dance' ? ((CHOREOS[Math.floor(f / 100)] || CHOREOS[0]).p[f % 100] || CHOREOS[0].p[0]) : poseOf(Rg, anim, f, c), [hLo, hHi] = this.exHead(c, ex);
+      const pz = Rg.hop && anim === 'dance' ? { ...pose, hop: (f & 1) } : Rg.squash && anim === 'dance' ? { ...pose, b: f & 1 } : pose;
+      pb = new PixBuf(c.fw, c.fh); const arms = new PixBuf(c.fw, c.fh), o = drawRig(pb, arms, c.fw >> 1, c.fh - 2, Rg, c.cols, pz, c, anim === 'dance' ? f % 100 : f);
+      pb.blit(hLo, o.hx, o.hy); if (c.hat) drawHat(pb, o.hx, o.hy, c.hs, c.item.seed || 5); pb.blit(arms, 0, 0); finish(pb, Rg);
+      if (k > 1.0001) { pb = scaleArt(pb, k); const hb = new PixBuf(hHi.w, hHi.h); hb.d.set(hHi.d); if (Rg.duo) finish(hb, { duo: Rg.duo }); pb.blit(hb, Math.round(o.hx * k), Math.round(o.hy * k));
+        const a2 = scaleArt(arms, k); finish(a2, { rim: Rg.rim, duo: Rg.duo }); pb.blit(a2, 0, 0); } }
     else if (anim === 'dance') { // pose de la coreografía: piernas y tronco, la cabeza y, delante, los brazos
       const pose = (CHOREOS[Math.floor(f / 100)] || CHOREOS[0]).p[f % 100] || CHOREOS[0].p[0], W = Math.max(c.fw, 30), Hh = c.fh + 5, cx = W >> 1, fy = Hh - 2, [hLo, hHi] = this.exHead(c, ex);
       pb = new PixBuf(W, Hh); const arms = new PixBuf(W, Hh), o = c.fig ? drawFigurePose(pb, arms, cx, fy, rgb('#ffffff'), pose) : drawPose(pb, arms, cx, fy, c.cols, pose);
@@ -369,7 +402,7 @@ export class World {
     if (this.id === 'disco') this.danceFloor(lv);
     // todo lo que tiene pies, ordenado por profundidad
     const items = [];
-    for (const p of this.props) { if (p.invisible || p.broken && !p.breakable) continue; const [sx, sy] = this.S(p.x, p.y, p.z || 0); items.push([N.kind === 'iso' ? p.x + p.y + (p.carriedBy ? 0.2 : 0) : p.y + (p.carriedBy ? 0.2 : 0), 0, p, sx, sy]); }
+    for (const p of this.props) { if (p.invisible || p.broken && !p.breakable) continue; const [sx, sy] = this.at(p); items.push([p.free ? -1e9 + (p.part === 'pared' ? 1 : 0) : N.kind === 'iso' ? p.x + p.y + (p.carriedBy ? 0.2 : 0) : p.y + (p.carriedBy ? 0.2 : 0), 0, p, sx, sy]); }
     for (const c of this.chars) { const [sx, sy] = this.S(c.x, c.y, c.z); items.push([N.kind === 'iso' ? c.x + c.y : c.y, 1, c, sx, sy]); }
     items.sort((a, b) => a[0] - b[0]);
     for (const [, k, e, sx, sy] of items) { if (k) this.drawChar(e, sx, sy, P); else this.drawProp(e, sx, sy, P); }
@@ -396,14 +429,14 @@ export class World {
     if (!s.cv) s.cv = s.pb.canvas();
     let ox = 0; if (p.shake > 0) { p.shake -= 1 / 60; ox = Math.round(Math.sin(t * 60) * 1.5) * q; }
     if (p.light) { const lvl = Math.round((0.5 + 0.5 * Math.sin(t * 9)) * 3), h = this.halo(p.light, lvl, 14, 10, 0.35); x.drawImage(h, Math.round(sx) - 14 * q, Math.round(sy - s.h * 0.8) - 10 * q, h.width * q, h.height * q); }
-    if (p.user && !p.carriedBy) { x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(Math.round(sx - s.w * 0.35), Math.round(sy), Math.round(s.w * 0.7), 2 * q); }
-    const bob = p.user && !p.carriedBy && !p.ball ? Math.round(Math.max(0, Math.sin(t * 2 + p.id)) * 1.5) * q : 0;
+    if (p.user && !p.carriedBy && !p.free) { x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(Math.round(sx - s.w * 0.35), Math.round(sy), Math.round(s.w * 0.7), 2 * q); }
+    const bob = p.user && !p.carriedBy && !p.ball && !p.part ? Math.round(Math.max(0, Math.sin(t * 2 + p.id)) * 1.5) * q : 0;
     if (p.broken) return;
     let cv = s.cv; if (s.frames) { s.cvs ||= s.frames.map(f => f.canvas()); cv = s.cvs[Math.floor(t * (s.fps || 6) + p.id) % s.cvs.length]; }
     if (p.open && p.chest) { if (!p.openCv) { const B = s.base || s.pb, pb = new PixBuf(B.w, B.h); pb.blit(B, 0, 3); pb.rect(0, 0, B.w, 3, rgb('#5e3a1c')); pb.rect(2, 4, B.w - 4, 2, rgb('#ffd75e')); p.openCv = (s.base ? scaleArt(pb, K) : pb).canvas(); } cv = p.openCv; }
     x.drawImage(cv, Math.round(sx - s.ax + ox), Math.round(sy - s.ay - bob));
     if (p.fire) flame(x, Math.round(sx - s.ax + p.fire[0] * K), Math.round(sy - s.ay + p.fire[1] * K), t, q);
-    if (p.user && Math.sin(t * 3 + p.id * 2) > 0.97) { x.fillStyle = '#ffffff'; x.fillRect(Math.round(sx - s.ax + Math.random() * s.w), Math.round(sy - s.ay - bob + Math.random() * s.h), q, q); }
+    if (p.user && !p.part && Math.sin(t * 3 + p.id * 2) > 0.97) { x.fillStyle = '#ffffff'; x.fillRect(Math.round(sx - s.ax + Math.random() * s.w), Math.round(sy - s.ay - bob + Math.random() * s.h), q, q); }
     if (p.orb) this.orbFluid(x, Math.round(sx - s.ax + s.w / 2), Math.round(sy - s.ay - bob + s.h / 2), Math.round(s.w / 2 - 4 * (this.g.glitch?.Pv || q)), t);
     if (p.portal) { const cx = Math.round(sx - s.ax + 15 * K), cy = Math.round(sy - s.ay + 15 * K); for (let k = 0; k < 90; k++) { const a = k * 0.7 + t * 3, r = (k % 11) + Math.sin(t * 2 + k) * 1.5; x.fillStyle = ['#ff2bd6', '#2ee6ff', '#ffd400', '#39ff14'][k % 4]; x.fillRect(cx + Math.round(Math.cos(a) * r) * q, cy + Math.round(Math.sin(a) * r) * q, q, q); } }
     if (p.pulse) { const b = Math.round((this.music || 0) * 2) * q; if (b) { x.fillStyle = 'rgba(255,43,214,0.5)'; x.fillRect(Math.round(sx - s.ax - b), Math.round(sy - s.ay - b), s.w + 2 * b, q); } }
@@ -422,7 +455,7 @@ export class World {
     const x = this.ctx; let anim = 'idle', f = 0, sp = 1;
     if (c.punchT > 0) anim = 'punch', f = 1; else if (c.z > 2) anim = 'jump'; else if (c.act) { anim = c.act.anim; sp = c.act.speed || 1; } else if (c.path || c.moving || c.chase) anim = c.carry && c.kind === 'person' ? 'carry' : 'walk';
     if (c.ride) anim = 'sit';
-    const n = ANIMS[anim] || 1, rate = anim === 'walk' || anim === 'carry' ? 8 : 2.5; f = c.punchT > 0 ? 1 : Math.floor(this.t * rate + c.id) % n;
+    const n = (c.R && rigFrames(c.R, anim)) || ANIMS[anim] || 1, rate = (c.R && rigRate(c.R, anim)) || (anim === 'walk' || anim === 'carry' ? 8 : 2.5); f = c.punchT > 0 ? 1 : Math.floor(this.t * rate + c.id) % n;
     if (c.kind === 'dog' && !['idle', 'walk', 'sit', 'jump'].includes(anim)) anim = 'idle';
     let ex = (P.wFaces ?? 1) > 0 && c.ex ? c.ex.k : null;
     // baile: dos poses por pulso; los que bailan juntos (o todos al entrar la música) llevan la misma coreografía
@@ -430,6 +463,10 @@ export class World {
     const cv = this.frame(c, anim, c.kind === 'dog' ? (anim === 'walk' ? Math.floor(this.t * 10 + c.id) % 4 : 0) : f, c.kind === 'dog' ? null : ex);
     const q = this.q; x.fillStyle = 'rgba(0,0,0,0.35)'; const shw = Math.round(cv.width * 0.45); x.fillRect(Math.round(sx - shw / 2), Math.round(sy + c.z * this.k - q), shw, 2 * q);
     const dx = Math.round(sx - cv.width / 2), dy = Math.round(sy - cv.height + (c.kind === 'dog' ? 2 * q : 2 * this.k));
+    // estela fantasma (Neón VHS): las poses anteriores, medio transparentes, debajo de la actual
+    if (c.R && c.R.ghost) { if (c.lastCv && c.lastCv !== cv) { (c.gh ||= []).unshift({ cv: c.lastCv, dx: c.lastDx, dy: c.lastDy, dir: c.dir, t: this.t }); c.gh.length = Math.min(c.gh.length, 3); }
+      c.lastCv = cv; c.lastDx = dx; c.lastDy = dy; if (c.gh) for (let i = c.gh.length - 1; i >= 0; i--) { const g = c.gh[i], age = this.t - g.t; if (age > 0.6) continue; x.globalAlpha = 0.4 * (1 - age / 0.6) / (i + 1);
+        if (g.dir < 0) { x.save(); x.translate(g.dx + g.cv.width, g.dy); x.scale(-1, 1); x.drawImage(g.cv, 0, 0); x.restore(); } else x.drawImage(g.cv, g.dx, g.dy); } x.globalAlpha = 1; }
     if (c.dir < 0) { x.save(); x.translate(dx + cv.width, dy); x.scale(-1, 1); x.drawImage(cv, 0, 0); x.restore(); } else x.drawImage(cv, dx, dy);
     if (this.def.arcade && c === this.player() && this.input?.used) { const my = dy - 5 * q + Math.round(Math.sin(this.t * 6)) * q; x.fillStyle = '#ffd75e'; x.fillRect(Math.round(sx) - q, my, 3 * q, 2 * q); x.fillRect(Math.round(sx), my + 2 * q, q, q); }
     c.box = [dx, dy, cv.width, cv.height];
@@ -446,7 +483,7 @@ export class World {
   }
   drawSel() {
     const e = this.sel, x = this.ctx; if (this.t - this.selT > 5 || (!this.chars.includes(e) && !this.props.includes(e))) { this.sel = null; return; }
-    const q = this.q, [sx, sy] = this.S(e.x, e.y, e.z || 0), h = e.box ? e.box[3] : e.s ? e.s.h : 24 * q, ax = Math.round(sx), ay = Math.round(sy - h), bx = -4, by = -13;
+    const q = this.q, [sx, sy] = this.at(e), h = e.box ? e.box[3] : e.s ? e.s.h : 24 * q, ax = Math.round(sx), ay = Math.round(sy - h), bx = -4, by = -13;
     x.save(); x.translate(ax, ay); x.scale(q, q);
     x.fillStyle = '#101018'; x.fillRect(bx - 1, by - 1, 11, 11); x.fillStyle = '#e8283a'; x.fillRect(bx, by, 9, 9); x.fillStyle = '#ffffff'; for (let k = 1; k < 8; k++) { x.fillRect(bx + k, by + k, 1, 1); x.fillRect(bx + 8 - k, by + k, 1, 1); }
     x.restore(); this.selBox = [ax + (bx - 3) * q, ay + (by - 3) * q, 15 * q, 15 * q];
@@ -510,13 +547,14 @@ export class World {
   }
   pick(px, py) { let best = null, bd = -1e9;
     const m = 2 * this.q; for (const c of this.chars) { if (!c.box || c.local) continue; const [x, y, w, h] = c.box; if (px >= x - m && py >= y - m && px < x + w + m && py < y + h + m && c.y > bd) { bd = c.y; best = c; } }
-    for (const p of this.props) { if (!p.user || p.broken) continue; const [sx, sy] = this.S(p.x, p.y, p.z || 0), s = p.s; if (px >= sx - s.ax - m && py >= sy - s.ay - m && px < sx - s.ax + s.w + m && py < sy - s.ay + s.h + m && p.y > bd) { bd = p.y; best = p; } }
+    for (const p of this.props) { if (!p.user || p.broken) continue; const [sx, sy] = this.at(p), s = p.s; if (px >= sx - s.ax - m && py >= sy - s.ay - m && px < sx - s.ax + s.w + m && py < sy - s.ay + s.h + m && p.y > bd) { bd = p.y; best = p; } }
     return best; }
   fromArt(px, py) { const N = this.nav; if (N.kind === 'scene') return [px / N.cw, (py - N.top) / N.ch]; const X = (px - N.ox) / (N.tw / 2), Y = (py - N.oy) / (N.th / 2); return [(X + Y) / 2, (Y - X) / 2]; }
-  dragStart(u, v) { const [px, py] = this.toArt(u, v), e = this.pick(px, py); if (!e) return false; this.drag = e; this.sel = e; this.selT = this.t; if (e.act) { e.act = null; this.release(e); } e.path = null; return true; }
-  dragMove(u, v) { const e = this.drag; if (!e) return; const [px, py] = this.toArt(u, v), [gx, gy] = this.fromArt(px, py + 2 * this.q); const [nx, ny] = this.nearestWalk(Math.floor(gx), Math.floor(gy));
+  dragStart(u, v) { const [px, py] = this.toArt(u, v), e = this.pick(px, py); if (!e) return false; this.drag = e; if (e.free) { const [sx, sy] = this.at(e); this.dOff = [sx - px, sy - py]; } this.sel = e; this.selT = this.t; if (e.act) { e.act = null; this.release(e); } e.path = null; return true; }
+  dragMove(u, v) { const e = this.drag; if (!e) return; if (e.free) { const [px, py] = this.toArt(u, v); e.fx = Math.max(0, Math.min(1, (px + this.dOff[0]) / this.aW)); e.fy = Math.max(0.02, Math.min(1, (py + this.dOff[1]) / this.aH)); this.selT = this.t; return; }
+    const [px, py] = this.toArt(u, v), [gx, gy] = this.fromArt(px, py + 2 * this.q); const [nx, ny] = this.nearestWalk(Math.floor(gx), Math.floor(gy));
     e.x = Math.abs(gx - nx - 0.5) < 0.6 ? gx : nx + 0.5; e.y = Math.abs(gy - ny - 0.5) < 0.6 ? gy : ny + 0.5; this.selT = this.t; }
-  dragEnd() { const e = this.drag; this.drag = null; if (e && e.s) this.rebuildNav(); if (e && e.chars === undefined && e.think !== undefined) e.think = 1.5; }
+  dragEnd() { const e = this.drag; this.drag = null; if (e && e.part && e.item) { const N = this.nav; e.item.pos = e.free ? [e.fx, e.fy] : [e.x / N.gw, e.y / N.gh]; this.onItemMove?.(e.item); } if (e && e.s) this.rebuildNav(); if (e && e.chars === undefined && e.think !== undefined) e.think = 1.5; }
 
   draw(P, W, H, t, outT) {
     const gl = this.gl, dt = Math.min(0.1, Math.max(0, t - (this.lt || t))); this.lt = t;

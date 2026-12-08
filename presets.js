@@ -543,6 +543,12 @@ export const CIRC_PARAMS = [
 ];
 // MUNDOS: escenarios pixel con tus invitados, sus perros y tus objetos (y una sala de recreativa con mando)
 const WG = { e: 'Escena', p: 'Personajes', a: 'Ambiente y música' };
+// CREATE: escena a partir de una foto (create.js) y estilos de personaje (charstyle.js)
+const CRG = { e: 'Escena', l: 'Luces y música' };
+export const CREATE_PARAMS = [
+  { g: CRG.e, k: 'wFloor', l: 'Altura del suelo', min: 0.35, max: 0.94, d: 0.72 },
+  { g: CRG.l, k: 'wGlow', l: 'Luces con la música', min: 0, max: 2, d: 1 },
+];
 export const WORLD_PARAMS = [
   { g: WG.e, k: 'wGrid', l: 'Tamaño del píxel (en HD)', min: 1, max: 6, d: 3, step: 1 },
   { g: WG.e, k: 'wSharp', l: 'Píxel nítido', min: 0, max: 1, d: 1 },
@@ -928,6 +934,7 @@ for (const p of FLOWER_PARAMS) BASE[p.k] = p.d;
 for (const p of STRATA_PARAMS) BASE[p.k] = p.d;
 for (const p of CFLOW_PARAMS) BASE[p.k] = p.d;
 for (const p of MOSAIC_PARAMS) BASE[p.k] = p.d;
+for (const p of CREATE_PARAMS) BASE[p.k] = p.d;
 for (const p of CIRC_PARAMS) BASE[p.k] = p.d;
 for (const p of WORLD_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { wWorld: 'bosque' });
@@ -1268,12 +1275,15 @@ export const FACTORY = [
   { name: 'Mundo · Discoteca 8 bits', ...BASE, view: 'world', wWorld: 'disco', wMusic: 1.5, wLocals: 3, bloom: 0, vignette: 0.15 },
   { name: 'Mundo · Recreativa 90', ...BASE, view: 'world', wWorld: 'arcade', bloom: 0, vignette: 0.15 },
   { name: 'Mundo · Glitch 8 bits', ...BASE, view: 'world', wWorld: 'glitch', wGrid: 4, wAmb: 1, bloom: 0, vignette: 0 },
+  // CREATE: la escena es una foto tuya en pixel art (cinco estilos); se le pegan piezas de otras fotos
+  { name: 'Create · 8 bits', ...BASE, view: 'world', wWorld: 'create', wPix: '8bit', wGrid: 5, wCStyle: 'mini', wLocals: 4, bloom: 0, vignette: 0.1 },
+  { name: 'Create · Vaporwave', ...BASE, view: 'world', wWorld: 'create', wPix: 'vapor', wGrid: 4, wCStyle: 'brisa', wLocals: 3, wScan: 0.25, bloom: 0.2, vignette: 0.2 },
+  { name: 'Create · Arcade', ...BASE, view: 'world', wWorld: 'create', wPix: 'arcade', wGrid: 4, wCStyle: 'toon', wLocals: 3, bloom: 0, vignette: 0.1 },
+  { name: 'Create · Synthwave', ...BASE, view: 'world', wWorld: 'create', wPix: 'synth', wGrid: 4, wCStyle: 'vhs', wLocals: 2, wGlow: 1.3, bloom: 0.45, vignette: 0.2 },
+  { name: 'Create · Neo Geo', ...BASE, view: 'world', wWorld: 'create', wPix: 'neogeo', wGrid: 3, wCStyle: 'concierto', wLocals: 4, bloom: 0.1, vignette: 0.15 },
   // vídeos de referencia del 5-dic
   { name: 'Mundo · Oasis del faraón', ...BASE, view: 'world', wWorld: 'faraon', bloom: 0.15, vignette: 0 },
   { name: 'Mundo · Skyline synthwave', ...BASE, view: 'world', wWorld: 'skyline', wMusic: 1.3, bloom: 0.1, vignette: 0.1 },
-  { name: 'Mundo · Volcán ASCII', ...BASE, view: 'world', wWorld: 'volcan', bloom: 0.2, vignette: 0 },
-  { name: 'Mundo · Cúpula de cristal', ...BASE, view: 'world', wWorld: 'cupula', wMusic: 1.3, bloom: 0.2, vignette: 0 },
-  { name: 'Mundo · Montaña del río', ...BASE, view: 'world', wWorld: 'montana', bloom: 0.1, vignette: 0 },
   // CIRCUITO (la imagen como un circuito de trazos luminosos que hierve)
   { name: 'Circuito · Cobre', ...BASE, view: 'circ', crCells: 200, crWidth: 1.4, crGlow: 1.5, crWhite: 0.4, crDiag: 0.6, crTrunk: 0.2, crHi: 0.8, crContour: 0.3, bloom: 0, vignette: 0.12 },
   { name: 'Circuito · Fósforo', ...BASE, view: 'circ', crPal: 'Fósforo', crBoil: 0.06, crTrail: 0.86, crDiag: 0.15, crGlow: 0.8, crWhite: 0.45, crWidth: 0.8, crRoots: 0.3, crFine: 0.15, bloom: 0, grain: 0.04 },

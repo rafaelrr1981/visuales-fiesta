@@ -24,6 +24,7 @@ const FAM = {
   'Crecer': { v1: { k: 'grGrav' }, h1: { k: 'grAngle' }, p2: { k: 'grZoom', mul: 1 }, p3: { k: 'grBranch' }, v2: { k: 'grSpeed' }, h2: { k: 'grCurl' } },
   'Cara 3D': { v1: { k: 'hdTilt' }, h1: { k: 'hdYaw' }, p2: { k: 'hdZoom', mul: 1 }, p3: { k: 'hdPuff' }, v2: { k: 'hdSpin' }, h2: { k: 'hdLAz' } },
   'Mundos': { v1: { k: 'black', inv: 1 }, h1: { k: 'wLight' }, p2: { k: 'wGrid', mul: 1 }, p3: { k: 'wCharScale' }, v2: { k: 'wSpeed' }, h2: { k: 'wAmb' } },
+  'Create': { v1: { k: 'black', inv: 1 }, h1: { k: 'wLight' }, p2: { k: 'wGrid', mul: 1 }, p3: { k: 'wCharScale' }, v2: { k: 'wSpeed' }, h2: { k: 'wGlow' } },
   'Espectro': { h1: { k: 'sxExtrude' }, p2: { k: 'sxHeight', mul: 1 }, p3: { k: 'sxStripes' }, v2: { k: 'sxRise' }, h2: { k: 'sxGlow' } },
   // un dedo, libre en las dos direcciones: el mezclador de 4 esquinas sobre la propia imagen; 2 y 3 dedos, según el preset (syGest)
   'Sintetizador': { xy1: { act: 'mix' }, p2: { k: 'syZoom', mul: 1 }, p3: { k: 'syLines', mul: 1 }, v2: { k: 'black', inv: 1 }, h2: { k: 'syMoDf' } },

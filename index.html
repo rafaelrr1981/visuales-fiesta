@@ -357,7 +357,7 @@ input[type=range]:disabled{opacity:.35;cursor:default}
   </div>
   <div class="tabs" role="tablist">
     <button class="ib" data-sec="lib" data-tab="projects" data-ico="folder" aria-label="Proyectos"></button><button class="ib" data-sec="lib" data-tab="favs" data-ico="heart" aria-label="Favoritos"></button><button class="ib on" data-sec="lib" data-tab="presets" data-ico="grid" aria-label="Presets"></button>
-    <button data-sec="fx" data-tab="cloud">Nube 3D</button><button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button><button data-sec="fx" data-tab="circ">Circuito</button><button data-sec="fx" data-tab="world">Mundos</button><button data-sec="fx" data-tab="spectro">Espectro</button><button data-sec="fx" data-tab="synth">Sintetizador</button>
+    <button data-sec="fx" data-tab="cloud">Nube 3D</button><button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button><button data-sec="fx" data-tab="circ">Circuito</button><button data-sec="fx" data-tab="create">Create</button><button data-sec="fx" data-tab="world">Mundos</button><button data-sec="fx" data-tab="spectro">Espectro</button><button data-sec="fx" data-tab="synth">Sintetizador</button>
     <button class="ib" data-sec="scene" data-tab="layers" data-ico="layers" aria-label="Capas"></button><button class="ib" data-sec="scene" data-tab="source" data-ico="camera" aria-label="Fuente"></button><button class="ib" data-sec="scene" data-tab="audio" data-ico="speaker" aria-label="Audio"></button><button class="ib" data-sec="scene" data-tab="params" data-ico="sliders" aria-label="Ajustes"></button>
   </div>
   <div class="body">
@@ -518,6 +518,29 @@ input[type=range]:disabled{opacity:.35;cursor:default}
       <div id="cfknobs"></div>
       <div class="row"><label for="cfbg">Color de fondo</label><span></span><input type="color" id="cfbg" style="grid-column:1/-1;width:100%;height:36px;border:0;background:none"></div>
       <p class="note">Las bandas de color fluyen por la retícula: «Bandas» las hace más finas o anchas, «Dirección» las inclina, «Dureza» pasa de degradado a franjas nítidas y «Color×altura» hace que las cumbres cambien de color. Con «✋ Pintar con el dedo», al arrastrar sobre la imagen la retícula se ondula como una tela y el color se desvía a tu paso (los gestos de cambiar preset quedan desactivados mientras tanto). «Cámara→ondas» hace que el movimiento de la gente mande ondas suaves por la tela; «Silueta» la levanta un poco donde hay alguien.</p>
+    </section>
+    <section class="pane" id="p-create">
+      <h3>Create</h3>
+      <div class="tgrid" id="cplist"></div>
+      <h3>Escena</h3>
+      <div class="btns"><button id="cscene" class="primary">🖼 Foto de la escena</button><button id="ccapscene">📷 Capturar escena</button><button id="cscene0">Sala de ejemplo</button>
+        <input type="file" id="cfscene" accept="image/*" hidden></div>
+      <p class="note" style="margin:4px 0">Una habitación, la casa, el local de la fiesta o un paisaje: se convierte en pixel art con el estilo que elijas.</p>
+      <h3>Estilo de píxel</h3>
+      <div class="btns" id="cstyles"></div>
+      <h3>Piezas de la escena</h3>
+      <div class="btns"><button id="cpart-techo">＋ Techo</button><button id="cpart-pared">＋ Pared</button><button id="cpart-suelo">＋ Suelo / mesa</button>
+        <input type="file" id="cfpart" accept="image/*" multiple hidden></div>
+      <p class="note" style="margin:4px 0">Sube una foto de la cabina de los DJ, un techo, una pared, una mesa… Se recorta, se pinta con la paleta de la escena y se funde con ella. Arrástrala con el dedo para colocarla.</p>
+      <div id="cparts" class="witems"></div>
+      <h3>Personajes</h3>
+      <div class="btns"><button id="cchar" class="primary">＋ Personaje</button><button id="ccapchar">📷 Personaje</button></div>
+      <p class="note" style="margin:6px 0 4px">Estilo de los personajes</p>
+      <div class="btns" id="ccstyles"></div>
+      <label class="note" style="display:flex;gap:8px;align-items:center;margin:4px 0 8px"><input type="checkbox" id="cconly"> Solo a los personajes que cree a partir de ahora</label>
+      <div id="cchars" class="witems"></div>
+      <div id="cknobs"></div>
+      <p class="note">Los personajes y objetos son los mismos de Mundos. Cada estilo de personaje tiene su forma de moverse: Concierto (gente de concierto, bailan con los brazos arriba), Neón VHS (grandes, con luz cian y estela al moverse), Brisa (esbeltos, el viento les mueve el pelo y la falda), Cartoon (cabezones con contorno negro) y Mini (muñequitos de dos cabezas que dan saltitos). Las luces de la foto laten con los graves.</p>
     </section>
     <section class="pane" id="p-world">
       <h3>Mundos</h3>

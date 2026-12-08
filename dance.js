@@ -28,11 +28,11 @@ export class Groove {
 
 // ---------- coreografías ----------
 // brazo derecho: [codo, mano] respecto al hombro, en píxeles de diseño (x hacia fuera, y hacia abajo); el izquierdo es su espejo
-const ARM = { down: [[0, 2], [0, 4]], up: [[1, -3], [1, -7]], out: [[3, 0], [6, 0]], upOut: [[2, -2], [5, -6]], downOut: [[2, 2], [4, 4]],
+export const ARM = { down: [[0, 2], [0, 4]], up: [[1, -3], [1, -7]], out: [[3, 0], [6, 0]], upOut: [[2, -2], [5, -6]], downOut: [[2, 2], [4, 4]],
   hip: [[3, 2], [1, 4]], wing: [[3, 1], [0, 1]], wingUp: [[3, -1], [0, 0]], robUp: [[3, 0], [3, -4]], robDn: [[3, 0], [3, 4]],
   cross: [[0, 3], [-4, 4]], point: [[2, -3], [4, -8]], head: [[3, -2], [2, -6]], clap: [[2, 3], [-1, 4]], shake: [[3, -2], [6, -3]] };
 // pierna derecha: [pie hacia fuera, pie levantado, rodilla hacia fuera]
-const LEG = { st: [0, 0, 0], out: [2, 0, 1], tap: [1, 1, 1], lift: [1, 2, 3], kick: [4, 3, 2], bend: [1, 0, 3], cross: [-2, 0, 0] };
+export const LEG = { st: [0, 0, 0], out: [2, 0, 1], tap: [1, 1, 1], lift: [1, 2, 3], kick: [4, 3, 2], bend: [1, 0, 3], cross: [-2, 0, 0] };
 const P = (la, ra, ll = 'st', rl = 'st', x = {}) => ({ la, ra, ll, rl, ...x });
 // b = agacharse, hop = saltar, lean = cadera a un lado, ex = gesto de la cara en esa pose
 export const CHOREOS = [
