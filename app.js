@@ -181,7 +181,8 @@ function icoSVG(n) { const R = ICONS[n]; if (!R) return ''; let d = '';
   return `<svg viewBox="0 0 ${R[0].length} ${R.length}" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`; }
 function iconize(root = document) { root.querySelectorAll('[data-ico]').forEach(b => { if (b.dataset.icoDone === b.dataset.ico) return; b.innerHTML = icoSVG(b.dataset.ico); b.dataset.icoDone = b.dataset.ico; if (!b.title && b.getAttribute('aria-label')) b.title = b.getAttribute('aria-label'); }); }
 iconize();
-function presetName() { $('pname').textContent = cur.name + (cur.dirty ? ' •' : ''); markFav(); }
+function rememberTab() { try { for (const b of document.querySelectorAll('.tabs button[data-sec=fx]')) { const pane = $('p-' + b.dataset.tab), el = plistOf(cur); if (pane && el && pane.contains(el)) { tabPre[b.dataset.tab] = cur.name; store.set('tabPre', tabPre); break; } } } catch {} }
+function presetName() { $('pname').textContent = cur.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create) · /, '') + (cur.dirty ? ' •' : ''); markFav(); rememberTab(); }
 // ---------- favoritos: corazón junto al nombre del efecto abierto ----------
 let favs = store.get('favs', []);
 const HEART_ON = 'M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z';
@@ -229,6 +230,7 @@ const isMesa = p => !!p.mesa && !(p.view || '').startsWith('ar-') && !isVec(p);
 const FAMS = ['Nube 3D', 'Mesa', 'Mesa 2', 'Vectors', 'Cuerpo', 'Flor 3D', 'Estratos', 'Long Movie', 'Cara 3D', 'Crecer', 'Rostro 3D', 'Física', 'Mosaico LED', 'Flujo de color', 'Circuito', 'Create', 'Mundos', 'Espectro', 'Sintetizador'];
 function famOf(p) { return isSynth(p) ? 'Sintetizador' : isSpectro(p) ? 'Espectro' : isCreate(p) ? 'Create' : isWorld(p) ? 'Mundos' : isCirc(p) ? 'Circuito' : isLong(p) ? 'Long Movie' : isHead(p) ? 'Cara 3D' : isGrow(p) ? 'Crecer' : isFace(p) ? 'Rostro 3D' : isPhys(p) ? 'Física' : isMosaic(p) ? 'Mosaico LED' : isCflow(p) ? 'Flujo de color' : isStrata(p) ? 'Estratos' : isFlor(p) ? 'Flor 3D' : isBody(p) ? 'Cuerpo' : isM2(p) ? 'Mesa 2' : isVec(p) ? 'Vectors' : isMesa(p) ? 'Mesa' : 'Nube 3D'; }
 function thumbOf(p) { return liveThumbs[p.name] || (p.factory && !(p.view || '').startsWith('ar-') ? 'thumbs/' + slug(p.name) + '.webp' : ''); }
+function plistOf(p) { return isSynth(p) ? $('syplist') : isSpectro(p) ? $('sxplist') : isCreate(p) ? $('cplist') : isWorld(p) ? $('wplist') : isCirc(p) ? $('crplist') : isLong(p) ? $('lmplist') : isHead(p) ? $('hdplist') : isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist'); }
 function renderPresetList() {
   const list = all(), favCards = [], lib = {}; $('favlist').innerHTML = ''; $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = ''; $('grplist').innerHTML = ''; $('hdplist').innerHTML = ''; $('lmplist').innerHTML = ''; $('crplist').innerHTML = ''; $('wplist').innerHTML = ''; $('sxplist').innerHTML = '';
   list.forEach((p, i) => {
@@ -241,12 +243,13 @@ function renderPresetList() {
     b.onclick = () => selectPreset(i);
     if (isFav(p.name)) { const f = b.cloneNode(true); f.onclick = () => selectPreset(i); favCards[favs.indexOf(p.name)] = f; }
     { const fam = famOf(p), c = b.cloneNode(true); c.onclick = () => selectPreset(i); (lib[fam] ||= []).push(c); }
-    (isSynth(p) ? $('syplist') : isSpectro(p) ? $('sxplist') : isCreate(p) ? $('cplist') : isWorld(p) ? $('wplist') : isCirc(p) ? $('crplist') : isLong(p) ? $('lmplist') : isHead(p) ? $('hdplist') : isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist')).appendChild(b);
+    plistOf(p).appendChild(b);
   });
   favCards.forEach(f => f && $('favlist').appendChild(f));
+  for (const el of document.querySelectorAll('#sheet .tgrid')) if (el.querySelector('.tcard') || /plist$|favlist/.test(el.id)) el.classList.add('pgrid');
   const al = $('alllist'); al.innerHTML = '';
-  for (const fam of FAMS) { const cs = lib[fam]; if (!cs) continue; const h = document.createElement('h3'); h.textContent = fam + ' · ' + cs.length; const g = document.createElement('div'); g.className = 'tgrid'; cs.forEach(c => g.appendChild(c)); al.append(h, g); }
-  $('favnote').textContent = favCards.some(Boolean) ? '' : 'Pulsa el corazón junto al nombre de un efecto y aparecerá aquí, sea de la pestaña que sea.';
+  for (const fam of FAMS) { const cs = lib[fam]; if (!cs) continue; const h = document.createElement('h3'); h.textContent = fam + ' · ' + cs.length; const g = document.createElement('div'); g.className = 'tgrid pgrid'; cs.forEach(c => g.appendChild(c)); al.append(h, g); }
+  $('favnote').textContent = 'Los presets están en el desplegable de arriba (el nombre del preset). Tus favoritos salen los primeros: pulsa el corazón para añadir el que se ve.';
 }
 // captura la miniatura de un preset tuyo (o AR) tras unos segundos en pantalla
 let thumbWant = 0;
@@ -259,7 +262,28 @@ function grabThumb() {
     liveThumbs[cur.name] = c.toDataURL('image/jpeg', 0.7); store.set('thumbs', liveThumbs); renderPresetList(); } catch {}
 }
 function dirty() { cur.dirty = true; presetName(); }
-$('prev').onclick = () => selectPreset(curIdx - 1); $('next').onclick = () => selectPreset(curIdx + 1);
+// desplegable de presets (arriba): favoritos primero y después cada familia, con su miniatura
+function renderDrop() {
+  const box = $('pdrop'), list = all(); box.innerHTML = ''; const groups = [];
+  const fv = list.map((p, i) => [p, i]).filter(([p]) => isFav(p.name)); if (fv.length) groups.push(['Favoritos', fv]);
+  const byF = {}; list.forEach((p, i) => (byF[famOf(p)] ||= []).push([p, i])); for (const f of FAMS) if (byF[f]) groups.push([f, byF[f]]);
+  let onEl = null;
+  for (const [g, items] of groups) { const h = document.createElement('h4'); h.textContent = g; box.appendChild(h);
+    for (const [p, i] of items) { const b = document.createElement('button'); b.setAttribute('role', 'option'); b.setAttribute('aria-selected', i === curIdx ? 'true' : 'false'); if (i === curIdx && !onEl) { b.classList.add('on'); onEl = b; }
+      const th = thumbOf(p); if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; b.appendChild(im); } else { const x = document.createElement('i'); x.style.background = `linear-gradient(90deg,${(p.palette || ['#222', '#444']).join(',')})`; b.appendChild(x); }
+      const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
+      b.onclick = () => { closeDrop(); selectPreset(i); }; box.appendChild(b); } }
+  return onEl;
+}
+function closeDrop() { $('pdrop').hidden = true; $('pbtn').setAttribute('aria-expanded', 'false'); }
+$('pbtn').onclick = e => { e.stopPropagation(); const d = $('pdrop'); if (!d.hidden) { closeDrop(); return; } const on = renderDrop(); d.hidden = false; $('pbtn').setAttribute('aria-expanded', 'true');
+  if (on) on.scrollIntoView({ block: 'center' }); };
+addEventListener('pointerdown', e => { const d = $('pdrop'); if (!d.hidden && !d.contains(e.target) && e.target !== $('pbtn') && !$('pbtn').contains(e.target)) closeDrop(); }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape') closeDrop(); });
+// icono de la cámara: abre o cierra la segunda línea con objetivo, enfoque y exposición
+$('camb').onclick = () => { const on = !document.body.classList.contains('camopen'); document.body.classList.toggle('camopen', on); $('camb').setAttribute('aria-expanded', on ? 'true' : 'false'); store.set('camopen', on);
+  if (on && !document.body.classList.contains('cam')) toast('Los mandos de la cámara funcionan con la cámara abierta'); };
+if (store.get('camopen', false)) $('camb').click();
 $('psave').onclick = () => {
   const p = clone(cur); delete p.factory; delete p.dirty;
   p.name = (cur.factory ? cur.name.replace(/ \(\d+\)$/, '') : cur.name.replace(/ \(\d+\)$/, '')) + ' (' + (userPresets.length + 1) + ')';
@@ -1128,7 +1152,12 @@ function openTab(tab) {
   if (tab === 'synth') setTimeout(() => { try { drawPad(); } catch {} }, 60);
   if (sec === 'fx' || tab === 'audio') buildMods();
 }
-document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => openTab(b.dataset.tab));
+// sin los recuadros de presets, abrir la pestaña de un efecto pone un preset de ese efecto (el último que se usó)
+const tabPre = store.get('tabPre', {});
+function tabPresets(tab) { const pane = $('p-' + tab); if (!pane) return []; const out = []; all().forEach((p, i) => { const el = plistOf(p); if (el && pane.contains(el)) out.push(i); }); return out; }
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { const tab = b.dataset.tab; openTab(tab);
+  if (b.dataset.sec !== 'fx') return; const ids = tabPresets(tab); if (!ids.length || ids.includes(curIdx)) return;
+  const nm = tabPre[tab], j = all().findIndex(p => p.name === nm); selectPreset(ids.includes(j) ? j : ids[0]); });
 document.querySelectorAll('.secs button').forEach(b => b.onclick = () => openTab(secLast[b.dataset.sec]));
 openTab(store.get('lastTab', 'presets'));
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => store.set('lastTab', b.dataset.tab)));

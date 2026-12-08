@@ -325,6 +325,36 @@ input[type=range]:not(.tbar input)::-moz-range-track{height:1px;background:var(-
 input[type=range]:not(.tbar input)::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:var(--acc);box-shadow:0 0 0 2px #000,0 0 8px rgba(0,240,255,.75)}
 input[type=range]:not(.tbar input):focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2px #000,0 0 0 4px var(--acc)}
 input[type=range]:disabled{opacity:.35;cursor:default}
+/* barra de arriba compacta: desplegable de presets de ancho fijo, cámara y botones a media altura */
+.top{gap:6px}
+.top .name{flex:0 0 auto;width:min(230px,46vw);height:24px;padding:0}
+.top .tsp{flex:1}
+#pbtn{width:100%;height:24px;min-height:24px;padding:0 8px;border:0;background:transparent;box-shadow:none;display:flex;align-items:center;gap:6px;justify-content:space-between}
+#pbtn span{flex:1;text-align:left;font:700 10px/1 var(--px);text-transform:uppercase;color:var(--acc);text-shadow:var(--glow);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pbtn i{font-style:normal;color:var(--acc);font-size:11px}
+.top>button{height:24px;min-height:24px;min-width:32px;padding:0 6px;font-size:9px}
+#camb{display:grid;place-items:center;color:var(--acc)}
+#camb[aria-expanded=true]{background:var(--acc);color:#000}
+.pdrop{position:fixed;top:calc(max(10px,env(safe-area-inset-top)) + 28px);left:max(10px,env(safe-area-inset-left));width:min(320px,92vw);max-height:72vh;overflow:auto;z-index:8;background:#000;box-shadow:var(--pxb),0 0 18px rgba(0,240,255,.25);padding:4px 0;overscroll-behavior:contain}
+.pdrop h4{position:sticky;top:-4px;margin:0;padding:6px 10px 4px;background:#000;font:700 10px/1 var(--px);color:var(--acc);letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid rgba(0,240,255,.25)}
+.pdrop button{display:flex;align-items:center;gap:8px;width:100%;min-height:30px;height:30px;padding:0 8px;border:0;border-radius:0;background:transparent;box-shadow:none;text-align:left;font:15px/1 var(--tx);color:var(--ink)}
+.pdrop button img,.pdrop button i{width:36px;height:24px;flex:0 0 36px;object-fit:cover;image-rendering:pixelated;background:#111}
+.pdrop button span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pdrop button.on{background:var(--acc);color:#000}
+.pdrop button:hover{background:rgba(0,240,255,.15)}
+.pgrid,h3:has(+ .pgrid){display:none!important}
+.top>button{white-space:nowrap}
+/* segunda línea: parámetros de la cámara (se abre con el icono de la cámara), también a media altura */
+.camhud{top:calc(max(10px,env(safe-area-inset-top)) + 28px)!important;padding:2px 6px!important;gap:8px}
+body.cam .camhud{display:none}
+body.camopen .camhud{display:flex}
+.camhud button{min-height:18px!important;height:18px!important;padding:0 6px;margin:0!important;font-size:9px!important}
+.camhud .track{height:18px!important}
+.camhud input[type=range]{height:16px!important}
+.camhud .ticks{display:none}
+.camhud output{font-size:12px!important;min-width:30px}
+.hud{top:calc(max(10px,env(safe-area-inset-top)) + 30px)!important}
+body.camopen .hud{top:calc(max(10px,env(safe-area-inset-top)) + 54px)!important}
 </style>
 </head>
 <body>
@@ -332,12 +362,15 @@ input[type=range]:disabled{opacity:.35;cursor:default}
 
 <div id="overlay">
 <div class="top ui">
-  <div class="name"><button id="prev" aria-label="Preset anterior">‹</button><span id="pname">—</span><button id="next" aria-label="Preset siguiente">›</button></div>
+  <div class="name"><button id="pbtn" aria-haspopup="listbox" aria-expanded="false" aria-label="Elegir preset"><span id="pname">—</span><i aria-hidden="true">▾</i></button></div>
+  <button id="camb" aria-label="Parámetros de la cámara" aria-expanded="false"><svg viewBox="0 0 16 12" width="18" height="14" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M5 0h6v2h5v10H0V2h5zM2 4v6h12V4zM6 5h4v4H6z"/></svg></button>
+  <span class="tsp"></span>
   <button id="ar" aria-label="Modo AR">AR</button>
   <button id="rec" aria-label="Grabar clip">● REC</button>
   <button id="fs" aria-label="Pantalla completa">⛶</button>
   <button id="menu" aria-label="Panel">☰</button>
 </div>
+<div class="pdrop ui" id="pdrop" role="listbox" aria-label="Presets" hidden></div>
 <div class="camhud ui" id="camhud">
   <div class="lens"><button id="lens1" class="on" aria-label="Objetivo principal 1x">1×</button><button id="lens3" aria-label="Teleobjetivo 3x">3×</button></div>
   <div class="hs hs-f"><button id="afbtn" class="on" aria-label="Enfoque automático">AF</button>
