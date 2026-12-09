@@ -1,0 +1,1896 @@
+import './v2data.js';
+import { DepthNet } from './depth.js';
+import { DetailDepth } from './detail.js';
+import { ARMode } from './ar.js';
+import { Renderer } from './render.js';
+import { AudioEngine, SpectrumEditor, BAND_COLORS } from './audio.js';
+import { MOD_INFO, PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, CIRC_PARAMS, WORLD_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, SY_PALS, CREATE_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
+import { SY_SRC } from './synth.js';
+import { CR_STYLES } from './create.js';
+import { CH_STYLES } from './charstyle.js';
+import { VMODES } from './vectors.js';
+import { BMODES, BAXES } from './bodyfx.js';
+import { FSHAPES, FRENDER, FCOMP } from './flower.js';
+import { SSRC } from './strata.js';
+import { CF_PALS } from './colorflow.js';
+import { MZ_PALS } from './mosaic.js';
+import { PH_MODES } from './physics.js';
+import { FA_PALS } from './face.js';
+import { GR_PALS, GR_PATTERNS } from './grow.js';
+import { Head3D, HD_PALS, HD_MODES, photoRelief } from './head3d.js';
+import { LM_PALS } from './longmovie.js';
+import { CR_PALS, CR_MODES } from './circuit.js';
+import { SX_PALS, SX_MODES, SX_NB } from './spectrum.js';
+import { OBJ_CATS } from './worlds.js';
+import { setFaceDetector, fileCanvas, canvasOf, makeCharacter, makeObject, makeLandscape, saveItem, deleteItem, loadItems, findMouth } from './worldassets.js';
+import { GameInput, mountTouchPad } from './gamepad.js';
+import { analyzeVideo, planMontage, Player, SCRIPT } from './montage.js';
+import { projects, media, collectGarbage, exportProject, importProject, storageInfo, askPersist } from './projects.js';
+import { CLOUD_ENGINES, cloudHead } from './cloud3d.js';
+import { Gestures, gestureSpec, GESTURE_NAMES } from './gestures.js';
+import { Projector, LF, lfDownloads } from './proyector.js';
+
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('vf2.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('vf2.' + k, JSON.stringify(v)); } catch {} },
+};
+let toastT; function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+const clone = o => JSON.parse(JSON.stringify(o));
+
+// ---------- estado ----------
+let userPresets = store.get('presets', []);
+const all = () => [...FACTORY.map(p => ({ ...clone(p), factory: true })), ...userPresets];
+let cur = clone(all()[0]); let curIdx = 0;
+const audio = new AudioEngine();
+audio.bands = store.get('bands', audio.bands); audio.sens = store.get('sens', 1);
+const isPhone = matchMedia('(pointer: coarse)').matches;
+let quality = store.get('quality', isPhone ? 0.7 : 1);
+let fpsCap = store.get('fpsCap', 60), autoQ = store.get('autoQ', true), qAuto = 1;
+
+// ---------- WebGL ----------
+const canvas = $('gl');
+const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance', xrCompatible: true });
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); const last = +localStorage.getItem('vf2.glLost') || 0, now = Date.now(); localStorage.setItem('vf2.glLost', now);
+  if (now - last > 60000) { try { toast('El móvil ha liberado los gráficos: reiniciando…'); } catch {} setTimeout(() => location.reload(), 1200); }
+  else { try { store.set('quality', 0.7); toast('Gráficos perdidos otra vez: baja la calidad o cierra otras apps y recarga'); } catch {} } });
+let net, R;
+async function initGL() {
+  if (!gl) throw new Error('Este navegador no tiene WebGL2.');
+  const model = await (await fetch('model.json')).json();
+  const b64 = (await import('./weights.js')).default; const bin = atob(b64); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const w = new Uint16Array(bytes.buffer);
+  net = new DepthNet(gl, model, w); R = new Renderer(gl, net);
+}
+const ready = initGL().catch(e => { $('err').textContent = 'No se pudo iniciar el motor: ' + e.message; throw e; });
+
+// ---------- fuentes ----------
+const video = document.createElement('video'); video.playsInline = true; video.muted = true; video.loop = true; video.crossOrigin = 'anonymous';
+let image = null, camStream = null, hasSource = false, newFrame = false, fileURL = null, srcKind = 'none', srcFile = null;
+function watchFrames() {
+  if ('requestVideoFrameCallback' in video) { const cb = () => { newFrame = true; video.requestVideoFrameCallback(cb); }; video.requestVideoFrameCallback(cb); }
+}
+watchFrames();
+function stopCam() { if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; } document.body.classList.remove('cam'); }
+
+async function listCams() {
+  try {
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    const sel = $('cams'), keep = sel.value; sel.innerHTML = '<option value="">Cámara trasera (automática)</option>';
+    devs.forEach((d, i) => { const o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || 'Cámara ' + (i + 1); sel.appendChild(o); });
+    sel.value = keep;
+  } catch {}
+}
+async function startCamera() {
+  await ready; stopCam(); image = null;
+  const id = $('cams').value;
+  const v = id ? { deviceId: { exact: id } } : { facingMode: { ideal: 'environment' } };
+  camStream = await navigator.mediaDevices.getUserMedia({ video: { ...v, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: false });
+  if (fileURL) { URL.revokeObjectURL(fileURL); fileURL = null; }
+  video.srcObject = camStream; video.muted = true; await video.play();
+  hasSource = true; srcKind = 'camera'; srcFile = null; listCams(); setupCamCtl(); try { renderGestList(); } catch {}
+  store.set('cam', id);
+}
+async function openFile(f) {
+  await ready; stopCam();
+  if (fileURL) URL.revokeObjectURL(fileURL); fileURL = URL.createObjectURL(f); srcKind = 'file'; srcFile = f;
+  if (f.type.startsWith('image/')) {
+    image = new Image(); image.src = fileURL; await image.decode(); video.pause(); newFrame = true; hasSource = true; return;
+  }
+  image = null; video.srcObject = null; video.src = fileURL; video.muted = false; video.volume = 1;
+  try { await audio.useMedia(video, true); } catch (e) { console.warn(e); }
+  try { await video.play(); } catch { toast('Toca la pantalla para empezar'); addEventListener('pointerdown', () => { video.play().catch(() => {}); audio.ensure(); }, { once: true }); }
+  hasSource = true; updateAudioLabel(); try { renderGestList(); } catch {}
+}
+
+// ---------- controles de cámara en el visor: objetivo 1×/3×, enfoque y exposición ----------
+function camTrack() { return camStream && camStream.getVideoTracks()[0]; }
+function camCaps() { try { const t = camTrack(); return t && t.getCapabilities ? t.getCapabilities() : {}; } catch { return {}; } }
+// aplica restricciones sin atascarse: si llegan varias seguidas, solo se envía la última
+const camQ = {};
+async function camApply(key, cons) {
+  const tr = camTrack(); if (!tr) return;
+  const q = camQ[key] ||= { busy: false, want: null }; q.want = cons; if (q.busy) return; q.busy = true;
+  try { while (q.want) { const c = q.want; q.want = null; await tr.applyConstraints({ advanced: [c] }); } }
+  catch (e) { toast('La cámara no aceptó el ajuste: ' + e.message); }
+  q.busy = false;
+}
+// enfoque: 6 marcas repartidas por igual (0,5 · 1 · 3 · 5 · 10 · ∞); entre marcas se interpola en dioptrías.
+// La misma barra decide la franja del efecto: a d metros solo queda lo que está entre d·0,8 y d·1,2; en ∞, toda la escena
+const FT = [0.5, 1, 3, 5, 10, Infinity];
+let focusPos = store.get('focus3', null);
+function focusDist(p) { const k = Math.min(4, Math.floor(p / 100)), f = p / 100 - k; if (p >= 500) return Infinity;
+  const d0 = 1 / FT[k], d1 = FT[k + 1] === Infinity ? 0 : 1 / FT[k + 1], D = d0 + (d1 - d0) * f; return D <= 1e-4 ? Infinity : 1 / D; }
+function focusLabel(p) { const d = focusDist(p); return d === Infinity ? '∞' : d < 1 ? Math.round(d * 100) + ' cm' : d.toFixed(d < 3 ? 1 : 0).replace('.', ',') + ' m'; }
+function showFocus() { $('focusv').textContent = focusPos === null ? 'AF' : focusLabel(focusPos); $('afbtn').classList.toggle('on', focusPos === null); if (focusPos !== null) $('focus').value = focusPos; }
+function applyFocus() {
+  const c = camCaps(); if (!c.focusDistance) return;
+  if (focusPos === null) { camApply('focus', { focusMode: 'continuous' }); return; }
+  const fd = c.focusDistance, d = focusDist(focusPos);
+  // si el mínimo es 0, la cámara usa dioptrías (0 = infinito, más = más cerca); si no, metros
+  const raw = fd.min === 0 ? (d === Infinity ? 0 : 1 / d) : (d === Infinity ? fd.max : d);
+  camApply('focus', { focusMode: 'manual', focusDistance: Math.min(fd.max, Math.max(fd.min, raw)) });
+}
+$('focus').oninput = () => { focusPos = +$('focus').value; showFocus(); store.set('focus3', focusPos); applyFocus(); };
+$('afbtn').onclick = () => { focusPos = null; showFocus(); store.set('focus3', null); applyFocus(); };
+// franja del efecto según el enfoque (solo con la cámara en directo): null = sin recorte
+function focusBand() { if (focusPos === null || !camTrack()) return null; const d = focusDist(focusPos); return d === Infinity ? 'all' : [d * 0.8, d * 1.2]; }
+// exposición (compensación en EV, manteniendo la exposición automática)
+let expo = store.get('expo', 0);
+function showExpo() { $('expov').textContent = (expo > 0 ? '+' : expo < 0 ? '−' : '') + Math.abs(expo).toFixed(1).replace('.', ',') + ' EV'; $('expo').value = expo; }
+function applyExpo() { if (camCaps().exposureCompensation) camApply('expo', { exposureMode: 'continuous', exposureCompensation: expo }); }
+$('expo').oninput = () => { expo = +$('expo').value; showExpo(); store.set('expo', expo); applyExpo(); };
+$('expo').ondblclick = () => { expo = 0; showExpo(); store.set('expo', 0); applyExpo(); };
+// objetivo: 3× usa el zoom de la cámara si lo permite (en muchos Android cambia solo al teleobjetivo);
+// si no, prueba las otras cámaras traseras de una en una y recuerda la que elijas
+let lens = 1, teleId = store.get('teleId', '');
+function markLens() { $('lens1').classList.toggle('on', lens === 1); $('lens3').classList.toggle('on', lens === 3); }
+async function setLens(n) {
+  if (!camTrack()) { toast('Abre antes la cámara'); return; }
+  const c = camCaps(), cur = camTrack().getSettings().deviceId;
+  if (c.zoom && c.zoom.max >= n && !(n === 1 && teleId && cur === teleId)) {
+    lens = n; markLens(); camApply('zoom', { zoom: Math.max(c.zoom.min, n) }); toast(n + '× (zoom de la cámara)'); return;
+  }
+  if (n === 1) { lens = 1; markLens(); $('cams').value = store.get('mainId', ''); await startCamera(); toast('Objetivo principal 1×'); return; }
+  const backs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput' && !/front|frontal|user|delantera/i.test(d.label));
+  if (backs.length < 2) { toast('Este navegador no deja elegir el 3× en este teléfono'); return; }
+  if (cur !== teleId) store.set('mainId', store.get('mainId', '') || cur);
+  let next = cur === teleId || !teleId ? backs[(backs.findIndex(d => d.deviceId === cur) + 1) % backs.length] : backs.find(d => d.deviceId === teleId) || backs[0];
+  if (next.deviceId === store.get('mainId', '')) next = backs[(backs.indexOf(next) + 1) % backs.length];
+  teleId = next.deviceId; store.set('teleId', teleId); lens = 3; markLens();
+  $('cams').value = teleId; await startCamera();
+  toast('Objetivo: ' + (next.label || 'cámara trasera') + ' · si no es el 3×, vuelve a pulsar 3×');
+}
+$('lens1').onclick = () => setLens(1).catch(e => toast(e.message));
+$('lens3').onclick = () => setLens(3).catch(e => toast(e.message));
+function setupCamCtl() {
+  const tr = camTrack(); document.body.classList.toggle('cam', !!tr); if (!tr) return;
+  const c = camCaps();
+  const okF = !!(c.focusDistance && (c.focusMode || []).includes('manual'));
+  // la barra también decide la franja del efecto: funciona aunque la cámara no deje enfocar a mano
+  $('focus').disabled = false; $('afbtn').disabled = false; showFocus();
+  const ec = c.exposureCompensation; $('expo').disabled = !ec;
+  if (ec) { $('expo').min = ec.min; $('expo').max = ec.max; $('expo').step = ec.step || 0.1; expo = Math.min(ec.max, Math.max(ec.min, expo)); } else $('expov').textContent = '—';
+  if (okF) { showFocus(); if (focusPos !== null) applyFocus(); }
+  if (ec) { showExpo(); if (expo) applyExpo(); }
+  if (lens === 3 && c.zoom && c.zoom.max >= 3 && tr.getSettings().deviceId !== teleId) camApply('zoom', { zoom: 3 });
+  markLens();
+}
+showFocus(); showExpo();
+
+// ---------- interfaz: presets ----------
+// iconos de píxel (estándar reconocibles), dibujados como SVG nítido
+const ICONS = {"books":["##.##....","##.##.##.","##.##.##.","#..#..##.","##.##.##.","##.##.##.","##.##.##.","##.##.##.","#########"],"spark":["...#.....","...#.....","..###....","#######..","..###....","...#...#.","...#..###",".......#.","........."],"clap":["#..#..#..","##.##.##.","#########",".........","#########","#.......#","#.......#","#.......#","#########"],"folder":[".........","####.....","#...####.","#########","#.......#","#.......#","#.......#","#########","........."],"heart":[".##.##.","#######","#######",".#####.","..###..","...#..."],"grid":["####.####","####.####","####.####","####.####",".........","####.####","####.####","####.####","####.####"],"sliders":["..##.....","#########","..##.....",".....##..","#########",".....##..",".##......","#########",".##......"],"layers":["....#....","..##.##..","##.....##","..##.##..","##..#..##","..##.##..","##..#..##","..##.##..","....#...."],"camera":[".........","######...","#....#..#","#....#.##","#....####","#....#.##","#....#..#","######...","........."],"speaker":["...#.....","..##...#.","###.#...#","#...#.#.#","#...#.#.#","#...#.#.#","###.#...#","..##...#.","...#....."],"close":["#.......#",".#.....#.","..#...#..","...#.#...","....#....","...#.#...","..#...#..",".#.....#.","#.......#"],"save":["##....#.","##..#.##","##....##","########","########","#......#","#.####.#","#......#"],"saveas":["##....#.","##..#.##","##....##","########","########","#..#...#","#.###..#","#..#...#"],"new":["#####...","#...##..","#...#.#.","#...####","#..#...#","#.###..#","#..#...#","#......#","########"],"import":["....#....","....#....","....#....","..#####..","...###...","....#....","#.......#","#.......#","#########"],"export":["....#....","...###...","..#####..","....#....","....#....","....#....","#.......#","#.......#","#########"],"pencil":["......##.",".....#..#","....#..#.","...#..#..","..#..#...",".#..#....","##.#.....","###......","........."],"copy":["...######","...#....#","######..#","#....#..#","#....#..#","#....####","#....#...","#....#...","######..."],"trash":["...###...","#########",".#.....#.",".#.#.#.#.",".#.#.#.#.",".#.#.#.#.",".#.#.#.#.",".#.....#.",".#######."],"invert":["..#####..",".#..####.","#...#####","#...#####","#...#####","#...#####","#...#####",".#..####.","..#####.."],"play":["##.......","####.....","######...","########.","#########","########.","######...","####.....","##......."],"fold":["#########",".........","....#....","...###...","..#####..",".........","..#####..","...###...","....#...."],"plus":["....#....","....#....","....#....","....#....","#########","....#....","....#....","....#....","....#...."]};
+function icoSVG(n) { const R = ICONS[n]; if (!R) return ''; let d = '';
+  R.forEach((row, y) => { let x = 0; while (x < row.length) { if (row[x] === '#') { let w = 1; while (row[x + w] === '#') w++; d += `M${x} ${y}h${w}v1h-${w}z`; x += w; } else x++; } });
+  return `<svg viewBox="0 0 ${R[0].length} ${R.length}" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`; }
+function iconize(root = document) { root.querySelectorAll('[data-ico]').forEach(b => { if (b.dataset.icoDone === b.dataset.ico) return; b.innerHTML = icoSVG(b.dataset.ico); b.dataset.icoDone = b.dataset.ico; if (!b.title && b.getAttribute('aria-label')) b.title = b.getAttribute('aria-label'); }); }
+iconize();
+function rememberTab() { try { for (const b of document.querySelectorAll('.tabs button[data-sec=fx]')) { const pane = $('p-' + b.dataset.tab), el = plistOf(cur); if (pane && el && pane.contains(el)) { tabPre[b.dataset.tab] = cur.name; store.set('tabPre', tabPre); break; } } } catch {} }
+function presetName() { $('pname').textContent = cur.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create) · /, '') + (cur.dirty ? ' •' : ''); markFav(); rememberTab(); }
+// ---------- favoritos: corazón junto al nombre del efecto abierto ----------
+let favs = store.get('favs', []);
+const HEART_ON = 'M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z';
+const HEART_OFF = 'M1 0h2v1H1zM4 0h2v1H4zM0 1h1v2H0zM3 1h1v1H3zM6 1h1v2H6zM1 3h1v1H1zM5 3h1v1H5zM2 4h1v1H2zM4 4h1v1H4zM3 5h1v1H3z';
+function heartSVG(on) { return `<svg viewBox="0 0 7 6" aria-hidden="true"><path fill="currentColor" d="${on ? HEART_ON : HEART_OFF}"/></svg>`; }
+function isFav(name) { return favs.includes(name); }
+function markFav() { const on = !!cur && isFav(cur.name);
+  for (const id of ['fav2']) { const b = $(id); if (!b) continue; if (b.dataset.on !== String(on)) { b.innerHTML = heartSVG(on); b.dataset.on = String(on); }
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Quitar de favoritos' : 'Añadir a favoritos'); } }
+function toggleFav() { if (!cur || !cur.name) return; const on = !isFav(cur.name);
+  favs = on ? [...favs, cur.name] : favs.filter(n => n !== cur.name); store.set('favs', favs);
+  markFav(); renderPresetList(); toast(on ? '♥ Añadido a Favoritos' : 'Quitado de Favoritos');
+  for (const id of ['fav2']) { const b = $(id); b.classList.remove('pop'); void b.offsetWidth; if (on) b.classList.add('pop'); } }
+$('fav2').onclick = toggleFav;
+addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) toggleFav(); });
+function selectPreset(i) {
+  const list = all(); curIdx = (i + list.length) % list.length; cur = { ...clone(DEFAULTS), ...clone(list[curIdx]) };
+  refreshUI(); if (cur.view === 'head' && cur.hdFx) setTimeout(() => { try { applyFxSrc(); if (!headFront && !headGLB && !fxStill) toast('Sin foto: cabeza genérica. Sube la tuya en Efectos → Cara 3D (de frente o foto fija)'); } catch {} }, 300);
+  if (cur.view === 'head' && cur.hdMode === 'busto') setTimeout(() => { try { if (!headFront && !headGLB) toast('Sube la foto de una cara: Efectos → Cara 3D → Foto de frente'); } catch {} }, 300);
+  requestAnimationFrame(() => { const c = document.querySelector('.pane.on .tcard.on'); if (c && !$('sheet').classList.contains('closed')) c.scrollIntoView({ block: 'nearest' }); });
+  if (cur.view.startsWith('ar-') && !inAR && typeof inAR !== 'undefined') toast('Efecto AR: pulsa «AR» y mueve el móvil por la sala'); store.set('last', curIdx);
+}
+function refreshUI() { thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; try { renderGestList(); } catch {} try { markSynth(); } catch {} try { syncFxPane(); } catch {} }
+// miniaturas: las de fábrica vienen hechas (thumbs/); las tuyas se capturan solas de la pantalla al usarlas
+const slug = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+let liveThumbs = store.get('thumbs', {});
+const isVec = p => p.view === 'vec';
+const isM2 = p => !!p.mesa2;
+const isBody = p => p.view === 'body';
+const isFlor = p => p.view === 'flor';
+const isStrata = p => p.view === 'strata';
+const isCflow = p => p.view === 'cflow';
+const isMosaic = p => p.view === 'mosaic';
+const isPhys = p => p.view === 'phys';
+const isFace = p => p.view === 'face';
+const isGrow = p => p.view === 'grow';
+const isHead = p => p.view === 'head';
+const isLong = p => p.view === 'long';
+const isCirc = p => p.view === 'circ';
+const isWorld = p => p.view === 'world';
+const isCreate = p => p.view === 'world' && p.wWorld === 'create';
+const isSpectro = p => p.view === 'spectro';
+const isSynth = p => p.view === 'synth';
+const isMesa = p => !!p.mesa && !(p.view || '').startsWith('ar-') && !isVec(p);
+const FAMS = ['Nube 3D', 'Mesa', 'Mesa 2', 'Vectors', 'Cuerpo', 'Flor 3D', 'Estratos', 'Long Movie', 'Cara 3D', 'Crecer', 'Rostro 3D', 'Física', 'Mosaico LED', 'Flujo de color', 'Circuito', 'Create', 'Mundos', 'Espectro', 'Sintetizador'];
+function famOf(p) { return isSynth(p) ? 'Sintetizador' : isSpectro(p) ? 'Espectro' : isCreate(p) ? 'Create' : isWorld(p) ? 'Mundos' : isCirc(p) ? 'Circuito' : isLong(p) ? 'Long Movie' : isHead(p) ? 'Cara 3D' : isGrow(p) ? 'Crecer' : isFace(p) ? 'Rostro 3D' : isPhys(p) ? 'Física' : isMosaic(p) ? 'Mosaico LED' : isCflow(p) ? 'Flujo de color' : isStrata(p) ? 'Estratos' : isFlor(p) ? 'Flor 3D' : isBody(p) ? 'Cuerpo' : isM2(p) ? 'Mesa 2' : isVec(p) ? 'Vectors' : isMesa(p) ? 'Mesa' : 'Nube 3D'; }
+function thumbOf(p) { return liveThumbs[p.name] || (p.factory && !(p.view || '').startsWith('ar-') ? 'thumbs/' + slug(p.name) + '.webp' : ''); }
+function plistOf(p) { return isSynth(p) ? $('syplist') : isSpectro(p) ? $('sxplist') : isCreate(p) ? $('cplist') : isWorld(p) ? $('wplist') : isCirc(p) ? $('crplist') : isLong(p) ? $('lmplist') : isHead(p) ? $('hdplist') : isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist'); }
+function renderPresetList() {
+  const list = all(), favCards = [], lib = {}; $('favlist').innerHTML = ''; $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = ''; $('grplist').innerHTML = ''; $('hdplist').innerHTML = ''; $('lmplist').innerHTML = ''; $('crplist').innerHTML = ''; $('wplist').innerHTML = ''; $('sxplist').innerHTML = '';
+  list.forEach((p, i) => {
+    const b = document.createElement('button'); b.className = 'tcard' + (i === curIdx ? ' on' : ''); b.setAttribute('aria-label', p.name);
+    const th = thumbOf(p);
+    if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.onerror = () => im.remove(); b.appendChild(im); }
+    else { const s = document.createElement('div'); s.className = 'tsw'; p.palette.forEach(c => { const x = document.createElement('b'); x.style.background = c; s.appendChild(x); }); b.appendChild(s); }
+    const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
+    if (isFav(p.name)) b.classList.add('isfav');
+    b.onclick = () => selectPreset(i);
+    if (isFav(p.name)) { const f = b.cloneNode(true); f.onclick = () => selectPreset(i); favCards[favs.indexOf(p.name)] = f; }
+    { const fam = famOf(p), c = b.cloneNode(true); c.onclick = () => selectPreset(i); (lib[fam] ||= []).push(c); }
+    plistOf(p).appendChild(b);
+  });
+  favCards.forEach(f => f && $('favlist').appendChild(f));
+  for (const el of document.querySelectorAll('#sheet .tgrid')) if (el.querySelector('.tcard') || /plist$|favlist/.test(el.id)) el.classList.add('pgrid');
+  const al = $('alllist'); al.innerHTML = '';
+  for (const fam of FAMS) { const cs = lib[fam]; if (!cs) continue; const h = document.createElement('h3'); h.textContent = fam + ' · ' + cs.length; const g = document.createElement('div'); g.className = 'tgrid pgrid'; cs.forEach(c => g.appendChild(c)); al.append(h, g); }
+  $('favnote').textContent = 'Los presets están en el desplegable de arriba (el nombre del preset). Tus favoritos salen los primeros: pulsa el corazón para añadir el que se ve.';
+}
+// captura la miniatura de un preset tuyo (o AR) tras unos segundos en pantalla
+let thumbWant = 0;
+function grabThumb() {
+  if (!thumbWant || performance.now() < thumbWant || !hasSource || inAR) return; thumbWant = 0;
+  if (cur.factory && !(cur.view || '').startsWith('ar-')) return;
+  try { const c = document.createElement('canvas'); c.width = 192; c.height = 144; const x = c.getContext('2d');
+    const a = canvas.width / canvas.height, sw = a > 4 / 3 ? canvas.height * 4 / 3 : canvas.width, sh = sw * 3 / 4;
+    x.drawImage(canvas, (canvas.width - sw) / 2, (canvas.height - sh) / 2, sw, sh, 0, 0, 192, 144);
+    liveThumbs[cur.name] = c.toDataURL('image/jpeg', 0.7); store.set('thumbs', liveThumbs); renderPresetList(); } catch {}
+}
+function dirty() { cur.dirty = true; presetName(); }
+// desplegable de presets (arriba): favoritos primero y después cada familia, con su miniatura
+function renderDrop() {
+  const box = $('pdrop'), list = all(); box.innerHTML = ''; const groups = [];
+  const fv = list.map((p, i) => [p, i]).filter(([p]) => isFav(p.name)); if (fv.length) groups.push(['Favoritos', fv]);
+  const byF = {}; list.forEach((p, i) => (byF[famOf(p)] ||= []).push([p, i])); for (const f of FAMS) if (byF[f]) groups.push([f, byF[f]]);
+  let onEl = null;
+  for (const [g, items] of groups) { const h = document.createElement('h4'); h.textContent = g; box.appendChild(h);
+    for (const [p, i] of items) { const b = document.createElement('button'); b.setAttribute('role', 'option'); b.setAttribute('aria-selected', i === curIdx ? 'true' : 'false'); if (i === curIdx && !onEl) { b.classList.add('on'); onEl = b; }
+      const th = thumbOf(p); if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; b.appendChild(im); } else { const x = document.createElement('i'); x.style.background = `linear-gradient(90deg,${(p.palette || ['#222', '#444']).join(',')})`; b.appendChild(x); }
+      const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
+      b.onclick = () => { closeDrop(); selectPreset(i); }; box.appendChild(b); } }
+  return onEl;
+}
+function closeDrop() { $('pdrop').hidden = true; $('pbtn').setAttribute('aria-expanded', 'false'); }
+$('pbtn').onclick = e => { e.stopPropagation(); const d = $('pdrop'); if (!d.hidden) { closeDrop(); return; } const on = renderDrop(); d.hidden = false; $('pbtn').setAttribute('aria-expanded', 'true');
+  if (on) on.scrollIntoView({ block: 'center' }); };
+addEventListener('pointerdown', e => { const d = $('pdrop'); if (!d.hidden && !d.contains(e.target) && e.target !== $('pbtn') && !$('pbtn').contains(e.target)) closeDrop(); }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape') closeDrop(); });
+// icono de la cámara: abre o cierra la segunda línea con objetivo, enfoque y exposición
+$('camb').onclick = () => { const on = !document.body.classList.contains('camopen'); document.body.classList.toggle('camopen', on); $('camb').setAttribute('aria-expanded', on ? 'true' : 'false'); store.set('camopen', on);
+  if (on && !document.body.classList.contains('cam')) toast('Los mandos de la cámara funcionan con la cámara abierta'); };
+if (store.get('camopen', false)) $('camb').click();
+$('psave').onclick = () => {
+  const p = clone(cur); delete p.factory; delete p.dirty;
+  p.name = (cur.factory ? cur.name.replace(/ \(\d+\)$/, '') : cur.name.replace(/ \(\d+\)$/, '')) + ' (' + (userPresets.length + 1) + ')';
+  userPresets.push(p); store.set('presets', userPresets); selectPreset(FACTORY.length + userPresets.length - 1); toast('Guardado como «' + p.name + '»');
+};
+$('pupd').onclick = () => {
+  if (cur.factory) { toast('Los presets de fábrica no se sobrescriben: usa «Guardar como nuevo»'); return; }
+  const i = curIdx - FACTORY.length; const p = clone(cur); delete p.dirty; userPresets[i] = p; store.set('presets', userPresets); cur.dirty = false; presetName(); toast('Preset actualizado');
+};
+$('pdel').onclick = () => {
+  if (cur.factory) { toast('Los presets de fábrica no se borran'); return; }
+  userPresets.splice(curIdx - FACTORY.length, 1); store.set('presets', userPresets); selectPreset(0); toast('Preset borrado');
+};
+$('pcopy').onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify({ presets: userPresets, bands: audio.bands }, null, 1)); toast('Presets copiados'); } catch { toast('No se pudo copiar'); } };
+$('ppaste').onclick = async () => {
+  try { const d = JSON.parse(await navigator.clipboard.readText()); if (Array.isArray(d.presets)) { userPresets = d.presets; store.set('presets', userPresets); } if (Array.isArray(d.bands)) { audio.bands = d.bands; store.set('bands', audio.bands); } selectPreset(0); toast('Presets importados'); }
+  catch { toast('No hay presets válidos en el portapapeles'); }
+};
+function markPal() { [...$('pals').children].forEach(b => b.classList.toggle('on', JSON.stringify(PALETTES[b.dataset.p]) === JSON.stringify(cur.palette))); }
+Object.entries(PALETTES).forEach(([n, cols]) => {
+  const b = document.createElement('button'); b.className = 'card'; b.dataset.p = n;
+  const t = document.createElement('span'); t.textContent = n; b.appendChild(t);
+  const s = document.createElement('div'); s.className = 'swatch'; cols.forEach(c => { const x = document.createElement('b'); x.style.background = c; s.appendChild(x); }); b.appendChild(s);
+  b.onclick = () => { cur.palette = [...cols]; markPal(); dirty(); }; $('pals').appendChild(b);
+});
+function markEngine() { [...$('engines').children].forEach(b => b.classList.toggle('on', b.dataset.m === (cur.model || 'fast'))); }
+[...document.querySelectorAll('#engines button')].forEach(b => b.onclick = () => { cur.model = b.dataset.m; markEngine(); dirty(); });
+VIEWS.forEach(([v, l]) => { const b = document.createElement('button'); b.dataset.v = v; b.textContent = l; $('views').appendChild(b); });
+function markBlend() { [...$('blends').children].forEach(b => b.classList.toggle('on', b.dataset.b === (cur.blend || 'add'))); }
+[...$('blends').children].forEach(b => b.onclick = () => { cur.blend = b.dataset.b; markBlend(); dirty(); });
+function markView() { [...$('views').children].forEach(b => b.classList.toggle('on', b.dataset.v === cur.view)); }
+[...$('views').children].forEach(b => b.onclick = () => { cur.view = b.dataset.v; markView(); dirty(); });
+
+// ---------- interfaz: ajustes ----------
+function fmt(p, v) { return (p.step >= 1 ? Math.round(v) : (+v).toFixed(2)) + (p.u || ''); }
+const FINISH_G = ['Color', 'Posprocesado', 'Master'], DEPTH_K = ['near', 'far', 'gamma', 'smooth', 'sharp'];
+const CLOUD_PARAMS = PARAMS.filter(p => !FINISH_G.includes(p.g) && !DEPTH_K.includes(p.k)).map(p => ({ ...p, g: p.k === 'cut' ? 'Recorte' : p.g, d: DEFAULTS[p.k] }));
+function buildParams() {
+  sliderRows('p-params', PARAMS.filter(p => FINISH_G.includes(p.g)), true);
+  sliderRows('depthparams', PARAMS.filter(p => DEPTH_K.includes(p.k)), false);
+}
+function sliderRows(boxId, list, heads) {
+  const el = $(boxId); if (!el) return; unreg(el); el.innerHTML = ''; let g = null, body = el, n = 0;
+  for (const p of list) {
+    if (heads && p.g !== g) { g = p.g; const sc = mkSec('Imagen · ' + g, boxId + '/' + g, n++ < 1); el.appendChild(sc.s); body = sc.b; }
+    const d = DEFAULTS[p.k] ?? p.d ?? p.min;
+    const sl = mkSlider({ label: p.l, min: p.min, max: p.max, step: p.step, def: d, get: () => cur[p.k] ?? d, set: v => { cur[p.k] = v; drawKnob(p.k); dirty(); }, fmt: v => fmt(p, v) });
+    body.appendChild(sl.el); knobUI[p.k] = { p, draw: sl.draw, box: el, next: knobUI[p.k] };
+  }
+}
+
+// ---------- interfaz: mesa analógica ----------
+const knobUI = {};
+function kfmt(p, v) { return p.opts ? p.opts[Math.round(v)] : (p.step >= 1 ? String(Math.round(v)) : (+v).toFixed(2)) + (p.u || ''); }
+// un mismo mando puede estar en dos sitios (Mundos y Create): se dibujan todos
+function drawKnob(k) { for (let o = knobUI[k]; o; o = o.next) o.draw(); }
+function setKnob(p, v) { v = Math.min(p.max, Math.max(p.min, v)); if (p.step === 1) v = Math.round(v); cur[p.k] = v; drawKnob(p.k); dirty(); }
+// al reconstruir una caja de mandos se olvidan los suyos de antes
+function unreg(box) { for (const k of Object.keys(knobUI)) { const L = []; for (let o = knobUI[k]; o; o = o.next) if (o.box !== box) L.push(o);
+  L.forEach((o, i) => o.next = L[i + 1] || null); if (L.length) knobUI[k] = L[0]; else delete knobUI[k]; } }
+// grupos plegables (como los paneles de Lightroom): cada uno se abre y se cierra por su cuenta y se recuerda
+const lrOpen = store.get('lrOpen', {});
+function mkSec(title, key, def = true) {
+  const s = document.createElement('section'); s.className = 'lr'; s.dataset.key = key;
+  const h = document.createElement('button'); h.type = 'button'; h.className = 'lrh'; h.innerHTML = '<span></span><i aria-hidden="true"></i>'; h.firstChild.textContent = title.replace(/\s*\(.*\)\s*$/, ''); h.title = title;
+  const b = document.createElement('div'); b.className = 'lrb'; s.append(h, b);
+  const set = o => { s.classList.toggle('open', o); h.setAttribute('aria-expanded', o); };
+  set(lrOpen[key] ?? def); s.setOpen = o => { set(o); lrOpen[key] = o; store.set('lrOpen', lrOpen); if (o && s.querySelector('#sypad')) setTimeout(() => { try { drawPad(); } catch {} }, 30); };
+  h.onclick = () => s.setOpen(!s.classList.contains('open'));
+  return { s, b };
+}
+// deslizador: nombre · barra · valor. Arrastrar en horizontal mueve el valor (relativo, sin saltos); en vertical deja hacer scroll;
+// un toque en la barra salta a ese punto; doble toque devuelve el valor inicial. Los bipolares se rellenan desde el cero.
+function mkSlider(o) {
+  const el = document.createElement('div'); el.className = 'sl'; el.tabIndex = 0; el.setAttribute('role', 'slider'); el.setAttribute('aria-label', o.label);
+  el.setAttribute('aria-valuemin', o.min); el.setAttribute('aria-valuemax', o.max);
+  const lab = document.createElement('span'); lab.className = 'sll'; lab.textContent = o.label; lab.title = o.label;
+  const tr = document.createElement('span'); tr.className = 'slt'; const fill = document.createElement('i'), knob = document.createElement('b'); tr.append(fill, knob);
+  const val = document.createElement('output'); val.className = 'slv'; el.append(lab, tr, val);
+  const span = (o.max - o.min) || 1, bip = o.min < 0 && o.max > 0, z = bip ? -o.min / span : 0; if (bip) tr.classList.add('bip');
+  const clamp = v => { v = Math.min(o.max, Math.max(o.min, v)); return o.step >= 1 ? Math.round(v) : v; };
+  const draw = () => { const v = +o.get(), f = Math.min(1, Math.max(0, (v - o.min) / span));
+    fill.style.left = Math.min(f, z) * 100 + '%'; fill.style.width = Math.abs(f - z) * 100 + '%'; knob.style.left = f * 100 + '%';
+    val.textContent = o.fmt(v); el.setAttribute('aria-valuenow', v); el.setAttribute('aria-valuetext', val.textContent); };
+  const put = v => { o.set(clamp(v)); draw(); };
+  let st = null, lastTap = 0;
+  el.addEventListener('pointerdown', e => { if (e.button > 0 || e.target.closest('button')) return; st = { x: e.clientX, y: e.clientY, v: +o.get(), id: e.pointerId, t: performance.now(), m: 0 }; });
+  el.addEventListener('pointermove', e => { if (!st || e.pointerId !== st.id) return; const dx = e.clientX - st.x, dy = e.clientY - st.y;
+    if (!st.m) { if (Math.abs(dx) > 5 && Math.abs(dx) > Math.abs(dy)) { st.m = 1; st.x = e.clientX; try { el.setPointerCapture(e.pointerId); } catch {} el.classList.add('act'); } else if (Math.abs(dy) > 8) st = null; return; }
+    e.preventDefault(); const w = tr.getBoundingClientRect().width || 100; put(st.v + (e.clientX - st.x) / (w * 1.25) * span); });
+  const end = e => { if (!st || e.pointerId !== st.id) return; el.classList.remove('act');
+    if (!st.m && e.type === 'pointerup' && performance.now() - st.t < 400) { const now = performance.now();
+      if (now - lastTap < 330) { put(o.def); lastTap = 0; }
+      else { lastTap = now; const r = tr.getBoundingClientRect(); if (e.clientX >= r.left - 8 && e.clientX <= r.right + 8) put(o.min + Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * span); } }
+    st = null; };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('keydown', e => { const d = o.step >= 1 ? 1 : span / 100;
+    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { put(+o.get() + d); e.preventDefault(); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { put(+o.get() - d); e.preventDefault(); }
+    if (e.key === 'Home' || e.key === 'Delete') { put(o.def); e.preventDefault(); } });
+  draw(); return { el, draw };
+}
+function buildKnobs(boxId = 'knobs', list = MESA_PARAMS) {
+  const box = $(boxId); unreg(box); box.innerHTML = ''; box.classList.add('kbox'); let g, body = null, n = 0;
+  for (const p of list) {
+    if (!body || p.g !== g) { g = p.g; const sc = mkSec(g || 'Ajustes', boxId + '/' + (g || ''), n++ < 2); box.appendChild(sc.s); body = sc.b; }
+    const sl = mkSlider({ label: p.l, min: p.min, max: p.max, step: p.step, def: p.d, get: () => cur[p.k] ?? p.d, set: v => { cur[p.k] = v; drawKnob(p.k); dirty(); }, fmt: v => kfmt(p, v) });
+    body.appendChild(sl.el); knobUI[p.k] = { p, draw: sl.draw, box, next: knobUI[p.k] };
+  }
+}
+const trig = { held: {}, env: {}, rnd: [0, 0, 0, 0, 0, 0], rt: 0, kick: 0 };
+function buildTriggers() {
+  const box = $('trigs'); box.innerHTML = '';
+  for (const [k, l] of TRIGGERS) {
+    const row = document.createElement('div'); row.className = 'trig';
+    const f = document.createElement('button'); f.className = 'fire'; f.textContent = l; f.setAttribute('aria-label', 'Disparar ' + l);
+    const on = e => { e.preventDefault(); trig.held[k] = true; f.classList.add('held'); try { f.setPointerCapture(e.pointerId); } catch {} };
+    const off = () => { trig.held[k] = false; f.classList.remove('held'); };
+    f.addEventListener('pointerdown', on); f.addEventListener('pointerup', off); f.addEventListener('pointercancel', off); f.addEventListener('contextmenu', e => e.preventDefault());
+    const a = document.createElement('button'); a.className = 'auto'; a.textContent = '♪'; a.setAttribute('aria-label', l + ' con el bombo');
+    a.dataset.k = k; a.onclick = () => { cur.auto = { ...(cur.auto || {}) }; cur.auto[k] = !cur.auto[k]; a.classList.toggle('on', cur.auto[k]); dirty(); };
+    row.append(f, a); box.appendChild(row);
+  }
+}
+buildTriggers(); buildKnobs(); buildKnobs('vknobs', VEC_PARAMS);
+// pestaña Vectors: algoritmo, semilla, reinicio, pulso y disparos con el bombo
+VMODES.forEach(([k, l]) => { const b = document.createElement('button'); b.dataset.m = k; b.textContent = l; b.onclick = () => { cur.view = 'vec'; cur.vmode = k; markVec(); markView(); dirty(); }; $('vmodes').appendChild(b); });
+function markVec() {
+  [...$('vmodes').children].forEach(b => b.classList.toggle('on', cur.view === 'vec' && b.dataset.m === cur.vmode));
+  $('vapulse').classList.toggle('on', !!cur.vAutoPulse); $('vaseed').classList.toggle('on', !!cur.vAutoSeed); $('vbg').value = cur.vBg || '#050507';
+}
+$('vseed').onclick = () => { cur.vSeed = 1 + Math.floor(Math.random() * 999); drawKnob('vSeed'); dirty(); };
+$('vrestart').onclick = () => R && R.vec && R.vec.restart();
+$('vpulse').onclick = () => R && R.vec && R.vec.pulse();
+$('vapulse').onclick = () => { cur.vAutoPulse = !cur.vAutoPulse; markVec(); dirty(); };
+$('vaseed').onclick = () => { cur.vAutoSeed = !cur.vAutoSeed; markVec(); dirty(); };
+$('vbg').oninput = () => { cur.vBg = $('vbg').value; dirty(); };
+let vKick = 0;
+// ---------- pestaña Cuerpo ----------
+buildKnobs('bknobs', BODY_PARAMS);
+BMODES.forEach(([k, l]) => { const b = document.createElement('button'); b.dataset.m = k; b.textContent = l; b.onclick = () => { cur.view = 'body'; cur.bmode = k; markBody(); markView(); dirty(); }; $('bmodes').appendChild(b); });
+BAXES.forEach((l, i) => { const b = document.createElement('button'); b.textContent = l; b.onclick = () => { cur.bAxis = i; if (cur.view === 'body') cur.bmode = 'slit'; markBody(); dirty(); }; $('baxes').appendChild(b); });
+function markBody() {
+  [...$('bmodes').children].forEach(b => b.classList.toggle('on', cur.view === 'body' && b.dataset.m === cur.bmode));
+  [...$('baxes').children].forEach((b, i) => b.classList.toggle('on', Math.round(cur.bAxis || 0) === i));
+  $('bauto').classList.toggle('on', !!cur.bAutoRel); $('bonly').classList.toggle('on', cur.bBodyOnly !== 0);
+  $('bbg').value = cur.bBgCol || '#000000'; $('bink').value = cur.bInk || cur.palette[3];
+}
+const relOn = e => { e.preventDefault(); bodyHold = true; $('brel').classList.add('held'); }, relOff = () => { bodyHold = false; $('brel').classList.remove('held'); };
+let bodyHold = false;
+$('brel').addEventListener('pointerdown', relOn); $('brel').addEventListener('pointerup', relOff); $('brel').addEventListener('pointercancel', relOff); $('brel').addEventListener('pointerleave', relOff);
+$('bgather').onclick = () => R && R.body && R.body.regroup();
+$('bauto').onclick = () => { cur.bAutoRel = !cur.bAutoRel; markBody(); dirty(); };
+$('bonly').onclick = () => { cur.bBodyOnly = cur.bBodyOnly === 0 ? 1 : 0; markBody(); dirty(); };
+$('bbg').oninput = () => { cur.bBgCol = $('bbg').value; dirty(); };
+$('bink').oninput = () => { cur.bInk = $('bink').value; dirty(); };
+// ---------- pestaña Flor 3D ----------
+buildKnobs('fknobs', FLOWER_PARAMS);
+FSHAPES.forEach((l, i) => { const b = document.createElement('button'); b.textContent = l; b.onclick = () => { cur.view = 'flor'; cur.fShape = i; markFlor(); markView(); dirty(); }; $('fshapes').appendChild(b); });
+FRENDER.forEach((l, i) => { const b = document.createElement('button'); b.textContent = l; b.onclick = () => { cur.fRender = i; markFlor(); dirty(); }; $('frender').appendChild(b); });
+FCOMP.forEach((l, i) => { const b = document.createElement('button'); b.textContent = l; b.onclick = () => { cur.fComp = i; markFlor(); dirty(); }; $('fcomp').appendChild(b); });
+function markFlor() {
+  [...$('fshapes').children].forEach((b, i) => b.classList.toggle('on', cur.view === 'flor' && Math.round(cur.fShape || 0) === i));
+  [...$('frender').children].forEach((b, i) => b.classList.toggle('on', Math.round(cur.fRender ?? 0) === i));
+  [...$('fcomp').children].forEach((b, i) => b.classList.toggle('on', Math.round(cur.fComp || 0) === i));
+  $('fmutk').classList.toggle('on', !!cur.fMutKick);
+  $('fbg').value = cur.fBg || '#000000'; $('fl1').value = cur.fL1 || '#ffe6f2'; $('fl2').value = cur.fL2 || cur.palette[1]; $('fl3').value = cur.fL3 || '#7dffd0';
+}
+$('fmut').onclick = () => { if (cur.view !== 'flor') { toast('Elige antes un preset de Flor 3D'); return; } R && R.flower && R.flower.mutate(); };
+$('fmutk').onclick = () => { cur.fMutKick = !cur.fMutKick; markFlor(); dirty(); };
+$('freset').onclick = () => { if (R && R.flower) { R.flower.off = {}; R.flower.mut = null; } };
+// ---------- pestaña Cara 3D ----------
+buildKnobs('cloudknobs', CLOUD_PARAMS);
+buildKnobs('hdknobs', HEAD_PARAMS);
+HD_MODES.forEach(([m, l]) => { const b = document.createElement('button'); b.textContent = l; b.dataset.m = m; b.onclick = () => { cur.hdMode = m; if (cur.view !== 'head') { const i = all().findIndex(isHead); if (i >= 0) selectPreset(i); cur.hdMode = m; } markHead(); dirty(); }; $('hdmodes').appendChild(b); });
+Object.keys(HD_PALS).forEach(name => { const b = document.createElement('button'); b.dataset.p = name;
+  b.innerHTML = HD_PALS[name].map(c => `<i style="display:inline-block;width:8px;height:12px;background:${c}"></i>`).join('') + ' ' + name;
+  b.onclick = () => { cur.hdPal = name; if ((cur.hdMode || 'foto') === 'foto') cur.hdMode = 'liso'; markHead(); dirty(); }; $('hdpals').appendChild(b); });
+// fotos guardadas en el teléfono (IndexedDB) para no tener que subirlas otra vez
+const kv = { db: null, open() { return this.db ||= new Promise((res, rej) => { const r = indexedDB.open('visuales2-kv', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+  async get(k) { try { const db = await this.open(); return await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); } catch { return null; } },
+  async set(k, v) { try { const db = await this.open(); await new Promise(res => { const tx = db.transaction('kv', 'readwrite'); v == null ? tx.objectStore('kv').delete(k) : tx.objectStore('kv').put(v, k); tx.oncomplete = res; tx.onerror = res; }); } catch {} } };
+let headFailed = false, headSrc = false, headFront = null, headSide = null, headFlip = false, headBusy = false, headQueued = false, headGLB = null, headKind = 'photo', headRot = 0;
+function headR() { if (!R) return null; if (!R.head) R.head = new Head3D(gl, R); return R.head; }
+function headStatus(t) { $('hdstatus').textContent = t; }
+function headThumbs() { for (const [id, b] of [['hdfront', headFront], ['hdside', headSide]]) { const im = $(id).querySelector('img'); if (im.dataset.url) URL.revokeObjectURL(im.dataset.url); if (b) { im.dataset.url = URL.createObjectURL(b); im.src = im.dataset.url; } else { im.removeAttribute('src'); im.dataset.url = ''; } } }
+function markHead() {
+  [...$('hdmodes').children].forEach(b => b.classList.toggle('on', (cur.hdMode || 'foto') === b.dataset.m));
+  [...$('hdpals').children].forEach(b => b.classList.toggle('on', (cur.hdMode || 'foto') !== 'foto' && (cur.hdPal || 'Mármol') === b.dataset.p));
+  $('hdsrc').classList.toggle('on', headSrc); $('hdflip').classList.toggle('on', headFlip); markFx();
+  if (cur.view === 'head' && (headFront || headGLB) && R && (!R.head || R.head.generic) && !headBusy && !headFailed) buildHead();   // tras un fallo no reintenta en bucle (tapaba el mensaje)
+}
+async function buildHead() {
+  if (headKind === 'glb' && headGLB) return loadHeadGLB();
+  if (!headFront) return; if (headBusy) { headQueued = true; headStatus('Recibida la otra foto: la uso en cuanto termine la anterior…'); return; } await ready; headBusy = true;
+  if (cur.view !== 'head') { const i = all().findIndex(isHead); if (i >= 0) selectPreset(i); }
+  toast('Creando la cabeza 3D…');
+  try { let tm; const r = await Promise.race([headR().build(headFront, headSide, { flip: headFlip, findFace: fullFace }, headStatus),
+      new Promise((_, rej) => { tm = setTimeout(() => rej(new Error('Ha tardado demasiado (el móvil va justo de memoria). Cierra otras apps, recarga y vuelve a probar.')), 150000); })]).finally(() => clearTimeout(tm));
+    if (!headSrc) setHeadSrc(true, true);
+    if (cur.view !== 'head') { const i = all().findIndex(isHead); if (i >= 0) selectPreset(i); }
+    toast(r.side ? 'Cabeza 3D lista (frente y perfil)' : 'Cabeza 3D lista');
+    headFailed = false;
+  } catch (e) { const m = e.message || String(e); headFailed = true; headStatus(m); toast(m); console.warn(e); }
+  headBusy = false; markHead(); if (headQueued) { headQueued = false; buildHead(); }
+}
+async function loadHeadGLB() {
+  if (!headGLB) return; if (headBusy) { headQueued = true; return; } await ready; headBusy = true; headStatus('Cargando el modelo 3D…');
+  try { const r = await headR().loadGLB(headGLB, headRot);
+    headStatus(`Modelo cargado: ${r.verts.toLocaleString('es')} vértices, ${r.tris.toLocaleString('es')} triángulos${r.tex ? ', con textura' : r.vc ? ', con color por vértice' : ', sin color (usa Liso o Escaneo)'}.`);
+    if (!headSrc) setHeadSrc(true, true); if (cur.view !== 'head') { const i = all().findIndex(isHead); if (i >= 0) selectPreset(i); }
+  } catch (e) { headStatus(e.message || String(e)); console.warn(e); }
+  headBusy = false; markHead(); if (headQueued) { headQueued = false; buildHead(); }
+}
+function setHeadSrc(on, quiet) { headSrc = on; kv.set('hdSrc', on); markHead();
+  if (!quiet) toast(on ? 'La cabeza 3D sustituye a la cámara en todos los efectos' : 'Vuelve la cámara'); }
+for (const [id, key] of [['hdfront', 'front'], ['hdside', 'side']]) $(id).querySelector('input').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (key === 'front') headFront = f; else headSide = f; kv.set('hd_' + key, f); headKind = 'photo'; kv.set('hdKind', 'photo'); headFailed = false; headThumbs(); buildHead(); };
+$('hdglb').onclick = () => $('hdglbf').click();
+$('hdglbf').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; headGLB = f; headKind = 'glb'; headRot = 0; kv.set('hd_glb', f); kv.set('hdKind', 'glb'); kv.set('hdRot', 0); loadHeadGLB(); };
+$('hdrot').onclick = () => { if (headKind !== 'glb' || !headGLB) { toast('Enderezar sirve para los modelos .glb cargados'); return; } headRot = (headRot + 1) % 4; kv.set('hdRot', headRot); loadHeadGLB(); };
+$('hdsrc').onclick = () => { if (!headSrc && !headFront && !(R && R.head)) headR(); setHeadSrc(!headSrc); };
+$('hdflip').onclick = () => { headFlip = !headFlip; headFailed = false; kv.set('hdFlip', headFlip); markHead(); if (headSide) buildHead(); };
+$('hdclear').onclick = () => { headFront = headSide = headGLB = null; headKind = 'photo'; for (const k of ['hd_front', 'hd_side', 'hd_glb']) kv.set(k, null); kv.set('hdKind', 'photo'); headThumbs(); if (R && R.head) R.head.resetGeneric(); headStatus('Fotos y modelo quitados: vuelve la cabeza genérica.'); };
+// IA en la nube: el token se guarda solo en este dispositivo
+let hdEngine = store.get('hdEngine', 'trellis2'), hdCloudBusy = false;
+CLOUD_ENGINES.forEach(([k, l]) => { const b = document.createElement('button'); b.textContent = l; b.dataset.e = k; b.onclick = () => { hdEngine = k; store.set('hdEngine', k); markEng(); }; $('hdeng').appendChild(b); });
+function markEng() { [...$('hdeng').children].forEach(b => b.classList.toggle('on', b.dataset.e === hdEngine)); }
+markEng(); $('hdtok').value = store.get('hfToken', ''); $('hdtok').onchange = () => store.set('hfToken', $('hdtok').value.trim());
+$('hdcloud').onclick = async () => {
+  if (hdCloudBusy) return; if (!headFront) { $('hdcstatus').textContent = 'Primero sube la foto de frente (arriba).'; return; }
+  hdCloudBusy = true; $('hdcloud').classList.add('on'); const st = t => { $('hdcstatus').textContent = t; };
+  try { const f = await cloudHead(hdEngine, headFront, $('hdtok').value.trim(), st);
+    headGLB = f; headKind = 'glb'; headRot = 0; kv.set('hd_glb', f); kv.set('hdKind', 'glb'); kv.set('hdRot', 0);
+    st('Listo: cabeza generada por la IA. Si sale tumbada o de espaldas, usa «Enderezar» y «Ángulo».'); await loadHeadGLB();
+  } catch (e) { st(e.message); }
+  hdCloudBusy = false; $('hdcloud').classList.remove('on');
+};
+// ---------- efectos de vídeo de Cara 3D: la cara de origen (cabeza 3D o foto fija con relieve) y el texto en pantalla
+var fxSrc = store.get('fxSrc', '3d'), fxStill = null, fxRelBusy = false, fxRelQueued = false, fxRelFor = null;
+function fxStatus(t) { $('fxstatus').textContent = t; }
+function stillThumb() { const im = $('fxstill').querySelector('img'); if (im.dataset.url) URL.revokeObjectURL(im.dataset.url);
+  if (fxStill) { im.dataset.url = URL.createObjectURL(fxStill); im.src = im.dataset.url; } else { im.removeAttribute('src'); im.dataset.url = ''; } }
+function markFx() { if (!$('fxsrc') || !fxSrc) return; [...$('fxsrc').children].forEach(b => b.classList.toggle('on', b.dataset.v === fxSrc));
+  if (cur && document.activeElement !== $('fxstr')) $('fxstr').value = cur.fxStr ?? ''; }
+// prepara la foto fija (la propia o, si no hay, la de frente) y le dice a la cabeza cuál usar
+async function applyFxSrc() {
+  const h = headR(); if (!h) return; h.fxUsePhoto = fxSrc === 'photo';
+  if (fxSrc !== 'photo') return;
+  const blob = fxStill || headFront; if (!blob) { if (cur.hdFx) toast('Sube una foto fija: Efectos → Cara 3D → Foto fija'); return; }
+  if (fxRelFor === blob && h.fxPhotoRel) return;
+  if (fxRelBusy) { fxRelQueued = true; return; } fxRelBusy = true; await ready;
+  try { h.fxPhotoRel = await photoRelief(blob, fxStatus); fxRelFor = blob; toast('Foto fija lista para los efectos'); } catch (e) { fxStatus(e.message || String(e)); console.warn(e); }
+  fxRelBusy = false; if (fxRelQueued) { fxRelQueued = false; applyFxSrc(); }
+}
+$('fxsrc').querySelectorAll('button').forEach(b => b.onclick = () => { fxSrc = b.dataset.v; store.set('fxSrc', fxSrc); markFx(); applyFxSrc();
+  if (fxSrc === '3d') toast(headFront || headGLB ? 'Los efectos usan la cabeza 3D' : 'Los efectos usan la cabeza 3D (sube una foto de frente para que sea la tuya)'); });
+$('fxstill').querySelector('input').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  fxStill = f; kv.set('fx_still', f); stillThumb(); fxSrc = 'photo'; store.set('fxSrc', 'photo'); markFx(); applyFxSrc(); };
+$('fxstr').oninput = () => { cur.fxStr = $('fxstr').value; dirty(); };
+(async () => { fxStill = await kv.get('fx_still'); stillThumb(); markFx(); if (fxSrc === 'photo') { await ready; applyFxSrc(); } })();
+// al abrir la app: recupera las fotos y, si la cabeza era la fuente, reconstruye el modelo
+(async () => { headFront = await kv.get('hd_front'); headSide = await kv.get('hd_side'); headFlip = !!(await kv.get('hdFlip')); headGLB = await kv.get('hd_glb'); headKind = (await kv.get('hdKind')) || 'photo'; headRot = (await kv.get('hdRot')) || 0; headThumbs();
+  if (await kv.get('hdSrc')) { await ready; headSrc = true; if (headFront || headGLB) buildHead(); else headR(); markHead(); } })();
+// ---------- pestaña Crecimiento ----------
+buildKnobs('grknobs', GROW_PARAMS);
+GR_PATTERNS.forEach((pt, i) => { const b = document.createElement('button'); b.textContent = (i + 1) + ' ' + pt.name; b.dataset.v = i; b.onclick = () => { cur.view = 'grow'; cur.grPat = i; markGrow(); markView(); dirty(); }; $('grpats').appendChild(b); });
+Object.keys(GR_PALS).forEach(name => { const b = document.createElement('button'); b.dataset.p = name;
+  b.innerHTML = GR_PALS[name].slice(1).map(c => `<i style="display:inline-block;width:7px;height:12px;background:${c}"></i>`).join('') + ' ' + name;
+  b.onclick = () => { cur.grPal = name; markGrow(); dirty(); }; $('grpals').appendChild(b); });
+for (const [id, key] of [['grsrc', 'grSrc'], ['grcam', 'grCam']]) [...$(id).children].forEach(b => { b.onclick = () => { cur[key] = b.dataset.v; markGrow(); dirty(); }; });
+function markGrow() {
+  [...$('grpats').children].forEach(b => b.classList.toggle('on', +b.dataset.v === (cur.grPat || 0)));
+  [...$('grpals').children].forEach(b => b.classList.toggle('on', (cur.grPal || 'Hueso') === b.dataset.p));
+  [...$('grsrc').children].forEach(b => b.classList.toggle('on', (cur.grSrc || 'music') === b.dataset.v));
+  [...$('grcam').children].forEach(b => b.classList.toggle('on', (cur.grCam || 'framed') === b.dataset.v));
+  $('grinv').classList.toggle('on', !!cur.invert);
+}
+$('grclear').onclick = () => R && R.grow && R.grow.clear();
+$('grburst').onclick = () => R && R.grow && R.grow.burst(2);
+$('grinv').onclick = () => { cur.invert = cur.invert ? 0 : 1; markGrow(); dirty(); };
+$('grsurprise').onclick = () => {   // combinación al azar, dentro de rangos que siempre quedan bien
+  const r = (a, b) => a + Math.random() * (b - a);
+  Object.assign(cur, { view: 'grow', grPat: (Math.random() * 5) | 0, grPal: Object.keys(GR_PALS)[(Math.random() * Object.keys(GR_PALS).length) | 0],
+    grSize: Math.round(r(10, 40)), grDepth: Math.round(r(4, 11)), grSpread: r(0.2, 1), grBranch: r(0.5, 2), grAngle: r(0.6, 1.5), grCurl: r(0.4, 2), grGrav: r(-1, 1.6),
+    grThick: r(0.6, 2), grDecay: r(0.1, 0.8), grGlow: r(0.5, 1.8), grFolds: Math.random() < 0.25 ? Math.round(r(3, 7)) : 1,
+    grCam: ['framed', 'orbit', 'director', 'flight'][(Math.random() * 4) | 0] });
+  R && R.grow && R.grow.clear(); markGrow(); markView(); dirty(); for (const k in knobUI) drawKnob(k);
+};
+// ---------- pestaña Long Movie ----------
+buildKnobs('lmknobs', LONG_PARAMS);
+Object.keys(LM_PALS).forEach(name => { const b = document.createElement('button'); b.dataset.p = name;
+  b.innerHTML = LM_PALS[name].map(c => `<i style="display:inline-block;width:7px;height:12px;background:${c}"></i>`).join('') + ' ' + name;
+  b.onclick = () => { if (cur.view !== 'long') { const i = all().findIndex(isLong); if (i >= 0) selectPreset(i); } cur.lmPal = name; markLong(); dirty(); }; $('lmpals').appendChild(b); });
+const lm = { file: null, A: null, M: null, player: null, src: false, busy: false, seed: 1, order: store.get('lmOrder', 'impacto'), sync: store.get('lmSync', true), exporting: false, opt: null, userPaused: false, tlT: 0 };
+window.__lm = lm;
+function lmStatus(t, f) { $('lmstatus').textContent = t; if (f != null) $('lmprog').firstElementChild.style.width = Math.round(f * 100) + '%'; }
+function markLong() { try { renderGestList(); } catch {}
+  [...$('lmpals').children].forEach(b => b.classList.toggle('on', (cur.lmPal || 'Noche magenta') === b.dataset.p));
+  [...$('lmorder').children].forEach(b => b.classList.toggle('on', lm.order === b.dataset.v));
+  $('lmsync').classList.toggle('on', lm.sync); $('lmsrc').classList.toggle('on', lm.src);
+  // el montaje suena solo mientras se ve (pestaña Long o «Usar en todos los efectos»)
+  if (lm.M && (cur.view === 'long' || lm.src) && !lm.userPaused && !lm.busy) { if (!lm.player) lmStart(); else if (lm.player.paused) lm.player.resume(); }
+  $('lmplay').textContent = lm.player && lm.player.playing ? 'Pausa' : 'Reproducir';
+}
+const fmtT = s => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
+function lmSummary() { const M = lm.M, A = lm.A; if (!M) return;
+  const used = new Set(M.plan.map(p => A.S[p.si].shot)).size;
+  lmStatus(`Montaje de ${fmtT(M.total)} sacado de ${fmtT(A.dur)}: ${M.loops} ${M.loops === 1 ? 'vuelta' : 'vueltas'} del guion de ${M.loopLen.toFixed(1)} s, ${M.plan.length} cortes de ${used} planos distintos (${A.shots} detectados)${M.bpm ? `, música a ${Math.round(M.bpm)} BPM` : ''}.`, 1); }
+function lmPlan() { lm.opt = { len: cur.lmLen ?? 0.5, vari: cur.lmVar ?? 0.3, order: lm.order, sync: lm.sync, seed: lm.seed };
+  lm.M = planMontage(lm.A, lm.opt); if (R) R.lmLoop = lm.M.loopLen; lmSummary(); drawTL(); }
+async function lmStart() { if (!lm.M || !lm.file) return; await ready;
+  if (!lm.player) lm.player = new Player(lm.file, lm.M);
+  await lm.player.restart(lm.M);
+  try { await audio.useMedia(lm.player.aud, true); updateAudioLabel(); } catch (e) { console.warn(e); }
+  R.lmPlayer = lm.player; R.lmLoop = lm.M.loopLen; lm.userPaused = false; hideStart(); $('lmplay').textContent = 'Pausa'; }
+async function lmLoad(file, cachedA) {
+  if (lm.busy) return; lm.busy = true; $('lmup').classList.add('on');
+  try {
+    if (lm.player) { lm.player.dispose(); lm.player = null; if (R) R.lmPlayer = null; }
+    lm.file = file; lm.A = null; lm.M = null; drawTL();
+    if (cachedA) lm.A = cachedA;
+    else {
+      lmStatus('Abriendo el vídeo…', 0);
+      let fdOk = true; try { await loadFD(); } catch { fdOk = false; }
+      const face = fdOk ? async v => { const d = await detectFace(v); return d ? Math.max(0.02, d.boundingBox.width * d.boundingBox.height) : 0; } : null;
+      lm.A = await analyzeVideo(file, { face }, (t, f) => lmStatus(t + '… ' + Math.round(f * 100) + '%', f * 0.95));
+      lmSave();
+    }
+    lm.seed = 1; lmPlan();
+    if (cur.view !== 'long' && !lm.src) { const i = all().findIndex(isLong); if (i >= 0) selectPreset(i); }
+    lm.busy = false; await lmStart();
+  } catch (e) { lmStatus(e.message || String(e), 0); console.warn(e); }
+  lm.busy = false; $('lmup').classList.remove('on'); markLong();
+}
+// el vídeo y su análisis se guardan en el teléfono: al volver a abrir la app no hay que analizar otra vez
+async function bitmapBlob(src) { if (!src) return null; let c = src; if (!c.toBlob) { c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); }
+  const b = await new Promise(r => c.toBlob(r, 'image/webp', 0.8)); return b && new File([b], 'tira.webp', { type: 'image/webp' }); }
+async function lmSave() { try { const tb = await bitmapBlob(lm.A.thumbs), id = await media.put(lm.file), tid = await media.put(tb);
+  lm.ref = { id, tid }; await kv.set('lm_A', { ...lm.A, thumbs: null }); await kv.set('lm_ref', lm.ref); await kv.set('lm_file', null); } catch (e) { console.warn(e); } }
+$('lmup').onclick = () => $('lmf').click();
+$('lmf').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) lmLoad(f); };
+[...$('lmorder').children].forEach(b => b.onclick = () => { lm.order = b.dataset.v; store.set('lmOrder', lm.order); if (lm.A) { lmPlan(); lmStart(); } markLong(); });
+$('lmsync').onclick = () => { lm.sync = !lm.sync; store.set('lmSync', lm.sync); if (lm.A) { lmPlan(); lmStart(); } markLong(); };
+$('lmredo').onclick = () => { if (!lm.A) { toast('Sube antes un vídeo largo'); return; } lm.seed++; lmPlan(); lmStart(); };
+$('lmplay').onclick = () => { if (!lm.M) { toast('Sube antes un vídeo largo'); return; }
+  if (lm.player && lm.player.playing) { lm.player.pause(); lm.userPaused = true; } else { lm.userPaused = false; if (lm.player && lm.player.paused) lm.player.resume(); else lmStart(); } markLong(); };
+$('lmsrc').onclick = () => { if (!lm.M) { toast('Sube antes un vídeo largo'); return; } lm.src = !lm.src; toast(lm.src ? 'El montaje sustituye a la cámara en todos los efectos' : 'Vuelve la cámara'); markLong(); };
+$('lmexp').onclick = async () => {
+  if (!lm.M) { toast('Sube antes un vídeo largo'); return; } if (lm.exporting) { lm.exporting = false; if (rec) $('rec').click(); return; }
+  if (rec) $('rec').click();
+  if (cur.view !== 'long' && !lm.src) { const i = all().findIndex(isLong); if (i >= 0) selectPreset(i); }
+  await lmStart(); lm.exporting = true; $('lmexp').classList.add('on'); $('rec').click(); toast('Grabando el montaje entero (' + fmtT(lm.M.total) + ')…'); };
+// línea de tiempo: miniatura de cada corte, color del hueco del guion y cabeza de reproducción
+const SLOT_COL = ['#ff5ad0', '#3173d0', '#00f0ff', '#e46bde', '#d7ff3a', '#ff8a1a'];
+let tlBase = null;
+function drawTL() {
+  const c = $('lmtl'), W = c.width, H = c.height; tlBase ||= document.createElement('canvas'); tlBase.width = W; tlBase.height = H;
+  const x = tlBase.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+  if (lm.M && lm.A) { const M = lm.M, A = lm.A, sx = W / M.total, th = H - 22, tw = th * 16 / 9;
+    for (const p of M.plan) { const x0 = Math.round(p.start * sx), w = Math.max(1, Math.round((p.start + p.dur) * sx) - x0);
+      x.save(); x.beginPath(); x.rect(x0, 4, w - 1, th); x.clip();
+      if (A.thumbs) x.drawImage(A.thumbs, p.si * 48, 0, 48, 27, x0 + (w - tw) / 2, 4, tw, th); x.restore();
+      x.fillStyle = SLOT_COL[p.k]; x.fillRect(x0, H - 16, w - 1, 5); }
+    x.fillStyle = '#9ffbff'; for (let L = 1; L < M.loops; L++) x.fillRect(Math.round(L * M.loopLen * sx), 0, 2, H);
+    x.font = '14px VT323, monospace'; x.fillStyle = '#3fa9bb'; x.fillText('0:00', 2, H - 1); x.fillText(fmtT(M.total), W - 30, H - 1); }
+  else { x.font = '16px VT323, monospace'; x.fillStyle = '#3fa9bb'; x.fillText('Aquí verás los cortes del montaje', 10, H / 2 + 5); }
+  drawHead();
+}
+function drawHead() { const c = $('lmtl'), x = c.getContext('2d'); if (tlBase) x.drawImage(tlBase, 0, 0);
+  if (lm.M && lm.player) { const px = Math.round(lm.player.lastTau / lm.M.total * c.width); x.fillStyle = '#fff'; x.fillRect(px - 1, 0, 3, c.height); } }
+drawTL(); markLong();
+setInterval(() => { if (lm.A && lm.opt && !lm.busy && (cur.lmLen !== lm.opt.len || cur.lmVar !== lm.opt.vari) && cur.view === 'long') { lmPlan(); if (lm.player && lm.player.playing) lmStart(); } }, 800);
+(async () => { const A = await kv.get('lm_A'), ref = await kv.get('lm_ref'); let f = null, tb = A && A.thumbs;
+  if (ref) { f = await media.get(ref.id); tb = await media.get(ref.tid); lm.ref = ref; } else { f = await kv.get('lm_file'); }
+  if (!f || !A || !A.S) return;
+  try { A.thumbs = tb ? await createImageBitmap(tb) : null; } catch { A.thumbs = null; }
+  lm.file = f; lm.A = A; await ready; lmPlan(); if (!ref) lmSave(); })();
+// ---------- pestaña Rostro 3D ----------
+buildKnobs('faknobs', FACE_PARAMS);
+Object.keys(FA_PALS).forEach(name => { const b = document.createElement('button'); b.dataset.p = name;
+  b.innerHTML = FA_PALS[name].slice(1, 5).map(c => `<i style="display:inline-block;width:7px;height:12px;background:${c}"></i>`).join('') + ' ' + name;
+  b.onclick = () => { cur.faPal = name; markFace(); dirty(); }; $('fapals').appendChild(b); });
+for (const [id, key] of [['famode', 'faStill'], ['faloop', 'faLoop'], ['fadir', 'faDir']])
+  [...$(id).children].forEach(b => { if (!b.dataset.v) return; b.onclick = () => { cur[key] = key === 'faStill' ? b.dataset.v === '1' : +b.dataset.v; markFace(); dirty(); }; });
+$('fainv').onclick = () => { cur.faInv = !cur.faInv; markFace(); dirty(); };
+function markFace() {
+  [...$('fapals').children].forEach(b => b.classList.toggle('on', (cur.faPal || 'Violeta') === b.dataset.p));
+  [...$('famode').children].forEach(b => b.classList.toggle('on', (b.dataset.v === '1') === !!cur.faStill));
+  [...$('faloop').children].forEach(b => b.classList.toggle('on', +b.dataset.v === (cur.faLoop || 0)));
+  [...$('fadir').children].forEach(b => b.dataset.v && b.classList.toggle('on', +b.dataset.v === (cur.faDir || 0)));
+  $('fainv').classList.toggle('on', !!cur.faInv); $('faauto').classList.toggle('on', faArmed);
+}
+// detección de rostro (MediaPipe, se carga solo la primera vez que hace falta) y distancia estimada por el tamaño de la cara
+let fdet = null, fdLoad = null, fdLast = null, faArmed = false, faHoldT = 0;
+function loadFD() {
+  return fdLoad ||= (async () => {
+    await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'third_party/mediapipe-fd/face_detection.js'; s.onload = res; s.onerror = () => rej(new Error('no se pudo cargar el detector')); document.head.appendChild(s); });
+    const fd = new window.FaceDetection({ locateFile: f => 'third_party/mediapipe-fd/' + f });
+    fd.setOptions({ model: 'short', minDetectionConfidence: 0.55 });
+    fd.onResults(r => { fdLast = { t: performance.now(), dets: r.detections || [] }; });
+    if (fd.initialize) await fd.initialize(); fdet = fd; return fd; })();
+}
+async function detectFace(el) { const fd = await loadFD(); fdLast = null; await fd.send({ image: el }); return fdLast && fdLast.dets[0]; }
+function srcSize() { return image ? [image.naturalWidth, image.naturalHeight] : [video.videoWidth, video.videoHeight]; }
+function faceDist(det) { const [vw, vh] = srcSize(), fl = (cur.faFovCam ?? 74) * Math.PI / 360, fov = 2 * Math.atan(Math.tan(fl) * vw / Math.max(vw, vh));
+  return 14.5 / (2 * Math.tan(fov / 2) * Math.max(0.01, det.boundingBox.width)); }
+function faceCrop(det) {
+  const [vw, vh] = srcSize(), b = det.boundingBox, bh = b.height * vh, ch = Math.min(vh, bh * (cur.faFrame ?? 3.2)), cw = Math.min(vw, ch * 0.75);
+  let cx = b.xCenter * vw, cy = b.yCenter * vh + bh * 0.45; cx = Math.min(vw - cw / 2, Math.max(cw / 2, cx)); cy = Math.min(vh - ch / 2, Math.max(ch / 2, cy));
+  return [(cx - cw / 2) / vw, (cy - ch / 2) / vh, cw / vw, ch / vh];
+}
+function faCapture(crop) {
+  if (!R) return; if (!R.face) { toast('Elige antes un preset de Rostro 3D'); return; }
+  R.face.onDone = n => { toast(n > 1 ? 'Capturado: ' + n + ' fotogramas en bucle' : 'Capturado: foto fija'); $('fastatus').textContent = n > 1 ? 'Bucle de ' + (n / 20).toFixed(1) + ' s capturado. «En vivo» vuelve a la cámara.' : 'Foto fija capturada. «En vivo» vuelve a la cámara.'; };
+  R.face.capture(crop, cur.faDur ?? 3, !!cur.faStill); $('fastatus').textContent = cur.faStill ? 'Capturando foto…' : 'Grabando ' + (cur.faDur ?? 3).toFixed(1) + ' s…';
+}
+async function faLoop() {
+  const hud = $('fahud');
+  while (faArmed) {
+    if (cur.view !== 'face' || !hasSource) { await new Promise(r => setTimeout(r, 300)); continue; }
+    let det = null; try { det = await detectFace(image || video); } catch (e) { toast('Detector de rostro: ' + e.message); faArmed = false; break; }
+    const want = cur.faDist ?? 60, tol = cur.faTol ?? 12;
+    if (det) { const d = faceDist(det), ok = Math.abs(d - want) <= tol;
+      hud.textContent = 'ROSTRO · ' + Math.round(d) + ' CM' + (ok ? ' · QUIETO…' : d > want ? ' · ACÉRCATE' : ' · ALÉJATE'); hud.classList.add('on'); hud.classList.toggle('ok', ok);
+      if (ok) { if (!faHoldT) faHoldT = performance.now(); if (performance.now() - faHoldT > 600) { faArmed = false; faHoldT = 0; faCapture(faceCrop(det)); hud.textContent = '¡CAPTURA!'; setTimeout(() => hud.classList.remove('on', 'ok'), 1400); break; } }
+      else faHoldT = 0;
+    } else { faHoldT = 0; hud.textContent = 'BUSCANDO ROSTRO…'; hud.classList.add('on'); hud.classList.remove('ok'); }
+    await new Promise(r => setTimeout(r, 90));
+  }
+  markFace(); if (!faArmed && !hud.textContent.startsWith('¡')) hud.classList.remove('on', 'ok');
+}
+$('faauto').onclick = () => { faArmed = !faArmed; faHoldT = 0; markFace();
+  if (faArmed) { if (cur.view !== 'face') { const i = all().findIndex(isFace); if (i >= 0) selectPreset(i); } $('fastatus').textContent = 'Cargando el detector y buscando un rostro a ' + (cur.faDist ?? 60) + ' cm…'; faLoop(); }
+  else { $('fahud').classList.remove('on', 'ok'); $('fastatus').textContent = 'Detección parada.'; } };
+$('fanow').onclick = async () => { let crop = null; try { const det = hasSource ? await detectFace(image || video) : null; if (det) crop = faceCrop(det); } catch {} faCapture(crop); };
+$('falive').onclick = () => { faArmed = false; markFace(); R && R.face && R.face.goLive(); $('fahud').classList.remove('on', 'ok'); $('fastatus').textContent = 'En vivo: el relieve sigue a la imagen actual.'; };
+$('faimg').onclick = () => $('faimgf').click(); $('favid').onclick = () => $('favidf').click();
+async function faFromFile(f) {
+  if (!f) return; if (cur.view !== 'face') { const i = all().findIndex(isFace); if (i >= 0) selectPreset(i); }
+  await openFile(f); $('fastatus').textContent = 'Buscando el rostro en el archivo…';
+  await new Promise(r => setTimeout(r, 500));
+  let crop = null; try { const det = await detectFace(image || video); if (det) crop = faceCrop(det); } catch {}
+  if (!crop) toast('No se encontró un rostro: uso la imagen entera');
+  faCapture(crop);
+}
+$('faimgf').onchange = e => { cur.faStill = true; markFace(); faFromFile(e.target.files[0]); e.target.value = ''; };
+$('favidf').onchange = e => { cur.faStill = false; markFace(); faFromFile(e.target.files[0]); e.target.value = ''; };
+// ---------- pestaña Física ----------
+for (const [m] of PH_MODES) buildKnobs('phk_' + m, PHYS_PARAMS.filter(p => p.m === m));
+buildKnobs('phk_all', PHYS_PARAMS.filter(p => !p.m));
+PH_MODES.forEach(([m, l]) => { const b = document.createElement('button'); b.textContent = l; b.dataset.m = m; b.onclick = () => { cur.view = 'phys'; cur.phMode = m; markPhys(); markView(); dirty(); }; $('phmodes').appendChild(b); });
+function markPhys() {
+  const m = cur.phMode || 'memb';
+  [...$('phmodes').children].forEach(b => b.classList.toggle('on', cur.view === 'phys' && b.dataset.m === m));
+  for (const [k] of PH_MODES) $('phk_' + k).style.display = k === m ? '' : 'none';
+}
+$('phshake').onclick = () => R && R.phys && R.phys.shake();
+$('phreset').onclick = () => R && R.phys && R.phys.reset();
+canvas.addEventListener('pointerdown', e => { if (cur.view !== 'phys' || !R || !R.phys) return; const r = canvas.getBoundingClientRect();
+  R.phys.poke((e.clientX - r.left) / r.width, 1 - (e.clientY - r.top) / r.height); });
+// ---------- pestaña Mosaico LED ----------
+buildKnobs('mzknobs', MOSAIC_PARAMS);
+Object.keys(MZ_PALS).forEach(name => { const b = document.createElement('button'); b.dataset.p = name;
+  const sw = MZ_PALS[name].map(c => `<i style="display:inline-block;width:6px;height:12px;background:${c}"></i>`).join('');
+  b.innerHTML = sw + ' ' + name; b.onclick = () => { cur.view = 'mosaic'; cur.mzPal = name; markMosaic(); markView(); dirty(); }; $('mzpals').appendChild(b); });
+function markMosaic() {
+  [...$('mzpals').children].forEach(b => b.classList.toggle('on', cur.view === 'mosaic' && (cur.mzPal || 'Original') === b.dataset.p));
+  $('mzkick').classList.toggle('on', !!cur.mzKick);
+}
+$('mzshuffle').onclick = () => { if (R && R.mosaic) R.mosaic.shuffle(); };
+$('mzkick').onclick = () => { cur.mzKick = !cur.mzKick; markMosaic(); dirty(); };
+// ---------- pestaña Mundos ----------
+buildKnobs('wknobs', WORLD_PARAMS);
+let wItems = [], wBusy = false, wDrag = null;
+const gin = new GameInput();
+const syncWorld = () => { if (R) { R.worldItems = wItems; R.gameInput = gin; if (R.world) { R.world.items = wItems; R.world.onItemMove = it => saveItem(it).catch(() => {}); } } };
+// detector propio para las fotos de Mundos: modelo de largo alcance (caras pequeñas en fotos de cuerpo entero) y más exigente,
+// para no confundir caras de animales con caras de personas
+let wfd = null;
+async function fullFace(cv) {
+  wfd ||= (async () => { await loadFD(); const fd = new window.FaceDetection({ locateFile: f => 'third_party/mediapipe-fd/' + f });
+    fd.setOptions({ model: 'full', minDetectionConfidence: 0.6 }); const o = { fd, r: null }; fd.onResults(r => { o.r = r; }); if (fd.initialize) await fd.initialize(); return o; })().catch(e => { wfd = null; throw e; });
+  const o = await wfd; o.r = null; await o.fd.send({ image: cv }); const d = o.r && o.r.detections && o.r.detections[0];
+  if (!d) return null; const b = d.boundingBox; return b.width > 0.02 && b.height > 0.02 ? d : null;
+}
+setFaceDetector(fullFace);
+loadItems().then(async it => { wItems = it; syncWorld(); renderWItems();
+  // los invitados añadidos antes de medir la boca: se mide ahora una vez (para las caras de sorpresa, alegría y grito)
+  for (const c of it) if (c.type === 'char' && c.sub === 'person' && c.head && !c.mouth) { try { c.mouth = await findMouth(c); saveItem(c).catch(() => {}); } catch {} }
+});
+function wStatus(s) { $('wstatus').textContent = s || ''; }
+function wName(it) { const n = wItems.filter(i => i.type === it.type && i.sub === it.sub).length + 1; return it.type === 'part' ? 'Pieza ' + n : it.type === 'scene' ? 'Escena' : it.type === 'char' ? (it.sub === 'dog' ? 'Perro ' : 'Invitado ') + n : it.type === 'obj' ? 'Objeto ' + n : 'Paisaje'; }
+async function addWorldItem(kind, cv, opt = {}) {
+  if (wBusy) return; wBusy = true; wStatus('Procesando la foto… (la primera vez carga el recorte, unos segundos)');
+  try {
+    const it = kind === 'char' ? await makeCharacter(cv) : kind === 'obj' || kind === 'part' ? await makeObject(cv) : kind === 'scene' ? { type: 'scene', image: canvasOf(cv, 1600), thumb: cv } : makeLandscape(cv);
+    if (kind === 'part') { it.type = 'part'; it.slot = opt.slot || 'suelo'; it.size = 1; delete it.cat; }
+    if (it.type === 'char' && cur.wWorld === 'create' && $('cconly').checked) it.cstyle = cur.wCStyle || '';
+    it.id = 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); it.created = Date.now(); it.name = wName(it); it.seed = (Math.random() * 1e9) | 0;
+    for (const one of ['land', 'scene']) if (it.type === one) { for (const o of wItems.filter(i => i.type === one)) deleteItem(o.id); wItems = wItems.filter(i => i.type !== one); }
+    wItems.push(it); syncWorld(); renderWItems(); saveItem(it).catch(e => console.warn(e));
+    if ((it.type === 'scene' || it.type === 'part') && !isCreate(cur)) { const i = all().findIndex(isCreate); if (i >= 0) selectPreset(i); }
+    else if (!isWorld(cur)) { const i = all().findIndex(p => p.view === 'world'); if (i >= 0) selectPreset(i); }
+    if (it.type === 'scene' || it.type === 'part') toast(it.type === 'scene' ? 'Escena convertida en pixel art' : 'Pieza recortada: arrástrala para colocarla');
+    wStatus(it.type === 'char' ? (it.sub === 'dog' ? 'Sin cara: entra como perro (o animal) completo.' : 'Cara detectada: ya pasea con su cuerpo estándar.') : it.type === 'obj' ? 'Objeto recortado. Elige qué es para que lo usen con lógica.' : 'Paisaje aplicado al mundo.');
+  } catch (e) { console.error(e); wStatus('No se pudo procesar la foto: ' + (e.message || e)); }
+  wBusy = false;
+}
+function removeWorldItem(id) { wItems = wItems.filter(i => i.id !== id); deleteItem(id); syncWorld(); renderWItems(); renderCItems(); }
+function renderWItems() {
+  const box = $('witems'); box.innerHTML = '';
+  for (const it of wItems) { if (it.type === 'scene' || it.type === 'part') continue;
+    const d = document.createElement('div'); d.className = 'witem'; const th = document.createElement('canvas'); th.width = 40; th.height = 40; const tc = th.getContext('2d'); tc.imageSmoothingEnabled = false;
+    const src = it.thumb || it.head || it.sprite || it.image; if (src) { const k = Math.min(40 / src.width, 40 / src.height); tc.drawImage(src, (40 - src.width * k) / 2, (40 - src.height * k) / 2, src.width * k, src.height * k); }
+    const nm = document.createElement('span'); nm.textContent = it.name + (it.type === 'char' ? (it.sub === 'dog' ? ' · perro' : ' · persona') : '');
+    d.append(th, nm);
+    if (it.type === 'obj') { const sel = document.createElement('select'); for (const [k, l] of OBJ_CATS) { const o = document.createElement('option'); o.value = k; o.textContent = l; sel.appendChild(o); } sel.value = it.cat || 'sorpresa';
+      sel.onchange = () => { it.cat = sel.value; syncWorld(); if (R && R.world) R.world.itemsKey = ''; saveItem(it).catch(() => {}); }; d.appendChild(sel); }
+    const x = document.createElement('button'); x.className = 'wx'; x.textContent = '✕'; x.title = 'Quitar'; x.onclick = () => removeWorldItem(it.id); d.appendChild(x);
+    box.appendChild(d);
+  }
+  $('wempty').style.display = wItems.length ? 'none' : '';
+  renderCItems();
+}
+for (const [btn, inp, kind] of [['waddchar', 'wfchar', 'char'], ['waddobj', 'wfobj', 'obj'], ['waddland', 'wfland', 'land']]) {
+  $(btn).onclick = () => $(inp).click();
+  $(inp).onchange = async e => { for (const f of [...e.target.files]) await addWorldItem(kind, await fileCanvas(f, kind === 'land' ? 2048 : 1280)); e.target.value = ''; };
+}
+for (const [btn, kind] of [['wcapchar', 'char'], ['wcapobj', 'obj'], ['wcapland', 'land']]) $(btn).onclick = () => {
+  const el = image || video; if (!hasSource || !el || (!image && !video.videoWidth)) { toast('Abre la cámara (o un vídeo) para capturar desde ella'); return; }
+  addWorldItem(kind, canvasOf(el, kind === 'land' ? 2048 : 1280)); };
+// 🎲 otro diseño: semilla nueva → el mundo se vuelve a generar con otra composición (posiciones, formas, colores)
+$('wseed').onclick = () => { if (cur.view !== 'world') return; cur.wSeed = 2 + Math.floor(Math.random() * 99990); syncParam('wSeed'); toast('Diseño nº ' + cur.wSeed); };
+$('wseed1').onclick = () => { if (cur.view !== 'world') return; cur.wSeed = 1; syncParam('wSeed'); toast('Diseño original'); };
+let tpad = null;
+$('wpad').onclick = () => { tpad ||= mountTouchPad(document.body, gin); const on = !tpad.classList.contains('on'); tpad.classList.toggle('on', on); $('wpad').classList.toggle('on', on); store.set('wpad', on); };
+function markWorld() {
+  gin.enabled = isWorld(cur) && cur.wWorld === 'arcade'; syncWorld();
+  if (tpad) tpad.style.display = gin.enabled ? '' : 'none';
+  if (gin.enabled && store.get('wpad', false) && !tpad) $('wpad').click();
+}
+gin.onchange = () => { $('wgp').textContent = gin.label(); if (gin.padId) toast(gin.label()); };
+setInterval(() => { if (isWorld(cur)) $('wgp').textContent = gin.label(); }, 1500);
+// arrastrar personajes y objetos por el mundo
+canvas.addEventListener('pointerdown', e => { if (!isWorld(cur) || !R || !R.world) return; const r = canvas.getBoundingClientRect();
+  wDrag = R.world.dragStart((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height) ? e.pointerId : null; });
+canvas.addEventListener('pointermove', e => { if (wDrag !== e.pointerId || !R.world) return; const r = canvas.getBoundingClientRect(); R.world.dragMove((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); });
+for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, e => { if (wDrag === e.pointerId) { R.world && R.world.dragEnd(); wDrag = null; } });
+// ---------- pestaña Create: escena desde una foto, estilo de píxel, piezas que se funden y estilo de los personajes ----------
+const toCreate = () => { if (!isCreate(cur)) { const i = all().findIndex(isCreate); if (i >= 0) selectPreset(i); } };
+buildKnobs('cknobs', CREATE_PARAMS.concat(WORLD_PARAMS.filter(p => ['wGrid', 'wCharScale', 'wLocals', 'wSpeed', 'wMusic', 'wAmb', 'wScan', 'wFaces'].includes(p.k))));
+$('cscene').onclick = () => $('cfscene').click();
+$('cfscene').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) await addWorldItem('scene', await fileCanvas(f, 2048)); };
+$('ccapscene').onclick = () => { const el = image || video; if (!hasSource || !el || (!image && !video.videoWidth)) { toast('Abre la cámara (o un vídeo) para capturar desde ella'); return; } addWorldItem('scene', canvasOf(el, 2048)); };
+$('cscene0').onclick = () => { for (const o of wItems.filter(i => i.type === 'scene')) deleteItem(o.id); wItems = wItems.filter(i => i.type !== 'scene'); syncWorld(); renderCItems(); toCreate(); toast('Sala de ejemplo'); };
+let cSlot = 'suelo';
+for (const sl of ['techo', 'pared', 'suelo']) $('cpart-' + sl).onclick = () => { cSlot = sl; $('cfpart').click(); };
+$('cfpart').onchange = async e => { for (const f of [...e.target.files]) await addWorldItem('part', await fileCanvas(f, 1280), { slot: cSlot }); e.target.value = ''; };
+$('cchar').onclick = () => { toCreate(); $('wfchar').click(); };
+$('ccapchar').onclick = () => { toCreate(); $('wcapchar').click(); };
+CR_STYLES.forEach(([k, l]) => { const b = document.createElement('button'); b.dataset.v = k; b.textContent = l; b.onclick = () => { toCreate(); cur.wPix = k; markCreate(); dirty(); toast('Estilo ' + l); }; $('cstyles').appendChild(b); });
+CH_STYLES.forEach(([k, l]) => { const b = document.createElement('button'); b.dataset.v = k; b.textContent = l;
+  b.onclick = () => { toCreate();
+    // «solo a los nuevos»: los que ya están se quedan con el estilo que tenían
+    if ($('cconly').checked) { for (const it of wItems) if (it.type === 'char' && it.cstyle === undefined) { it.cstyle = cur.wCStyle || ''; saveItem(it).catch(() => {}); } }
+    else { for (const it of wItems) if (it.type === 'char' && it.cstyle !== undefined) { delete it.cstyle; saveItem(it).catch(() => {}); } }
+    cur.wCStyle = k; syncWorld(); markCreate(); renderCItems(); dirty(); toast('Personajes: ' + l + ($('cconly').checked ? ' (los nuevos)' : ' (todos)')); };
+  $('ccstyles').appendChild(b); });
+function markCreate() { if (!isCreate(cur)) return; [...$('cstyles').children].forEach(b => b.classList.toggle('on', b.dataset.v === (cur.wPix || '8bit')));
+  [...$('ccstyles').children].forEach(b => b.classList.toggle('on', b.dataset.v === (cur.wCStyle || ''))); }
+function itemThumb(it) { const th = document.createElement('canvas'); th.width = 40; th.height = 40; const tc = th.getContext('2d'); tc.imageSmoothingEnabled = false;
+  const src = it.thumb || it.head || it.sprite || it.image; if (src) { const k = Math.min(40 / src.width, 40 / src.height); tc.drawImage(src, (40 - src.width * k) / 2, (40 - src.height * k) / 2, src.width * k, src.height * k); } return th; }
+function mkSelect(opts, v, on) { const s = document.createElement('select'); for (const [k, l] of opts) { const o = document.createElement('option'); o.value = k; o.textContent = l; s.appendChild(o); } s.value = v; s.onchange = () => on(s.value); return s; }
+function renderCItems() {
+  const box = $('cparts'), cb = $('cchars'); if (!box) return; box.innerHTML = ''; cb.innerHTML = '';
+  const sc = wItems.find(i => i.type === 'scene'); if (sc) { const d = document.createElement('div'); d.className = 'witem'; const nm = document.createElement('span'); nm.textContent = 'Escena (tu foto)';
+    const x = document.createElement('button'); x.className = 'wx'; x.textContent = '✕'; x.onclick = () => removeWorldItem(sc.id); d.append(itemThumb(sc), nm, x); box.appendChild(d); }
+  for (const it of wItems.filter(i => i.type === 'part')) { const d = document.createElement('div'); d.className = 'witem'; const nm = document.createElement('span'); nm.textContent = it.name;
+    const upd = () => { syncWorld(); if (R && R.world) R.world.itemsKey = ''; saveItem(it).catch(() => {}); };
+    const ss = mkSelect([['techo', 'Techo'], ['pared', 'Pared'], ['suelo', 'Suelo / mesa']], it.slot || 'suelo', v => { it.slot = v; delete it.pos; upd(); });
+    const mn = document.createElement('button'); mn.textContent = '−'; mn.onclick = () => { it.size = Math.max(0.3, +((it.size || 1) / 1.2).toFixed(2)); upd(); };
+    const pl = document.createElement('button'); pl.textContent = '＋'; pl.onclick = () => { it.size = Math.min(4, +((it.size || 1) * 1.2).toFixed(2)); upd(); };
+    const x = document.createElement('button'); x.className = 'wx'; x.textContent = '✕'; x.onclick = () => removeWorldItem(it.id); d.append(itemThumb(it), nm, ss, mn, pl, x); box.appendChild(d); }
+  for (const it of wItems.filter(i => i.type === 'char' && i.sub === 'person')) { const d = document.createElement('div'); d.className = 'witem'; const nm = document.createElement('span'); nm.textContent = it.name;
+    const ss = mkSelect([['*', 'Como todos'], ...CH_STYLES], it.cstyle === undefined ? '*' : it.cstyle, v => { if (v === '*') delete it.cstyle; else it.cstyle = v; syncWorld(); saveItem(it).catch(() => {}); });
+    d.append(itemThumb(it), nm, ss); cb.appendChild(d); }
+}
+// ---------- pestaña Circuito ----------
+buildKnobs('crknobs', CIRC_PARAMS);
+// ---------- pestaña Sintetizador: mezclador de 4 esquinas, mutar/nuevo, paletas y faders con música ----------
+const toSynth = () => { if (cur.view !== 'synth') { const i = all().findIndex(isSynth); if (i >= 0) selectPreset(i); } };
+const SYK = Object.fromEntries(SYN_PARAMS.map(p => [p.k, p])), syRows = {}, SYCOL = ['syC1', 'syC2', 'syC3', 'syC4', 'syBg'];
+const syFmt = (p, v) => p.step ? String(Math.round(v)) : p.max - p.min >= 20 ? (+v).toFixed(0) : (+v).toFixed(2);
+function syncRow(k) { const o = syRows[k]; if (!o) return; o.draw();
+  const m = (cur.syMod || {})[k]; o.mb.textContent = m ? '♪' + SY_SRC[m[0]][0] : '♪'; o.mb.classList.toggle('on', !!m); o.amt.hidden = !m; if (m) o.adraw(); }
+(function buildSynth() {
+  const box = $('syfaders'); let g = null, wrap; const DEF_OPEN = ['Forma', 'Líneas', 'Moiré'];
+  for (const p of SYN_PARAMS) {
+    if (p.g !== g) { g = p.g; const sc = mkSec(g, 'syfaders/' + g, DEF_OPEN.includes(g)); box.appendChild(sc.s); wrap = sc.b; }
+    const sl = mkSlider({ label: p.l, min: p.min, max: p.max, step: p.step || 0, def: p.d, get: () => cur[p.k] ?? p.d, set: v => { toSynth(); cur[p.k] = v; dirty(); }, fmt: v => syFmt(p, v) });
+    sl.el.classList.add('sym');
+    const mb = document.createElement('button'); mb.type = 'button'; mb.className = 'mb'; mb.setAttribute('aria-label', 'Música para ' + p.l);
+    mb.onclick = () => { toSynth(); const M = cur.syMod = { ...(cur.syMod || {}) }, m = M[p.k] || [0, 0.4], n = (m[0] + 1) % SY_SRC.length;
+      if (n === 0) delete M[p.k]; else M[p.k] = [n, m[1] || 0.4]; syncRow(p.k); dirty(); toast(p.l + ': ' + SY_SRC[n][1]); };
+    sl.el.appendChild(mb);
+    const am = mkSlider({ label: '♪ cantidad', min: -1, max: 1, step: 0, def: 0.4, get: () => ((cur.syMod || {})[p.k] || [0, 0])[1],
+      set: v => { const M = cur.syMod = { ...(cur.syMod || {}) }; if (!M[p.k]) return; M[p.k] = [M[p.k][0], v]; dirty(); }, fmt: v => Math.round(v * 100) + '%' });
+    am.el.classList.add('syamt'); am.el.setAttribute('aria-label', 'Cantidad de música para ' + p.l);
+    wrap.append(sl.el, am.el); syRows[p.k] = { draw: sl.draw, mb, amt: am.el, adraw: am.draw };
+  }
+  Object.entries(SY_PALS).forEach(([name, c]) => { const b = document.createElement('button'); b.dataset.p = name;
+    b.innerHTML = c.slice(0, 4).map(x => `<i style="display:inline-block;width:7px;height:12px;background:${x}"></i>`).join('') + ' ' + name;
+    b.onclick = () => { toSynth(); cur.syPal = name; SYCOL.forEach((k, i) => cur[k] = c[i]); markSynth(); dirty(); }; $('sypals').appendChild(b); });
+  document.querySelectorAll('.sycols input').forEach(i => i.oninput = () => { toSynth(); cur[i.dataset.k] = i.value; cur.syPal = ''; markSynth(); dirty(); });
+})();
+// mezclador: cada esquina guarda un juego completo de mandos; el punto los mezcla (bilineal; colores en RGB)
+const snapSy = p => { const o = { name: p.name, syMod: clone(p.syMod || {}) }; for (const q of SYN_PARAMS) o[q.k] = p[q.k] ?? q.d; for (const k of SYCOL) o[k] = p[k] || '#000000'; return o; };
+let syCorners = store.get('syCorners', null), syPad = { x: 0.5, y: 0.5 };
+if (!syCorners || syCorners.length !== 4) syCorners = FACTORY.filter(isSynth).slice(0, 4).map(snapSy);
+const hx = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }, xh = a => '#' + a.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+function padMix() { const { x, y } = syPad, w = [(1 - x) * (1 - y), x * (1 - y), (1 - x) * y, x * y], top = w.indexOf(Math.max(...w));
+  for (const q of SYN_PARAMS) cur[q.k] = q.step ? syCorners[top][q.k] : w.reduce((s, wi, i) => s + wi * syCorners[i][q.k], 0);
+  for (const k of SYCOL) cur[k] = xh([0, 1, 2].map(c => w.reduce((s, wi, i) => s + wi * hx(syCorners[i][k])[c], 0)));
+  cur.syMod = clone(syCorners[top].syMod); cur.syPal = ''; markSynth(); dirty(); }
+function drawPad() { const c = $('sypad'), r = c.getBoundingClientRect(); if (!r.width) return; const d = devicePixelRatio || 1, W = Math.round(r.width * d), H = Math.round(r.height * d);
+  if (c.width !== W) { c.width = W; c.height = H; } const x = c.getContext('2d'); x.clearRect(0, 0, W, H);
+  const pos = [[0, 0], [1, 0], [0, 1], [1, 1]];
+  syCorners.forEach((k, i) => { const g = x.createRadialGradient(pos[i][0] * W, pos[i][1] * H, 0, pos[i][0] * W, pos[i][1] * H, W * 0.75);
+    const cs = [k.syC1, k.syC2, k.syC3, k.syC4]; g.addColorStop(0, cs[1] + 'aa'); g.addColorStop(0.5, cs[2] + '33'); g.addColorStop(1, cs[3] + '00'); x.fillStyle = g; x.fillRect(0, 0, W, H); });
+  x.strokeStyle = 'rgba(0,240,255,.25)'; x.lineWidth = d; for (let i = 1; i < 8; i++) { x.beginPath(); x.moveTo(i * W / 8, 0); x.lineTo(i * W / 8, H); x.moveTo(0, i * H / 8); x.lineTo(W, i * H / 8); x.stroke(); }
+  const px = syPad.x * W, py = syPad.y * H; x.strokeStyle = '#00f0ff'; x.lineWidth = 2 * d; x.beginPath(); x.moveTo(px, 0); x.lineTo(px, H); x.moveTo(0, py); x.lineTo(W, py); x.stroke();
+  x.fillStyle = '#fff'; x.beginPath(); x.arc(px, py, 9 * d, 0, 7); x.fill(); x.fillStyle = '#000'; x.beginPath(); x.arc(px, py, 4 * d, 0, 7); x.fill();
+  document.querySelectorAll('.sycor').forEach(b => b.textContent = 'ABCD'[+b.dataset.c] + ' · ' + syCorners[+b.dataset.c].name.replace(/^Sinte · /, '')); }
+{ const c = $('sypad'); let on = false; const mv = e => { const r = c.getBoundingClientRect(); syPad = { x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) }; padMix(); };
+  c.addEventListener('pointerdown', e => { on = true; c.setPointerCapture(e.pointerId); toSynth(); mv(e); e.stopPropagation(); });
+  c.addEventListener('pointermove', e => { if (on) { mv(e); e.stopPropagation(); } }); c.addEventListener('pointerup', () => on = false); c.addEventListener('pointercancel', () => on = false); }
+document.querySelectorAll('.sycor').forEach(b => { let tm = 0, long = false; const i = +b.dataset.c;
+  b.addEventListener('pointerdown', () => { long = false; tm = setTimeout(() => { long = true; syCorners[i] = snapSy(cur); syCorners[i].name = cur.dirty || !isSynth(cur) ? 'Mezcla ' + 'ABCD'[i] : cur.name; store.set('syCorners', syCorners); drawPad(); toast('Esquina ' + 'ABCD'[i] + ': guardado lo que se ve'); }, 600); });
+  b.addEventListener('pointerup', () => clearTimeout(tm)); b.addEventListener('pointerleave', () => clearTimeout(tm));
+  b.onclick = () => { if (long) return; toSynth(); syPad = { x: i % 2, y: i >> 1 }; padMix(); }; });
+// mutar: todos los mandos se mueven un poco; nuevo: un patrón al azar con proporciones que suelen funcionar
+const rr = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+$('symut').onclick = () => { toSynth(); const m = +$('symutamt').value;
+  for (const q of SYN_PARAMS) { if (q.step) { if (Math.random() < m * 0.25) cur[q.k] = Math.round(rr(q.min, q.max + 0.99)); continue; }
+    const v = (cur[q.k] ?? q.d) + (Math.random() * 2 - 1) * (q.max - q.min) * m * 0.5; cur[q.k] = Math.max(q.min, Math.min(q.max, v)); }
+  markSynth(); dirty(); toast('Mutado'); };
+$('syrnd').onclick = () => { toSynth(); const P0 = Object.fromEntries(SYN_PARAMS.map(q => [q.k, q.d])), c = pick(Object.entries(SY_PALS));
+  Object.assign(cur, P0, { syPal: c[0], syC1: c[1][0], syC2: c[1][1], syC3: c[1][2], syC4: c[1][3], syBg: c[1][4],
+    syLines: pick([0, rr(25, 60), rr(80, 160), rr(160, 280)]), syLAng: pick([0, 0, 90, 45, -30, rr(-90, 90)]), syLDepth: rr(1, 18), syLSharp: rr(0.5, 1), syLCurve: Math.random() < 0.25 ? rr(-2, 2) : 0,
+    syMo: Math.random() < 0.5 ? 0 : rr(0.3, 1), syMoAng: pick([rr(2, 9), rr(85, 90), rr(-9, -2)]), syMoDf: rr(-0.1, 0.1),
+    syAx: rr(0, 1), syFx: rr(0.15, 3), syAy: rr(0, 1), syFy: rr(0.15, 3), syAr: Math.random() < 0.4 ? rr(0.3, 1) : 0, syFr: rr(0.3, 2), syAn: Math.random() < 0.5 ? 0 : rr(0.4, 1.4), syNs: rr(0.6, 3),
+    sySkew: Math.random() < 0.3 ? rr(-1.5, 1.5) : 0, syFold: Math.random() < 0.5 ? 0 : rr(0.5, 3),
+    syKey: Math.random() < 0.45 ? -1.5 : rr(-0.3, 0.6), syKeySoft: rr(0.02, 0.35), syOut: rr(0, 0.6), syOutL: rr(0, 1), syEdge: Math.random() < 0.5 ? 0 : rr(0.4, 1.4),
+    syMirX: Math.random() < 0.25 ? 1 : 0, syMirY: Math.random() < 0.2 ? 1 : 0, syKal: Math.random() < 0.15 ? Math.round(rr(3, 8)) : 0, syWarp: Math.random() < 0.3 ? rr(0.2, 1) : 0,
+    syFb: Math.random() < 0.4 ? rr(0.3, 0.85) : 0, syFbMode: Math.round(rr(0, 2)), syColS: rr(0.3, 2), syColL: rr(0, 0.4), syFringe: rr(0.2, 1.2), sySpeed: rr(0.15, 0.45), syGamma: rr(1, 1.6),
+    syMod: { syLDepth: [1, 0.12] } });
+  markSynth(); dirty(); toast('Patrón nuevo'); };
+$('sysave').onclick = () => $('psave').click();
+addEventListener('resize', () => { try { drawPad(); } catch {} });
+function markSynth() { if (!syRows.syZoom) return; for (const k in syRows) syncRow(k);
+  document.querySelectorAll('.sycols input').forEach(i => i.value = cur[i.dataset.k] || '#000000');
+  [...$('sypals').children].forEach(b => b.classList.toggle('on', cur.syPal === b.dataset.p)); drawPad(); }
+// ---------- pestaña Espectro ----------
+buildKnobs('sxknobs', SPECTRO_PARAMS);
+const toSpectro = () => { if (cur.view !== 'spectro') { const i = all().findIndex(isSpectro); if (i >= 0) selectPreset(i); } };
+Object.keys(SX_PALS).forEach(name => { const b = document.createElement('button'); b.dataset.p = name;
+  b.innerHTML = SX_PALS[name].map(c => `<i style="display:inline-block;width:7px;height:12px;background:${c}"></i>`).join('') + ' ' + name;
+  b.onclick = () => { toSpectro(); cur.sxPal = name; markSpectro(); dirty(); }; $('sxpals').appendChild(b); });
+SX_MODES.forEach(([m, l]) => { const b = document.createElement('button'); b.textContent = l; b.dataset.m = m; b.onclick = () => { toSpectro(); cur.sxColor = m; markSpectro(); dirty(); }; $('sxmodes').appendChild(b); });
+function markSpectro() { [...$('sxpals').children].forEach(b => b.classList.toggle('on', (cur.sxPal || 'Original') === b.dataset.p));
+  [...$('sxmodes').children].forEach(b => b.classList.toggle('on', (cur.sxColor || 'peak') === b.dataset.m)); }
+Object.keys(CR_PALS).forEach(name => { const b = document.createElement('button'); b.dataset.p = name;
+  const sw = CR_PALS[name].map(c => `<i style="display:inline-block;width:7px;height:12px;background:${c}"></i>`).join('');
+  b.innerHTML = sw + ' ' + name; b.onclick = () => { cur.view = 'circ'; cur.crPal = name; if (cur.crCol === 1) cur.crCol = 0; markCirc(); markView(); dirty(); }; $('crpals').appendChild(b); });
+CR_MODES.forEach(([name, tip], i) => { const b = document.createElement('button'); b.textContent = name; b.title = tip; b.dataset.m = i;
+  b.onclick = () => { cur.view = 'circ'; cur.crCol = i; markCirc(); markView(); dirty(); }; $('crmodes').appendChild(b); });
+function markCirc() {
+  [...$('crpals').children].forEach(b => b.classList.toggle('on', cur.view === 'circ' && (cur.crPal || 'Cobre') === b.dataset.p && (cur.crCol || 0) !== 1));
+  [...$('crmodes').children].forEach(b => b.classList.toggle('on', cur.view === 'circ' && (cur.crCol || 0) === +b.dataset.m));
+}
+$('crshuffle').onclick = () => { if (R && R.circ) R.circ.shuffle(); };
+$('crsvg').onclick = async () => {
+  if (!R || !R.circ || !R.circ.n || cur.view !== 'circ') { toast('Abre un preset de Circuito para exportar el fotograma'); return; }
+  const svg = R.circ.svg(cur); await saveBlob(new Blob([svg], { type: 'image/svg+xml' }), slug(cur.name) + '-' + new Date().toISOString().slice(11, 19).replace(/:/g, '') + '.svg');
+  toast('SVG exportado · ' + R.circ.n + ' trazos');
+};
+// ---------- pestaña Flujo de color ----------
+buildKnobs('cfknobs', CFLOW_PARAMS);
+Object.keys(CF_PALS).forEach(name => { const b = document.createElement('button'); b.dataset.p = name;
+  const sw = CF_PALS[name].slice(0, 6).map(c => `<i style="display:inline-block;width:7px;height:12px;background:${c}"></i>`).join('');
+  b.innerHTML = sw + ' ' + name; b.onclick = () => { cur.cfPal = name; cur.cfNCol = CF_PALS[name].length; drawKnob('cfNCol'); markCflow(); dirty(); }; $('cfpals').appendChild(b); });
+function markCflow() {
+  [...$('cfpals').children].forEach(b => b.classList.toggle('on', (cur.cfPal || 'Original') === b.dataset.p));
+  $('cffinger').classList.toggle('on', !!cur.cfFinger); $('cfbg').value = cur.cfBg || '#050505';
+}
+$('cffinger').onclick = () => { cur.cfFinger = !cur.cfFinger; markCflow(); dirty(); if (cur.cfFinger) toast('Arrastra el dedo sobre la imagen'); };
+$('cfrev').onclick = () => { cur.cfFlow = -(cur.cfFlow ?? 0.08); drawKnob('cfFlow'); dirty(); };
+$('cfwave').onclick = () => R && R.cflow && R.cflow.poke(0.5, 0.5, 3, 1);
+$('cfshuffle').onclick = () => { const k = Object.keys(CF_PALS); cur.cfPal = k[Math.floor(Math.random() * k.length)]; cur.cfHue = Math.round(Math.random() * 360 - 180); cur.cfAngle = Math.round(Math.random() * 120 - 60); cur.cfBands = 2 + Math.round(Math.random() * 14);
+  ['cfHue', 'cfAngle', 'cfBands'].forEach(drawKnob); markCflow(); dirty(); };
+$('cfbg').oninput = () => { cur.cfBg = $('cfbg').value; dirty(); };
+// pintar con el dedo: cada movimiento sobre la imagen empuja la tela y desvía el color
+const fingerOn = () => cur.view === 'cflow' && cur.cfFinger && R && R.cflow;
+canvas.addEventListener('pointermove', e => { if (!fingerOn() || !(e.buttons || e.pointerType === 'touch')) return; const r = canvas.getBoundingClientRect();
+  R.cflow.poke((e.clientX - r.left) / r.width, 1 - (e.clientY - r.top) / r.height, 1.2, 1); });
+canvas.addEventListener('pointerdown', e => { if (!fingerOn()) return; const r = canvas.getBoundingClientRect();
+  R.cflow.poke((e.clientX - r.left) / r.width, 1 - (e.clientY - r.top) / r.height, 2, 1); });
+// ---------- pestaña Estratos ----------
+buildKnobs('sknobs', STRATA_PARAMS);
+SSRC.forEach((l, i) => { const b = document.createElement('button'); b.textContent = l; b.onclick = () => { cur.view = 'strata'; cur.sSrc = i; markStrata(); markView(); dirty(); }; $('ssrc').appendChild(b); });
+function markStrata() {
+  [...$('ssrc').children].forEach((b, i) => b.classList.toggle('on', cur.view === 'strata' && Math.round(cur.sSrc || 0) === i));
+  $('skick').classList.toggle('on', !!cur.sKickLvl); $('stint').value = cur.sTint || '#ffffff'; $('sbg').value = cur.sBg || '#000000';
+}
+$('skick').onclick = () => { cur.sKickLvl = !cur.sKickLvl; markStrata(); dirty(); };
+$('stint').oninput = () => { cur.sTint = $('stint').value; dirty(); };
+$('sbg').oninput = () => { cur.sBg = $('sbg').value; dirty(); };
+for (const [id, k] of [['fbg', 'fBg'], ['fl1', 'fL1'], ['fl2', 'fL2'], ['fl3', 'fL3']]) $(id).oninput = () => { cur[k] = $(id).value; dirty(); };
+// ---------- pestaña Mesa 2 ----------
+buildKnobs('m2knobs', MESA2_PARAMS);
+const m2groups = {};
+for (const [key, opts] of Object.entries(M2_OPTS)) { const box = $(key); m2groups[key] = box;
+  opts.forEach((l, i) => { const b = document.createElement('button'); b.textContent = l; b.onclick = () => { cur[key] = i; markM2(); dirty(); }; box.appendChild(b); }); }
+const M2_TOGGLES = ['m2nega', 'm2mono', 'm2still', 'm2kinv', 'm2fadeW', 'nVBlend'];
+M2_TOGGLES.forEach(k => { $(k).onclick = () => { cur[k] = cur[k] ? 0 : 1; markM2(); dirty(); }; });
+function markM2() {
+  for (const [key, box] of Object.entries(m2groups)) [...box.children].forEach((b, i) => b.classList.toggle('on', Math.round(cur[key] || 0) === i));
+  M2_TOGGLES.forEach(k => $(k).classList.toggle('on', !!cur[k]));
+  $('m2on').classList.toggle('on', !!cur.mesa2); $('m2on').textContent = cur.mesa2 ? 'MESA 2: encendida' : 'MESA 2: apagada';
+  $('ntscon').classList.toggle('on', !!cur.ntsc); $('ntscon').textContent = cur.ntsc ? 'Señal NTSC/VHS: sí' : 'Señal NTSC/VHS: no';
+  $('m2t').value = cur.m2t ?? 0; $('m2takek').classList.toggle('on', !!cur.m2autoKick);
+  $('m2bcol').value = cur.m2bcol || '#ffffff'; $('m2kcol').value = cur.m2kcol || '#00ff00';
+}
+$('m2on').onclick = () => { cur.mesa2 = !cur.mesa2; markM2(); dirty(); };
+$('ntscon').onclick = () => { cur.ntsc = !cur.ntsc; if (cur.ntsc) cur.mesa2 = true; markM2(); dirty(); };
+$('m2t').oninput = () => { cur.m2t = +$('m2t').value; take = null; dirty(); };
+$('m2bcol').oninput = () => { cur.m2bcol = $('m2bcol').value; dirty(); };
+$('m2kcol').oninput = () => { cur.m2kcol = $('m2kcol').value; dirty(); };
+// AUTO TAKE: la T-BAR viaja sola de A a B (o al revés) en «Auto (s)» segundos
+let take = null;
+function startTake() { const from = cur.m2t ?? 0; take = { from, to: from < 0.5 ? 1 : 0, t0: performance.now(), dur: Math.max(0.2, cur.m2auto || 1.5) * 1000 }; }
+function stepTake() { if (!take) return; const k = Math.min(1, (performance.now() - take.t0) / take.dur), e = k * k * (3 - 2 * k);
+  cur.m2t = take.from + (take.to - take.from) * e; $('m2t').value = cur.m2t; if (k >= 1) take = null; }
+$('m2take').onclick = () => { if (!cur.mesa2) { cur.mesa2 = true; markM2(); } startTake(); };
+$('m2takek').onclick = () => { cur.m2autoKick = !cur.m2autoKick; markM2(); dirty(); };
+// vídeo (o imagen) para el bus B
+let vidBImg = null;
+$('m2vid').onclick = () => $('m2file').click();
+$('m2file').onchange = () => { const f = $('m2file').files[0]; if (!f) return; const url = URL.createObjectURL(f);
+  if (f.type.startsWith('image/')) { vidBImg = new Image(); vidBImg.onload = () => { vidBImg.dirty = true; }; vidBImg.src = url; $('vidB').removeAttribute('src'); }
+  else { vidBImg = null; const v = $('vidB'); v.src = url; v.play().catch(() => {}); }
+  cur.m2src = 0; cur.mesa2 = true; markM2(); dirty(); toast('Vídeo B cargado: ' + f.name); };
+function uploadB() {
+  if (!cur.mesa2 || Math.round(cur.m2src || 0) !== 0 || !R || !R.mesa2) return;
+  if (vidBImg) { if (vidBImg.dirty && vidBImg.complete) { vidBImg.dirty = false; R.mesa2.uploadB(Object.assign(vidBImg, { readyState: 4 })); } }
+  else if ($('vidB').src) R.mesa2.uploadB($('vidB'));
+}
+function buildMesa() {
+  for (const k in knobUI) drawKnob(k); markVec(); markM2(); markBody(); markFlor(); markStrata(); markCflow(); markMosaic(); markPhys(); markFace(); markGrow(); markHead(); markLong(); markCirc(); markWorld(); markCreate(); markSpectro(); if (R && R.flower) { R.flower.off = {}; R.flower.mut = null; } take = null;
+  [...$('trigs').querySelectorAll('.auto')].forEach(a => a.classList.toggle('on', !!(cur.auto || {})[a.dataset.k]));
+  $('mesaon').classList.toggle('on', !!cur.mesa); $('mesaon').textContent = cur.mesa ? 'MESA: encendida' : 'MESA: apagada';
+  $('keyon').checked = cur.keyOn !== false; $('tbar').value = cur.tbar ?? 1; $('bgcol').value = cur.bgColor || cur.palette[2]; $('edgecol').value = cur.edgeColor || cur.palette[3]; evoS.hue = 0; evoS.bgHue = 0;
+}
+$('mesaon').onclick = () => { cur.mesa = !cur.mesa; buildMesa(); dirty(); };
+$('keyon').onchange = () => { cur.keyOn = $('keyon').checked; dirty(); };
+$('tbar').oninput = () => { cur.tbar = +$('tbar').value; dirty(); };
+$('bgcol').oninput = () => { cur.bgColor = $('bgcol').value; dirty(); };
+$('edgecol').oninput = () => { cur.edgeColor = $('edgecol').value; dirty(); };
+// evolución automática: los mandos principales respiran despacio, el tono deriva y el fondo cambia de color con el bombo
+const evoS = { t: 0, hue: 0, bgHue: 0, kick: 0 };
+const hexRGB = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+function hueRot([r, g, b], f) { // gira el tono una fracción f de vuelta
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0;
+  if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = ((h / 6 + f) % 1 + 1) % 1; const s = mx ? d / mx : 0, v = mx;
+  const k = n => (n + h * 6) % 6, c = n => v - v * s * Math.max(0, Math.min(k(n), 4 - k(n), 1));
+  return [c(5), c(3), c(1)];
+}
+function evolve(P, dt, src) {
+  evoS.t += dt;
+  if (cur.mesa2 && cur.m2autoKick && src.kick > 0.5 && vKick <= 0.5 && !take) startTake();
+  if (take) { stepTake(); P.m2t = cur.m2t; }
+  if (bodyHold && R && R.body) R.body.release();
+  if (cur.view === 'vec' && cur.vAutoSeed && src.kick > 0.5 && vKick <= 0.5) { cur.vSeed = 1 + Math.floor(Math.random() * 999); P.vSeed = cur.vSeed; } vKick = src.kick;
+  if (P.evo > 0) { const per = Math.max(1, P.evoPer || 12);
+    EVO_KEYS.forEach((k, i) => { if (P[k]) P[k] *= 1 - P.evo + P.evo * (0.5 + 0.5 * Math.sin(evoS.t * 2 * Math.PI / per * (0.7 + (i % 5) * 0.15) + i * 1.7)); }); }
+  if (P.hueDrift) { evoS.hue = (evoS.hue + dt * P.hueDrift) % 360; if (P.mesa) P.hueA = evoS.hue; else P.hue = (P.hue || 0) + evoS.hue; }
+  const edge = src.kick > 0.5 && evoS.kick <= 0.5; evoS.kick = src.kick;
+  if (P.bgCycle > 0) { if (edge) evoS.bgHue = (evoS.bgHue + 0.12 + 0.5 * P.bgCycle * Math.random()) % 1; P.bgRGB = hueRot(hexRGB(P.bgColor || P.palette[2]), evoS.bgHue); }
+  return P;
+}
+// aplica los disparos (a mano o con el bombo) sobre los parámetros de este fotograma
+function applyTriggers(P, dt, src) {
+  const edge = src.kick > 0.5 && trig.kick <= 0.5; trig.kick = src.kick;
+  const auto = cur.auto || {}, E = trig.env; let any = false;
+  for (const [k] of TRIGGERS) { E[k] = trig.held[k] ? 1 : edge && auto[k] ? 1 : Math.max(0, (E[k] || 0) - dt * 4); if (E[k] > 0) any = true; }
+  if (!any) return P;
+  if (!P.mesa) { P.mesa = true; for (const k of ['scanl', 'mask', 'curve', 'halo', 'conv', 'flicker', 'bleed', 'ring', 'fold', 'colorize', 'bgFlat', 'fb', 'melt', 'stutter', 'phos']) P[k] = 0; P.tbar = 1; }
+  const mx = (k, v) => { P[k] = Math.max(P[k] || 0, v); };
+  if (E.tear) { mx('tear', E.tear); mx('sync', E.tear * 0.6); }
+  if (E.roll) mx('roll', E.roll * 1.2);
+  P.freeze = E.freeze > 0.5; P.neg = E.neg || 0;
+  if (E.swap) mx('swap', E.swap); if (E.mosh) mx('mosh', E.mosh);
+  if (E.snow) { mx('snow', E.snow * 0.8); mx('dropout', E.snow); mx('tracking', E.snow * 0.6); }
+  if (E.black) P.master = (P.master ?? 1) * (1 - E.black);
+  if (E.bend) { trig.rt -= dt; if (trig.rt <= 0) { trig.rt = 0.08; trig.rnd = trig.rnd.map(Math.random); } const r = trig.rnd, e = E.bend;
+    mx('tear', r[0] * e); P.conv = (P.conv || 0) + r[1] * e * 2; P.fbHue = (P.fbHue || 0) + (r[2] - 0.5) * e; P.foldKick = (r[3] - 0.5) * e * 0.4;
+    mx('mosh', r[4] * e * 0.7); mx('swap', r[5] * e * 0.5); if (r[0] > 0.8) mx('roll', e); }
+  return P;
+}
+
+// ---------- interfaz: audio ----------
+const spec = new SpectrumEditor($('spec'), audio, () => store.set('bands', audio.bands));
+function updateAudioLabel() { $('alabel').textContent = 'Fuente de audio: ' + audio.label; $('amic').classList.toggle('on', audio.label === 'Micrófono'); $('amedia').classList.toggle('on', audio.label === 'Audio del vídeo'); }
+$('amic').onclick = async () => { try { await audio.useMic(); updateAudioLabel(); toast('Escuchando el micrófono'); } catch (e) { toast('Micrófono no disponible: ' + e.message); } };
+$('amedia').onclick = async () => { if (!video.src) { toast('Abre antes un vídeo'); return; } try { await audio.useMedia(video, true); updateAudioLabel(); } catch (e) { toast(e.message); } };
+$('sens').value = audio.sens; $('sensv').textContent = audio.sens.toFixed(2);
+$('sens').oninput = () => { audio.sens = +$('sens').value; $('sensv').textContent = audio.sens.toFixed(2); store.set('sens', audio.sens); };
+// ---------- música → movimiento: en cualquier efecto, cada banda (graves, medios, agudos, golpe) mueve el parámetro que
+// elijas de ese efecto o del acabado de imagen. El mismo editor aparece en la pestaña de cada efecto y en Audio
+const MOD_SKIP = new Set(['sxPeaks', 'sxSeed', 'sxWidth', 'wSeed', 'wGrid', 'wCharScale', 'wObjScale', 'wLocals', 'wWorld', 'crCells', 'grFolds', 'lmLen', 'lmVar', 'fxScene', 'fxAuto', 'fxBeat', 'fxText']);
+const MOD_IMG = ['bright', 'black', 'hue', 'saturation', 'contrast', 'bloom', 'chroma', 'strobe', 'vignette', 'master'];
+function famParams(p = cur) { const f = famOf(p), L = { 'Nube 3D': CLOUD_PARAMS, 'Mesa': MESA_PARAMS, 'Mesa 2': MESA2_PARAMS, 'Vectors': VEC_PARAMS, 'Cuerpo': BODY_PARAMS, 'Flor 3D': FLOWER_PARAMS,
+    'Estratos': STRATA_PARAMS, 'Long Movie': LONG_PARAMS, 'Cara 3D': HEAD_PARAMS, 'Crecer': GROW_PARAMS, 'Rostro 3D': FACE_PARAMS, 'Física': PHYS_PARAMS.filter(q => !q.m || q.m === (p.phMode || 'memb')),
+    'Mosaico LED': MOSAIC_PARAMS, 'Flujo de color': CFLOW_PARAMS, 'Circuito': CIRC_PARAMS, 'Mundos': WORLD_PARAMS, 'Create': CREATE_PARAMS.concat(WORLD_PARAMS), 'Espectro': SPECTRO_PARAMS, 'Sintetizador': SYN_PARAMS }[f] || PARAMS;
+  return L.filter(q => q && q.min != null && q.max != null && !MOD_SKIP.has(q.k)); }
+for (const L of [PARAMS, CLOUD_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, LONG_PARAMS, HEAD_PARAMS, GROW_PARAMS, FACE_PARAMS, PHYS_PARAMS, MOSAIC_PARAMS, CFLOW_PARAMS, CIRC_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS])
+  for (const q of L || []) if (q && q.min != null && q.max != null && !MOD_INFO.has(q.k)) MOD_INFO.set(q.k, { r: (q.max - q.min) * 0.5, min: q.min, max: q.max, d: q.d, l: q.l });
+function modTargets() { const own = famParams(), ownK = new Set(own.map(q => q.k));
+  const img = MOD_IMG.filter(k => !ownK.has(k)).map(k => { const T = TARGETS.find(t => t.k === k); const I = MOD_INFO.get(k); return { k, l: (T || I || { l: k }).l }; });
+  return [['Este efecto · ' + famOf(cur), own.map(q => ({ k: q.k, l: q.l }))], ['Imagen', img]]; }
+function modHosts() { return [$('mods'), ...document.querySelectorAll('.modlist')]; }
+function buildMods() {
+  const groups = modTargets();
+  for (const el of modHosts()) { if (!el) continue; el.innerHTML = '';
+    if (!(cur.mods || []).length && el.classList.contains('modlist')) { const n = document.createElement('p'); n.className = 'note'; n.textContent = 'Sin asignaciones: el efecto solo usa su reacción propia a la música.'; el.appendChild(n); }
+    (cur.mods || []).forEach((m, i) => {
+      const row = document.createElement('div'); row.className = 'mod';
+      const s1 = document.createElement('select'); SOURCES.forEach(([k, l]) => { const o = document.createElement('option'); o.value = k; o.textContent = l; s1.appendChild(o); }); s1.value = m.s; s1.setAttribute('aria-label', 'Banda');
+      const s2 = document.createElement('select'); s2.setAttribute('aria-label', 'Parámetro'); let has = false;
+      for (const [gl, items] of groups) { if (!items.length) continue; const og = document.createElement('optgroup'); og.label = gl;
+        for (const t of items) { const o = document.createElement('option'); o.value = t.k; o.textContent = t.l; og.appendChild(o); if (t.k === m.t) has = true; } s2.appendChild(og); }
+      if (!has) { const T = TARGETS.find(t => t.k === m.t) || MOD_INFO.get(m.t); const o = document.createElement('option'); o.value = m.t; o.textContent = (T && T.l) || m.t; s2.prepend(o); }
+      s2.value = m.t;
+      const r = document.createElement('input'); r.type = 'range'; r.min = -1; r.max = 1; r.step = 0.01; r.value = m.a; r.setAttribute('aria-label', 'Cantidad');
+      const o = document.createElement('output'); o.textContent = Math.round(m.a * 100) + '%';
+      const x = document.createElement('button'); x.textContent = '×'; x.setAttribute('aria-label', 'Quitar'); x.style.padding = '0';
+      s1.onchange = () => { m.s = s1.value; dirty(); }; s2.onchange = () => { m.t = s2.value; dirty(); };
+      r.oninput = () => { m.a = +r.value; o.textContent = Math.round(m.a * 100) + '%'; dirty(); };
+      x.onclick = () => { cur.mods.splice(i, 1); buildMods(); dirty(); };
+      const wrap = document.createElement('div'); wrap.style.display = 'grid'; wrap.style.gap = '2px'; wrap.append(r, o);
+      row.append(s1, s2, wrap, x); el.appendChild(row);
+    });
+  }
+}
+function addMod() { const own = famParams(), pick = [/bright|brillo|glow|resplandor/i, /amp|altura|relieve|width|grosor/i, /zoom|speed|velocidad|flow|flujo/i].map(re => own.find(q => re.test(q.k + ' ' + q.l))).find(Boolean) || own[0];
+  const used = new Set((cur.mods || []).map(m => m.s)), s = ['low', 'mid', 'high', 'kick'].find(b => !used.has(b)) || 'low';
+  (cur.mods ||= []).push({ t: pick ? pick.k : 'bright', s, a: 0.5 }); buildMods(); dirty(); }
+$('addmod').onclick = addMod;
+// ---------- panel apilable (tipo Lightroom) ----------
+// Tres módulos: Biblioteca (presets y proyectos), Efecto (todo lo del preset que se ve, en una columna: los mandos de su efecto,
+// la imagen y la música) y Escena (capas, cámara/fuente y audio). Ya no hay pestañas de efecto: el panel enseña siempre el efecto
+// del preset actual, que se elige en el desplegable de arriba. Cada grupo se pliega por su cuenta y se recuerda.
+const sheetBody = document.querySelector('#sheet .body');
+(() => { const pane = document.createElement('section'); pane.className = 'pane'; pane.id = 'p-music';
+  pane.innerHTML = '<h3>Música → movimiento</h3><p class="note">Qué mueve cada banda (graves, medios, agudos o golpe) en este preset. Cantidad negativa = al revés.</p><div class="modlist"></div><button class="addmod2">Añadir asignación</button>';
+  pane.querySelector('.addmod2').onclick = addMod; sheetBody.appendChild(pane); })();
+for (const id of ['p-params', 'p-music', 'p-layers', 'p-source', 'p-audio']) sheetBody.appendChild($(id));
+$('p-presets').after($('p-projects'));
+// filas de botones excluyentes → desplegable (o conmutador si son 2-3 opciones cortas); las paletas, solo con sus tiras de color
+const DDL = { views: 'Vista', pals: 'Paleta', blends: 'Mezcla', m2src: 'Fuente B', m2mode: 'Mezcla', m2wipe: 'Cortinilla', wmode: 'Retardo', wmirror: 'Espejo',
+  nTape: 'Cinta', nLines: 'Líneas', lmorder: 'Orden', lmpals: 'Guion', fxsrc: 'Cara', hdeng: 'Motor', hdmodes: 'Acabado', hdpals: 'Colores', grpats: 'Patrón',
+  grpals: 'Paleta', grsrc: 'Fuente', grcam: 'Cámara', famode: 'Captura', faloop: 'Bucle', fadir: 'Líneas', fapals: 'Color', phmodes: 'Motor', mzpals: 'Paleta',
+  cfpals: 'Paleta', cstyles: 'Estilo', ccstyles: 'Personajes', sxpals: 'Paleta', sxmodes: 'Color', sypals: 'Paleta', crpals: 'Paleta', crmodes: 'Trazo',
+  ssrc: 'Relieve', fshapes: 'Forma', frender: 'Render', fcomp: 'Combinar', bmodes: 'Efecto', baxes: 'Eje', vmodes: 'Algoritmo', engines: 'Modelo' };
+const isPgrid = el => el && (el.classList.contains('pgrid') || /plist$|favlist/.test(el.id));
+const isKbox = el => el && (el.classList.contains('kbox') || /(knobs|faders)$|^phk_/.test(el.id));
+function swStrip(btn) { const w = document.createElement('span'); w.className = 'ddsw';
+  if (btn) for (const e of btn.querySelectorAll('i[style], .swatch b')) { const x = document.createElement('b'); x.style.background = e.style.background; w.appendChild(x); }
+  return w; }
+function closeDD(except) { document.querySelectorAll('.dd.open').forEach(x => { if (x === except) return; x.classList.remove('open'); x.querySelector('.ddb').setAttribute('aria-expanded', 'false'); }); }
+function ddify(id, label) {
+  const c = $(id); if (!c || c.closest('.dd')) return;
+  const prev = c.previousElementSibling, nx = c.nextElementSibling;
+  if (prev && prev.matches('p.note') && !prev.id && prev.textContent.trim().length < 40) prev.remove();
+  else if (prev && prev.tagName === 'H3' && (prev.textContent.trim().toLowerCase() === label.toLowerCase() || !nx || nx.tagName === 'H3' || isKbox(nx) || DDL[nx.id] || (nx.matches('p.note') && DDL[nx.nextElementSibling?.id]))) prev.remove();
+  const dd = document.createElement('div'); dd.className = 'dd'; c.before(dd);
+  const row = document.createElement('div'); row.className = 'ddr';
+  const l = document.createElement('span'); l.className = 'ddl'; l.textContent = label; l.title = label;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'ddb'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', label);
+  b.innerHTML = '<span class="ddv"></span><i aria-hidden="true">▾</i>'; row.append(l, b); dd.append(row, c); c.classList.add('ddo');
+  const tog = [...c.children].filter(x => x.id); if (tog.length) { const t = document.createElement('div'); t.className = 'btns'; t.append(...tog); dd.after(t); }
+  const opts = () => [...c.children].filter(x => !x.id);
+  const refresh = () => { const os = opts(), pal = os.some(x => x.dataset.p); dd.classList.toggle('pal', pal);
+    const tl = os.reduce((a, x) => a + x.textContent.trim().length, 0), seg = !pal && (os.length === 2 && tl <= 18 || os.length === 3 && tl <= 13);
+    if (seg !== dd.classList.contains('seg')) { dd.classList.toggle('seg', seg); (seg ? row : dd).appendChild(c); }
+    const on = os.find(x => x.classList.contains('on')), v = b.firstChild;
+    if (pal) { if (on) v.replaceChildren(swStrip(on)); else v.textContent = '—'; b.setAttribute('aria-label', label + ': ' + (on ? on.dataset.p : '—'));
+      os.forEach(x => { if (x.getAttribute('aria-label') !== x.dataset.p) { x.setAttribute('aria-label', x.dataset.p); x.title = x.dataset.p; } }); }
+    else { v.textContent = on ? on.textContent.trim() : '—'; b.setAttribute('aria-label', label + ': ' + v.textContent); } };
+  b.onclick = () => { const o = !dd.classList.contains('open'); closeDD(dd); dd.classList.toggle('open', o); b.setAttribute('aria-expanded', o);
+    if (o) requestAnimationFrame(() => { const on = c.querySelector('.on'); (on || c).scrollIntoView({ block: 'nearest' }); }); };
+  c.addEventListener('click', e => { if (e.target.closest('button') && !dd.classList.contains('seg')) setTimeout(() => { dd.classList.remove('open'); b.setAttribute('aria-expanded', 'false'); }, 0); });
+  new MutationObserver(refresh).observe(c, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); refresh();
+}
+for (const [id, l] of Object.entries(DDL)) ddify(id, l);
+// cada pestaña → grupos plegables: cada título abre un grupo; las explicaciones largas van juntas al final, en «Cómo funciona» (plegado)
+function lrify(pane, title, keyBase = pane.id, nOpen = 2) {
+  if (pane.dataset.lr) return; pane.dataset.lr = 1; let cs = null, n = 0; const help = [];
+  const sec = t => mkSec(t, keyBase + '/' + t, n++ < nOpen);
+  for (const kid of [...pane.children]) {
+    if (kid.tagName === 'H3') { if (isPgrid(kid.nextElementSibling)) continue; cs = sec(kid.textContent.trim()); kid.replaceWith(cs.s); continue; }
+    if (isPgrid(kid) || kid.id === 'alllist' || (kid.tagName === 'INPUT' && kid.type === 'file')) continue;
+    if (isKbox(kid) || kid.querySelector('.lr, h3')) { if (kid.querySelector('h3') && !kid.querySelector('.lr')) lrify(kid, title, keyBase, 0); cs = null; continue; }
+    if (kid.matches('p.note') && !kid.id && kid.textContent.length > 150) { help.push(kid); continue; }
+    if (!cs) { cs = sec(n === 0 ? title : kid.querySelector('input[type=color]') || kid.matches('.row:has(input[type=color])') ? 'Colores' : 'Más opciones'); kid.before(cs.s); }
+    cs.b.appendChild(kid);
+  }
+  if (help.length) { const h = mkSec('Cómo funciona', keyBase + '/help', false); h.s.classList.add('help'); h.b.append(...help); pane.appendChild(h.s); }
+  if (nOpen) mergeDup(pane);
+}
+function mergeDup(pane) { const seen = {}; const tt = s => s.querySelector('.lrh span').textContent.trim().toLowerCase();
+  for (const s of [...pane.querySelectorAll('.lr')]) { if (s.closest('.phk')) continue; const t = tt(s), f = seen[t]; if (!f) { seen[t] = s; continue; }
+    f.querySelector('.lrb').append(...s.querySelector('.lrb').childNodes); s.remove(); } }
+const FXTAB = {}; document.querySelectorAll('.tabs button[data-sec="fx"]').forEach(b => FXTAB[b.textContent.trim()] = b.dataset.tab);
+for (const [fam, tab] of Object.entries(FXTAB)) { const p = $('p-' + tab); if (p) lrify(p, fam); }
+$('p-params').dataset.lr = 1;
+lrify($('p-music'), 'Música', 'p-music', 0);
+lrify($('p-presets'), 'Presets'); lrify($('p-projects'), 'Proyectos'); lrify($('p-layers'), 'Capas'); lrify($('p-source'), 'Cámara', 'p-source', 1); lrify($('p-audio'), 'Audio', 'p-audio', 1);
+{ const m = $('mods')?.closest('.lr'); if (m) m.hidden = true; }   // las asignaciones de música ya están en Efecto
+const MODS = { lib: ['p-presets', 'p-projects'], scene: ['p-layers', 'p-source', 'p-audio'] };
+const famPane = () => 'p-' + (FXTAB[famOf(cur)] || 'cloud');
+let curSec = null, lastFamPane = null; const secScroll = {};
+function paneIds(sec) { return sec === 'fx' ? [famPane(), 'p-params', 'p-music'] : MODS[sec] || []; }
+function showSec(sec) {
+  if (curSec) secScroll[curSec] = sheetBody.scrollTop;
+  curSec = sec; store.set('lrSec', sec); closeDD();
+  document.querySelectorAll('.secs button').forEach(x => { x.classList.toggle('on', x.dataset.sec === sec); x.setAttribute('aria-selected', x.dataset.sec === sec); });
+  const ids = paneIds(sec); document.querySelectorAll('#sheet .pane').forEach(p => p.classList.toggle('on', ids.includes(p.id)));
+  if (sec === 'lib') renderProjects();
+  if (sec === 'fx') { buildMods(); lastFamPane = ids[0]; if (cur.view === 'synth') setTimeout(() => { try { drawPad(); } catch {} }, 60); }
+  sheetBody.scrollTop = secScroll[sec] || 0;
+}
+// al cambiar de preset (desde arriba o con gestos) el módulo Efecto enseña el efecto nuevo
+function syncFxPane() { if (curSec !== 'fx') return; const id = famPane(); if (id === lastFamPane) return; lastFamPane = id; closeDD();
+  const ids = paneIds('fx'); document.querySelectorAll('#sheet .pane').forEach(p => p.classList.toggle('on', ids.includes(p.id))); sheetBody.scrollTop = 0;
+  if (cur.view === 'synth') setTimeout(() => { try { drawPad(); } catch {} }, 60); }
+function openTab(tab) { const b = document.querySelector(`.tabs button[data-tab="${tab}"]`); if (!b) return; showSec(b.dataset.sec);
+  if (b.dataset.sec === 'fx') return; const p = $('p-' + tab), sc = p && p.querySelector('.lr:not([hidden])');
+  if (sc) { if (!sc.classList.contains('open')) sc.setOpen(true); requestAnimationFrame(() => p.scrollIntoView({ block: 'start' })); } }
+// sin los recuadros de presets, rememberTab sigue sabiendo cuál fue el último preset de cada efecto
+const tabPre = store.get('tabPre', {});
+function tabPresets(tab) { const pane = $('p-' + tab); if (!pane) return []; const out = []; all().forEach((p, i) => { const el = plistOf(p); if (el && pane.contains(el)) out.push(i); }); return out; }
+document.querySelectorAll('.secs button').forEach(b => b.onclick = () => showSec(b.dataset.sec));
+showSec(store.get('lrSec', 'fx'));
+// plegar o desplegar todos los grupos del módulo abierto
+$('lrfold').onclick = () => { const L = [...document.querySelectorAll('#sheet .pane.on .lr:not([hidden])')]; if (!L.length) return;
+  const any = L.some(x => x.classList.contains('open')); L.forEach(x => x.setOpen(!any)); closeDD(); if (any) sheetBody.scrollTop = 0; };
+function syncPanel() { document.body.classList.toggle('panel', !$('sheet').classList.contains('closed')); }
+$('menu').onclick = () => { $('sheet').classList.toggle('closed'); syncPanel(); };
+$('close').onclick = () => { $('sheet').classList.add('closed'); syncPanel(); };
+new MutationObserver(syncPanel).observe($('sheet'), { attributes: true, attributeFilter: ['class'] });
+for (const [id, key, def] of [['atk', 'attack', 0.6], ['rel', 'release', 0.6], ['gate', 'gate', 0.05]]) {
+  audio[key] = store.get(key, def); $(id).value = audio[key]; $(id + 'v').textContent = (+audio[key]).toFixed(2);
+  $(id).oninput = () => { audio[key] = +$(id).value; $(id + 'v').textContent = audio[key].toFixed(2); store.set(key, audio[key]); };
+}
+$('camgo').onclick = async () => { try { await startCamera(); toast('Cámara activa'); } catch (e) { toast('Cámara no disponible: ' + e.message); } };
+$('cams').onchange = () => { if (camStream) startCamera().catch(e => toast(e.message)); };
+$('filego').onclick = () => $('file').click();
+$('file').onchange = async () => { const f = $('file').files[0]; if (f) { try { await openFile(f); hideStart(); } catch (e) { toast('No se pudo abrir: ' + e.message); } } };
+$('mirror').onchange = () => { cur.mirror = $('mirror').checked; dirty(); };
+let tvMode = store.get('tv', false); $('tv').checked = tvMode; $('tv').onchange = () => { tvMode = $('tv').checked; store.set('tv', tvMode); poke(); };
+$('hudchk').onchange = () => { document.querySelector('.hud').style.display = $('hudchk').checked ? '' : 'none'; };
+$('fpscap').value = String(fpsCap); $('fpscap').onchange = () => { fpsCap = +$('fpscap').value; store.set('fpsCap', fpsCap); };
+$('autoq').checked = autoQ; $('autoq').onchange = () => { autoQ = $('autoq').checked; qAuto = 1; store.set('autoQ', autoQ); };
+$('quality').value = quality; $('qualityv').textContent = Math.round(quality * 100) + '%';
+$('quality').oninput = () => { quality = +$('quality').value; $('qualityv').textContent = Math.round(quality * 100) + '%'; store.set('quality', quality); };
+// proyector por cable (app Android): ⛶ manda los visuales al proyector y el teléfono se queda con los controles
+const APK = 'https://github.com/rafaelrr1981/visuales-fiesta/releases/download/android/LeaFar-Visuals.apk';
+const proj = new Projector(canvas, {
+  toast,
+  state(on, p) { document.body.classList.toggle('proj', on); if (on) { const z = p.size(); document.body.style.setProperty('--pa', (z.w / z.h).toFixed(4)); document.body.classList.remove('hidden'); }
+    $('fs').classList.toggle('on', on); $('fs').setAttribute('aria-label', on ? 'Dejar de proyectar' : 'Pantalla completa');
+    $('projbadge').textContent = !on ? '' : p.mode === 'jpeg' ? '● EN EL PROYECTOR (modo básico)' : p.live ? '● EN EL PROYECTOR' : '● CONECTANDO CON EL PROYECTOR…'; },
+});
+$('projnote').innerHTML = LF ? 'Conecta el proyector por USB-C → HDMI (si el teléfono pregunta, elige duplicar la pantalla, no DeX) y pulsa ⛶: los visuales salen solo por el proyector y el teléfono se queda con los controles y una vista previa. Vuelve a pulsar ⛶ para dejar de proyectar. Deja la app abierta en el teléfono mientras proyectas.'
+  : 'En Android el navegador solo puede duplicar la pantalla por HDMI. Para mandar los visuales al proyector y quedarte con los controles en el teléfono (como la galería o el reproductor de vídeo), instala la app <a href="' + APK + '">Lea-Far Visuals para Android (.apk)</a>: es esta misma web, siempre actualizada.';
+$('fs').onclick = async () => {
+  if (proj.on) { proj.stop(); return; }
+  if (LF) { if (proj.available) proj.start(); else { try { LF.immersive(!LF.isImmersive()); } catch {} toast('No hay proyector conectado: conéctalo por USB-C → HDMI y vuelve a pulsar ⛶'); } return; }
+  try { if (document.fullscreenElement) await document.exitFullscreen(); else { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); try { await screen.orientation.lock?.('landscape'); } catch {} } }
+  catch { toast('Pantalla completa no disponible aquí'); }
+};
+
+// ocultar controles (modo TV) y gestos sobre la imagen
+let idleT; function poke() { document.body.classList.remove('hidden'); clearTimeout(idleT); if (tvMode && !proj.on) idleT = setTimeout(() => { document.body.classList.add('hidden'); $('sheet').classList.add('closed'); }, 3000); }
+// tocar la imagen ya no muestra los controles por sí solo: lo decide el toque (los gestos no deben destapar la interfaz)
+['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, e => { if (e.target !== canvas) poke(); }, { passive: true }));
+
+// ---------- gestos táctiles sobre la imagen ----------
+const ALLP = {};
+for (const L of [WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, CIRC_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
+  for (const p of L) if (!ALLP[p.k]) ALLP[p.k] = { ...p, d: p.d ?? DEFAULTS[p.k] };
+ALLP.tbar = { k: 'tbar', l: 'T-BAR', min: 0, max: 1, d: 1 }; ALLP.m2t = { k: 'm2t', l: 'T-BAR', min: 0, max: 1, d: 0 };
+let gestOn = store.get('gestures', true);
+const gs = { slot: null, base: 0, seekT: 0 };
+const vidMode = () => lm.player && lm.M && (cur.view === 'long' || lm.src) ? 'montage' : srcKind === 'file' && !image && video.src && !lm.src ? 'file' : null;
+const curSpec = () => gestureSpec(famOf(cur), cur, vidMode());
+const gval = k => cur[k] ?? ALLP[k]?.d ?? 0;
+function syncParam(k) {
+  const v = cur[k], p = ALLP[k]; if (knobUI[k]) drawKnob(k);
+  const r = $('prm-' + k); if (r) { r.value = v; if (r.previousElementSibling) r.previousElementSibling.textContent = fmt(p, v); }
+  if (k === 'tbar' || k === 'm2t') $(k).value = v; if (k === 'm2t') take = null;
+}
+let hudT;
+function ghud(label, value, f) {
+  const h = $('ghud'); h.querySelector('b').textContent = label; h.querySelector('i').textContent = value;
+  const s = h.querySelector('span'); s.style.visibility = f == null ? 'hidden' : ''; if (f != null) s.firstElementChild.style.left = (Math.max(0, Math.min(1, f)) * 100) + '%';
+  h.classList.add('on'); clearTimeout(hudT); if (!gs.live) hudT = setTimeout(() => h.classList.remove('on'), 900);   // visible mientras dura el gesto
+}
+function showParam(k) { const p = ALLP[k]; ghud(p.l, kfmt(p, cur[k]), (cur[k] - p.min) / (p.max - p.min)); }
+function gApply(slot, g, d) {
+  const p = ALLP[slot.k], span = p.max - p.min, sg = slot.inv ? -1 : 1, b = gs.base; let v;
+  if (g === 'r3') v = b + d * 180 / Math.PI * 1.25;
+  else if (g === 'r2') v = b + d / Math.PI * span * 0.9;                                       // media vuelta de muñeca ≈ todo el recorrido                                        // media vuelta de muñeca ≈ media vuelta de color
+  else if (g[0] === 'p') v = slot.mul ? (slot.inv ? b / d : b * d) : b + Math.log2(d) * span * 0.6 * sg;
+  else if (slot.st) v = b + Math.trunc(d / slot.st) * sg;                                  // a saltos (escenas)
+  else v = b + d * span * (g[1] === '1' && g[0] === 'v' ? 1.1 : 1) * sg;
+  v = slot.wrap ? ((v - p.min) % span + span) % span + p.min : Math.min(p.max, Math.max(p.min, v));
+  if (p.step >= 1) v = Math.round(v);
+  cur[slot.k] = v; syncParam(slot.k); showParam(slot.k);
+}
+const tfmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+function scrub(d, end) {
+  const vm = vidMode(), now = performance.now();
+  if (vm === 'montage') { const M = lm.M, span = Math.min(60, Math.max(8, M.total * 0.5)), t = ((gs.base + d * span) % M.total + M.total) % M.total;
+    if (end || now - gs.seekT > 80) { gs.seekT = now; lm.player.seek(t); } ghud(d < 0 ? '◀◀ Rebobinar' : 'Avanzar ▶▶', tfmt(t) + ' / ' + tfmt(M.total), t / M.total); return; }
+  if (vm === 'file' && video.duration) { const T = video.duration, span = Math.min(60, Math.max(8, T * 0.5)), t = Math.min(T - 0.05, Math.max(0, gs.base + d * span));
+    if (end || now - gs.seekT > 70) { gs.seekT = now; video.currentTime = t; } ghud(d < 0 ? '◀◀ Rebobinar' : 'Avanzar ▶▶', tfmt(t) + ' / ' + tfmt(T), t / T); }
+}
+function playPause() {
+  const vm = vidMode();
+  if (vm === 'montage') { $('lmplay').click(); ghud('Montaje', lm.player && lm.player.playing ? '▶ Reproducir' : '❚❚ Pausa'); return; }
+  if (vm === 'file') { if (video.paused) video.play().catch(() => {}); else video.pause(); ghud('Vídeo', video.paused ? '❚❚ Pausa' : '▶ Reproducir'); }
+}
+function resetGestures() {
+  const orig = all()[curIdx] || {}, sp = curSpec();
+  for (const g of ['v1', 'h1', 'p2', 'p3', 'v2', 'h2', 'r2', 'r3']) { const k = sp[g] && sp[g].k; if (!k) continue; cur[k] = orig[k] ?? ALLP[k]?.d ?? cur[k]; syncParam(k); }
+  dirty(); ghud('Gestos', 'Valores del preset');
+}
+// leyenda: qué hace cada gesto en el preset abierto (panel y al mantener pulsado)
+function gestRows() {
+  const sp = curSpec(), N = GESTURE_NAMES, lab = s => s.act === 'scrub' ? 'Rebobinar / avanzar' : ALLP[s.k]?.l || s.k;
+  const rows = ['xy1', 'v1', 'h1', 'p2', 'p3', 'v2', 'h2', 'r2', 'r3'].filter(g => sp[g]).map(g => [N[g], sp[g].act === 'mix' ? 'Mezclador de las 4 esquinas (A·B·C·D)' : lab(sp[g])]);
+  rows.push([N.t2, sp.t2 === 'play' ? 'Reproducir / pausa' : 'Volver a los valores del preset'], [N.t1, 'Mostrar u ocultar los controles']);
+  return rows;
+}
+function renderGestList() {
+  const html = gestRows().map(([g, l]) => `<div><b>${g}</b><span>${l}</span></div>`).join('');
+  $('gestlist').innerHTML = html; $('glegend').innerHTML = `<h4>${cur.name}</h4>` + html; $('gestchk').checked = gestOn;
+}
+window.__g = { ff: cv => fullFace(cv), cur: () => cur, spec: () => curSpec(), sel: i => selectPreset(i), names: () => all().map(p => p.name), vid: () => ({ t: video.currentTime, paused: video.paused }), gest: () => gest, R: () => R,
+  wAdd: async (kind, url) => { const b = await (await fetch(url)).blob(); await addWorldItem(kind, await fileCanvas(b)); return wItems.map(i => [i.type, i.sub || i.cat, i.name]); }, wItems: () => wItems };   // para las pruebas automáticas
+$('gestchk').onchange = () => { gestOn = $('gestchk').checked; store.set('gestures', gestOn); };
+// mezclador sobre la imagen: ligero mientras se arrastra (solo los valores), y al soltar se refresca el panel
+function padLive() { const { x, y } = syPad, w = [(1 - x) * (1 - y), x * (1 - y), (1 - x) * y, x * y], top = w.indexOf(Math.max(...w));
+  for (const q of SYN_PARAMS) cur[q.k] = q.step ? syCorners[top][q.k] : w.reduce((s, wi, i) => s + wi * syCorners[i][q.k], 0);
+  for (const k of SYCOL) cur[k] = xh([0, 1, 2].map(c => w.reduce((s, wi, i) => s + wi * hx(syCorners[i][k])[c], 0)));
+  cur.syMod = clone(syCorners[top].syMod); cur.syPal = ''; }
+function mixHud() { const { x, y } = syPad, w = [(1 - x) * (1 - y), x * (1 - y), (1 - x) * y, x * y];
+  ghud('Mezclador', w.map((v, i) => 'ABCD'[i] + ' ' + Math.round(v * 100)).join(' · '), x); }
+let legT;
+const gest = new Gestures(canvas, ev => {
+  if (ev.type === 'tap') {
+    if (ev.n === 2) { const sp = curSpec(); if (sp.t2 === 'play') playPause(); else if (gestOn) resetGestures(); return; }
+    if (ev.n === 1 && isWorld(cur) && R && R.world && ev.x != null) { const r = canvas.getBoundingClientRect(), res = R.world.hit((ev.x - r.left) / r.width, (ev.y - r.top) / r.height);
+      if (res) { if (res.remove) removeWorldItem(res.remove.id); return; } }
+    if (ev.n !== 1 || (cur.view === 'cflow' && cur.cfFinger)) return;
+    if (!$('sheet').classList.contains('closed')) $('sheet').classList.add('closed');
+    else if (document.body.classList.contains('hidden')) poke(); else document.body.classList.add('hidden');
+    return;
+  }
+  if (ev.type === 'hold') { if (!gestOn || (R && R.world && R.world.drag)) return; renderGestList(); clearTimeout(legT); $('glegend').classList.add('on'); return; }
+  if (ev.type === 'holdend') { legT = setTimeout(() => $('glegend').classList.remove('on'), 1600); return; }
+  if (ev.type === 'wheel') { if (!gestOn) return; const s = curSpec().p2; if (!s || !s.k) return; gs.base = gval(s.k); gApply(s, 'p2', ev.s); dirty(); return; }
+  const g = ev.g;
+  if (ev.type === 'start') gs.live = true;
+  if (ev.type === 'end') { gs.live = false; clearTimeout(hudT); hudT = setTimeout(() => $('ghud').classList.remove('on'), 900); }
+  if (!gestOn) return;
+  if (ev.type === 'start' && R && R.world && R.world.drag) { gs.slot = null; return; }   // arrastrando algo en un mundo
+  if (ev.type === 'start') {
+    $('glegend').classList.remove('on');
+    const s = curSpec()[g]; gs.slot = s || null; if (!s) return;
+    if ((g === 'v1' || g === 'h1') && cur.view === 'cflow' && cur.cfFinger) { gs.slot = null; return; }   // pintando con el dedo
+    if (s.act === 'scrub') { const vm = vidMode(); gs.base = vm === 'montage' ? lm.player.lastTau : video.currentTime; scrub(0); return; }
+    if (s.act === 'mix') { gs.base = { ...syPad }; mixHud(); return; }
+    if (s.k === 'fxScene' && cur.hdFx && R && R.head && R.head.fx) { cur.fxScene = R.head.fx.lastSP = R.head.fx.sc; }   // las escenas siguen desde la que se ve
+    gs.base = gval(s.k); showParam(s.k); return;
+  }
+  const s = gs.slot; if (!s) return;
+  if (s.act === 'scrub') { scrub(ev.d, ev.type === 'end'); return; }
+  if (s.act === 'mix') { if (ev.type === 'end') { gs.slot = null; padMix(); return; } syPad = { x: Math.max(0, Math.min(1, gs.base.x + ev.d[0] * 1.3)), y: Math.max(0, Math.min(1, gs.base.y + ev.d[1] * 1.3)) }; padLive(); mixHud(); return; }
+  gApply(s, g, ev.d);
+  if (ev.type === 'end') { gs.slot = null; dirty(); }
+});
+gest.free1 = () => gestOn && !!curSpec().xy1;
+addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '') || $('dlg').open) return; if (e.key === 'ArrowRight') selectPreset(curIdx + 1); if (e.key === 'ArrowLeft') selectPreset(curIdx - 1); if (e.key === 'h') document.body.classList.toggle('hidden'); });
+
+// ---------- capas (como en Photoshop) ----------
+const BLENDS = ['Normal', 'Oscurecer', 'Multiplicar', 'Subexposición de color', 'Aclarar', 'Trama', 'Sobreexposición de color', 'Sobreexposición lineal (añadir)',
+  'Superponer', 'Luz suave', 'Luz fuerte', 'Diferencia', 'Exclusión', 'Restar'];
+let layers = [{ id: 'main', kind: 'main', name: 'Efecto principal', mode: 0, opacity: 1, visible: true }];
+let layerSeq = 0;
+function addLayerFromFile(f, quiet) {
+  const url = URL.createObjectURL(f); const isImg = f.type.startsWith('image/');
+  const el = isImg ? new Image() : document.createElement('video');
+  const L = { id: 'L' + (++layerSeq), kind: 'video', name: f.name.replace(/\.[^.]+$/, ''), mode: 5, opacity: 1, visible: true, fit: 'cover', sound: false, el, img: isImg, tex: gl.createTexture(), w: 0, h: 0, file: f };
+  gl.bindTexture(gl.TEXTURE_2D, L.tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  if (isImg) { el.onload = () => { L.dirty = true; }; el.src = url; }
+  else { el.src = url; el.loop = true; el.muted = true; el.playsInline = true; el.play().catch(() => addEventListener('pointerdown', () => el.play().catch(() => {}), { once: true })); }
+  if (quiet) return L;
+  layers.unshift(L); renderLayers(); hideStart(); return L;
+}
+function disposeLayer(L) { try { L.el.pause?.(); URL.revokeObjectURL(L.el.src); L.el.removeAttribute('src'); gl.deleteTexture(L.tex); if (L.maskTex) gl.deleteTexture(L.maskTex); } catch {} }
+$('addvid').onclick = () => $('vidfile').click();
+$('vidfile').onchange = () => { for (const f of $('vidfile').files) addLayerFromFile(f); $('vidfile').value = ''; toast('Capa añadida'); };
+function renderLayers() {
+  const box = $('layers'); box.innerHTML = '';
+  layers.forEach((L, li) => {
+    // ＋ entre capa y capa: inserta una máscara de nodos para la capa de debajo
+    if (L.kind !== 'mask' && !(li > 0 && layers[li - 1].kind === 'mask')) {
+      const plus = document.createElement('button'); plus.className = 'mkplus'; plus.textContent = '＋'; plus.title = 'Máscara para «' + L.name + '»';
+      plus.setAttribute('aria-label', 'Añadir máscara a ' + L.name); plus.onclick = () => addMask(L); box.appendChild(plus); }
+    if (L.kind === 'mask') { box.appendChild(maskRow(L)); return; }
+    const row = document.createElement('div'); row.className = 'layer' + (L.kind === 'main' ? ' main' : ''); row.dataset.id = L.id;
+    const head = document.createElement('div'); head.className = 'lh';
+    const grip = document.createElement('button'); grip.className = 'grip'; grip.textContent = '⠿'; grip.setAttribute('aria-label', 'Arrastrar para ordenar');
+    const eye = document.createElement('button'); eye.textContent = L.visible ? '👁' : '—'; eye.setAttribute('aria-label', 'Mostrar u ocultar');
+    eye.onclick = () => { L.visible = !L.visible; eye.textContent = L.visible ? '👁' : '—'; };
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = L.name;
+    head.append(grip, eye, nm);
+    if (L.kind !== 'main') { const del = document.createElement('button'); del.textContent = '×'; del.setAttribute('aria-label', 'Quitar capa');
+      del.onclick = () => { const i = layers.indexOf(L); if (i > 0 && layers[i - 1].kind === 'mask') layers.splice(i - 1, 1); layers = layers.filter(x => x !== L); try { L.el.pause?.(); URL.revokeObjectURL(L.el.src); gl.deleteTexture(L.tex); if (L.maskTex) gl.deleteTexture(L.maskTex); } catch {} renderLayers(); }; head.append(del); }
+    const r1 = document.createElement('div'); r1.className = 'lr';
+    const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Modo de fusión');
+    BLENDS.forEach((b, i) => { const o = document.createElement('option'); o.value = i; o.textContent = b; sel.appendChild(o); }); sel.value = L.mode;
+    sel.onchange = () => { L.mode = +sel.value; };
+    const op = document.createElement('div');
+    const opl = document.createElement('label'); opl.textContent = 'Opacidad ' + Math.round(L.opacity * 100) + '%';
+    const opr = document.createElement('input'); opr.type = 'range'; opr.min = 0; opr.max = 1; opr.step = 0.01; opr.value = L.opacity; opr.setAttribute('aria-label', 'Opacidad');
+    opr.oninput = () => { L.opacity = +opr.value; opl.textContent = 'Opacidad ' + Math.round(L.opacity * 100) + '%'; };
+    op.append(opl, opr); r1.append(sel, op);
+    row.append(head, r1);
+    if (L.kind !== 'main') {
+      const r2 = document.createElement('div'); r2.className = 'lr';
+      const fit = document.createElement('select'); fit.setAttribute('aria-label', 'Encaje');
+      [['cover', 'Llenar pantalla'], ['contain', 'Ajustar sin recortar']].forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l; fit.appendChild(o); });
+      fit.value = L.fit; fit.onchange = () => { L.fit = fit.value; };
+      r2.append(fit);
+      if (!L.img) { const lab = document.createElement('label'); lab.className = 'chk'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = L.sound;
+        cb.onchange = () => { L.sound = cb.checked; L.el.muted = !cb.checked; L.el.play().catch(() => {}); }; lab.append(cb, document.createTextNode(' Sonido')); r2.append(lab); }
+      row.append(r2);
+    }
+    dragRow(row, grip, box);
+    box.appendChild(row);
+  });
+  updateMasks();
+}
+// arrastrar para ordenar (funciona con el dedo y con el ratón)
+function dragRow(row, grip, box) {
+    grip.addEventListener('pointerdown', e => {
+      e.preventDefault(); row.classList.add('dragging');
+      const move = ev => {
+        const rows = [...box.children].filter(x => x !== row);
+        let before = null; for (const x of rows) { const r = x.getBoundingClientRect(); if (ev.clientY < r.top + r.height / 2) { before = x; break; } }
+        if (before) box.insertBefore(row, before); else box.appendChild(row);
+      };
+      const up = () => { removeEventListener('pointermove', move); row.classList.remove('dragging');
+        const order = [...box.children].filter(x => x.dataset.id).map(x => x.dataset.id); layers.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+        const mi = layers.findIndex(x => x.kind === 'main'), main = layers[mi];
+        if (main.mode === 0 && layers.slice(mi + 1).some(x => x.kind === 'video')) { main.mode = 5; toast('El efecto tiene fondo negro: lo paso a «Trama» para que se vean los vídeos de debajo'); }
+        renderLayers(); };
+      addEventListener('pointermove', move); addEventListener('pointerup', up, { once: true }); addEventListener('pointercancel', up, { once: true });
+    });
+}
+// ---------- máscaras de nodos (afectan a la capa de debajo) ----------
+let maskSeq = 0, mkEd = null;
+function maskTarget(M) { const i = layers.indexOf(M); for (let j = i + 1; j < layers.length; j++) if (layers[j].kind !== 'mask') return layers[j]; return null; }
+function addMask(target) {
+  const M = { id: 'M' + (++maskSeq), kind: 'mask', name: 'Máscara', visible: true, nodes: [], closed: false, invert: false, width: 24, feather: 0 };
+  layers.splice(layers.indexOf(target), 0, M); renderLayers(); editMask(M);
+}
+function maskRow(M) {
+  const row = document.createElement('div'); row.className = 'layer mask'; row.dataset.id = M.id;
+  const head = document.createElement('div'); head.className = 'lh';
+  const grip = document.createElement('button'); grip.className = 'grip'; grip.textContent = '⠿'; grip.setAttribute('aria-label', 'Arrastrar para ordenar');
+  const eye = document.createElement('button'); eye.textContent = M.visible ? '👁' : '—'; eye.setAttribute('aria-label', 'Activar o desactivar la máscara');
+  eye.onclick = () => { M.visible = !M.visible; eye.textContent = M.visible ? '👁' : '—'; updateMasks(); };
+  const T = maskTarget(M), nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = '◩ Máscara → ' + (T ? T.name : '—');
+  const del = document.createElement('button'); del.textContent = '×'; del.setAttribute('aria-label', 'Quitar máscara');
+  del.onclick = () => { layers = layers.filter(x => x !== M); renderLayers(); };
+  head.append(grip, eye, nm, del);
+  const r1 = document.createElement('div'); r1.className = 'lr mkr';
+  const ed = document.createElement('button'); ed.className = 'ib'; ed.innerHTML = icoSVG('pencil'); ed.title = 'Editar nodos'; ed.setAttribute('aria-label', 'Editar nodos'); ed.onclick = () => editMask(M);
+  const inv = document.createElement('button'); inv.className = 'ib'; inv.innerHTML = icoSVG('invert'); inv.title = 'Invertir máscara'; inv.setAttribute('aria-label', 'Invertir máscara'); inv.classList.toggle('on', M.invert); inv.onclick = () => { M.invert = !M.invert; inv.classList.toggle('on', M.invert); updateMasks(); };
+  const info = document.createElement('label'); info.textContent = M.nodes.length ? (M.closed ? 'Forma cerrada' : 'Líneas') + ' · ' + M.nodes.length + ' nodos' : 'Sin nodos todavía';
+  r1.append(ed, inv, info);
+  const r2 = document.createElement('div'); r2.className = 'lr';
+  const mkRange = (lab, key, max, unit) => { const d = document.createElement('div'), l = document.createElement('label'), r = document.createElement('input');
+    l.textContent = lab + ' ' + M[key] + unit; r.type = 'range'; r.min = key === 'width' ? 1 : 0; r.max = max; r.step = 1; r.value = M[key]; r.setAttribute('aria-label', lab);
+    r.oninput = () => { M[key] = +r.value; l.textContent = lab + ' ' + M[key] + unit; updateMasks(); }; d.append(l, r); return d; };
+  r2.append(mkRange('Ancho de línea', 'width', 300, ' px'), mkRange('Borde suave', 'feather', 60, ' px'));
+  row.append(head, r1, r2); dragRow(row, grip, $('layers')); return row;
+}
+// dibuja una máscara (blanco = se ve) en coordenadas de la pantalla
+function drawMask(ctx, M, w, h, k) {
+  ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+  if (M.feather > 0) ctx.filter = `blur(${M.feather * k}px)`;
+  ctx.fillStyle = ctx.strokeStyle = '#fff'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1, M.width * k);
+  const P = M.nodes.map(([x, y]) => [x * w, y * h]);
+  if (P.length) { ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length; i++) ctx.lineTo(P[i][0], P[i][1]);
+    if (M.closed && P.length >= 3) { ctx.closePath(); ctx.fill(); } else { if (P.length === 1) ctx.lineTo(P[0][0] + 0.01, P[0][1]); ctx.stroke(); } }
+  ctx.restore();
+  if (M.invert) { ctx.save(); ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.restore(); }
+}
+let mkTmp = null;
+function updateMasks() {
+  const cw = canvas.clientWidth || innerWidth, ch = canvas.clientHeight || innerHeight, k = Math.min(1, 1280 / Math.max(cw, ch)), w = Math.max(2, Math.round(cw * k)), h = Math.max(2, Math.round(ch * k));
+  const by = new Map();
+  layers.forEach(M => { if (M.kind !== 'mask' || !M.visible || !M.nodes.length) return; const T = maskTarget(M); if (T) (by.get(T) || by.set(T, []).get(T)).push(M); });
+  for (const L of layers) {
+    const ms = by.get(L);
+    if (!ms) { if (L.maskTex) { gl.deleteTexture(L.maskTex); L.maskTex = null; } continue; }
+    L.maskCv ||= document.createElement('canvas'); const cv = L.maskCv; cv.width = w; cv.height = h; const x = cv.getContext('2d');
+    if (ms.length === 1) drawMask(x, ms[0], w, h, k);
+    else { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); mkTmp ||= document.createElement('canvas'); mkTmp.width = w; mkTmp.height = h; const tx = mkTmp.getContext('2d');
+      for (const M of ms) { drawMask(tx, M, w, h, k); x.globalCompositeOperation = 'multiply'; x.drawImage(mkTmp, 0, 0); x.globalCompositeOperation = 'source-over'; } }
+    if (!L.maskTex) { L.maskTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, L.maskTex);
+      for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, v); }
+    gl.bindTexture(gl.TEXTURE_2D, L.maskTex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+  }
+}
+addEventListener('resize', () => { if (layers.some(L => L.kind === 'mask')) updateMasks(); });
+// editor de nodos sobre la imagen: toca para poner nodos, toca el primero para cerrar, arrastra para mover
+function editMask(M) {
+  mkEd = M; $('sheet').classList.add('closed'); document.body.classList.remove('hidden'); $('mkedit').hidden = false;
+  $('mkw').value = M.width; $('mkwv').textContent = M.width + ' px'; drawMkEdit(); updateMasks();
+}
+function mkDone() { if (!mkEd) return; mkEd = null; $('mkedit').hidden = true; renderLayers(); $('sheet').classList.remove('closed');
+  openTab('layers'); }
+function drawMkEdit() {
+  const M = mkEd; if (!M) return; const r = canvas.getBoundingClientRect(), svg = $('mksvg'), NS = 'http://www.w3.org/2000/svg';
+  svg.setAttribute('viewBox', `0 0 ${innerWidth} ${innerHeight}`); svg.innerHTML = '';
+  const P = M.nodes.map(([x, y]) => [r.left + x * r.width, r.top + y * r.height]), pts = P.map(p => p.join(',')).join(' ');
+  const mk = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); svg.appendChild(e); return e; };
+  if (P.length > 1) { const tag = M.closed ? 'polygon' : 'polyline';
+    if (!M.closed) mk(tag, { points: pts, fill: 'none', stroke: 'rgba(0,240,255,.18)', 'stroke-width': M.width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    mk(tag, { points: pts, fill: M.closed ? 'rgba(0,240,255,.08)' : 'none', stroke: '#000', 'stroke-width': 4 });
+    mk(tag, { points: pts, fill: 'none', stroke: '#00f0ff', 'stroke-width': 2, 'stroke-dasharray': '6 4' }); }
+  P.forEach(([x, y], i) => mk('rect', { x: x - 7, y: y - 7, width: 14, height: 14, fill: i === 0 && !M.closed && P.length >= 3 ? '#ff2e6a' : '#000', stroke: i === 0 ? '#ff2e6a' : '#00f0ff', 'stroke-width': 2 }));
+  $('mkinfo').textContent = !P.length ? 'Toca la imagen para poner el primer nodo' : M.closed ? 'Forma cerrada: arrastra los nodos o toca una línea para añadir uno' : P.length < 3 ? 'Sigue poniendo nodos (abiertos son líneas)' : 'Toca el nodo rosa para cerrar la forma, o «Listo» para dejar líneas';
+  $('mkinv').classList.toggle('on', M.invert); $('mkwrap').style.opacity = M.closed ? 0.45 : 1;
+}
+{ let drag = -1, raf = 0;
+  const pos = e => { const r = canvas.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+  const refresh = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; drawMkEdit(); updateMasks(); }); };
+  $('mksvg').addEventListener('pointerdown', e => { const M = mkEd; if (!M) return; e.preventDefault(); const r = canvas.getBoundingClientRect(), p = pos(e);
+    const px = n => [n[0] * r.width, n[1] * r.height], q = px(p); let hit = -1, bd = 26;
+    M.nodes.forEach((n, i) => { const a = px(n), d = Math.hypot(a[0] - q[0], a[1] - q[1]); if (d < bd) { bd = d; hit = i; } });
+    if (hit === 0 && !M.closed && M.nodes.length >= 3) { M.closed = true; refresh(); return; }
+    if (hit >= 0) drag = hit;
+    else if (!M.closed) { M.nodes.push(p); drag = M.nodes.length - 1; }
+    else { let bs = -1, bdist = 24; for (let i = 0; i < M.nodes.length; i++) { const a = px(M.nodes[i]), b = px(M.nodes[(i + 1) % M.nodes.length]), dx = b[0] - a[0], dy = b[1] - a[1];
+        const t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(a[0] + t * dx - q[0], a[1] + t * dy - q[1]); if (d < bdist) { bdist = d; bs = i; } }
+      if (bs >= 0) { M.nodes.splice(bs + 1, 0, p); drag = bs + 1; } }
+    $('mksvg').setPointerCapture(e.pointerId); refresh(); });
+  $('mksvg').addEventListener('pointermove', e => { if (drag < 0 || !mkEd) return; mkEd.nodes[drag] = pos(e); refresh(); });
+  const end = () => { drag = -1; }; $('mksvg').addEventListener('pointerup', end); $('mksvg').addEventListener('pointercancel', end);
+  $('mkundo').onclick = () => { const M = mkEd; if (!M) return; if (M.closed) M.closed = false; else M.nodes.pop(); refresh(); };
+  $('mkinv').onclick = () => { if (!mkEd) return; mkEd.invert = !mkEd.invert; refresh(); };
+  $('mkw').oninput = () => { if (!mkEd) return; mkEd.width = +$('mkw').value; $('mkwv').textContent = mkEd.width + ' px'; refresh(); };
+  $('mkok').onclick = mkDone;
+  addEventListener('resize', () => mkEd && refresh()); }
+renderLayers();
+function uploadLayers() {
+  for (const L of layers) {
+    if (L.kind !== 'video' || !L.visible) continue;
+    const el = L.el;
+    if (L.img) { if (!L.dirty) continue; L.dirty = false; L.w = el.naturalWidth; L.h = el.naturalHeight; }
+    else { if (el.readyState < 2) continue; L.w = el.videoWidth; L.h = el.videoHeight; }
+    gl.bindTexture(gl.TEXTURE_2D, L.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, el);
+  }
+}
+
+// ---------- proyectos (disquete): la escena entera guardada en el dispositivo ----------
+let curProject = null, savedSig = '', projThumbWant = null;
+const FLOPPY = 'M0 0h7l1 1v7H0zM2 0h4v3H2zM4 1h1v1H4zM1 5h6v3H1zM2 6h4v1H2z';
+for (const id of ['save2']) $(id).innerHTML = `<svg viewBox="0 0 8 8" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${FLOPPY}"/></svg>`;
+function ask({ title, msg = '', value = null, ok = 'Aceptar', cancel = 'Cancelar' }) {
+  const d = $('dlg'); $('dlgt').textContent = title; $('dlgm').textContent = msg; $('dlgi').hidden = value == null; $('dlgi').value = value ?? '';
+  $('dlgo').textContent = ok; $('dlgc').textContent = cancel || ''; $('dlgc').hidden = !cancel; d.returnValue = ''; d.showModal();
+  if (value != null) setTimeout(() => { $('dlgi').focus(); $('dlgi').select(); }, 60);
+  return new Promise(res => { d.onclose = () => res(d.returnValue === 'ok' ? (value == null ? true : ($('dlgi').value.trim() || value)) : null); });
+}
+const asFile = (b, name) => b ? (b instanceof File ? b : new File([b], b.name || name, { type: b.type || '' })) : null;
+// lo que define la escena (para saber si hay cambios sin guardar)
+function sceneSig() {
+  try { const c = { ...cur }; delete c.dirty;
+    return JSON.stringify([c, layers.map(L => L.kind === 'video' ? [L.kind, L.file && L.file.size, L.file && L.file.name, L.mode, L.opacity, L.visible, L.fit, L.sound] : L.kind === 'mask' ? [L.kind, L.nodes, L.closed, L.invert, L.width, L.feather, L.visible] : [L.kind, L.mode, L.opacity, L.visible]),
+      srcKind, srcKind === 'camera' ? $('cams').value : srcFile && [srcFile.name, srcFile.size], lm.file && [lm.file.size, lm.seed, lm.order, lm.sync, lm.src], [headFront && headFront.size, headSide && headSide.size, headGLB && headGLB.size, headKind, headRot, headFlip, headSrc]]); } catch { return ''; }
+}
+function markSave() { const d = !!curProject && sceneSig() !== savedSig; for (const id of ['save2']) { $(id).classList.toggle('dirty', d); $(id).title = curProject ? 'Guardar «' + curProject.name + '»' + (d ? ' (cambios sin guardar)' : '') : 'Guardar como proyecto'; }
+  $('prcur').textContent = curProject ? 'Proyecto abierto: «' + curProject.name + '»' + (d ? ' · cambios sin guardar' : ' · guardado') : 'Ningún proyecto abierto: el disquete guarda la escena actual como proyecto nuevo.'; }
+setInterval(markSave, 1500);
+// foto de la escena para la galería de proyectos
+function grabProjThumb() { if (!projThumbWant) return; const done = projThumbWant; projThumbWant = null;
+  try { const c = document.createElement('canvas'); c.width = 320; c.height = 240; const x = c.getContext('2d'), a = canvas.width / canvas.height, sw = a > 4 / 3 ? canvas.height * 4 / 3 : canvas.width, sh = sw * 3 / 4;
+    x.drawImage(canvas, (canvas.width - sw) / 2, (canvas.height - sh) / 2, sw, sh, 0, 0, 320, 240); c.toBlob(b => done(b), 'image/webp', 0.8); } catch { done(null); } }
+const sceneThumb = () => new Promise(res => { projThumbWant = res; setTimeout(() => { if (projThumbWant === res) { projThumbWant = null; res(null); } }, 1500); });
+async function captureState() {
+  const ids = new Set(), put = async (b, name) => { const f = asFile(b, name); if (!f) return null; const id = await media.put(f); ids.add(id); return id; };
+  const c = clone(cur); delete c.dirty;
+  const opt = $('cams').selectedOptions[0];
+  const st = { v: 1, cur: c,
+    source: srcKind === 'camera' ? { kind: 'camera', id: $('cams').value, label: opt ? opt.textContent : '' } : srcKind === 'file' && srcFile ? { kind: 'file', media: await put(srcFile) } : { kind: 'none' },
+    layers: [] };
+  for (const L of layers) {
+    if (L.kind === 'main') st.layers.push({ kind: 'main', mode: L.mode, opacity: L.opacity, visible: L.visible });
+    else if (L.kind === 'video') st.layers.push({ kind: 'video', name: L.name, mode: L.mode, opacity: L.opacity, visible: L.visible, fit: L.fit, sound: L.sound, media: await put(L.file) });
+    else if (L.kind === 'mask') st.layers.push({ kind: 'mask', nodes: L.nodes, closed: L.closed, invert: L.invert, width: L.width, feather: L.feather, visible: L.visible });
+  }
+  if (lm.file && lm.A) st.long = { media: await put(lm.file), thumbs: await put(await bitmapBlob(lm.A.thumbs), 'tira.webp'), A: { ...lm.A, thumbs: null }, seed: lm.seed, order: lm.order, sync: lm.sync, src: lm.src };
+  if (headFront || headGLB) st.head = { front: await put(headFront, 'frente.jpg'), side: await put(headSide, 'perfil.jpg'), glb: await put(headGLB, 'cabeza.glb'), kind: headKind, rot: headRot, flip: headFlip, src: headSrc };
+  const parts = [st.source.kind === 'camera' ? (/front|frontal|user/i.test(st.source.label) ? 'cámara frontal' : 'cámara') : st.source.kind === 'file' ? (srcFile.type.startsWith('image/') ? 'foto' : 'vídeo') : null,
+    (n => n ? n + (n === 1 ? ' capa' : ' capas') : null)(layers.filter(L => L.kind === 'video').length), layers.some(L => L.kind === 'mask') ? 'máscaras' : null, st.long ? 'Long Movie' : null, st.head ? 'Cara 3D' : null].filter(Boolean);
+  return { st, ids: [...ids], summary: [cur.name, ...parts].join(' · ') };
+}
+async function saveProject(asNew) {
+  let name = curProject && !asNew ? curProject.name : null;
+  if (!name) { name = await ask({ title: asNew && curProject ? 'Guardar como' : 'Guardar proyecto', msg: 'Nombre del proyecto', value: (curProject ? curProject.name + ' (2)' : cur.name.replace(/^[^·]*· /, '') + ' · ' + new Date().toLocaleDateString('es', { day: 'numeric', month: 'short' })), ok: 'Guardar' }); if (!name) return; }
+  toast('Guardando…');
+  try { const [{ st, ids, summary }, thumb] = await Promise.all([captureState(), sceneThumb()]);
+    const P = { ...(curProject && !asNew ? curProject : { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: Date.now() }), name, updated: Date.now(), state: st, media: ids, summary, thumb: thumb || (curProject && !asNew ? curProject.thumb : null) };
+    P.bytes = 0; for (const id of ids) { const m = await media.meta(id); if (m) P.bytes += m.size; }
+    await projects.put(P); curProject = P; savedSig = sceneSig(); store.set('lastProject', P.id); askPersist();
+    collectGarbage([lm.ref && lm.ref.id, lm.ref && lm.ref.tid]).catch(() => {});
+    toast('💾 Guardado «' + name + '»'); for (const id of ['save2']) { const b = $(id); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+    markSave(); renderProjects();
+  } catch (e) { toast('No se pudo guardar: ' + (e.message || e)); console.warn(e); }
+}
+async function openProject(id) {
+  if (curProject && sceneSig() !== savedSig && !(await ask({ title: 'Cambios sin guardar', msg: '«' + curProject.name + '» tiene cambios sin guardar. ¿Abrir el otro proyecto igualmente?', ok: 'Abrir' }))) return;
+  const P = await projects.get(id); if (!P) { toast('Ese proyecto ya no existe'); return; }
+  toast('Abriendo «' + P.name + '»…'); await ready; const st = P.state;
+  try {
+    // 1) efecto y ajustes
+    const i = all().findIndex(p => p.name === st.cur.name); if (i >= 0) curIdx = i; cur = { ...clone(DEFAULTS), ...clone(st.cur) }; refreshUI();
+    // 2) capas y máscaras
+    layers.forEach(L => L.kind === 'video' && disposeLayer(L)); layers = [];
+    for (const d of st.layers || []) {
+      if (d.kind === 'main') layers.push({ id: 'main', kind: 'main', name: 'Efecto principal', mode: d.mode, opacity: d.opacity, visible: d.visible });
+      else if (d.kind === 'video') { const f = await media.get(d.media); if (!f) continue; const L = addLayerFromFile(f, true); Object.assign(L, { name: d.name, mode: d.mode, opacity: d.opacity, visible: d.visible, fit: d.fit, sound: d.sound }); if (!L.img) { L.el.muted = !d.sound; } layers.push(L); }
+      else if (d.kind === 'mask') layers.push({ id: 'M' + (++maskSeq), kind: 'mask', name: 'Máscara', visible: d.visible, nodes: d.nodes, closed: d.closed, invert: d.invert, width: d.width, feather: d.feather });
+    }
+    if (!layers.some(L => L.kind === 'main')) layers.push({ id: 'main', kind: 'main', name: 'Efecto principal', mode: 0, opacity: 1, visible: true });
+    renderLayers();
+    // 3) Cara 3D
+    if (st.head) { headFront = await media.get(st.head.front); headSide = await media.get(st.head.side); headGLB = await media.get(st.head.glb); headKind = st.head.kind; headRot = st.head.rot || 0; headFlip = !!st.head.flip;
+      for (const [k, v] of [['hd_front', headFront], ['hd_side', headSide], ['hd_glb', headGLB], ['hdKind', headKind], ['hdRot', headRot], ['hdFlip', headFlip]]) kv.set(k, v);
+      headThumbs(); if (st.head.src !== headSrc) setHeadSrc(!!st.head.src, true); if (headFront || headGLB) buildHead(); }
+    else if (headSrc) setHeadSrc(false, true);
+    // 4) fuente: la misma cámara (o la frontal/trasera equivalente) o el archivo guardado
+    const s = st.source || { kind: 'none' };
+    if (s.kind === 'camera') { await listCams(); const sel = $('cams'), opts = [...sel.options];
+      const o = opts.find(x => x.value && x.value === s.id) || (/front|frontal|user/i.test(s.label) ? opts.find(x => /front|frontal|user/i.test(x.textContent)) : null);
+      sel.value = o ? o.value : ''; try { await startCamera(); } catch (e) { toast('Cámara no disponible: ' + e.message); } }
+    else if (s.kind === 'file') { const f = await media.get(s.media); if (f) await openFile(f); }
+    // 5) Long Movie con su montaje
+    if (st.long) { const f = await media.get(st.long.media), tb = await media.get(st.long.thumbs);
+      if (f) { const A = { ...st.long.A }; try { A.thumbs = tb ? await createImageBitmap(tb) : null; } catch { A.thumbs = null; }
+        lm.order = st.long.order || 'impacto'; lm.sync = st.long.sync !== false; lm.src = !!st.long.src; lm.ref = { id: st.long.media, tid: st.long.thumbs };
+        await lmLoad(f, A); lm.seed = st.long.seed || 1; lmPlan(); if (lm.player) lmStart(); kv.set('lm_A', { ...st.long.A }); kv.set('lm_ref', lm.ref); } }
+    // Rostro 3D sobre un archivo: se vuelve a capturar
+    if (cur.view === 'face' && s.kind === 'file' && srcFile) setTimeout(async () => { let crop = null; try { const det = await detectFace(image || video); if (det) crop = faceCrop(det); } catch {} faCapture(crop); }, 600);
+    hideStart(); curProject = P; store.set('lastProject', P.id); markView(); markLong(); markHead();
+    setTimeout(() => { savedSig = sceneSig(); markSave(); }, 300); renderProjects(); toast('Abierto «' + P.name + '»');
+  } catch (e) { toast('No se pudo abrir del todo: ' + (e.message || e)); console.warn(e); }
+}
+const fmtBytes = n => n > 1e9 ? (n / 1e9).toFixed(1) + ' GB' : n > 1e6 ? Math.round(n / 1e6) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
+async function renderProjects() {
+  const box = $('prlist'); if (!box) return; let list = [];
+  try { list = (await projects.list()).sort((x, y) => y.updated - x.updated); } catch { box.textContent = 'No se pueden guardar proyectos en este navegador.'; return; }
+  box.innerHTML = list.length ? '' : '<p class="note">Todavía no hay proyectos. Monta una escena y pulsa el disquete.</p>';
+  for (const P of list) {
+    const row = document.createElement('div'); row.className = 'prj' + (curProject && curProject.id === P.id ? ' on' : '');
+    const im = document.createElement('img'); im.className = 'pth'; im.alt = ''; if (P.thumb) { im.src = URL.createObjectURL(P.thumb); im.onload = () => URL.revokeObjectURL(im.src); } im.onclick = () => openProject(P.id);
+    const info = document.createElement('div'), nm = document.createElement('b'), sm = document.createElement('small'), pa = document.createElement('div'); pa.className = 'pa';
+    nm.textContent = P.name; nm.onclick = () => openProject(P.id);
+    sm.textContent = new Date(P.updated).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · ' + fmtBytes(P.bytes || 0) + (P.summary ? '\n' + P.summary : ''); sm.style.whiteSpace = 'pre-line';
+    const btn = (t, f) => { const b = document.createElement('button'); b.className = 'ib'; b.dataset.ico = ({ Abrir: 'folder', Exportar: 'export', Renombrar: 'pencil', Duplicar: 'copy', Borrar: 'trash' })[t]; b.setAttribute('aria-label', t); b.title = t; b.innerHTML = icoSVG(b.dataset.ico); b.onclick = f; pa.appendChild(b); };
+    btn('Abrir', () => openProject(P.id));
+    btn('Exportar', async () => { toast('Preparando el archivo…');
+      try { const { blob, name } = await exportProject(P, f => $('prstore').textContent = 'Exportando… ' + Math.round(f * 100) + '%'); await saveBlob(blob, name); toast('Exportado: ' + name); }
+      catch (e) { toast('No se pudo exportar: ' + e.message); } renderStore(); });
+    btn('Renombrar', async () => { const n = await ask({ title: 'Renombrar', value: P.name, ok: 'Guardar' }); if (!n) return; P.name = n; await projects.put(P); if (curProject && curProject.id === P.id) curProject.name = n; renderProjects(); markSave(); });
+    btn('Duplicar', async () => { const Q = { ...P, id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: P.name + ' (copia)', created: Date.now(), updated: Date.now() }; await projects.put(Q); renderProjects(); });
+    btn('Borrar', async () => { if (!(await ask({ title: 'Borrar proyecto', msg: '¿Borrar «' + P.name + '»? No se puede deshacer (si lo exportaste, el archivo sigue sirviendo).', ok: 'Borrar' }))) return;
+      await projects.del(P.id); if (curProject && curProject.id === P.id) { curProject = null; markSave(); } await collectGarbage([lm.ref && lm.ref.id, lm.ref && lm.ref.tid]); renderProjects(); });
+    info.append(nm, sm, pa); row.append(im, info); box.appendChild(row);
+  }
+  renderStore();
+}
+async function renderStore() { const e = await storageInfo(); let per = false; try { per = await navigator.storage.persisted(); } catch {}
+  $('prstore').textContent = e ? 'Espacio usado por la app: ' + fmtBytes(e.usage || 0) + ' de ' + fmtBytes(e.quota || 0) + ' disponibles' + (per ? ' · protegido para que el sistema no lo borre' : '') + '.' : ''; }
+async function saveBlob(blob, name) {
+  if (downloads) { await downloads.save({ filename: name, data: blob }); return; }
+  try { if (navigator.canShare && /Android|iPhone|iPad/i.test(navigator.userAgent)) { const f = new File([blob], name, { type: 'application/zip' }); if (navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return; } } } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 8000);
+}
+// disquete: toque = guardar; pulsación larga (o clic derecho) = guardar como
+for (const id of ['save2']) { const b = $(id); let t = null, long = false;
+  b.addEventListener('pointerdown', () => { long = false; t = setTimeout(() => { long = true; saveProject(true); }, 550); });
+  const clear = () => clearTimeout(t); b.addEventListener('pointerup', clear); b.addEventListener('pointerleave', clear); b.addEventListener('pointercancel', clear);
+  b.addEventListener('contextmenu', e => { e.preventDefault(); clear(); if (!long) { long = true; saveProject(true); } });
+  b.onclick = e => { e.stopPropagation(); if (long) { long = false; return; } saveProject(false); }; }
+addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveProject(e.shiftKey); } });
+$('prsave').onclick = () => saveProject(false); $('prsaveas').onclick = () => saveProject(true);
+$('prnew').onclick = async () => {
+  if (curProject && sceneSig() !== savedSig && !(await ask({ title: 'Cambios sin guardar', msg: '«' + curProject.name + '» tiene cambios sin guardar. ¿Empezar uno nuevo igualmente?', ok: 'Nuevo' }))) return;
+  layers.forEach(L => L.kind === 'video' && disposeLayer(L)); layers = [{ id: 'main', kind: 'main', name: 'Efecto principal', mode: 0, opacity: 1, visible: true }]; renderLayers();
+  curProject = null; savedSig = ''; markSave(); renderProjects(); toast('Escena nueva: sin capas ni máscaras');
+};
+$('primport').onclick = () => $('primportf').click();
+$('primportf').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; toast('Importando…');
+  try { const P = await importProject(f, p => $('prstore').textContent = 'Importando… ' + Math.round(p * 100) + '%'); toast('Importado «' + P.name + '»'); renderProjects(); }
+  catch (err) { toast(err.message); renderStore(); } };
+markSave();
+// ---------- modo AR (ARCore) ----------
+let ar = null, inAR = false, camWasOn = false, arHintT = null;
+function arError(msg) {
+  $('arhint').textContent = msg; $('arhint').style.display = ''; document.body.classList.add('inar-msg');
+  toast(msg); setTimeout(() => { if (!inAR) { $('arhint').style.display = 'none'; document.body.classList.remove('inar-msg'); } }, 9000);
+}
+function enterAR() {
+  if (!navigator.xr) { arError('Este navegador no tiene WebXR. Abre la app en Chrome (no en Samsung Internet).'); return; }
+  if (!R) { arError('El motor aún se está cargando. Espera un segundo y vuelve a pulsar AR.'); return; }
+  // liberar la cámara para ARCore y pedir la sesión en el mismo toque (Chrome lo exige)
+  camWasOn = !!camStream; stopCam(); video.srcObject = null;
+  let req;
+  try { req = ARMode.request(navigator.xr, $('overlay')); } catch (e) { arError('No se pudo pedir la sesión AR: ' + e.message); return; }
+  if (!cur.view.startsWith('ar-')) { const i = all().findIndex(p => p.view === 'ar-scan'); if (i >= 0) selectPreset(i); }
+  try {
+    if (!ar) ar = new ARMode(gl, dt => tickParams(dt), () => {
+      inAR = false; document.body.classList.remove('inar'); $('ar').classList.remove('on'); clearInterval(arHintT);
+      if (camWasOn) startCamera().catch(() => {});
+    });
+  } catch (e) { req.then(s => s.end()).catch(() => {}); arError('Error interno del modo AR: ' + e.message); return; }
+  ar.start(req).then(() => {
+    inAR = true; document.body.classList.add('inar'); $('ar').classList.add('on'); hideStart();
+    arHintT = setInterval(() => { $('arhint').textContent = ar.status || ''; $('arhint').style.display = ar.status ? '' : 'none'; }, 400);
+  }).catch(e => {
+    const n = e && e.name, m = (e && e.message) || String(e);
+    let hint = '';
+    if (n === 'NotSupportedError') hint = ' · Instala o actualiza «Servicios de Google Play para RA» en la Play Store.';
+    else if (n === 'SecurityError' || n === 'NotAllowedError') hint = ' · Acepta el permiso de cámara y de RA, y vuelve a pulsar AR.';
+    else if (/camera|cámara|busy/i.test(m)) hint = ' · La cámara estaba ocupada: vuelve a pulsar AR.';
+    arError('No se pudo iniciar AR (' + (n || 'error') + '): ' + m + hint);
+    if (camWasOn) startCamera().catch(() => {});
+  });
+}
+$('ar').onclick = () => inAR ? ar.stop() : enterAR();
+
+// ---------- grabación de clips ----------
+let rec = null, chunks = [];
+let downloads = lfDownloads; if (!downloads) try { window.claude?.use?.('downloads').then(d => downloads = d).catch(() => {}); } catch {}
+$('rec').onclick = async () => {
+  if (rec) { rec.stop(); return; }
+  if (inAR) { toast('En modo AR no se puede grabar desde la app: usa la grabación de pantalla del móvil'); return; }
+  try {
+    const vs = canvas.captureStream(30); const tracks = [...vs.getVideoTracks()];
+    if (audio.dest && audio.src) tracks.push(...audio.dest.stream.getAudioTracks());
+    const types = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
+    const mime = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
+    rec = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: 12e6 }); chunks = [];
+    rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+    rec.onstop = async () => {
+      const blob = new Blob(chunks, { type: rec.mimeType }); rec = null; $('rec').classList.remove('live'); $('rec').textContent = '● REC';
+      const ext = blob.type.includes('mp4') ? 'mp4' : 'webm'; const name = 'visuales-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.' + ext;
+      try {
+        if (downloads) { await downloads.save({ filename: name, data: blob }); }
+        else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
+        toast('Clip guardado: ' + name);
+      } catch (e) { toast('No se pudo guardar el clip'); }
+    };
+    rec.start(1000); $('rec').classList.add('live'); $('rec').textContent = '■ STOP';
+  } catch (e) { rec = null; toast('No se puede grabar aquí: ' + e.message); }
+};
+
+// ---------- pantalla de inicio ----------
+function hideStart() { $('start')?.remove(); }
+$('s-live').onclick = async () => {
+  $('err').textContent = '';
+  try { await startCamera(); } catch (e) { $('err').textContent = 'No se pudo abrir la cámara (' + e.message + '). Prueba con un vídeo del teléfono.'; return; }
+  try { await audio.useMic(); } catch (e) { toast('Sin micrófono: ' + e.message); }
+  updateAudioLabel(); hideStart();
+};
+$('s-file').onclick = () => $('file').click();
+
+// ---------- bucle principal ----------
+const FIT = new URLSearchParams(location.search).get('fit') || 'stretch';
+const DSIGN = +(new URLSearchParams(location.search).get('dsign') || -1);
+const detail = new DetailDepth(); let detailN = 0, detailWarned = false;
+async function wantDetail() {
+  if (detail.state !== 'off') return;
+  $('engine').textContent = 'Descargando el modelo de detalle…';
+  try { await detail.load((f, b) => { $('engine').textContent = 'Descargando el modelo de detalle: ' + (f ? Math.round(f * 100) + ' %' : Math.round(b / 1e6) + ' MB'); }); $('engine').textContent = 'Detalle activo (' + detail.ep.toUpperCase() + ')'; toast('Modo detalle listo'); }
+  catch (e) { $('engine').textContent = 'Modo detalle no disponible aquí: se usa el rápido (' + detail.msg + ')'; if (!detailWarned) { detailWarned = true; toast('Modo detalle no disponible: uso el rápido'); } }
+}
+function runDetail(el, w, h) {
+  if (detail.state !== 'ready' || detail.busy) return;
+  detail.busy = true;
+  detail.infer(el, w, h, cur.mirror).then(r => { R.setDetail(r, DSIGN); detailN++; }).catch(e => { console.warn(e); }).finally(() => { detail.busy = false; });
+}
+const meters = [...$('meters').children]; meters.forEach((m, i) => m.style.background = BAND_COLORS[i]);
+let last = performance.now(), fpsAcc = 0, fpsN = 0, depthN = 0, fpsT = 0;
+function tickParams(dt) {
+  audio.update(dt);
+  if (!$('sheet').classList.contains('closed') && document.querySelector('#p-audio.on')) spec.draw();
+  const src = audio.sources; meters.forEach((m, i) => m.style.height = (2 + 20 * audio.levels[i]) + 'px'); $('kickdot').style.background = src.kick > 0.3 ? '#fff' : '#333';
+  const P = applyTriggers(evolve(applyMods({ ...DEFAULTS, ...cur }, cur.mods, src), dt, src), dt, src); P.lv = window.__lv ? window.__lv(performance.now() / 1000) : [src.low, src.mid, src.high, src.kick];   // __lv: música simulada en las pruebas automáticas
+  if (cur.view === 'spectro') P.spec = audio.bandsN(SX_NB, dt);
+  return P;
+}
+let perfT = 0, perfN = 0, perfAcc = 0, cpuAcc = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  // límite de fotogramas: en pantallas de 120 Hz evita hacer el doble de trabajo
+  if (fpsCap && now - last < 1000 / fpsCap - 2) return;
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (inAR) return;
+  const c0 = performance.now();
+  const P0 = tickParams(dt);
+  if (!R) return;
+  // Mundos y Circuito siempre a la resolución nativa de la pantalla (píxeles y trazos nítidos); el resto, hasta 3× con la calidad elegida
+  const dpr = cur.view === 'world' ? (devicePixelRatio || 1) : cur.view === 'circ' ? Math.min(devicePixelRatio || 1, 3) : Math.min(devicePixelRatio || 1, 2) * quality * (autoQ ? qAuto : 1);
+  document.body.classList.toggle('pixelart', cur.view === 'world');
+  // proyectando: la imagen se dibuja al tamaño y forma del proyector (el teléfono enseña una vista previa)
+  const pz = proj.on ? proj.size() : null, pk = pz ? (cur.view === 'world' || cur.view === 'circ' ? 1 : Math.min(1, quality * 1.3 * (autoQ ? qAuto : 1))) : 0;
+  const W = pz ? Math.round(pz.w * pk) : Math.max(2, Math.round(canvas.clientWidth * dpr)), H = pz ? Math.round(pz.h * pk) : Math.max(2, Math.round(canvas.clientHeight * dpr));
+  if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+  const P = P0; P.fit = FIT; P.useDetail = cur.model === 'detail' && detail.state === 'ready';
+  { const fb = focusBand(); P.focusBand = Array.isArray(fb) ? fb : null; if (fb === 'all') { P.near = 0; P.far = 0; P.cut = 0; } else if (P.focusBand) P.cut = Math.max(P.cut || 0, 0.015); }   // en ∞: toda la escena, sin recortes de fondo
+  if (cur.model === 'detail' && detail.state === 'off') wantDetail();
+  const headOn = headSrc && R.head && R.head.ready && cur.view !== 'head';
+  // Long Movie: el montaje (dos vídeos que se turnan) es la imagen de entrada
+  if (lm.player && lm.player.playing && !(cur.view === 'long' || lm.src) && !lm.exporting) { lm.player.pause(); markLong(); }
+  const lmOn = !!(lm.player && lm.player.playing && (cur.view === 'long' || lm.src));
+  if (lmOn) { const r = lm.player.tick(), el = r && r.el; P.mirror = false;
+    if (el && el.readyState >= 2 && el.videoWidth) { R.uploadVideo(el, el.videoWidth, el.videoHeight); R.updateDepth(P); depthN++; }
+    if (lm.exporting && (lm.player.wraps > 0 || !rec)) { lm.exporting = false; $('lmexp').classList.remove('on'); if (rec) $('rec').click(); }
+    if (now - lm.tlT > 90 && document.querySelector('#p-long.on')) { lm.tlT = now; drawHead(); } }
+  else if (headOn) { P.mirror = false; R.head.renderSource(P, now / 1000, W, H); R.updateDepth(P); depthN++; newFrame = true; }
+  else if (hasSource) {
+    const el = image || video;
+    const ok = image ? image.complete : video.readyState >= 2;
+    if (!('requestVideoFrameCallback' in video) && !image) newFrame = true;
+    if (ok && newFrame) {
+      newFrame = false;
+      const w = image ? image.naturalWidth : video.videoWidth, h = image ? image.naturalHeight : video.videoHeight;
+      if (w && h) { R.uploadVideo(el, w, h); if (P.useDetail) runDetail(el, w, h); R.updateDepth(P); depthN++; if (image) newFrame = true; }
+    }
+  }
+  const hasLayers = layers.some(L => L.kind === 'video');
+  if (!hasSource && !hasLayers && !headOn && !lmOn && cur.view !== 'head' && cur.view !== 'world') { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+  else { uploadLayers(); uploadB(); R.draw(P, W, H, now / 1000, layers); grabThumb(); grabProjThumb(); }
+  if (proj.on) proj.afterDraw();
+  cpuAcc += performance.now() - c0; perfAcc += dt; perfN++;
+  if (now - perfT > 2000) { // calidad automática: baja o sube la resolución para mantener la fluidez
+    const fpsNow = perfN / perfAcc, target = Math.min(fpsCap || 60, 60);
+    if (autoQ && perfT) { if (fpsNow < target * 0.85) qAuto = Math.max(0.45, qAuto - 0.1); else if (fpsNow > target * 0.95) qAuto = Math.min(1, qAuto + 0.05); }
+    window.__perf = { fps: fpsNow, cpu: cpuAcc / perfN, q: qAuto, W, H };
+    perfT = now; perfN = 0; perfAcc = 0; cpuAcc = 0;
+  }
+  fpsAcc += dt; fpsN++;
+  if (now - fpsT > 1000) { $('fps').textContent = Math.round(fpsN / fpsAcc) + ' fps · ' + (P.useDetail ? 'detalle ' + (detailN / fpsAcc).toFixed(1) : 'rápido ' + Math.round(depthN / fpsAcc)) + '/s · ' + W + '×' + H + (window.__perf ? ' · CPU ' + window.__perf.cpu.toFixed(1) + ' ms' : ''); fpsAcc = 0; fpsN = 0; depthN = 0; detailN = 0; fpsT = now; }
+  window.__dbg = { lv: audio.levels.map(v => +v.toFixed(2)).concat(+audio.kick.toFixed(2)), fps: $('fps').textContent, range: R.range, grid: R.grid && [R.grid.w, R.grid.h] };
+}
+requestAnimationFrame(frame);
+
+// arranque
+try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {}); } catch {}
+selectPreset(Math.min(store.get('last', 0), all().length - 1));
+updateAudioLabel(); listCams();
+if (store.get('cam', '')) setTimeout(() => { $('cams').value = store.get('cam', ''); }, 500);
+poke();
+// modo de prueba automática: ?test=archivo.mp4
+const q = new URLSearchParams(location.search).get('test');
+const lq = new URLSearchParams(location.search).get('lm');
+if (lq) ready.then(async () => { const pv = new URLSearchParams(location.search).get('p'); if (pv) selectPreset(+pv); hideStart(); const b = await (await fetch(lq)).blob(); await lmLoad(new File([b], lq.split('/').pop(), { type: 'video/mp4' })); });
+if (q) ready.then(async () => { const pv = new URLSearchParams(location.search).get('p'); if (pv) selectPreset(+pv); const b = await (await fetch(q)).blob(); await openFile(new File([b], q, { type: b.type || (q.endsWith('.png') ? 'image/png' : 'video/mp4') })); hideStart(); const pi = new URLSearchParams(location.search).get('p'); if (pi) selectPreset(+pi); });

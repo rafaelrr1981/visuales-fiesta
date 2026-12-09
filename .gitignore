@@ -2,3 +2,6 @@ model.json
 weights.js
 _site/
 test_*
+v2/third_party
+v2/model.json
+v2/weights.js

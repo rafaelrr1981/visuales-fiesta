@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lea-Far Visuals 2 · proyector</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
+video{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#msg{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;color:#d7ff3a;font:700 4vh/1.2 system-ui,sans-serif;letter-spacing:.08em;text-align:center}
+#msg small{font-weight:400;font-size:2.2vh;color:#9ab;letter-spacing:0}
+</style>
+</head>
+<body>
+<video id="v" autoplay muted playsinline></video>
+<div id="msg"><div>LEA-FAR<br>VISUALS</div><small id="st">Esperando la imagen del teléfono…</small></div>
+<script>
+// Pantalla del proyector de la app Android: recibe por WebRTC el lienzo que dibuja el teléfono y lo muestra a pantalla
+// completa. Las señales van y vienen por el puente de la app (LeaFarOut ↔ LeaFar); todo ocurre dentro del teléfono.
+const out = window.LeaFarOut, v = document.getElementById('v'), msg = document.getElementById('msg'), st = document.getElementById('st');
+const send = m => { try { out.signal(JSON.stringify(m)); } catch {} };
+const gathered = pc => new Promise(res => { if (pc.iceGatheringState === 'complete') return res(); const t = setTimeout(res, 2500);
+  pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); } }); });
+let pc = null, liveSent = false;
+function firstFrame() { msg.style.display = 'none'; if (!liveSent) { liveSent = true; send({ t: 'live' }); } }
+window.__lfSig = async s => {
+  let m; try { m = JSON.parse(s); } catch { return; } if (m.t !== 'offer') return;
+  try {
+    if (pc) pc.close(); liveSent = false; st.textContent = 'Conectando…';
+    pc = new RTCPeerConnection({ iceServers: [] });
+    pc.ontrack = e => { v.srcObject = e.streams[0] || new MediaStream([e.track]);
+      // sin colchón de reproducción: la imagen va con la música
+      try { e.receiver.jitterBufferTarget = 0; } catch {} try { e.receiver.playoutDelayHint = 0; } catch {}
+      v.play().catch(() => {}); if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(firstFrame); else v.addEventListener('playing', firstFrame, { once: true }); };
+    pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') send({ t: 'fail' }); };
+    await pc.setRemoteDescription({ type: 'offer', sdp: m.sdp });
+    const a = await pc.createAnswer(); await pc.setLocalDescription(a); await gathered(pc);
+    send({ t: 'answer', sdp: pc.localDescription.sdp });
+  } catch (e) { send({ t: 'fail', why: String(e) }); }
+};
+if (!window.RTCPeerConnection) send({ t: 'fail', why: 'sin WebRTC' });
+send({ t: 'ready' });
+</script>
+</body>
+</html>

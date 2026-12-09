@@ -1,0 +1,526 @@
+// Render de la nube de puntos de profundidad + estelas + presentación.
+import { compile, makeTarget, FULLSCREEN_VS } from './depth.js';
+import { Sim } from './sim.js';
+import { Analog } from './analog.js';
+import { Vectors } from './vectors.js';
+import { Mesa2 } from './mesa2.js';
+import { BodyFX } from './bodyfx.js';
+import { Flower } from './flower.js';
+import { Strata } from './strata.js';
+import { ColorFlow } from './colorflow.js';
+import { Spectrum } from './spectrum.js';
+import { VideoSynth } from './synth.js';
+import { Mosaic } from './mosaic.js';
+import { Physics } from './physics.js';
+import { FaceScan } from './face.js';
+import { Growth } from './grow.js';
+import { Head3D } from './head3d.js';
+import { LongMovie } from './longmovie.js';
+import { Circuit } from './circuit.js';
+import { World } from './worlds.js';
+import { FS_FX, VS_LINES, FS_LINES, VS_VOX, FS_VOX, FS_SCAN, makeGlyphAtlas } from './fx.js';
+const FS_POST = `#version 300 es
+precision highp float;
+uniform sampler2D O; uniform sampler2D V; uniform vec2 res; uniform float t; uniform vec4 fit; uniform float mirror, bgReal;
+uniform float contrast, sat, hue, temp, gammaOut, bloom, chroma, vignette, grain, strobe, invert, kaleido, master, black;
+out vec4 o;
+float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+vec3 samp(vec2 uv){
+  vec2 d = (uv - 0.5) * chroma * 0.012;
+  return vec3(texture(O, uv + d).r, texture(O, uv).g, texture(O, uv - d).b);
+}
+void main(){
+  vec2 uv = gl_FragCoord.xy / res;
+  if (kaleido >= 2.0) { // simetría caleidoscópica
+    vec2 c = uv - 0.5; c.x *= res.x / res.y; float r = length(c), a = atan(c.y, c.x);
+    float seg = 6.2831853 / kaleido; a = mod(a, seg); a = abs(a - seg * 0.5);
+    c = r * vec2(cos(a), sin(a)); c.x /= res.x / res.y; uv = clamp(c + 0.5, 0.0, 1.0);
+  }
+  vec3 c = samp(uv);
+  if (bgReal > 0.0) { // imagen real de la cámara por debajo del efecto (mezcla «trama»)
+    vec2 q = (uv - fit.xy) / fit.zw; q.y = 1.0 - q.y; if (mirror > 0.5) q.x = 1.0 - q.x;
+    vec3 cam = texture(V, clamp(q, 0.0, 1.0)).rgb * bgReal;
+    c = 1.0 - (1.0 - c) * (1.0 - cam);
+  }
+  if (bloom > 0.0) c += (textureLod(O, uv, 2.0).rgb * 0.5 + textureLod(O, uv, 4.0).rgb * 0.8 + textureLod(O, uv, 6.0).rgb) * bloom * 0.45;
+  float y = dot(c, vec3(0.299, 0.587, 0.114));
+  // tono (rotación en YIQ)
+  if (hue != 0.0) { float I = dot(c, vec3(0.596, -0.274, -0.322)), Q = dot(c, vec3(0.211, -0.523, 0.312));
+    float ch = cos(hue), sh = sin(hue); float I2 = I * ch - Q * sh, Q2 = I * sh + Q * ch;
+    c = vec3(y + 0.956 * I2 + 0.621 * Q2, y - 0.272 * I2 - 0.647 * Q2, y - 1.106 * I2 + 1.703 * Q2); }
+  c = mix(vec3(y), c, sat);
+  c = (c - 0.5) * contrast + 0.5;
+  c *= vec3(1.0 + temp * 0.25, 1.0, 1.0 - temp * 0.25);
+  c = pow(max(c, 0.0), vec3(1.0 / gammaOut));
+  c = max(c - black, 0.0) / max(1.0 - black, 0.05);   // cantidad de negro: sube el punto negro
+  vec2 v = (gl_FragCoord.xy / res - 0.5); c *= 1.0 - vignette * smoothstep(0.25, 0.85, length(v * vec2(1.0, res.y / res.x) * 1.6));
+  c += (h2(gl_FragCoord.xy + fract(t) * 100.0) - 0.5) * grain * 0.25;
+  c = mix(c, vec3(1.0), clamp(strobe, 0.0, 1.0));
+  c = mix(c, 1.0 - c, invert);
+  o = vec4(clamp(c, 0.0, 1.0) * master, 1.0);
+}`;
+const FS_BLEND = `#version 300 es
+precision highp float;
+uniform sampler2D B; uniform sampler2D T; uniform sampler2D M; uniform vec2 res; uniform vec4 fit; uniform float flipY, opacity, first, hasM; uniform int mode;
+out vec4 o;
+float ov(float b, float s){ return b < 0.5 ? 2.0 * b * s : 1.0 - 2.0 * (1.0 - b) * (1.0 - s); }
+float sl(float b, float s){ return s < 0.5 ? b - (1.0 - 2.0 * s) * b * (1.0 - b) : b + (2.0 * s - 1.0) * ((b < 0.25 ? ((16.0 * b - 12.0) * b + 4.0) * b : sqrt(b)) - b); }
+vec3 blend(vec3 b, vec3 s){
+  if (mode == 1) return min(b, s);                                   // oscurecer
+  if (mode == 2) return b * s;                                       // multiplicar
+  if (mode == 3) return 1.0 - min(vec3(1.0), (1.0 - b) / max(s, 1e-3)); // subexposición de color
+  if (mode == 4) return max(b, s);                                   // aclarar
+  if (mode == 5) return 1.0 - (1.0 - b) * (1.0 - s);                 // trama
+  if (mode == 6) return min(vec3(1.0), b / max(1.0 - s, 1e-3));      // sobreexposición de color
+  if (mode == 7) return min(vec3(1.0), b + s);                       // sobreexposición lineal (añadir)
+  if (mode == 8) return vec3(ov(b.r, s.r), ov(b.g, s.g), ov(b.b, s.b)); // superponer
+  if (mode == 9) return vec3(sl(b.r, s.r), sl(b.g, s.g), sl(b.b, s.b)); // luz suave
+  if (mode == 10) return vec3(ov(s.r, b.r), ov(s.g, b.g), ov(s.b, b.b)); // luz fuerte
+  if (mode == 11) return abs(b - s);                                 // diferencia
+  if (mode == 12) return b + s - 2.0 * b * s;                        // exclusión
+  if (mode == 13) return max(vec3(0.0), b - s);                      // restar
+  return s;                                                          // normal
+}
+void main(){
+  vec2 uv = gl_FragCoord.xy / res;
+  vec3 b = first > 0.5 ? vec3(0.0) : texture(B, uv).rgb;
+  vec2 q = (uv - fit.xy) / fit.zw; if (flipY > 0.5) q.y = 1.0 - q.y;
+  float inside = step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0);
+  vec3 s = texture(T, clamp(q, 0.0, 1.0)).rgb;
+  float mk = hasM > 0.5 ? texture(M, vec2(uv.x, 1.0 - uv.y)).r : 1.0;   // máscara de nodos de la capa
+  o = vec4(mix(b, blend(b, s), opacity * inside * mk), 1.0);
+}`;
+const FX_MODES = { sculpt: 3, kinect: 4, dash: 5, liquid: 6, dots: 7, code: 8 };
+
+const HEAD = `#version 300 es
+precision highp float; precision highp int;`;
+
+// 224×224: profundidad en metros -> proximidad 0..1 normalizada + suavizado temporal
+const FS_PROX = HEAD + `
+uniform sampler2D D; uniform sampler2D P; uniform vec2 range; uniform float keep; uniform float gamma; uniform vec4 crop; uniform float bandOn;
+out vec4 o;
+void main(){ ivec2 f = ivec2(gl_FragCoord.xy);
+  vec2 uv = gl_FragCoord.xy / 224.0; uv = (uv - crop.xy) / crop.zw;
+  float d = texture(D, uv).r;
+  float p = clamp((range.y - d) / max(range.y - range.x, 1e-3), 0.0, 1.0);
+  p = pow(p, gamma);
+  if (bandOn > 0.5 && (d < range.x || d > range.y)) p = 0.0;   // franja de enfoque: lo de fuera desaparece
+  float prev = texelFetch(P, f, 0).r;
+  o = vec4(mix(p, prev, keep), 0.0, 0.0, 1.0); }`;
+
+// FRANJA DE ENFOQUE: con el enfoque manual de la cámara a una distancia d, solo queda lo que está entre d·0,8 y d·1,2
+// (metros de la red de profundidad); lo demás se apaga en la imagen de la cámara, así ningún efecto lo usa.
+const FS_BAND = HEAD + `
+uniform sampler2D V, D; uniform vec2 size, band; uniform vec4 crop; uniform float mirror;
+out vec4 o;
+void main(){ vec2 uv = gl_FragCoord.xy / size; vec3 c = texture(V, uv).rgb;
+  vec2 du = uv; if (mirror > 0.5) du.x = 1.0 - du.x; du = (du - crop.xy) / crop.zw;
+  float d = texture(D, du).r, e = band.x * 0.04;
+  float k = smoothstep(band.x - e, band.x + e, d) * (1.0 - smoothstep(band.y - e, band.y + e, d));
+  o = vec4(c * k, 1.0); }`;
+
+// miniatura 32×32 de la profundidad para calcular el rango (lectura barata en CPU)
+const FS_SMALL = HEAD + `
+uniform sampler2D D; out vec4 o;
+void main(){ ivec2 f = ivec2(gl_FragCoord.xy); o = texelFetch(D, f*7 + 3, 0); }`;
+
+// sobremuestreo bilateral conjunto: la imagen a resolución completa guía los bordes
+const FS_UPS = HEAD + `
+uniform sampler2D P; uniform sampler2D C; uniform sampler2D V; uniform vec2 gridSize; uniform float sharp; uniform float mirror;
+out vec4 o;
+void main(){
+  vec2 uv = gl_FragCoord.xy / gridSize;
+  vec2 vuv = uv; if (mirror > 0.5) vuv.x = 1.0 - vuv.x;
+  vec3 g = texture(V, vuv).rgb;
+  vec2 lp = uv * 224.0 - 0.5; ivec2 b = ivec2(floor(lp)); vec2 fr = lp - vec2(b);
+  float acc = 0.0, wsum = 0.0;
+  for (int j = -1; j <= 2; j++) for (int i = -1; i <= 2; i++) {
+    ivec2 q = clamp(b + ivec2(i, j), ivec2(0), ivec2(223));
+    vec2 dd = vec2(float(i), float(j)) - fr;
+    float ws = exp(-dot(dd, dd) * 0.9);
+    vec3 c = texelFetch(C, q, 0).rgb; vec3 dc = c - g;
+    float wc = exp(-dot(dc, dc) * sharp);
+    float w = ws * wc + 1e-5;
+    acc += texelFetch(P, q, 0).r * w; wsum += w;
+  }
+  o = vec4(acc / wsum, 0.0, 0.0, 1.0); }`;
+
+// remuestrea la salida del modelo de detalle a 224×224 (con signo: mayor = más lejos)
+const FS_RES = HEAD + `
+uniform sampler2D S; uniform float sgn; out vec4 o;
+void main(){ vec2 uv = gl_FragCoord.xy / 224.0; o = vec4(sgn * texture(S, uv).r, 0.0, 0.0, 1.0); }`;
+
+const VS_POINTS = HEAD + `
+uniform sampler2D G; uniform sampler2D V; uniform ivec2 grid; uniform mat4 mvp;
+uniform float sep, psize, cut, edge, expl, time, aspect, realMix, detail, sparkle, bright, fog, viewH, mirror, swirl, wave, waveFreq, jitter;
+uniform vec3 pal[4];
+out vec3 vCol; out float vA;
+float h1(float n){ return fract(sin(n * 12.9898) * 43758.5453); }
+vec3 h3(float n){ return vec3(h1(n), h1(n + 17.31), h1(n + 41.7)); }
+vec3 palette(float t){ t = clamp(t, 0.0, 1.0) * 3.0;
+  return t < 1.0 ? mix(pal[0], pal[1], t) : t < 2.0 ? mix(pal[1], pal[2], t - 1.0) : mix(pal[2], pal[3], t - 2.0); }
+void main(){
+  int id = gl_VertexID; int gx = id % grid.x; int gy = id / grid.x;
+  vec2 uv = (vec2(gx, gy) + 0.5) / vec2(grid);
+  float p = texelFetch(G, ivec2(gx, gy), 0).r;
+  float px = texelFetch(G, ivec2(min(gx + 1, grid.x - 1), gy), 0).r;
+  float py = texelFetch(G, ivec2(gx, min(gy + 1, grid.y - 1)), 0).r;
+  float grad = max(abs(p - px), abs(p - py)) * float(grid.y) / 160.0;
+  vec2 vuv = uv; if (mirror > 0.5) vuv.x = 1.0 - vuv.x;
+  vec3 c = texture(V, vuv).rgb;
+  if (p < cut || grad > edge) { gl_Position = vec4(9.0, 9.0, 9.0, 1.0); gl_PointSize = 0.0; vCol = vec3(0); vA = 0.0; return; }
+  vec3 pos = vec3((uv.x - 0.5) * aspect, 0.5 - uv.y, (p - 0.5) * sep);
+  float r = h1(float(id) * 0.618);
+  if (expl > 0.0) { vec3 dir = normalize(h3(float(id)) - 0.5 + vec3(0.0, 0.0, 0.35)); pos += dir * expl * (0.15 + 0.85 * r) * (0.4 + p); }
+  pos.z += wave * (sin(pos.x * waveFreq * 6.2832 + time * 3.0) * 0.12 + cos(pos.y * waveFreq * 4.0 + time * 2.3) * 0.08);
+  if (jitter > 0.0) pos += (h3(float(id) + floor(time * 30.0)) - 0.5) * jitter * 0.06;
+  if (swirl != 0.0) { float a = swirl * (1.0 - p) * 2.0; float cs = cos(a), sn = sin(a); pos.xy = mat2(cs, -sn, sn, cs) * pos.xy; }
+  gl_Position = mvp * vec4(pos, 1.0);
+  gl_PointSize = clamp(psize * viewH / 900.0 * (1.6 / gl_Position.w), 1.0, 48.0);
+  float lum = dot(c, vec3(0.299, 0.587, 0.114));
+  vec3 pc = palette(p) * mix(1.0, 0.35 + 1.3 * lum, detail);
+  vec3 col = mix(pc, c * 1.15, realMix);
+  col *= mix(1.0, 0.25 + 0.75 * p, fog);
+  if (h1(float(id) * 1.37 + floor(time * 24.0)) > 1.0 - sparkle) col *= 4.0;
+  vCol = col * bright; vA = 1.0;
+}`;
+
+const FS_POINTS = HEAD + `
+in vec3 vCol; in float vA; out vec4 o;
+void main(){ vec2 d = gl_PointCoord - 0.5; float r = dot(d, d) * 4.0; if (r > 1.0) discard;
+  o = vec4(vCol * (1.0 - r * r) * vA, 1.0); }`;
+
+const FS_FADE = HEAD + `
+uniform sampler2D S; uniform float decay; out vec4 o;
+void main(){ vec3 c = texelFetch(S, ivec2(gl_FragCoord.xy), 0).rgb; o = vec4(max(c * decay - 0.004, 0.0), 1.0); }`;
+
+const FS_PRESENT = HEAD + `
+uniform sampler2D S; uniform sampler2D G; uniform sampler2D V; uniform vec2 res; uniform float exposure; uniform int mode;
+uniform vec4 fit; uniform vec3 pal[4]; uniform float mirror;
+out vec4 o;
+vec3 palette(float t){ t = clamp(t, 0.0, 1.0) * 3.0;
+  return t < 1.0 ? mix(pal[0], pal[1], t) : t < 2.0 ? mix(pal[1], pal[2], t - 1.0) : mix(pal[2], pal[3], t - 2.0); }
+void main(){
+  vec2 uv = gl_FragCoord.xy / res;
+  vec3 c;
+  if (mode == 1) { // mapa de profundidad 2D
+    vec2 q = (uv - fit.xy) / fit.zw; q.y = 1.0 - q.y;
+    if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) { o = vec4(0, 0, 0, 1); return; }
+    c = palette(texture(G, q).r);
+  } else if (mode == 2) { // cámara sin efecto
+    vec2 q = (uv - fit.xy) / fit.zw; q.y = 1.0 - q.y; if (mirror > 0.5) q.x = 1.0 - q.x;
+    if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) { o = vec4(0, 0, 0, 1); return; }
+    c = texture(V, q).rgb;
+  } else {
+    c = texture(S, uv).rgb; c = 1.0 - exp(-c * exposure);
+  }
+  o = vec4(c, 1.0); }`;
+
+function hex(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
+
+// matrices (columna mayor)
+function persp(fov, a, n, f) { const t = 1 / Math.tan(fov / 2); return [t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]; }
+function mul(a, b) { const r = new Array(16).fill(0); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) r[j * 4 + i] += a[k * 4 + i] * b[j * 4 + k]; return r; }
+function rotY(a) { const c = Math.cos(a), s = Math.sin(a); return [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]; }
+function rotX(a) { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]; }
+function trans(x, y, z) { return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1]; }
+
+export class Renderer {
+  constructor(gl, net) {
+    this.gl = gl; this.net = net;
+    this.pProx = compile(gl, FULLSCREEN_VS, FS_PROX); this.pBand = compile(gl, FULLSCREEN_VS, FS_BAND); this.pSmall = compile(gl, FULLSCREEN_VS, FS_SMALL);
+    this.pUps = compile(gl, FULLSCREEN_VS, FS_UPS); this.pPts = compile(gl, VS_POINTS, FS_POINTS);
+    this.pFade = compile(gl, FULLSCREEN_VS, FS_FADE); this.pRes = compile(gl, FULLSCREEN_VS, FS_RES);
+    this.detD = makeTarget(gl, 224, 224); this.detSrc = gl.createTexture(); this.hasDetail = false; this.detSize = [0, 0]; this.pPresent = compile(gl, FULLSCREEN_VS, FS_PRESENT);
+    this.prox = [makeTarget(gl, 224, 224), makeTarget(gl, 224, 224)]; this.pi = 0;
+    this.small = makeTarget(gl, 32, 32);
+    this.smallBuf = new Float32Array(32 * 32 * 4);
+    this.range = [0.8, 4]; this.frame = 0;
+    this.video = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.video);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+    this.vidRaw = this.video;   // imagen de la cámara tal cual (this.video puede ser la versión recortada por la franja de enfoque)
+    this.vw = 16; this.vh = 9; this.grid = null; this.scene = null; this.si = 0;
+    this.vao = gl.createVertexArray();
+    this.pFx = compile(gl, FULLSCREEN_VS, FS_FX); this.pLines = compile(gl, VS_LINES, FS_LINES);
+    this.pVox = compile(gl, VS_VOX, FS_VOX); this.pScan = compile(gl, FULLSCREEN_VS, FS_SCAN);
+    this.atlas = makeGlyphAtlas(gl);
+    this.pPost = compile(gl, FULLSCREEN_VS, FS_POST); this.outT = null;
+    this.sim = new Sim(gl, this);
+  }
+  ensureOut(W, H) {
+    if (this.outT && this.outT.w === W && this.outT.h === H) return;
+    if (this.outT) this.free(this.outT);
+    this.outT = this.mipTarget(W, H);
+  }
+  mipTarget(W, H) {
+    const gl = this.gl;
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    const lv = Math.floor(Math.log2(Math.max(W, H))) + 1;
+    gl.texStorage2D(gl.TEXTURE_2D, lv, gl.RGBA8, W, H);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return { t, fb, w: W, h: H };
+  }
+  // compone las capas (de abajo arriba) y devuelve el destino final
+  composite(layers, W, H) {
+    const gl = this.gl;
+    if (!this.comp || this.comp[0].w !== W || this.comp[0].h !== H) {
+      if (this.comp) this.comp.forEach(c => this.free(c));
+      this.comp = [this.mipTarget(W, H), this.mipTarget(W, H)];
+    }
+    if (!this.pBlend) this.pBlend = compile(gl, FULLSCREEN_VS, FS_BLEND);
+    const u = this.pBlend.u; gl.useProgram(this.pBlend.p); gl.disable(gl.BLEND);
+    let i = 0, first = true;
+    for (const L of layers) {
+      if (!L.visible || L.kind === 'mask') continue;
+      let tex, fit, flip;
+      if (L.kind === 'main') { tex = this.outT.t; fit = [0, 0, 1, 1]; flip = 0; }
+      else {
+        if (!L.tex || !L.w) continue;
+        tex = L.tex; flip = 1;
+        const a = L.w / L.h, c = W / H; let fw = 1, fh = 1;
+        if (L.fit === 'contain') { if (a > c) fh = c / a; else fw = a / c; } else { if (a > c) fw = a / c; else fh = c / a; }
+        fit = [(1 - fw) / 2, (1 - fh) / 2, fw, fh];
+      }
+      const dst = this.comp[i % 2], src = this.comp[(i + 1) % 2];
+      this.bind(0, src.t, u.B); this.bind(1, tex, u.T);
+      gl.uniform2f(u.res, W, H); gl.uniform4fv(u.fit, fit); gl.uniform1f(u.flipY, flip); gl.uniform1f(u.opacity, L.opacity);
+      gl.uniform1f(u.first, first ? 1 : 0); gl.uniform1i(u.mode, L.mode || 0);
+      this.bind(2, L.maskTex || tex, u.M); gl.uniform1f(u.hasM, L.maskTex ? 1 : 0);
+      this.quad(this.pBlend, dst, W, H); first = false; i++;
+    }
+    if (first) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.comp[0].fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return this.comp[0]; }
+    return this.comp[(i - 1) % 2];
+  }
+  post(P, W, H, t, srcT = this.outT, dst = null) {
+    const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, srcT.t); if (P.bloom > 0) gl.generateMipmap(gl.TEXTURE_2D);
+    const u = this.pPost.u; gl.useProgram(this.pPost.p); gl.disable(gl.BLEND);
+    this.bind(0, srcT.t, u.O); gl.uniform2f(u.res, W, H); gl.uniform1f(u.t, t);
+    this.bind(1, this.video, u.V); gl.uniform4fv(u.fit, this.coverFit(W, H)); gl.uniform1f(u.mirror, P.mirror ? 1 : 0); gl.uniform1f(u.bgReal, P.bgReal || 0);
+    gl.uniform1f(u.contrast, P.contrast); gl.uniform1f(u.sat, P.saturation); gl.uniform1f(u.hue, P.hue * Math.PI / 180); gl.uniform1f(u.temp, P.temp);
+    gl.uniform1f(u.gammaOut, P.gammaOut); gl.uniform1f(u.black, P.mesa || P.mesa2 ? 0 : P.black || 0); gl.uniform1f(u.bloom, P.bloom); gl.uniform1f(u.chroma, P.chroma); gl.uniform1f(u.vignette, P.vignette);
+    gl.uniform1f(u.grain, P.grain); gl.uniform1f(u.strobe, P.strobe * (P.lv ? P.lv[3] : 0)); gl.uniform1f(u.invert, P.invert);
+    gl.uniform1f(u.kaleido, Math.round(P.kaleido)); gl.uniform1f(u.master, P.master);
+    this.quad(this.pPost, dst, W, H);
+  }
+  uploadVideo(el, w, h) {
+    const gl = this.gl; this.video = this.vidRaw; gl.bindTexture(gl.TEXTURE_2D, this.vidRaw);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, el);
+    this.vw = w; this.vh = h; this._vidOwner = 'cam'; this.depthOverride = null;
+  }
+  ensureGrid(density) {
+    const longSide = Math.round(160 + 360 * density);
+    const a = this.vw / this.vh; let gw, gh;
+    if (a >= 1) { gw = longSide; gh = Math.max(8, Math.round(longSide / a)); } else { gh = longSide; gw = Math.max(8, Math.round(longSide * a)); }
+    if (!this.grid || this.grid.w !== gw || this.grid.h !== gh) { if (this.grid) this.free(this.grid); this.grid = makeTarget(this.gl, gw, gh, 'RGBA16F', this.gl.LINEAR); }
+  }
+  ensureScene(w, h) {
+    if (!this.scene || this.scene[0].w !== w || this.scene[0].h !== h) {
+      if (this.scene) this.scene.forEach(s => this.free(s));
+      this.scene = [makeTarget(this.gl, w, h, 'RGBA16F', this.gl.LINEAR), makeTarget(this.gl, w, h, 'RGBA16F', this.gl.LINEAR)];
+      for (const s of this.scene) { this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, s.fb); this.gl.clearColor(0, 0, 0, 1); this.gl.clear(this.gl.COLOR_BUFFER_BIT); }
+    }
+  }
+  free(t) { this.gl.deleteTexture(t.t); this.gl.deleteFramebuffer(t.fb); }
+  quad(prog, target, w, h) { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.fb : null); gl.viewport(0, 0, w, h); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+  bind(unit, tex, loc) { const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(loc, unit); }
+
+  setDetail(r, sgn) {
+    const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, this.detSrc);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, r.w, r.h, 0, gl.RED, gl.FLOAT, r.data);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.disable(gl.BLEND); gl.useProgram(this.pRes.p); this.bind(0, this.detSrc, this.pRes.u.S); gl.uniform1f(this.pRes.u.sgn, sgn);
+    this.quad(this.pRes, this.detD, 224, 224); this.hasDetail = true;
+  }
+  // Ejecuta la red y actualiza el mapa de proximidad (solo cuando llega un fotograma nuevo)
+  updateDepth(P) {
+    const gl = this.gl; const mirror = P.mirror ? 1 : 0; this.video = this.vidRaw;
+    const a = this.vw / this.vh, pad = P.fit === 'pad';
+    let dTex;
+    if (this.depthOverride) { this.crop = [0, 0, 1, 1]; this.net.prep(this.video, this.crop, mirror); dTex = this.depthOverride; }   // profundidad exacta (cabeza 3D)
+    else if (P.useDetail && this.hasDetail) { this.crop = [0, 0, 1, 1]; this.net.prep(this.video, this.crop, mirror); dTex = this.detD.t; }
+    else {
+      this.crop = !pad ? [0, 0, 1, 1] : a < 1 ? [0.5 - 0.5 / a, 0, 1 / a, 1] : [0, 0.5 - 0.5 * a, 1, a];
+      dTex = this.net.run(this.video, this.crop, mirror);
+    }
+    gl.disable(gl.BLEND);
+    // rango automático: lectura asíncrona (PBO + fence) para no parar la GPU esperando
+    if (!this.pbo) { this.pbo = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo); gl.bufferData(gl.PIXEL_PACK_BUFFER, 32 * 32 * 16, gl.STREAM_READ); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); }
+    if (this.fence) {
+      const st = gl.clientWaitSync(this.fence, 0, 0);
+      if (st === gl.ALREADY_SIGNALED || st === gl.CONDITION_SATISFIED) {
+        gl.deleteSync(this.fence); this.fence = null; this.justRead = true;
+        gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, this.smallBuf); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+        const v = []; for (let i = 0; i < 1024; i++) { const x = this.smallBuf[i * 4]; if (Number.isFinite(x)) v.push(x); }
+        if (v.length > 100) { v.sort((a, b) => a - b);
+          const lo = v[Math.floor(v.length * 0.02)], hi = v[Math.floor(v.length * 0.98)];
+          const k = 0.25; this.range[0] += (lo - this.range[0]) * k; this.range[1] += (Math.max(hi, lo + 0.05) - this.range[1]) * k; }
+      }
+    }
+    if (this.justRead) this.justRead = false;
+    else if (!this.fence && this.frame++ % 2 === 0) {
+      gl.useProgram(this.pSmall.p); this.bind(0, dTex, this.pSmall.u.D); this.quad(this.pSmall, this.small, 32, 32);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.small.fb); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo);
+      gl.readPixels(0, 0, 32, 32, gl.RGBA, gl.FLOAT, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      this.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+    }
+    const src = this.prox[this.pi], dst = this.prox[1 - this.pi]; this.pi = 1 - this.pi;
+    const u = this.pProx.u; gl.useProgram(this.pProx.p);
+    this.bind(0, dTex, u.D); this.bind(1, src.t, u.P);
+    const span = this.range[1] - this.range[0];
+    // con franja de enfoque, el relieve se reparte solo dentro de la franja (más detalle donde está el foco)
+    const fb = P.focusBand && this._vidOwner === 'cam' && !this.depthOverride ? P.focusBand : null;
+    if (fb) gl.uniform2f(u.range, fb[0], fb[1]); else gl.uniform2f(u.range, this.range[0] + span * P.near, this.range[1] - span * P.far * 0.5); gl.uniform1f(u.bandOn, fb ? 1 : 0);
+    gl.uniform1f(u.keep, P.smooth * 0.92); gl.uniform1f(u.gamma, P.gamma); gl.uniform4fv(u.crop, this.crop);
+    this.quad(this.pProx, dst, 224, 224);
+    if (P.focusBand && this._vidOwner === 'cam' && !this.depthOverride) {
+      const W = this.vw, H = this.vh; if (!this.vband || this.vband.w !== W || this.vband.h !== H) { if (this.vband) this.free(this.vband); this.vband = makeTarget(gl, W, H, 'RGBA8', gl.LINEAR); this.vband.w = W; this.vband.h = H; }
+      const ub = this.pBand.u; gl.useProgram(this.pBand.p); this.bind(0, this.vidRaw, ub.V); this.bind(1, dTex, ub.D);
+      gl.uniform2f(ub.size, W, H); gl.uniform2f(ub.band, P.focusBand[0], P.focusBand[1]); gl.uniform4fv(ub.crop, this.crop); gl.uniform1f(ub.mirror, mirror);
+      this.quad(this.pBand, this.vband, W, H); this.video = this.vband.t; }
+    this.ensureGrid(P.density);
+    const g = this.grid, uu = this.pUps.u; gl.useProgram(this.pUps.p);
+    this.bind(0, dst.t, uu.P); this.bind(1, this.net.tex.input.t, uu.C); this.bind(2, this.video, uu.V);
+    gl.uniform2f(uu.gridSize, g.w, g.h); gl.uniform1f(uu.sharp, P.sharp * 40); gl.uniform1f(uu.mirror, mirror);
+    this.quad(this.pUps, g, g.w, g.h);
+    if (P.view === 'fluid' || P.view === 'particles') this.sim.onFrame(P);
+  }
+
+  coverFit(W, H) { const vAsp = this.vw / this.vh, cAsp = W / H; let fw = 1, fh = 1; if (vAsp > cAsp) fw = vAsp / cAsp; else fh = cAsp / vAsp; return [(1 - fw) / 2, (1 - fh) / 2, fw, fh]; }
+  draw(P, W, H, t, layers) {
+    const gl = this.gl;
+    this.ensureOut(W, H);
+    if (this.grid || P.view === 'head' || P.view === 'world' || P.view === 'spectro' || P.view === 'synth') this.drawScene(P, W, H, t);
+    else { gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+    const useLayers = layers && layers.some(L => (L.kind === 'video' && L.visible) || (L.maskTex && L.visible)) || (layers && layers.some(L => L.kind === 'main' && (!L.visible || L.opacity < 1 || L.mode)));
+    const src = useLayers ? this.composite([...layers].reverse(), W, H) : this.outT;
+    // cadena: posprocesado → Mesa 2 (mezclador, realimentación, señal NTSC) → Mesa (CRT y glitch) → pantalla
+    if (P.mesa && !this.analog) this.analog = new Analog(this.gl, this);
+    if (P.mesa2 && !this.mesa2) this.mesa2 = new Mesa2(this.gl, this);
+    const aT = P.mesa ? this.analog.target(W, H) : null;
+    this.post(P, W, H, t, src, P.mesa2 ? this.mesa2.target(W, H) : aT);
+    if (P.mesa2) this.mesa2.run(P, W, H, t, aT);
+    if (P.mesa) this.analog.run(P, W, H, t);
+  }
+  drawScene(P, W, H, t) {
+    const gl = this.gl;
+    if (P.view && P.view.startsWith('ar-')) P = { ...P, view: 'camera' };
+    if (P.view === 'head') { if (!this.head) this.head = new Head3D(gl, this); this.head.draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'long') { if (!this.long) this.long = new LongMovie(gl, this); this.long.draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'grow') { if (!this.grow) this.grow = new Growth(gl, this); this.grow.draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'face') { if (!this.face) this.face = new FaceScan(gl, this); this.face.draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'phys') { if (!this.phys) this.phys = new Physics(gl, this); this.phys.draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'mosaic') { if (!this.mosaic) this.mosaic = new Mosaic(gl, this); this.mosaic.draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'spectro') { if (!this.spectro) this.spectro = new Spectrum(gl, this); this.spectro.draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'synth') { if (!this.synth) this.synth = new VideoSynth(gl, this); this.synth.draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'cflow') { if (!this.cflow) this.cflow = new ColorFlow(gl, this); this.cflow.draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'strata') { if (!this.strata) this.strata = new Strata(gl, this); this.strata.draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'flor') { if (!this.flower) this.flower = new Flower(gl, this); this.flower.draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'body') { if (!this.body) this.body = new BodyFX(gl, this); this.body.draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'world') { if (!this.world) this.world = new World(gl, this); this.world.items = this.worldItems || this.world.items; this.world.input = this.gameInput; this.world.draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'circ') { if (!this.circ) this.circ = new Circuit(gl, this); this.circ.draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'vec') { if (!this.vec) this.vec = new Vectors(gl, this); this.vec.draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'fluid' || P.view === 'particles') this.sim.step(P, t);
+    if (P.view === 'fluid') { if (!this.sim.drawFluid(P, this.outT, W, H)) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); } return; }
+    const pal = P.palette.flatMap(hex);
+    const vAsp = this.vw / this.vh, cAsp = W / H;
+    const lv = P.lv || [0, 0, 0, 0];
+    if (FX_MODES[P.view]) {
+      const u = this.pFx.u; gl.useProgram(this.pFx.p); gl.disable(gl.BLEND);
+      this.bind(0, this.video, u.V); this.bind(1, this.grid.t, u.G); this.bind(2, this.atlas, u.A);
+      gl.uniform1f(u.mirror, P.mirror ? 1 : 0); gl.uniform3fv(u.pal, pal); gl.uniform2f(u.res, W, H); gl.uniform2f(u.gsz, this.grid.w, this.grid.h);
+      gl.uniform1f(u.t, t); gl.uniform4fv(u.fit, this.coverFit(W, H)); gl.uniform1i(u.mode, FX_MODES[P.view]); gl.uniform4fv(u.lv, lv);
+      const dpr = H / Math.max(1, gl.canvas.clientHeight || H);
+      gl.uniform1f(u.cell, P.cell * dpr); gl.uniform1f(u.amt, P.sep); gl.uniform1f(u.cut, P.cut); gl.uniform1f(u.sparkle, P.sparkle);
+      gl.uniform1f(u.flow, P.swirl + 0.5); gl.uniform1f(u.expl, P.expl + 0.0); gl.uniform1f(u.bright, P.bright); gl.uniform1f(u.realMix, P.realMix);
+      gl.uniform1f(u.detail, P.detail); gl.uniform1f(u.scan, P.scan); gl.uniform1f(u.edgeGlow, P.edgeGlow); gl.uniform1f(u.exposure, P.exposure);
+      gl.uniform1f(u.wave, P.wave); gl.uniform1f(u.waveFreq, P.waveFreq); gl.uniform1f(u.jitter, P.jitter);
+      this.quad(this.pFx, this.outT, W, H); return;
+    }
+    if (P.view === 'depth' || P.view === 'camera') {
+      const u = this.pPresent.u; gl.useProgram(this.pPresent.p); gl.disable(gl.BLEND);
+      this.bind(0, this.grid.t, u.G); this.bind(1, this.video, u.V); this.bind(2, this.grid.t, u.S);
+      let fw = 1, fh = 1; if (vAsp > cAsp) fh = cAsp / vAsp; else fw = vAsp / cAsp;
+      gl.uniform4f(u.fit, (1 - fw) / 2, (1 - fh) / 2, fw, fh); gl.uniform2f(u.res, W, H);
+      gl.uniform1i(u.mode, P.view === 'depth' ? 1 : 2); gl.uniform3fv(u.pal, pal); gl.uniform1f(u.mirror, P.mirror ? 1 : 0);
+      this.quad(this.pPresent, this.outT, W, H); return;
+    }
+    this.ensureScene(W, H);
+    const src = this.scene[this.si], dst = this.scene[1 - this.si]; this.si = 1 - this.si;
+    gl.disable(gl.BLEND);
+    gl.useProgram(this.pFade.p); this.bind(0, src.t, this.pFade.u.S); gl.uniform1f(this.pFade.u.decay, P.trail);
+    this.quad(this.pFade, dst, W, H);
+    if (P.scan > 0 && P.view === 'voxel') {
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+      const su = this.pScan.u; gl.useProgram(this.pScan.p); gl.uniform2f(su.res, W, H); gl.uniform1f(su.t, t); gl.uniform1f(su.scan, P.scan);
+      gl.uniform1f(su.cell, P.cell * H / Math.max(1, gl.canvas.clientHeight || H)); gl.uniform3fv(su.col, hex(P.palette[2]));
+      this.quad(this.pScan, dst, W, H); gl.disable(gl.BLEND);
+    }
+    // cámara virtual
+    const fov = (P.fov || 40) * Math.PI / 180, half = Math.tan(fov / 2);
+    const fitH = Math.max(0.5, 0.5 * vAsp / cAsp);
+    const dist = (fitH / half) * 1.08 / P.zoom;
+    const yaw = (P.rotate + P.orbitAmp * Math.sin(t * P.orbitSpeed)) * Math.PI / 180;
+    const pitch = (P.tilt + P.orbitAmp * 0.35 * Math.sin(t * P.orbitSpeed * 0.73 + 1.3)) * Math.PI / 180;
+    const mvp = mul(persp(fov, cAsp, 0.05, 50), mul(trans(0, 0, -dist), mul(rotX(pitch), rotY(yaw))));
+    gl.bindVertexArray(this.vao);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fb); gl.viewport(0, 0, W, H);
+    if (P.view === 'particles') {
+      this.sim.drawParticles(P, dst, W, H, t);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fb);
+    } else if (P.view === 'lines') {
+      const u = this.pLines.u; gl.useProgram(this.pLines.p);
+      this.bind(0, this.grid.t, u.G); this.bind(1, this.video, u.V);
+      const rows = Math.round(40 + 160 * P.density), segs = 360;
+      gl.uniform1i(u.rows, rows); gl.uniform1i(u.segs, segs); gl.uniformMatrix4fv(u.mvp, false, mvp);
+      gl.uniform1f(u.mirror, P.mirror ? 1 : 0); gl.uniform3fv(u.pal, pal); gl.uniform4fv(u.lv, lv);
+      gl.uniform1f(u.sep, P.sep); gl.uniform1f(u.lumAmt, P.detail); gl.uniform1f(u.cut, P.cut); gl.uniform1f(u.aspect, vAsp);
+      gl.uniform1f(u.scan, P.scan); gl.uniform1f(u.edgeGlow, P.edgeGlow); gl.uniform1f(u.realMix, P.realMix); gl.uniform1f(u.expl, P.expl); gl.uniform1f(u.t, t);
+      gl.uniform1f(u.bright, P.bright * 0.6); gl.uniform1f(u.wave, P.wave); gl.uniform1f(u.waveFreq, P.waveFreq); gl.uniform1f(u.jitter, P.jitter);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+      gl.drawArrays(gl.LINES, 0, rows * segs * 2);
+    } else if (P.view === 'voxel') {
+      const u = this.pVox.u; gl.useProgram(this.pVox.p);
+      this.bind(0, this.grid.t, u.G); this.bind(1, this.video, u.V);
+      const long = Math.round(30 + 90 * P.density); const vg = vAsp >= 1 ? [long, Math.max(4, Math.round(long / vAsp))] : [Math.max(4, Math.round(long * vAsp)), long];
+      gl.uniform2i(u.vgrid, vg[0], vg[1]); gl.uniformMatrix4fv(u.mvp, false, mvp);
+      gl.uniform1f(u.mirror, P.mirror ? 1 : 0); gl.uniform3fv(u.pal, pal); gl.uniform4fv(u.lv, lv);
+      gl.uniform1f(u.sep, P.sep); gl.uniform1f(u.cut, P.cut); gl.uniform1f(u.aspect, vAsp); gl.uniform1f(u.realMix, P.realMix);
+      gl.uniform1f(u.bright, P.bright * 0.5); gl.uniform1f(u.gap, 0.12); gl.uniform1f(u.expl, P.expl); gl.uniform1f(u.t, t); gl.uniform1f(u.wave, P.wave); gl.uniform1f(u.waveFreq, P.waveFreq); gl.uniform1f(u.jitter, P.jitter);
+      // la profundidad se resuelve con un búfer de profundidad propio
+      if (!this.depthRB || this.depthRB.w !== W || this.depthRB.h !== H) {
+        if (this.depthRB) gl.deleteRenderbuffer(this.depthRB.rb);
+        const rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, W, H);
+        this.depthRB = { rb, w: W, h: H };
+      }
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.depthRB.rb);
+      gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, vg[0] * vg[1]);
+      gl.disable(gl.DEPTH_TEST);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, null);
+    } else {
+      const u = this.pPts.u; gl.useProgram(this.pPts.p);
+      this.bind(0, this.grid.t, u.G); this.bind(1, this.video, u.V);
+      gl.uniform2i(u.grid, this.grid.w, this.grid.h); gl.uniformMatrix4fv(u.mvp, false, mvp);
+      gl.uniform1f(u.sep, P.sep); gl.uniform1f(u.psize, P.size); gl.uniform1f(u.cut, P.cut); gl.uniform1f(u.edge, P.edge >= 0.99 ? 99 : 0.15 + P.edge * 2.5);
+      gl.uniform1f(u.expl, P.expl); gl.uniform1f(u.time, t); gl.uniform1f(u.aspect, vAsp); gl.uniform1f(u.realMix, P.realMix);
+      gl.uniform1f(u.detail, P.detail); gl.uniform1f(u.sparkle, P.sparkle); gl.uniform1f(u.bright, P.bright * 0.9 * (520 / (160 + 360 * P.density)));
+      gl.uniform1f(u.fog, P.fog); gl.uniform1f(u.viewH, H); gl.uniform1f(u.mirror, P.mirror ? 1 : 0); gl.uniform1f(u.swirl, P.swirl);
+      gl.uniform3fv(u.pal, pal); gl.uniform1f(u.wave, P.wave); gl.uniform1f(u.waveFreq, P.waveFreq); gl.uniform1f(u.jitter, P.jitter);
+      if (P.blend === 'normal') { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); } else { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); }
+      gl.drawArrays(gl.POINTS, 0, this.grid.w * this.grid.h);
+    }
+    gl.disable(gl.BLEND);
+    const pu = this.pPresent.u; gl.useProgram(this.pPresent.p);
+    this.bind(0, dst.t, pu.S); this.bind(1, this.grid.t, pu.G); this.bind(2, this.video, pu.V);
+    gl.uniform2f(pu.res, W, H); gl.uniform1f(pu.exposure, P.exposure); gl.uniform1i(pu.mode, 0); gl.uniform3fv(pu.pal, pal);
+    this.quad(this.pPresent, this.outT, W, H);
+  }
+}
