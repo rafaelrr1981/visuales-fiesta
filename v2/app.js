@@ -986,14 +986,14 @@ const SK_STYLES = ['Mocap', 'Neón', 'Huesos', 'Marcadores', 'Manga', 'Robot'], 
   SK_ACCS = ['Sin accesorios', 'Corona', 'Aureola', 'Gorro de fiesta', 'Gafas pixel', 'Orejas de gato', 'Cuernos', 'Alas', 'Uno distinto a cada uno'];
 buildKnobs('skknobs', SKEL_PARAMS);
 function skBtns(id, list, key) { list.forEach((n, i) => { const b = document.createElement('button'); b.textContent = n; b.dataset.v = i; b.onclick = () => { cur[key] = i; markSkel(); dirty(); }; $(id).appendChild(b); }); }
-skBtns('skstyles', SK_STYLES, 'skStyle'); skBtns('skbgs', SK_BGS, 'skBg'); skBtns('skaccs', SK_ACCS, 'skAcc');
+skBtns('skstyles', SK_STYLES, 'skStyle'); skBtns('skbgs', SK_BGS, 'skBg'); skBtns('skaccs', SK_ACCS, 'skAcc'); skBtns('skmodes', ['Batalla libre', 'Imita la pose'], 'skMode');
 for (const [id, k] of [['skhands', 'skHands'], ['sklabels', 'skLabels'], ['skgame', 'skGame'], ['skauto', 'skAuto']]) $(id).onchange = () => { cur[k] = $(id).checked; markSkel(); dirty(); };
 const skFx = () => R && R.skel && typeof R.skel === 'object' ? R.skel : null;
 $('skstart').onclick = () => { if (!cur.skGame) { cur.skGame = true; markSkel(); dirty(); } setTimeout(() => { const s = skFx(); if (s) { s.startRound(); toast('¡Ronda en marcha!'); } }, 60); };
 $('skreset').onclick = () => { const s = skFx(); if (s) s.resetGame(); toast('Puntos a cero'); };
 function skStatus() { const s = R && R.skel; $('skstatus').textContent = s === 'error' ? 'No se pudo cargar: ' + ((R.skelErr && R.skelErr.message) || '') : s && typeof s === 'object' ? s.status() : 'Cargando…'; }
 function markSkel() { const on = isSkel(cur); $('skbox').hidden = !on; $('hdbox').hidden = on; if (!on) return;
-  for (const [id, k] of [['skstyles', 'skStyle'], ['skbgs', 'skBg'], ['skaccs', 'skAcc']]) [...$(id).children].forEach(b => b.classList.toggle('on', +b.dataset.v === Math.round(cur[k] ?? DEFAULTS[k] ?? 0)));
+  for (const [id, k] of [['skstyles', 'skStyle'], ['skbgs', 'skBg'], ['skaccs', 'skAcc'], ['skmodes', 'skMode']]) [...$(id).children].forEach(b => b.classList.toggle('on', +b.dataset.v === Math.round(cur[k] ?? DEFAULTS[k] ?? 0)));
   $('skhands').checked = cur.skHands !== false; $('sklabels').checked = cur.skLabels !== false; $('skgame').checked = !!cur.skGame; $('skauto').checked = cur.skAuto !== false; skStatus(); }
 setInterval(() => { if (isSkel(cur) && !$('sheet').classList.contains('closed')) skStatus(); }, 1000);
 const toSpectro = () => { if (cur.view !== 'spectro') { const i = all().findIndex(isSpectro); if (i >= 0) selectPreset(i); } };
@@ -1202,7 +1202,7 @@ const sheetBody = document.querySelector('#sheet .body');
 for (const id of ['p-params', 'p-music', 'p-layers', 'p-source', 'p-audio']) sheetBody.appendChild($(id));
 $('p-presets').after($('p-projects'));
 // filas de botones excluyentes → desplegable (o conmutador si son 2-3 opciones cortas); las paletas, solo con sus tiras de color
-const DDL = { skstyles: 'Estilo', skbgs: 'Fondo', skaccs: 'Accesorios', p3modes: 'Modo', p3renders: 'Render', p3cby: 'Color según', p3pals: 'Paleta', p3shapes: 'Figura', views: 'Vista', pals: 'Paleta', blends: 'Mezcla', m2src: 'Fuente B', m2mode: 'Mezcla', m2wipe: 'Cortinilla', wmode: 'Retardo', wmirror: 'Espejo',
+const DDL = { skstyles: 'Estilo', skbgs: 'Fondo', skaccs: 'Accesorios', skmodes: 'Juego', p3modes: 'Modo', p3renders: 'Render', p3cby: 'Color según', p3pals: 'Paleta', p3shapes: 'Figura', views: 'Vista', pals: 'Paleta', blends: 'Mezcla', m2src: 'Fuente B', m2mode: 'Mezcla', m2wipe: 'Cortinilla', wmode: 'Retardo', wmirror: 'Espejo',
   nTape: 'Cinta', nLines: 'Líneas', lmorder: 'Orden', lmpals: 'Guion', fxsrc: 'Cara', hdeng: 'Motor', hdmodes: 'Acabado', hdpals: 'Colores', grpats: 'Patrón',
   grpals: 'Paleta', grsrc: 'Fuente', grcam: 'Cámara', famode: 'Captura', faloop: 'Bucle', fadir: 'Líneas', fapals: 'Color', phmodes: 'Motor', mzpals: 'Paleta',
   cfpals: 'Paleta', cstyles: 'Estilo', ccstyles: 'Personajes', sxpals: 'Paleta', sxmodes: 'Color', sypals: 'Paleta', crpals: 'Paleta', crmodes: 'Trazo',
