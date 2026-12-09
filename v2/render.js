@@ -229,6 +229,42 @@ const FS_COPYR = `#version 300 es
 precision highp float; uniform sampler2D S; uniform vec2 res; out vec4 o;
 void main(){ float d = clamp(texture(S, gl_FragCoord.xy / res).r, 0.0, 1.0); o = vec4(d, d, d, 1.0); }`;
 const NEUTRAL = { mirror: 0, bgReal: 0, contrast: 1, saturation: 1, hue: 0, temp: 0, gammaOut: 1, mesa: 0, mesa2: 0, black: 0, bloom: 0, chroma: 0, vignette: 0, grain: 0, strobe: 0, lv: null, invert: 0, kaleido: 0, master: 1 };
+
+// Visuales 2 · auras de los juegos: llamas (o electricidad) alrededor de la silueta de cada jugador. M = 4 siluetas en los
+// 4 canales; se toman muestras por debajo del punto, desplazadas con ruido, para que el fuego suba; solo cuenta fuera del cuerpo.
+const FS_AURA = `#version 300 es
+precision highp float;
+uniform sampler2D M; uniform vec2 Wh, Of, Sz; uniform float Mir, T, Kp;
+uniform vec3 C0, C1, C2, C3; uniform vec4 I, E;
+out vec4 o;
+float hs(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(hs(i), hs(i+vec2(1,0)), f.x), mix(hs(i+vec2(0,1)), hs(i+vec2(1,1)), f.x), f.y); }
+float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++){ s += a*vn(p); p = p*2.03 + 11.7; a *= 0.5; } return s; }
+vec4 mk(vec2 s){ float x = Mir > 0.5 ? Wh.x - s.x : s.x; vec2 uv = vec2((x - Of.x)/Sz.x, (s.y - Of.y)/Sz.y);
+  if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return vec4(0); return texture(M, uv); }
+void main(){
+  vec2 s = vec2(gl_FragCoord.x, Wh.y - gl_FragCoord.y), q = s / Wh.y;
+  vec2 n1 = vec2(fbm(q*6.0 + vec2(0.0, T*1.7)), fbm(q*6.0 + vec2(5.2, T*2.1)));
+  float R = Wh.y * 0.06;
+  vec4 acc = vec4(0); float ws = 0.0;
+  for (int i = 1; i <= 7; i++){ float f = float(i)/7.0; vec2 off = vec2((n1.x-0.5)*R*1.1*f, R*f*(0.5 + 0.9*n1.y)); float w = 1.0 - f*0.7; acc += mk(s + off)*w; ws += w; }
+  acc /= ws;
+  vec4 sd = vec4(0); for (int i = 0; i < 6; i++){ float a = float(i)*1.0472 + T*0.7; sd += mk(s + vec2(cos(a), sin(a))*R*0.32); } sd /= 6.0;
+  vec4 core = mk(s);
+  vec4 g = clamp(max(acc*1.25, sd) - core*1.15, 0.0, 1.0);
+  vec4 rim = clamp(sd - core*0.6, 0.0, 1.0) * clamp(core*2.0, 0.0, 1.0);   // borde de luz por dentro del cuerpo
+  float fl = 0.55 + 0.9*fbm(q*vec2(16.0, 5.0) + vec2(0.0, T*3.2));
+  float el = smoothstep(0.47, 0.5, fbm(q*28.0 + vec2(T*7.0, -T*5.0))) * smoothstep(0.52, 0.49, fbm(q*28.0 + vec2(T*7.0, -T*5.0)) - 0.02);
+  vec3 col = vec3(0.0);
+  vec4 a = smoothstep(vec4(0.04), vec4(0.75), g*fl) * I;
+  vec4 e = E * (g*1.6) * (0.35 + 2.2*el) * I;
+  col += C0*(a.x*(1.0-E.x) + e.x) + vec3(1.0)*pow(a.x, 3.0)*0.9 + C0*rim.x*I.x*0.8;
+  col += C1*(a.y*(1.0-E.y) + e.y) + vec3(1.0)*pow(a.y, 3.0)*0.9 + C1*rim.y*I.y*0.8;
+  col += C2*(a.z*(1.0-E.z) + e.z) + vec3(1.0)*pow(a.z, 3.0)*0.9 + C2*rim.z*I.z*0.8;
+  col += C3*(a.w*(1.0-E.w) + e.w) + vec3(1.0)*pow(a.w, 3.0)*0.9 + C3*rim.w*I.w*0.8;
+  o = vec4(col, 1.0);
+}`;
+
 export class Renderer {
   constructor(gl, net) {
     this.gl = gl; this.net = net;
@@ -440,6 +476,19 @@ export class Renderer {
     gl.bindTexture(gl.TEXTURE_2D, this.outT.t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     try { gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, cv); } catch (e) { console.warn(e); }
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    const au = this.skel.aura; if (au && au.on && au.data) this.drawAura(au, W, H, t);
+  }
+  drawAura(au, W, H, t) {
+    const gl = this.gl; if (!this.pAura) { try { this.pAura = compile(gl, FULLSCREEN_VS, FS_AURA); } catch (e) { console.warn(e); this.pAura = 'x'; } }
+    if (this.pAura === 'x') return;
+    if (!this.auraTex) { this.auraTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.auraTex); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
+    gl.bindTexture(gl.TEXTURE_2D, this.auraTex);
+    if (this.auraVer !== au.ver) { this.auraVer = au.ver; gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, au.w, au.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, au.data); }
+    const P = this.pAura, u = P.u; gl.useProgram(P.p); this.bind(0, this.auraTex, u.M);
+    gl.uniform2f(u.Wh, W, H); gl.uniform2f(u.Of, au.xf[0], au.xf[1]); gl.uniform2f(u.Sz, au.xf[2], au.xf[3]); gl.uniform1f(u.Mir, au.xf[4]); gl.uniform1f(u.T, t);
+    for (let i = 0; i < 4; i++) gl.uniform3f(u['C' + i], au.cols[i * 3], au.cols[i * 3 + 1], au.cols[i * 3 + 2]);
+    gl.uniform4f(u.I, au.ints[0], au.ints[1], au.ints[2], au.ints[3]); gl.uniform4f(u.E, au.kinds[0], au.kinds[1], au.kinds[2], au.kinds[3]);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb); gl.viewport(0, 0, W, H); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND);
   }
   p3dCopyOK(cv) { const gl = this.gl, t = gl.createTexture(), fb = gl.createFramebuffer(), px = new Uint8Array(4);
     try { gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);

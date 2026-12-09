@@ -938,6 +938,7 @@ export const SKEL_PARAMS = [
   { g: SKG.j, k: 'skRound', l: 'Duración de la ronda (s)', min: 15, max: 120, d: 40, step: 5 },
   { g: SKG.j, k: 'skPoses', l: 'Poses por ronda', min: 3, max: 20, d: 8, step: 1 },
   { g: SKG.j, k: 'skPoseT', l: 'Tiempo por pose (s)', min: 2, max: 10, d: 4, step: 0.5 },
+  { g: SKG.j, k: 'skFreezes', l: 'Congelaciones por ronda', min: 3, max: 12, d: 6, step: 1 },
   { g: SKG.j, k: 'skSens', l: 'Sensibilidad', min: 0.3, max: 3, d: 1 },
   { g: SKG.j, k: 'skFx', l: 'Efectos manga', min: 0, max: 2, d: 1 },
 ];
@@ -1009,7 +1010,7 @@ Object.assign(BASE, { mesa2: false, ntsc: false, m2t: 0, m2src: 2, m2mode: 0, m2
 Object.assign(BASE, { vmode: 'field', vBg: '#050507', vAutoPulse: false, vAutoSeed: false });
 for (const p of P3D_PARAMS) BASE[p.k] = p.d;
 for (const p of SKEL_PARAMS) BASE[p.k] = p.d;
-Object.assign(BASE, { skStyle: 0, skBg: 1, skAcc: 0, skHands: true, skLabels: true, skGame: false, skAuto: true, skMode: 0 });
+Object.assign(BASE, { skStyle: 0, skBg: 1, skAcc: 0, skHands: true, skLabels: true, skGame: false, skAuto: true, skMode: 0, skAura: 1 });
 Object.assign(BASE, { p3Mode: 0, p3Render: 0, p3Shape: 0, p3ColorBy: 0, p3Auto: false, p3MorphKick: false, p3Bg: '#000000' });
 export const DEFAULTS = BASE;
 // base de los presets de efectos de vídeo de Cara 3D: la cámara la ponen las escenas (sin giro continuo)
@@ -1166,6 +1167,9 @@ export const FACTORY = [
   { name: 'Cara · Esqueletos robot', ...BASE, view: 'skel', skStyle: 5, skBg: 1, skDim: 0.55, skLabels: false, skTrail: 0.2, bloom: 0.35, vignette: 0.2 },
   { name: 'Cara · Esqueletos de fiesta', ...BASE, view: 'skel', skStyle: 1, skBg: 1, skDim: 0.45, skAcc: 8, skLabels: false, skTrail: 0.5, bloom: 0.5, vignette: 0.15, palette: PALETTES.Magenta },
   { name: 'Cara · Batalla de baile', ...BASE, view: 'skel', skStyle: 4, skBg: 0, skGame: true, skLabels: false, skTrail: 0.35, bloom: 0.15, vignette: 0.1 },
+  { name: 'Cara · Congelados', ...BASE, view: 'skel', skStyle: 1, skBg: 1, skDim: 0.4, skGame: true, skMode: 2, skLabels: false, skTrail: 0.3, bloom: 0.45, vignette: 0.15, palette: PALETTES.Hielo || PALETTES.Magenta },
+  { name: 'Cara · Limbo', ...BASE, view: 'skel', skStyle: 1, skBg: 1, skDim: 0.5, skGame: true, skMode: 3, skLabels: false, skTrail: 0.2, bloom: 0.5, vignette: 0.15, palette: PALETTES.Magenta },
+  { name: 'Cara · Rey de la pista', ...BASE, view: 'skel', skStyle: 0, skBg: 1, skDim: 0.45, skGame: true, skMode: 4, skLabels: false, skTrail: 0.4, bloom: 0.5, vignette: 0.15 },
   { name: 'Cara · Imita la pose', ...BASE, view: 'skel', skStyle: 1, skBg: 1, skDim: 0.45, skGame: true, skMode: 1, skLabels: false, skTrail: 0.15, bloom: 0.35, vignette: 0.1, palette: PALETTES.Magenta },
   { name: 'Cara · Topografía', ...BASE, view: 'head', hdMode: 'bands', hdPal: 'Neón', hdBands: 20, hdRim: 0.8, bloom: 0.4, vignette: 0.2 },
   { name: 'Cara · Alambre', ...BASE, view: 'head', hdMode: 'liso', hdPal: 'Fósforo', hdLight: 0.12, hdAmb: 0.02, hdSpec: 0, hdRim: 0.4, hdWire: 1, hdWireN: 36, bloom: 0.5, vignette: 0.2 },

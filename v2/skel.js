@@ -12,6 +12,8 @@
 // Cada persona trae también sus puntos 3D en metros (world), pensados para mover personajes 3D con huesos más adelante.
 import { Groove } from './dance.js';
 import { DanceBattle } from './batalla.js';
+import { drawCrown } from './fx2d.js';
+export { drawCrown };
 
 const MPT = 'lib/mpt/';
 const abs = p => new URL(p, location.href).href;
@@ -29,21 +31,22 @@ export const SK_ACCS = ['Nada', 'Corona', 'Aureola', 'Gorro de fiesta', 'Gafas p
 // ---------- detector ----------
 class Detector {
   constructor() { this.state = 'off'; this.err = null; this.dlg = ''; this.ts = 0; this.np = 0; }
-  async init(maxP) {
+  async init(maxP, masks = false) {
     this.state = 'loading';
     try {
       const V = await import(abs(MPT + 'vision_bundle.mjs'));
       const fs = await V.FilesetResolver.forVisionTasks(abs(MPT + 'wasm'));
       const mk = (Cls, model, o, delegate) => Cls.createFromOptions(fs, { baseOptions: { modelAssetPath: abs(MPT + model), delegate }, runningMode: 'VIDEO', ...o });
-      const po = { numPoses: maxP, minPoseDetectionConfidence: 0.45, minPosePresenceConfidence: 0.45, minTrackingConfidence: 0.45 };
+      const po = { numPoses: maxP, minPoseDetectionConfidence: 0.45, minPosePresenceConfidence: 0.45, minTrackingConfidence: 0.45, outputSegmentationMasks: masks };
       const ho = { numHands: Math.min(8, maxP * 2), minHandDetectionConfidence: 0.45, minHandPresenceConfidence: 0.45, minTrackingConfidence: 0.45 };
       let dlg = navigator.webdriver ? 'CPU' : 'GPU';
       try { this.pose = await mk(V.PoseLandmarker, 'pose_landmarker_lite.task', po, dlg); } catch (e) { if (dlg === 'CPU') throw e; console.warn('Esqueletos: sin GPU, uso la CPU', e); dlg = 'CPU'; this.pose = await mk(V.PoseLandmarker, 'pose_landmarker_lite.task', po, dlg); }
       try { this.hands = await mk(V.HandLandmarker, 'hand_landmarker.task', ho, dlg); } catch (e) { console.warn('Esqueletos: manos no disponibles', e); this.hands = null; }
-      this.dlg = dlg; this.np = maxP; this.state = 'ready';
+      this.dlg = dlg; this.np = maxP; this.masks = masks; this.state = 'ready';
     } catch (e) { this.state = 'error'; this.err = e; console.warn('Esqueletos', e); }
   }
   setMax(n) { if (this.state !== 'ready' || n === this.np) return; this.np = n; try { this.pose.setOptions({ numPoses: n }); this.hands && this.hands.setOptions({ numHands: Math.min(8, n * 2) }); } catch (e) { console.warn(e); } }
+  setMasks(on) { if (this.state !== 'ready' || on === this.masks) return; this.masks = on; try { this.pose.setOptions({ outputSegmentationMasks: on }); } catch (e) { console.warn(e); } }
   stamp() { const t = Math.max(this.ts + 1, Math.floor(performance.now())); this.ts = t; return t; }
   detectPose(src) { try { return this.pose.detectForVideo(src, this.stamp()); } catch (e) { console.warn(e); return null; } }
   detectHands(src) { if (!this.hands) return null; try { return this.hands.detectForVideo(src, this.stamp()); } catch (e) { console.warn(e); return null; } }
@@ -82,8 +85,9 @@ class Tracker {
       const pairs = [];
       this.people.forEach((p, a) => dets.forEach((d, b) => { const k = Math.hypot(p.bc[0] - d.c[0], p.bc[1] - d.c[1]) / Math.max(p.bs, d.s); if (k < (p.lost ? 1.6 : 1.1)) pairs.push([k, a, b]); }));
       pairs.sort((x, y) => x[0] - y[0]); const usedP = new Set(), usedD = new Set();
-      for (const [, a, b] of pairs) { if (usedP.has(a) || usedD.has(b)) continue; usedP.add(a); usedD.add(b); this.feed(this.people[a], dets[b], dt, smooth); }
-      dets.forEach((d, b) => { if (!usedD.has(b)) { const p = new Person(); this.people.push(p); this.feed(p, d, dt, smooth); } });
+      for (const p of this.people) p.mi = -1;
+      for (const [, a, b] of pairs) { if (usedP.has(a) || usedD.has(b)) continue; usedP.add(a); usedD.add(b); this.feed(this.people[a], dets[b], dt, smooth); this.people[a].mi = b; }
+      dets.forEach((d, b) => { if (!usedD.has(b)) { const p = new Person(); this.people.push(p); this.feed(p, d, dt, smooth); p.mi = b; } });
       this.people.forEach((p, a) => { if (!usedP.has(a)) p.lost += dt; });
       this.people = this.people.filter(p => p.lost < 2.5);
     } else this.people.forEach(p => { if (p.lost) p.lost += dt; });
@@ -237,18 +241,6 @@ const AV_IDS = ['mocap', 'neon', 'huesos', 'marcadores', 'manga', 'robot'];
 // ---------- accesorios: van sobre la cabeza, los ojos o los hombros ----------
 export const ACCESSORIES = {};
 export function registerAccessory(id, def) { ACCESSORIES[id] = def; }
-const METALS = { oro: ['#fff3a0', '#ffc928', '#b07800'], plata: ['#ffffff', '#c9d2dc', '#6c7785'], bronce: ['#ffd6a8', '#d08a45', '#7a4416'] };
-export function drawCrown(x, X, Y, r, ang, metal = 'oro', k = 1, t = 0) {
-  const m = METALS[metal] || METALS.oro, w = r * 1.55, h = r * 0.95; x.save(); x.translate(X, Y); x.rotate(ang);
-  const g = x.createLinearGradient(0, -h, 0, 0); g.addColorStop(0, m[0]); g.addColorStop(0.5, m[1]); g.addColorStop(1, m[2]);
-  x.beginPath(); x.moveTo(-w / 2, 0); x.lineTo(-w / 2, -h * 0.55); x.lineTo(-w * 0.3, -h * 0.25); x.lineTo(-w * 0.17, -h); x.lineTo(0, -h * 0.35); x.lineTo(w * 0.17, -h); x.lineTo(w * 0.3, -h * 0.25); x.lineTo(w / 2, -h * 0.55); x.lineTo(w / 2, 0); x.closePath();
-  x.fillStyle = g; x.strokeStyle = '#3a2400'; x.lineWidth = Math.max(1.5, r * 0.06); x.lineJoin = 'round'; x.fill(); x.stroke();
-  x.fillStyle = m[2]; x.fillRect(-w / 2, -h * 0.18, w, h * 0.18); x.strokeRect(-w / 2, -h * 0.18, w, h * 0.18);
-  for (const [jx, col] of [[-w * 0.3, '#ff2d55'], [0, '#00b3ff'], [w * 0.3, '#39ff14']]) { x.fillStyle = col; x.beginPath(); circle(x, jx, -h * 0.09, r * 0.07); x.fill(); x.stroke(); }
-  for (const jx of [-w * 0.17, w * 0.17]) { x.fillStyle = '#fff'; x.beginPath(); circle(x, jx, -h, r * 0.07); x.fill(); x.stroke(); }
-  const s = (Math.sin(t * 5) * 0.5 + 0.5) * r * 0.22; x.fillStyle = 'rgba(255,255,255,0.9)'; x.beginPath(); x.moveTo(w * 0.36, -h * 0.75 - s); x.lineTo(w * 0.36 + s * 0.25, -h * 0.75); x.lineTo(w * 0.36, -h * 0.75 + s); x.lineTo(w * 0.36 - s * 0.25, -h * 0.75); x.closePath(); x.fill();
-  x.restore();
-}
 registerAccessory('corona', { name: 'Corona', draw(x, p, A, o) { drawCrown(x, A.top.x, A.top.y + A.head.r * 0.1, A.head.r, A.head.ang, 'oro', o.k, o.t); } });
 registerAccessory('aureola', { name: 'Aureola', draw(x, p, A, o) { const r = A.head.r; x.save(); x.translate(A.top.x, A.top.y); x.rotate(A.head.ang); x.shadowColor = '#ffe66a'; x.shadowBlur = 18 * o.k;
   x.strokeStyle = '#fff6b0'; x.lineWidth = r * 0.14; x.beginPath(); x.ellipse(0, -r * 0.38 + Math.sin(o.t * 2.4) * r * 0.06, r * 0.85, r * 0.24, 0, 0, Math.PI * 2); x.stroke(); x.restore(); } });
@@ -276,7 +268,7 @@ const MIX = ['gorro', 'gato', 'aureola', 'gafas', 'cuernos', 'alas'];
 
 // ---------- el efecto completo ----------
 export class SkelFX {
-  constructor() { this.cv = document.createElement('canvas'); this.x = this.cv.getContext('2d'); this.det = new Detector(); this.tr = new Tracker(); this.groove = new Groove(); this.battle = new DanceBattle();
+  constructor() { this.cv = document.createElement('canvas'); this.x = this.cv.getContext('2d'); this.small = document.createElement('canvas'); this.aura = null; this.mver = 0; this.det = new Detector(); this.tr = new Tracker(); this.groove = new Groove(); this.battle = new DanceBattle();
     this.lastPose = 0; this.lastHand = 0; this.lastSrcT = -1; this.fps = 0; this.dtc = 0; this.tone = null; this.wasGame = false; }
   get people() { return this.tr.people; }
   status() { const d = this.det; return d.state === 'error' ? 'No se pudo arrancar el detector: ' + ((d.err && d.err.message) || d.err) : d.state !== 'ready' ? 'Cargando el detector de cuerpos y manos… (la primera vez descarga unos 30 MB)' :
@@ -284,16 +276,21 @@ export class SkelFX {
   frame(P, W, H, t, dt, src) {
     const cv = this.cv, x = this.x, k = Math.min(W, H) / 720, maxP = Math.max(1, Math.min(6, Math.round(P.skMax ?? 4)));
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-    if (this.det.state === 'off') this.det.init(maxP); else this.det.setMax(maxP);
+    const game = !!P.skGame, auraMode = Math.round(P.skAura ?? 1), masksOn = auraMode >= 2 || (game && auraMode >= 1);
+    if (this.det.state === 'off') this.det.init(maxP, masksOn); else { this.det.setMax(maxP); this.det.setMasks(masksOn); }
     const sw = src ? (src.videoWidth || src.naturalWidth || src.width || 0) : 0, shh = src ? (src.videoHeight || src.naturalHeight || src.height || 0) : 0, has = sw > 0 && shh > 0 && !(src.readyState < 2);
     // detección (cuerpos hasta 30 veces por segundo; manos en los fotogramas siguientes)
     if (has && this.det.state === 'ready') {
       // vídeo o cámara: cada fotograma nuevo (hasta 30/s); foto fija: 4 veces por segundo basta
       const now = performance.now(), vid = typeof src.currentTime === 'number', vt = vid ? src.currentTime : now, fresh = vt !== this.lastSrcT || !vid || !src.currentTime;
       let pr = null, hr = null;
-      if (fresh && now - this.lastPose > (vid ? 30 : 250)) { pr = this.det.detectPose(src); this.lastPose = now; this.lastSrcT = vt; this.dtc++; }
+      if (fresh && now - this.lastPose > (vid ? 30 : 250)) {
+        // con siluetas, el cuerpo se busca en una copia de 640 px: las máscaras salen de ese tamaño y leerlas cuesta poco
+        let inp = src; if (this.det.masks) { const w = 640, h = Math.round(640 * shh / sw); if (this.small.width !== w || this.small.height !== h) { this.small.width = w; this.small.height = h; } this.small.getContext('2d').drawImage(src, 0, 0, w, h); inp = this.small; }
+        pr = this.det.detectPose(inp); this.lastPose = now; this.lastSrcT = vt; this.dtc++; }
       else if (P.skHands !== false && now - this.lastHand > (vid ? 45 : 250)) { hr = this.det.detectHands(src); this.lastHand = now; }
       if (pr || hr) this.tr.update(pr, hr, Math.max(dt, 1 / 120), sw / shh, P.skSmooth ?? 0.5);
+      if (pr && pr.segmentationMasks) { try { this.packMasks(pr.segmentationMasks); } catch (e) { console.warn(e); } for (const m of pr.segmentationMasks) try { m.close(); } catch (e) {} }
       if ((this.fpsT = (this.fpsT || 0) + dt) > 1) { this.fps = this.dtc / this.fpsT; this.dtc = 0; this.fpsT = 0; }
     }
     // de la imagen a la pantalla (encuadre que llena, como la cámara) y espejo para la cámara frontal
@@ -304,12 +301,18 @@ export class SkelFX {
     for (const h of this.tr.free) toC(h.n, h.c, 21);
     // juego
     const lv = P.lv || [0, 0, 0, 0]; this.groove.update(dt, lv, 1);
-    const game = !!P.skGame; if (game !== this.wasGame) { this.wasGame = game; if (game) this.battle.reset(); }
+    if (game !== this.wasGame) { this.wasGame = game; if (game) this.battle.reset(); }
     const As = new Map(ppl.map(p => [p, anchors(p, k)]));
     if (game) this.battle.update(ppl, As, dt, this.groove, P, k);
     else for (const p of ppl) p.rank = 0;
+    // auras: quién la lleva, de qué color y con cuánta fuerza (la pinta la tarjeta gráfica con la silueta de cada uno)
+    this.auraFrame(ppl, P, game, auraMode, dt, has ? [ox, oy, sw * s, shh * s, mir ? 1 : 0] : null);
+    // golpe de efecto: la imagen se congela un instante
+    if (game && this.battle.hitStop(dt) && this.drawnOnce) return cv;
+    this.drawnOnce = true;
     // fondo
-    const sh = game ? this.battle.shakeXY(k) : [0, 0]; x.setTransform(1, 0, 0, 1, sh[0], sh[1]);
+    const sh = game ? this.battle.shakeXY(k) : [0, 0], pu = game ? this.battle.punchXf() : null;
+    if (pu) x.setTransform(pu.s, 0, 0, pu.s, (1 - pu.s) * pu.x + sh[0], (1 - pu.s) * pu.y + sh[1]); else x.setTransform(1, 0, 0, 1, sh[0], sh[1]);
     const bg = Math.round(P.skBg ?? 1), dim = P.skDim ?? 0.55;
     x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.filter = 'none';
     if (bg === 2 || !has) { x.fillStyle = '#000'; x.fillRect(-20, -20, W + 40, H + 40); }
@@ -335,6 +338,30 @@ export class SkelFX {
     x.setTransform(1, 0, 0, 1, 0, 0);
     return cv;
   }
+  // siluetas de hasta 4 personas con aura, en los 4 canales de una textura pequeña (192 px de ancho)
+  packMasks(masks) {
+    const want = this.tr.people.filter(p => p.auraWant && p.mi >= 0 && masks[p.mi]).sort((a, b) => b.auraWant[1] - a.auraWant[1]).slice(0, 4);
+    for (const p of this.tr.people) p.auraCh = -1;
+    if (!want.length) { if (this.aura) this.aura.has = false; return; }
+    const m0 = masks[want[0].mi], mw = 192, mh = Math.max(2, Math.round(192 * m0.height / m0.width));
+    if (!this.mdata || this.mdata.length !== mw * mh * 4) this.mdata = new Uint8Array(mw * mh * 4); else this.mdata.fill(0);
+    want.forEach((p, ch) => { const m = masks[p.mi], f = m.getAsFloat32Array(), W0 = m.width, H0 = m.height; p.auraCh = ch;
+      for (let y = 0; y < mh; y++) { const sy = Math.min(H0 - 1, Math.floor((y + 0.5) * H0 / mh)) * W0; for (let x = 0; x < mw; x++) { const v = f[sy + Math.min(W0 - 1, Math.floor((x + 0.5) * W0 / mw))]; this.mdata[(y * mw + x) * 4 + ch] = v > 0 ? Math.min(255, v * 255) : 0; } } });
+    this.mw = mw; this.mh = mh; this.mver++; if (!this.aura) this.aura = {}; this.aura.has = true;
+  }
+  auraFrame(ppl, P, game, mode, dt, xf) {
+    const cols = new Float32Array(12), ints = new Float32Array(4), kinds = new Float32Array(4); let any = false;
+    for (const p of this.tr.people) {
+      const a = mode === 0 ? null : game ? this.battle.auraOf(p, P) : mode >= 2 ? [p.col, 0.6, 0] : null;
+      p.auraWant = a; p.auraF = Math.max(0, Math.min(1, (p.auraF || 0) + (a ? dt * 3 : -dt * 2.5)));
+      if (a) p.auraLast = a; const L = a || p.auraLast;
+      if (p.auraCh >= 0 && L && p.auraF > 0) { const n = parseInt(L[0].slice(1), 16), c = p.auraCh; cols[c * 3] = (n >> 16 & 255) / 255; cols[c * 3 + 1] = (n >> 8 & 255) / 255; cols[c * 3 + 2] = (n & 255) / 255;
+        ints[c] = L[1] * p.auraF * (p.lost ? Math.max(0, 1 - p.lost * 4) : 1); kinds[c] = L[2] || 0; any = true; } }
+    if (!this.aura) this.aura = {};
+    Object.assign(this.aura, { on: any && !!this.aura.has && !!xf && !(game && this.battle.overlay), w: this.mw, h: this.mh, data: this.mdata, ver: this.mver, cols, ints, kinds, xf, k: Math.min(this.cv.width, this.cv.height) / 720 });
+  }
+  exportFame() { return this.battle.fame.exportPNG(); }
+  clearFame() { return this.battle.fame.clear(); }
   trails(x, ppl, t, len, k) {
     x.save(); x.globalCompositeOperation = 'lighter'; x.lineCap = 'round'; x.lineJoin = 'round';
     for (const p of ppl) for (const j of [15, 16, 27, 28]) { const tr = p.trail[j]; if (p.vis[j] > 0.4) tr.push(p.c[j * 2], p.c[j * 2 + 1], t); while (tr.length && t - tr[2] > len) tr.splice(0, 3);
