@@ -225,6 +225,7 @@ function rotY(a) { const c = Math.cos(a), s = Math.sin(a); return [c, 0, -s, 0, 
 function rotX(a) { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]; }
 function trans(x, y, z) { return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1]; }
 
+const NEUTRAL = { mirror: 0, bgReal: 0, contrast: 1, saturation: 1, hue: 0, temp: 0, gammaOut: 1, mesa: 0, mesa2: 0, black: 0, bloom: 0, chroma: 0, vignette: 0, grain: 0, strobe: 0, lv: null, invert: 0, kaleido: 0, master: 1 };
 export class Renderer {
   constructor(gl, net) {
     this.gl = gl; this.net = net;
@@ -278,7 +279,7 @@ export class Renderer {
     for (const L of layers) {
       if (!L.visible || L.kind === 'mask') continue;
       let tex, fit, flip;
-      if (L.kind === 'main') { tex = this.outT.t; fit = [0, 0, 1, 1]; flip = 0; }
+      if (L.kind === 'main' || L.kind === 'fx') { tex = L.outTex || (L.kind === 'main' ? this.outT.t : null); if (!tex) continue; fit = [0, 0, 1, 1]; flip = 0; }
       else {
         if (!L.tex || !L.w) continue;
         tex = L.tex; flip = 1;
@@ -327,7 +328,7 @@ export class Renderer {
     }
   }
   free(t) { this.gl.deleteTexture(t.t); this.gl.deleteFramebuffer(t.fb); }
-  quad(prog, target, w, h) { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.fb : null); gl.viewport(0, 0, w, h); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+  quad(prog, target, w, h) { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.fb : this.redirect ? this.redirect.fb : null); gl.viewport(0, 0, w, h); gl.drawArrays(gl.TRIANGLES, 0, 3); }
   bind(unit, tex, loc) { const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(loc, unit); }
 
   setDetail(r, sgn) {
@@ -409,6 +410,17 @@ export class Renderer {
     if (P.mesa2) this.mesa2.run(P, W, H, t, aT);
     if (P.mesa) this.analog.run(P, W, H, t);
   }
+  // Visuales 2 · capas de efecto: dibuja el preset completo (escena + posprocesado + Mesa) en una textura propia
+  // en vez de en la pantalla, para mezclarlo después con las demás capas
+  drawLayer(P, W, H, t) {
+    if (!this.lay || this.lay.w !== W || this.lay.h !== H) { if (this.lay) this.free(this.lay); this.lay = this.mipTarget(W, H); }
+    this.redirect = this.lay; try { this.draw(P, W, H, t, null); } finally { this.redirect = null; }
+    return this.lay;
+  }
+  clearLayer(W, H) { const gl = this.gl; if (!this.lay || this.lay.w !== W || this.lay.h !== H) { if (this.lay) this.free(this.lay); this.lay = this.mipTarget(W, H); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.lay.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return this.lay; }
+  // mezcla final de varias capas de efecto: compone y copia a la pantalla sin retocar el color (cada capa ya trae el suyo)
+  present(layers, W, H, t) { const c = this.composite([...layers].reverse(), W, H); this.post(NEUTRAL, W, H, t, c, null); }
   drawScene(P, W, H, t) {
     const gl = this.gl;
     if (P.view && P.view.startsWith('ar-')) P = { ...P, view: 'camera' };

@@ -54,13 +54,13 @@ const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, preserv
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); const last = +localStorage.getItem('vf2.glLost') || 0, now = Date.now(); localStorage.setItem('vf2.glLost', now);
   if (now - last > 60000) { try { toast('El móvil ha liberado los gráficos: reiniciando…'); } catch {} setTimeout(() => location.reload(), 1200); }
   else { try { store.set('quality', 0.7); toast('Gráficos perdidos otra vez: baja la calidad o cierra otras apps y recarga'); } catch {} } });
-let net, R;
+let net, R, RM = null, depthModel = null, depthW = null;   // RM: motor de la capa principal; R: el de la capa que se edita
 async function initGL() {
   if (!gl) throw new Error('Este navegador no tiene WebGL2.');
   const model = await (await fetch('model.json')).json();
   const b64 = (await import('./weights.js')).default; const bin = atob(b64); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   const w = new Uint16Array(bytes.buffer);
-  net = new DepthNet(gl, model, w); R = new Renderer(gl, net);
+  net = new DepthNet(gl, model, w); R = RM = new Renderer(gl, net); depthModel = model; depthW = w;
 }
 const ready = initGL().catch(e => { $('err').textContent = 'No se pudo iniciar el motor: ' + e.message; throw e; });
 
@@ -81,10 +81,12 @@ async function listCams() {
     sel.value = keep;
   } catch {}
 }
-async function startCamera() {
+let camFacing = 'environment';
+async function startCamera(facing) {
   await ready; stopCam(); image = null;
-  const id = $('cams').value;
-  const v = id ? { deviceId: { exact: id } } : { facingMode: { ideal: 'environment' } };
+  if (facing) $('cams').value = '';
+  const id = $('cams').value; camFacing = facing || 'environment';
+  const v = facing ? { facingMode: { ideal: facing } } : id ? { deviceId: { exact: id } } : { facingMode: { ideal: 'environment' } };
   camStream = await navigator.mediaDevices.getUserMedia({ video: { ...v, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: false });
   if (fileURL) { URL.revokeObjectURL(fileURL); fileURL = null; }
   video.srcObject = camStream; video.muted = true; await video.play();
@@ -210,7 +212,7 @@ function selectPreset(i) {
   requestAnimationFrame(() => { const c = document.querySelector('.pane.on .tcard.on'); if (c && !$('sheet').classList.contains('closed')) c.scrollIntoView({ block: 'nearest' }); });
   if (cur.view.startsWith('ar-') && !inAR && typeof inAR !== 'undefined') toast('Efecto AR: pulsa «AR» y mueve el móvil por la sala'); store.set('last', curIdx);
 }
-function refreshUI() { thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; try { renderGestList(); } catch {} try { markSynth(); } catch {} try { syncFxPane(); } catch {} }
+function refreshUI() { thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; try { renderGestList(); } catch {} try { markSynth(); } catch {} try { syncFxPane(); } catch {} try { renderLayers(); navSync(); } catch {} }
 // miniaturas: las de fábrica vienen hechas (thumbs/); las tuyas se capturan solas de la pantalla al usarlas
 const slug = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 let liveThumbs = store.get('thumbs', {});
@@ -1402,8 +1404,70 @@ addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA/.test(document.act
 // ---------- capas (como en Photoshop) ----------
 const BLENDS = ['Normal', 'Oscurecer', 'Multiplicar', 'Subexposición de color', 'Aclarar', 'Trama', 'Sobreexposición de color', 'Sobreexposición lineal (añadir)',
   'Superponer', 'Luz suave', 'Luz fuerte', 'Diferencia', 'Exclusión', 'Restar'];
-let layers = [{ id: 'main', kind: 'main', name: 'Efecto principal', mode: 0, opacity: 1, visible: true }];
+let layers = [{ id: 'main', kind: 'main', name: 'Efecto principal', mode: 0, opacity: 1, visible: true, ctx: {} }];
 let layerSeq = 0;
+// ---------- Visuales 2 · capas de efecto ----------
+// Cada capa de efecto tiene su preset, su entrada (cámara, vídeo corto, foto fija, Long Movie o cabeza 3D) y su propio motor.
+// La capa «activa» es la que edita el panel: sus ajustes viven en las variables de siempre (cur, curIdx y R).
+const IN_LABEL = { 'cam-back': 'Cámara trasera', 'cam-front': 'Cámara frontal', video: 'Vídeo corto', long: 'Long Movie', photo: 'Foto fija', head: 'Cabeza 3D' };
+let activeL = layers[0], mainInput = 'cam-back';
+const rPool = [];
+function mainCur() { const m = layers.find(L => L.kind === 'main'); return !m || activeL === m || !m.ctx.cur ? cur : m.ctx.cur; }
+function curOf(L) { return L === activeL ? cur : (L.ctx && L.ctx.cur) || cur; }
+function inputOf(L) { return L.kind === 'main' ? mainInput : L.ctx.input.type; }
+function fxUsesLong() { return layers.some(L => L.kind === 'fx' && L.visible && (L.ctx.input.type === 'long' || curOf(L).view === 'long')); }
+function newRenderer() { return rPool.pop() || new Renderer(gl, new DepthNet(gl, depthModel, depthW)); }
+function camShared(facing) { return srcKind === 'camera' && camStream && camFacing === facing ? video : null; }
+function inputEl(c) { const i = c.input;
+  if (i.type === 'photo') return i.img && i.img.complete ? i.img : null;
+  if (i.type === 'video') return i.el && i.el.readyState >= 2 ? i.el : null;
+  if (i.type === 'cam-front' || i.type === 'cam-back') { const sh = camShared(i.type === 'cam-front' ? 'user' : 'environment');
+    if (sh) return sh.readyState >= 2 ? sh : null; return i.el && i.el.readyState >= 2 ? i.el : null; }
+  return null; }
+function releaseInput(c) { const i = c.input || {};
+  if (i.stream) i.stream.getTracks().forEach(t => t.stop()); if (i.url) URL.revokeObjectURL(i.url); if (i.el) { try { i.el.pause(); i.el.removeAttribute('src'); i.el.srcObject = null; } catch {} } }
+// cambia la entrada de una capa de efecto: vídeo o foto (archivo), cámara frontal/trasera, Long Movie o cabeza 3D
+async function setFxInput(L, type, file) {
+  const c = L.ctx; releaseInput(c); c.input = { type }; c.fresh = true; c.n = 0; const i = c.input;
+  if ((type === 'video' || type === 'photo') && file) { i.file = file; i.url = URL.createObjectURL(file);
+    if (type === 'photo') { i.img = new Image(); i.img.src = i.url; await i.img.decode().catch(() => {}); }
+    else { const el = i.el = document.createElement('video'); el.playsInline = true; el.muted = true; el.loop = true; el.src = i.url;
+      if ('requestVideoFrameCallback' in el) { const cb = () => { c.fresh = true; el.requestVideoFrameCallback(cb); }; el.requestVideoFrameCallback(cb); }
+      el.play().catch(() => addEventListener('pointerdown', () => el.play().catch(() => {}), { once: true })); } }
+  if (type === 'cam-front' || type === 'cam-back') { const facing = type === 'cam-front' ? 'user' : 'environment';
+    if (!camShared(facing)) {
+      try { i.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+        const el = i.el = document.createElement('video'); el.playsInline = true; el.muted = true; el.srcObject = i.stream; await el.play();
+        if ('requestVideoFrameCallback' in el) { const cb = () => { c.fresh = true; el.requestVideoFrameCallback(cb); }; el.requestVideoFrameCallback(cb); } }
+      catch (e) { toast('El teléfono no deja abrir dos cámaras a la vez: esta capa usará la de la capa principal'); i.type = srcKind === 'camera' ? (camFacing === 'user' ? 'cam-front' : 'cam-back') : type; } } }
+}
+async function makeFxLayer(type, file, presetI, saved) {
+  await ready; const p = saved || all()[presetI] || all()[0];
+  const L = { id: 'F' + (++layerSeq), kind: 'fx', name: p.name, mode: 5, opacity: 1, visible: true,   // «Trama»: deja ver las capas de debajo
+    ctx: { cur: saved ? clone(saved) : { ...clone(DEFAULTS), ...clone(p) }, curIdx: Math.max(0, presetI ?? 0), R: newRenderer(), input: { type }, fresh: true, n: 0 } };
+  await setFxInput(L, type, file);
+  return L;
+}
+function disposeFx(L) { if (L.kind !== 'fx' || !L.ctx) return; releaseInput(L.ctx); if (L.ctx.R) { L.ctx.R.redirect = null; rPool.push(L.ctx.R); } L.ctx.R = null; }
+// el panel pasa a editar otra capa: guarda los ajustes de la que deja y carga los de la nueva
+function activateLayer(L, quiet) {
+  if (!L || L === activeL || (L.kind !== 'main' && L.kind !== 'fx')) return;
+  if (activeL && activeL.ctx) { activeL.ctx.cur = cur; activeL.ctx.curIdx = curIdx; }
+  activeL = L; cur = L.ctx.cur || cur; curIdx = L.ctx.curIdx || 0; R = L.kind === 'main' ? RM : L.ctx.R;
+  refreshUI(); renderLayers(); if (!quiet) toast('Editando: ' + layerTitle(L));
+}
+function layerTitle(L) { return L.kind === 'video' ? L.name : (curOf(L).name || L.name).replace(/^[^·]+ · /, ''); }
+// dibuja una capa de efecto en su propia textura con su entrada
+function drawFx(L, P, W, H, now, lmEl) {
+  const c = L.ctx, Rl = c.R, i = c.input; if (!Rl) return { t: null };
+  const view = P.view;
+  if (i.type === 'long') { P.mirror = false; if (lmEl) { Rl.uploadVideo(lmEl, lmEl.videoWidth, lmEl.videoHeight); Rl.updateDepth(P); } else if (view !== 'long') return Rl.clearLayer(W, H); }
+  else if (i.type !== 'head') { const el = inputEl(c);
+    if (el) { const w = el.videoWidth || el.naturalWidth, h = el.videoHeight || el.naturalHeight, sh = el === video;
+      if (w && h && (c.fresh || sh || !('requestVideoFrameCallback' in el) && el.tagName === 'VIDEO' || i.type === 'photo' && c.n++ % 3 === 0)) { c.fresh = false; Rl.uploadVideo(el, w, h); Rl.updateDepth(P); c.has = true; } }
+    if (!c.has && view !== 'head' && view !== 'world' && view !== 'synth' && view !== 'spectro') return Rl.clearLayer(W, H); }
+  return Rl.drawLayer(P, W, H, now / 1000);
+}
 function addLayerFromFile(f, quiet) {
   const url = URL.createObjectURL(f); const isImg = f.type.startsWith('image/');
   const el = isImg ? new Image() : document.createElement('video');
@@ -1420,23 +1484,37 @@ function disposeLayer(L) { try { L.el.pause?.(); URL.revokeObjectURL(L.el.src); 
 $('addvid').onclick = () => $('vidfile').click();
 $('vidfile').onchange = () => { for (const f of $('vidfile').files) addLayerFromFile(f); $('vidfile').value = ''; toast('Capa añadida'); };
 function renderLayers() {
-  const box = $('layers'); box.innerHTML = '';
+  for (const [id, big] of [['layers', false], ['ixlayers', true]]) { const box = $(id); if (box) renderLayersInto(box, big); }
+  updateMasks();
+}
+function renderLayersInto(box, big) {
+  box.innerHTML = '';
   layers.forEach((L, li) => {
     // ＋ entre capa y capa: inserta una máscara de nodos para la capa de debajo
     if (L.kind !== 'mask' && !(li > 0 && layers[li - 1].kind === 'mask')) {
       const plus = document.createElement('button'); plus.className = 'mkplus'; plus.textContent = '＋'; plus.title = 'Máscara para «' + L.name + '»';
-      plus.setAttribute('aria-label', 'Añadir máscara a ' + L.name); plus.onclick = () => addMask(L); box.appendChild(plus); }
+      plus.setAttribute('aria-label', 'Añadir máscara a ' + L.name); plus.onclick = () => { if (big) navGo(0); addMask(L); }; box.appendChild(plus); }
     if (L.kind === 'mask') { box.appendChild(maskRow(L)); return; }
-    const row = document.createElement('div'); row.className = 'layer' + (L.kind === 'main' ? ' main' : ''); row.dataset.id = L.id;
+    const fxk = L.kind === 'main' || L.kind === 'fx';
+    const row = document.createElement('div'); row.className = 'layer' + (L.kind === 'main' ? ' main' : '') + (fxk ? ' fxl' : '') + (L === activeL ? ' act' : '') + (big ? ' big' : ''); row.dataset.id = L.id;
     const head = document.createElement('div'); head.className = 'lh';
     const grip = document.createElement('button'); grip.className = 'grip'; grip.textContent = '⠿'; grip.setAttribute('aria-label', 'Arrastrar para ordenar');
     const eye = document.createElement('button'); eye.textContent = L.visible ? '👁' : '—'; eye.setAttribute('aria-label', 'Mostrar u ocultar');
     eye.onclick = () => { L.visible = !L.visible; eye.textContent = L.visible ? '👁' : '—'; };
-    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = L.name;
-    head.append(grip, eye, nm);
+    const nm = document.createElement('button'); nm.type = 'button'; nm.className = 'nm';
+    const t1 = document.createElement('b'), t2 = document.createElement('small'); t1.textContent = (L.kind === 'main' ? '★ ' : '') + layerTitle(L);
+    t2.textContent = fxk ? IN_LABEL[inputOf(L)] + (L === activeL ? ' · en edición' : '') : (L.img ? 'Imagen' : 'Vídeo'); nm.append(t1, t2);
+    nm.setAttribute('aria-label', (fxk ? 'Editar ' : '') + layerTitle(L));
+    nm.onclick = () => { if (fxk) activateLayer(L); if (big) { navGo(0); openFxPanel(fxk ? 'fx' : 'layers'); } };
+    head.append(grip, eye);
+    if (big) { const th = document.createElement('button'); th.type = 'button'; th.className = 'lthumb'; th.setAttribute('aria-label', 'Abrir ' + layerTitle(L)); th.onclick = nm.onclick;
+      const u = fxk ? thumbOf(curOf(L)) : ''; if (u) { const im = new Image(); im.alt = ''; im.src = u; im.onerror = () => im.remove(); th.appendChild(im); } else th.textContent = fxk ? '✦' : '▶';
+      head.append(th); }
+    head.append(nm);
     if (L.kind !== 'main') { const del = document.createElement('button'); del.textContent = '×'; del.setAttribute('aria-label', 'Quitar capa');
-      del.onclick = () => { const i = layers.indexOf(L); if (i > 0 && layers[i - 1].kind === 'mask') layers.splice(i - 1, 1); layers = layers.filter(x => x !== L); try { L.el.pause?.(); URL.revokeObjectURL(L.el.src); gl.deleteTexture(L.tex); if (L.maskTex) gl.deleteTexture(L.maskTex); } catch {} renderLayers(); }; head.append(del); }
-    const r1 = document.createElement('div'); r1.className = 'lr';
+      del.onclick = () => { const i = layers.indexOf(L); if (i > 0 && layers[i - 1].kind === 'mask') layers.splice(i - 1, 1); layers = layers.filter(x => x !== L);
+        if (L.kind === 'fx') { if (activeL === L) activateLayer(layers.find(x => x.kind === 'main'), true); disposeFx(L); renderLayers(); return; } try { L.el.pause?.(); URL.revokeObjectURL(L.el.src); gl.deleteTexture(L.tex); if (L.maskTex) gl.deleteTexture(L.maskTex); } catch {} renderLayers(); }; head.append(del); }
+    const r1 = document.createElement('div'); r1.className = 'lrow';
     const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Modo de fusión');
     BLENDS.forEach((b, i) => { const o = document.createElement('option'); o.value = i; o.textContent = b; sel.appendChild(o); }); sel.value = L.mode;
     sel.onchange = () => { L.mode = +sel.value; };
@@ -1446,8 +1524,8 @@ function renderLayers() {
     opr.oninput = () => { L.opacity = +opr.value; opl.textContent = 'Opacidad ' + Math.round(L.opacity * 100) + '%'; };
     op.append(opl, opr); r1.append(sel, op);
     row.append(head, r1);
-    if (L.kind !== 'main') {
-      const r2 = document.createElement('div'); r2.className = 'lr';
+    if (L.kind === 'video') {
+      const r2 = document.createElement('div'); r2.className = 'lrow';
       const fit = document.createElement('select'); fit.setAttribute('aria-label', 'Encaje');
       [['cover', 'Llenar pantalla'], ['contain', 'Ajustar sin recortar']].forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l; fit.appendChild(o); });
       fit.value = L.fit; fit.onchange = () => { L.fit = fit.value; };
@@ -1459,7 +1537,6 @@ function renderLayers() {
     dragRow(row, grip, box);
     box.appendChild(row);
   });
-  updateMasks();
 }
 // arrastrar para ordenar (funciona con el dedo y con el ratón)
 function dragRow(row, grip, box) {
@@ -1500,7 +1577,7 @@ function maskRow(M) {
   const inv = document.createElement('button'); inv.className = 'ib'; inv.innerHTML = icoSVG('invert'); inv.title = 'Invertir máscara'; inv.setAttribute('aria-label', 'Invertir máscara'); inv.classList.toggle('on', M.invert); inv.onclick = () => { M.invert = !M.invert; inv.classList.toggle('on', M.invert); updateMasks(); };
   const info = document.createElement('label'); info.textContent = M.nodes.length ? (M.closed ? 'Forma cerrada' : 'Líneas') + ' · ' + M.nodes.length + ' nodos' : 'Sin nodos todavía';
   r1.append(ed, inv, info);
-  const r2 = document.createElement('div'); r2.className = 'lr';
+  const r2 = document.createElement('div'); r2.className = 'lrow';
   const mkRange = (lab, key, max, unit) => { const d = document.createElement('div'), l = document.createElement('label'), r = document.createElement('input');
     l.textContent = lab + ' ' + M[key] + unit; r.type = 'range'; r.min = key === 'width' ? 1 : 0; r.max = max; r.step = 1; r.value = M[key]; r.setAttribute('aria-label', lab);
     r.oninput = () => { M[key] = +r.value; l.textContent = lab + ' ' + M[key] + unit; updateMasks(); }; d.append(l, r); return d; };
@@ -1601,8 +1678,8 @@ function ask({ title, msg = '', value = null, ok = 'Aceptar', cancel = 'Cancelar
 const asFile = (b, name) => b ? (b instanceof File ? b : new File([b], b.name || name, { type: b.type || '' })) : null;
 // lo que define la escena (para saber si hay cambios sin guardar)
 function sceneSig() {
-  try { const c = { ...cur }; delete c.dirty;
-    return JSON.stringify([c, layers.map(L => L.kind === 'video' ? [L.kind, L.file && L.file.size, L.file && L.file.name, L.mode, L.opacity, L.visible, L.fit, L.sound] : L.kind === 'mask' ? [L.kind, L.nodes, L.closed, L.invert, L.width, L.feather, L.visible] : [L.kind, L.mode, L.opacity, L.visible]),
+  try { const c = { ...mainCur() }; delete c.dirty;
+    return JSON.stringify([c, layers.map(L => L.kind === 'fx' ? [L.kind, curOf(L).name, L.mode, L.opacity, L.visible, L.ctx.input.type] : L.kind === 'video' ? [L.kind, L.file && L.file.size, L.file && L.file.name, L.mode, L.opacity, L.visible, L.fit, L.sound] : L.kind === 'mask' ? [L.kind, L.nodes, L.closed, L.invert, L.width, L.feather, L.visible] : [L.kind, L.mode, L.opacity, L.visible]),
       srcKind, srcKind === 'camera' ? $('cams').value : srcFile && [srcFile.name, srcFile.size], lm.file && [lm.file.size, lm.seed, lm.order, lm.sync, lm.src], [headFront && headFront.size, headSide && headSide.size, headGLB && headGLB.size, headKind, headRot, headFlip, headSrc]]); } catch { return ''; }
 }
 function markSave() { const d = !!curProject && sceneSig() !== savedSig; for (const id of ['save2']) { $(id).classList.toggle('dirty', d); $(id).title = curProject ? 'Guardar «' + curProject.name + '»' + (d ? ' (cambios sin guardar)' : '') : 'Guardar como proyecto'; }
@@ -1615,7 +1692,7 @@ function grabProjThumb() { if (!projThumbWant) return; const done = projThumbWan
 const sceneThumb = () => new Promise(res => { projThumbWant = res; setTimeout(() => { if (projThumbWant === res) { projThumbWant = null; res(null); } }, 1500); });
 async function captureState() {
   const ids = new Set(), put = async (b, name) => { const f = asFile(b, name); if (!f) return null; const id = await media.put(f); ids.add(id); return id; };
-  const c = clone(cur); delete c.dirty;
+  const c = clone(mainCur()); delete c.dirty;
   const opt = $('cams').selectedOptions[0];
   const st = { v: 1, cur: c,
     source: srcKind === 'camera' ? { kind: 'camera', id: $('cams').value, label: opt ? opt.textContent : '' } : srcKind === 'file' && srcFile ? { kind: 'file', media: await put(srcFile) } : { kind: 'none' },
@@ -1624,6 +1701,7 @@ async function captureState() {
     if (L.kind === 'main') st.layers.push({ kind: 'main', mode: L.mode, opacity: L.opacity, visible: L.visible });
     else if (L.kind === 'video') st.layers.push({ kind: 'video', name: L.name, mode: L.mode, opacity: L.opacity, visible: L.visible, fit: L.fit, sound: L.sound, media: await put(L.file) });
     else if (L.kind === 'mask') st.layers.push({ kind: 'mask', nodes: L.nodes, closed: L.closed, invert: L.invert, width: L.width, feather: L.feather, visible: L.visible });
+    else if (L.kind === 'fx') { const fc = clone(curOf(L)); delete fc.dirty; st.layers.push({ kind: 'fx', mode: L.mode, opacity: L.opacity, visible: L.visible, cur: fc, input: { type: L.ctx.input.type, media: L.ctx.input.file ? await put(L.ctx.input.file) : null } }); }
   }
   if (lm.file && lm.A) st.long = { media: await put(lm.file), thumbs: await put(await bitmapBlob(lm.A.thumbs), 'tira.webp'), A: { ...lm.A, thumbs: null }, seed: lm.seed, order: lm.order, sync: lm.sync, src: lm.src };
   if (headFront || headGLB) st.head = { front: await put(headFront, 'frente.jpg'), side: await put(headSide, 'perfil.jpg'), glb: await put(headGLB, 'cabeza.glb'), kind: headKind, rot: headRot, flip: headFlip, src: headSrc };
@@ -1649,16 +1727,19 @@ async function openProject(id) {
   const P = await projects.get(id); if (!P) { toast('Ese proyecto ya no existe'); return; }
   toast('Abriendo «' + P.name + '»…'); await ready; const st = P.state;
   try {
-    // 1) efecto y ajustes
+    // 1) efecto y ajustes (de la capa principal)
+    activateLayer(layers.find(L => L.kind === 'main'), true);
     const i = all().findIndex(p => p.name === st.cur.name); if (i >= 0) curIdx = i; cur = { ...clone(DEFAULTS), ...clone(st.cur) }; refreshUI();
     // 2) capas y máscaras
-    layers.forEach(L => L.kind === 'video' && disposeLayer(L)); layers = [];
+    layers.forEach(L => L.kind === 'video' && disposeLayer(L)); layers.forEach(disposeFx); layers = [];
     for (const d of st.layers || []) {
-      if (d.kind === 'main') layers.push({ id: 'main', kind: 'main', name: 'Efecto principal', mode: d.mode, opacity: d.opacity, visible: d.visible });
+      if (d.kind === 'main') layers.push(activeL = { id: 'main', kind: 'main', name: 'Efecto principal', mode: d.mode, opacity: d.opacity, visible: d.visible, ctx: {} });
+      else if (d.kind === 'fx') { const f = d.input && d.input.media ? await media.get(d.input.media) : null; const L = await makeFxLayer(d.input.type, f, all().findIndex(p => p.name === d.cur.name), { ...clone(DEFAULTS), ...d.cur });
+        Object.assign(L, { mode: d.mode, opacity: d.opacity, visible: d.visible }); layers.push(L); }
       else if (d.kind === 'video') { const f = await media.get(d.media); if (!f) continue; const L = addLayerFromFile(f, true); Object.assign(L, { name: d.name, mode: d.mode, opacity: d.opacity, visible: d.visible, fit: d.fit, sound: d.sound }); if (!L.img) { L.el.muted = !d.sound; } layers.push(L); }
       else if (d.kind === 'mask') layers.push({ id: 'M' + (++maskSeq), kind: 'mask', name: 'Máscara', visible: d.visible, nodes: d.nodes, closed: d.closed, invert: d.invert, width: d.width, feather: d.feather });
     }
-    if (!layers.some(L => L.kind === 'main')) layers.push({ id: 'main', kind: 'main', name: 'Efecto principal', mode: 0, opacity: 1, visible: true });
+    if (!layers.some(L => L.kind === 'main')) layers.push(activeL = { id: 'main', kind: 'main', name: 'Efecto principal', mode: 0, opacity: 1, visible: true, ctx: {} });
     renderLayers();
     // 3) Cara 3D
     if (st.head) { headFront = await media.get(st.head.front); headSide = await media.get(st.head.side); headGLB = await media.get(st.head.glb); headKind = st.head.kind; headRot = st.head.rot || 0; headFlip = !!st.head.flip;
@@ -1723,7 +1804,8 @@ addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLower
 $('prsave').onclick = () => saveProject(false); $('prsaveas').onclick = () => saveProject(true);
 $('prnew').onclick = async () => {
   if (curProject && sceneSig() !== savedSig && !(await ask({ title: 'Cambios sin guardar', msg: '«' + curProject.name + '» tiene cambios sin guardar. ¿Empezar uno nuevo igualmente?', ok: 'Nuevo' }))) return;
-  layers.forEach(L => L.kind === 'video' && disposeLayer(L)); layers = [{ id: 'main', kind: 'main', name: 'Efecto principal', mode: 0, opacity: 1, visible: true }]; renderLayers();
+  activateLayer(layers.find(L => L.kind === 'main'), true); layers.forEach(L => L.kind === 'video' && disposeLayer(L)); layers.forEach(disposeFx);
+  layers = [activeL = { id: 'main', kind: 'main', name: 'Efecto principal', mode: 0, opacity: 1, visible: true, ctx: {} }]; renderLayers();
   curProject = null; savedSig = ''; markSave(); renderProjects(); toast('Escena nueva: sin capas ni máscaras');
 };
 $('primport').onclick = () => $('primportf').click();
@@ -1822,11 +1904,19 @@ let last = performance.now(), fpsAcc = 0, fpsN = 0, depthN = 0, fpsT = 0;
 function tickParams(dt) {
   audio.update(dt);
   if (!$('sheet').classList.contains('closed') && document.querySelector('#p-audio.on')) spec.draw();
-  const src = audio.sources; meters.forEach((m, i) => m.style.height = (2 + 20 * audio.levels[i]) + 'px'); $('kickdot').style.background = src.kick > 0.3 ? '#fff' : '#333';
+  const src0 = audio.sources; meters.forEach((m, i) => m.style.height = (2 + 20 * audio.levels[i]) + 'px'); $('kickdot').style.background = src0.kick > 0.3 ? '#fff' : '#333';
+  return paramsFor(cur, dt);
+}
+// parámetros de este fotograma para el preset de una capa (la que se edita o cualquier otra capa de efecto)
+function paramsFor(c, dt) {
+  const keep = cur; cur = c; try {
+  const src = audio.sources;
   const P = applyTriggers(evolve(applyMods({ ...DEFAULTS, ...cur }, cur.mods, src), dt, src), dt, src); P.lv = window.__lv ? window.__lv(performance.now() / 1000) : [src.low, src.mid, src.high, src.kick];   // __lv: música simulada en las pruebas automáticas
   if (cur.view === 'spectro') P.spec = audio.bandsN(SX_NB, dt);
-  return P;
+  return P; } finally { cur = keep; }
 }
+function frameP(Q) { Q.fit = FIT; Q.useDetail = false; const fb = focusBand(); Q.focusBand = Array.isArray(fb) ? fb : null;
+  if (fb === 'all') { Q.near = 0; Q.far = 0; Q.cut = 0; } else if (Q.focusBand) Q.cut = Math.max(Q.cut || 0, 0.015); return Q; }
 let perfT = 0, perfN = 0, perfAcc = 0, cpuAcc = 0;
 function frame(now) {
   requestAnimationFrame(frame);
@@ -1847,15 +1937,18 @@ function frame(now) {
   const P = P0; P.fit = FIT; P.useDetail = cur.model === 'detail' && detail.state === 'ready';
   { const fb = focusBand(); P.focusBand = Array.isArray(fb) ? fb : null; if (fb === 'all') { P.near = 0; P.far = 0; P.cut = 0; } else if (P.focusBand) P.cut = Math.max(P.cut || 0, 0.015); }   // en ∞: toda la escena, sin recortes de fondo
   if (cur.model === 'detail' && detail.state === 'off') wantDetail();
-  const headOn = headSrc && R.head && R.head.ready && cur.view !== 'head';
-  // Long Movie: el montaje (dos vídeos que se turnan) es la imagen de entrada
-  if (lm.player && lm.player.playing && !(cur.view === 'long' || lm.src) && !lm.exporting) { lm.player.pause(); markLong(); }
-  const lmOn = !!(lm.player && lm.player.playing && (cur.view === 'long' || lm.src));
-  if (lmOn) { const r = lm.player.tick(), el = r && r.el; P.mirror = false;
-    if (el && el.readyState >= 2 && el.videoWidth) { R.uploadVideo(el, el.videoWidth, el.videoHeight); R.updateDepth(P); depthN++; }
+  const mL = layers.find(L => L.kind === 'main'), mc = mainCur(), Pm = mc === cur ? P : frameP(paramsFor(mc, dt)), RA = RM || R;
+  const headOn = headSrc && RA.head && RA.head.ready && mc.view !== 'head';
+  // Long Movie: el montaje (dos vídeos que se turnan) es la imagen de entrada (de la capa principal o de una capa de efecto)
+  const lmWant = mc.view === 'long' || lm.src || fxUsesLong();
+  if (lm.player && lm.player.playing && !lmWant && !lm.exporting) { lm.player.pause(); markLong(); }
+  const lmPlay = !!(lm.player && lm.player.playing), lmOn = lmPlay && (mc.view === 'long' || !!lm.src);
+  let lmEl = null;
+  if (lmPlay && lmWant) { const r = lm.player.tick(), el = r && r.el; if (el && el.readyState >= 2 && el.videoWidth) lmEl = el;
     if (lm.exporting && (lm.player.wraps > 0 || !rec)) { lm.exporting = false; $('lmexp').classList.remove('on'); if (rec) $('rec').click(); }
     if (now - lm.tlT > 90 && document.querySelector('#p-long.on')) { lm.tlT = now; drawHead(); } }
-  else if (headOn) { P.mirror = false; R.head.renderSource(P, now / 1000, W, H); R.updateDepth(P); depthN++; newFrame = true; }
+  if (lmOn) { Pm.mirror = false; if (lmEl) { RA.uploadVideo(lmEl, lmEl.videoWidth, lmEl.videoHeight); RA.updateDepth(Pm); depthN++; } }
+  else if (headOn) { Pm.mirror = false; RA.head.renderSource(Pm, now / 1000, W, H); RA.updateDepth(Pm); depthN++; newFrame = true; }
   else if (hasSource) {
     const el = image || video;
     const ok = image ? image.complete : video.readyState >= 2;
@@ -1863,12 +1956,22 @@ function frame(now) {
     if (ok && newFrame) {
       newFrame = false;
       const w = image ? image.naturalWidth : video.videoWidth, h = image ? image.naturalHeight : video.videoHeight;
-      if (w && h) { R.uploadVideo(el, w, h); if (P.useDetail) runDetail(el, w, h); R.updateDepth(P); depthN++; if (image) newFrame = true; }
+      if (w && h) { RA.uploadVideo(el, w, h); if (Pm.useDetail) runDetail(el, w, h); RA.updateDepth(Pm); depthN++; if (image) newFrame = true; }
     }
   }
-  const hasLayers = layers.some(L => L.kind === 'video');
-  if (!hasSource && !hasLayers && !headOn && !lmOn && cur.view !== 'head' && cur.view !== 'world') { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
-  else { uploadLayers(); uploadB(); R.draw(P, W, H, now / 1000, layers); grabThumb(); grabProjThumb(); }
+  const hasLayers = layers.some(L => L.kind === 'video'), fxL = layers.filter(L => L.kind === 'fx');
+  const mainLive = hasSource || headOn || lmOn || mc.view === 'head' || mc.view === 'world';
+  if (!fxL.length) {
+    if (mL) mL.outTex = null;
+    if (!mainLive && !hasLayers) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+    else { uploadLayers(); uploadB(); RA.draw(Pm, W, H, now / 1000, layers); grabThumb(); grabProjThumb(); }
+  } else {
+    // Visuales 2: varias capas de efecto, cada una con su preset, su entrada y su motor; luego se mezclan como las capas de siempre
+    uploadLayers(); uploadB();
+    if (mL) mL.outTex = mL.visible ? (mainLive ? RA.drawLayer(Pm, W, H, now / 1000) : RA.clearLayer(W, H)).t : null;
+    for (const L of fxL) L.outTex = L.visible ? drawFx(L, L === activeL ? P : frameP(paramsFor(L.ctx.cur, dt)), W, H, now, lmEl).t : null;
+    RA.present(layers, W, H, now / 1000); grabProjThumb();
+  }
   if (proj.on) proj.afterDraw();
   cpuAcc += performance.now() - c0; perfAcc += dt; perfN++;
   if (now - perfT > 2000) { // calidad automática: baja o sube la resolución para mantener la fluidez
@@ -1894,3 +1997,111 @@ const q = new URLSearchParams(location.search).get('test');
 const lq = new URLSearchParams(location.search).get('lm');
 if (lq) ready.then(async () => { const pv = new URLSearchParams(location.search).get('p'); if (pv) selectPreset(+pv); hideStart(); const b = await (await fetch(lq)).blob(); await lmLoad(new File([b], lq.split('/').pop(), { type: 'video/mp4' })); });
 if (q) ready.then(async () => { const pv = new URLSearchParams(location.search).get('p'); if (pv) selectPreset(+pv); const b = await (await fetch(q)).blob(); await openFile(new File([b], q, { type: b.type || (q.endsWith('.png') ? 'image/png' : 'video/mp4') })); hideStart(); const pi = new URLSearchParams(location.search).get('p'); if (pi) selectPreset(+pi); });
+
+// ---------- Visuales 2 · índice táctil ----------
+// Cuatro pantallas en fila, de izquierda a derecha: Índice → Entrada → Presets → Visuales. La flecha fija de arriba a la
+// izquierda va un paso hacia la izquierda (todo el interfaz se desliza a la derecha); al elegir, se avanza hacia la derecha
+// hasta los visuales, con el panel abierto en el preset elegido.
+Object.assign(ICONS, {
+  back: ['....#....', '...##....', '..#######', '.########', '..#######', '...##....', '....#....'],
+  'cam-back': ['....####....', '############', '#..........#', '#...####...#', '#..#....#..#', '#..#....#..#', '#...####...#', '#..........#', '############'],
+  'cam-front': ['..########..', '..#......#..', '..#..##..#..', '..#.####.#..', '..#..##..#..', '..#.####.#..', '..#.####.#..', '..#......#..', '..########..'],
+  video: ['############', '#.#.#.#.#.##', '############', '#..........#', '#...##.....#', '#...####...#', '#...##.....#', '############', '#.#.#.#.#.##', '############'],
+  long: ['####.####.##', '............', '############', '#..........#', '#.##.##.##.#', '#.##.##.##.#', '#..........#', '############', '#.#.#.#.#.##', '############'],
+  photo: ['############', '#..........#', '#.......##.#', '#.......##.#', '#...#......#', '#..###..#..#', '#.#####.##.#', '############'],
+  head: ['....####....', '...######...', '..########..', '..##.##.##..', '..########..', '...######...', '....####....', '...######...', '.##########.', '############'],
+});
+const IN_INFO = [['cam-back', 'Cámara trasera', 'La pista y la gente'], ['cam-front', 'Cámara frontal', 'Tú, de cara al móvil'], ['video', 'Vídeo corto', 'Del teléfono, en bucle'],
+  ['long', 'Long Movie', 'Vídeo largo con montaje'], ['photo', 'Foto fija', 'Una imagen del teléfono'], ['head', 'Cabeza 3D', 'Tu cara en 3D']];
+const NV = { L: 0, target: null, input: null, file: null };   // target: 'new' (capa nueva) o la capa que se está cambiando
+const NVK = { 'nv-index': 3, 'nv-input': 2, 'nv-presets': 1 };
+$('navback').innerHTML = icoSVG('back');
+function navGo(L, instant) {
+  NV.L = Math.max(0, Math.min(3, L)); try { closeDrop(); } catch {} try { closeDD(); } catch {}
+  const app = $('app'); clearTimeout(navGo.t);
+  app.classList.toggle('nvmov', !instant); app.style.transform = `translateX(${NV.L * 100}vw)`;
+  for (const [id, k] of Object.entries(NVK)) { const el = $(id); el.style.transition = instant ? 'none' : ''; el.style.transform = `translateX(${(NV.L - k) * 100}vw)`;
+    el.inert = NV.L !== k; el.setAttribute('aria-hidden', NV.L !== k); }
+  app.inert = NV.L !== 0; document.body.classList.toggle('innav', NV.L > 0);
+  // ya en los visuales: sin transformación, para que todo quede exactamente como siempre
+  if (!NV.L) navGo.t = setTimeout(() => { if (!NV.L) { app.style.transform = 'none'; app.classList.remove('nvmov'); } }, instant ? 0 : 520);
+  navSync();
+}
+function navSync() { const b = $('navback'); if (!b) return; b.hidden = NV.L === 3;
+  b.setAttribute('aria-label', ['Atrás: elegir otro preset', 'Atrás: elegir otra entrada', 'Atrás: índice de capas', ''][NV.L]); b.title = b.getAttribute('aria-label'); }
+const tgtName = () => NV.target === 'new' ? 'Capa nueva' : NV.target ? layerTitle(NV.target) : '';
+function openPanelAt(sec) { $('sheet').classList.remove('closed'); syncPanel(); if (sec === 'layers') openTab('layers'); else showSec('fx'); }
+// ← desde los visuales: presets de la capa que se está editando; ← otra vez: su entrada; ← otra vez: el índice
+$('navback').onclick = () => {
+  if (NV.L === 0) { NV.target = activeL; NV.input = inputOf(activeL); NV.file = null; renderPresetsScreen(); }
+  else if (NV.L === 1) renderInputScreen();
+  else if (NV.L === 2) renderLayers();
+  navGo(NV.L + 1);
+};
+document.querySelectorAll('.nvfwd').forEach(b => b.onclick = () => navGo(0));
+const mainEmpty = () => !hasSource && !headSrc && !layers.some(L => L.kind === 'fx' || L.kind === 'video');
+$('ixadd').onclick = () => { NV.target = mainEmpty() ? layers.find(L => L.kind === 'main') : 'new'; NV.input = null; NV.file = null; renderInputScreen(); navGo(2); };
+function renderInputScreen() {
+  $('nvin-t').textContent = 'Entrada · ' + tgtName();
+  const now = NV.target && NV.target !== 'new' ? inputOf(NV.target) : null, g = $('ingrid'); g.innerHTML = '';
+  for (const [k, t, d] of IN_INFO) { const b = document.createElement('button'); b.type = 'button'; b.className = 'incard' + (k === now ? ' on' : '');
+    b.innerHTML = icoSVG(k) + '<b></b><small></small>'; b.querySelector('b').textContent = t; b.querySelector('small').textContent = d; b.setAttribute('aria-pressed', k === now);
+    b.onclick = () => pickInput(k); g.appendChild(b); }
+}
+function pickInput(type) {
+  NV.input = type; NV.file = null;
+  const go = () => { if (NV.target !== 'new') applyInput(NV.target, type, NV.file); renderPresetsScreen(); navGo(1); };
+  if (type === 'video' || type === 'photo') { const f = $('nvfile'); f.accept = type === 'video' ? 'video/*' : 'image/*'; f.value = '';
+    f.onchange = () => { const x = f.files[0]; if (x) { NV.file = x; go(); } }; f.click(); return; }
+  go();
+}
+// cambia la entrada de una capa que ya existe (en la principal, la fuente de siempre: cámara, archivo, Long Movie o cabeza)
+async function applyInput(L, type, file) {
+  if (L.kind === 'main') {
+    mainInput = type;
+    if (type === 'cam-back' || type === 'cam-front') { try { await startCamera(type === 'cam-front' ? 'user' : 'environment'); if (!audio.label || audio.label === 'Sin audio') audio.useMic().then(updateAudioLabel).catch(() => {}); } catch (e) { toast('Cámara no disponible: ' + e.message); } }
+    else if ((type === 'video' || type === 'photo') && file) { try { await openFile(file); } catch (e) { toast('No se pudo abrir: ' + e.message); } }
+    hideStart();
+  } else await setFxInput(L, type, file);
+  renderLayers();
+}
+// presets que tienen sentido para cada entrada: Cabeza 3D → Cara 3D; Long Movie → Long Movie; el resto → todos los demás
+function presetsFor(type) {
+  const A = all().map((p, i) => ({ p, i, f: famOf(p) })).filter(({ p, f }) => !(p.view || '').startsWith('ar-') &&
+    (type === 'head' ? f === 'Cara 3D' : type === 'long' ? f === 'Long Movie' : f !== 'Cara 3D' && f !== 'Long Movie'));
+  return [...A.filter(x => isFav(x.p.name)), ...A.filter(x => !isFav(x.p.name))];
+}
+let prList = [];
+function renderPresetsScreen() {
+  const type = NV.input || (NV.target && NV.target !== 'new' ? inputOf(NV.target) : 'cam-back');
+  $('nvpr-t').textContent = IN_LABEL[type]; $('nvpr-t').title = tgtName() + ' · ' + IN_LABEL[type];
+  prList = presetsFor(type); const curName = NV.target && NV.target !== 'new' ? curOf(NV.target).name : null;
+  const box = $('prpages'), chips = $('nvchips'); box.innerHTML = ''; chips.innerHTML = ''; let page = null, onPage = 0; const famPage = {};
+  prList.forEach((x, k) => {
+    if (k % 6 === 0) { page = document.createElement('div'); page.className = 'prpage'; box.appendChild(page); }
+    const pg = Math.floor(k / 6), fam = isFav(x.p.name) ? '♥ Favoritos' : x.f; if (!(fam in famPage)) famPage[fam] = pg;
+    if (x.p.name === curName) onPage = pg;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'prc' + (x.p.name === curName ? ' on' : ''); b.setAttribute('aria-label', x.p.name);
+    const u = thumbOf(x.p); if (u) { const im = new Image(); im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.src = u; im.onerror = () => { im.remove(); b.classList.add('noimg'); }; b.appendChild(im); } else b.classList.add('noimg');
+    const sp = document.createElement('span'), nb = document.createElement('b'), sm = document.createElement('small');
+    nb.textContent = x.p.name.replace(/^[^·]+ · /, ''); sm.textContent = isFav(x.p.name) ? '♥ ' + x.f : x.f; sp.append(nb, sm); b.appendChild(sp);
+    b.onclick = () => pickPreset(x.i); page.appendChild(b);
+  });
+  const fams = Object.entries(famPage); if (fams.length > 1) for (const [f, pg] of fams) { const c = document.createElement('button'); c.type = 'button'; c.textContent = f;
+    c.onclick = () => box.scrollTo({ left: pg * box.clientWidth, behavior: 'smooth' }); chips.appendChild(c); }
+  const pages = Math.max(1, Math.ceil(prList.length / 6)), pgEl = $('nvpg');
+  const upd = () => { pgEl.textContent = (Math.round(box.scrollLeft / Math.max(1, box.clientWidth)) + 1) + ' / ' + pages; };
+  box.onscroll = upd; requestAnimationFrame(() => { box.scrollLeft = onPage * box.clientWidth; upd(); });
+}
+// al tocar un preset: capa nueva (o la que se estaba cambiando) con esa entrada y ese preset, y a los visuales con el panel abierto
+function pickPreset(i) {
+  const type = NV.input || (NV.target && NV.target !== 'new' ? inputOf(NV.target) : 'cam-back');
+  if (type === 'long' && !lm.file) $('lmf').click();   // en el mismo toque, para que el teléfono deje abrir el selector de archivos
+  if (NV.target === 'new') {
+    makeFxLayer(type, NV.file, i).then(L => { layers.unshift(L); activateLayer(L, true); renderLayers(); toast('Capa nueva: ' + layerTitle(L) + ' · ' + IN_LABEL[type]); })
+      .catch(e => toast('No se pudo crear la capa: ' + (e.message || e)));
+  } else if (NV.target) { activateLayer(NV.target, true); selectPreset(i); }
+  if (type === 'head' && !headFront && !headGLB) setTimeout(() => toast('Cabeza genérica: sube tu foto en el panel → Cabeza 3D → Tus fotos'), 900);
+  hideStart(); NV.file = null; navGo(0); openPanelAt('fx');
+}
+renderLayers(); navGo(0, true);

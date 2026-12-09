@@ -89,8 +89,8 @@ select{background:#1b1b1b;border:1px solid var(--line);border-radius:10px;min-he
 .layer .lh .grip{cursor:grab;font-size:20px;min-width:36px;padding:0;background:transparent;border:0;touch-action:none}
 .layer .lh .nm{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .layer .lh button{min-width:40px;padding:0 8px}
-.layer .lr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:6px;align-items:center}
-.layer .lr label{font-size:13px;color:var(--dim)}
+.layer .lrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:6px;align-items:center}
+.layer .lrow label{font-size:13px;color:var(--dim)}
 .layer input[type=range]{width:100%;accent-color:var(--acc)}
 .layer select{min-height:38px;font-size:14px}
 .chk{display:flex;align-items:center;gap:10px;min-height:44px}
@@ -446,12 +446,75 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
 .lrb>button,.lrb>.btns:last-child{margin-bottom:4px}
 .sheet select{font:20px var(--tx)}
 </style>
+<style id="nav2">
+/* VISUALES 2 · NAVEGACIÓN POR PANTALLAS: Índice ← Entrada ← Presets ← Visuales. La flecha de arriba a la izquierda se queda fija
+   y todo el interfaz se desliza a la derecha para enseñar la pantalla de la izquierda. */
+#app{position:fixed;inset:0}
+#app.nvmov,.nv{transition:transform .46s cubic-bezier(.2,.8,.2,1)}
+#nav{position:fixed;inset:0;z-index:11;pointer-events:none}
+.nv{position:absolute;inset:0;display:flex;flex-direction:column;pointer-events:auto;will-change:transform;transform:translateX(-400vw);
+  background:radial-gradient(circle at 50% 0,#08243a 0,#000 70%);background-color:#000}
+.nvh{display:flex;align-items:center;gap:10px;flex:none;height:24px;margin:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left))}
+.nvsp{flex:0 0 36px}
+.nvh h2{flex:0 1 auto;min-width:0;max-width:40%;margin:0;font:400 12px/1.2 var(--ttl);color:var(--acc);text-shadow:var(--glow);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nvfwd{margin-left:auto;flex:none;height:24px;min-height:24px;padding:0 10px;font:400 10px/1 var(--px);text-transform:uppercase}
+.nvb{flex:1;min-height:0;overflow:auto;padding:12px max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.nvnote{font:17px/1.2 var(--tx);color:var(--dim);margin:12px 2px}
+.navback{position:fixed;z-index:12;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));width:36px;height:24px;min-height:24px;min-width:0;padding:0;
+  display:flex;align-items:center;justify-content:center;color:var(--acc);background:#000;box-shadow:var(--pxb),0 0 12px rgba(0,240,255,.25)}
+.navback svg{width:15px;height:15px;shape-rendering:crispEdges}
+.navback:active{box-shadow:var(--pxa)}
+.navback[hidden],body.hidden:not(.innav) .navback,body.inar .navback,body:has(#mkedit:not([hidden])) .navback{display:none}
+.top .nbsp{flex:0 0 36px;height:24px}
+/* índice */
+.ixadd{display:block;width:100%;min-height:52px;font:400 14px/1 var(--px);text-transform:uppercase;letter-spacing:.06em}
+.ixlayers{margin-top:6px}
+.layer.big{padding:8px;margin:6px 0}
+.layer.big .lh{gap:10px}
+.layer.big .lthumb{flex:0 0 auto;width:112px;height:63px;min-height:0;padding:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#05141a;box-shadow:var(--pxb);font:28px/1 var(--px);color:var(--acc)}
+.layer.big .lthumb img{width:100%;height:100%;object-fit:cover}
+.layer .lh .nm{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;min-width:0;height:auto;min-height:36px;padding:2px 4px;background:transparent;box-shadow:none;text-align:left;text-transform:none}
+.layer .lh .nm b{max-width:100%;font:700 11px/1.2 var(--px);text-transform:uppercase;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.layer .lh .nm small{max-width:100%;font:16px/1 var(--tx);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.layer.big .lh .nm b{font-size:13px}.layer.big .lh .nm small{font-size:18px}
+.layer.act{box-shadow:var(--pxa)}
+.layer.act .nm b{color:var(--acc);text-shadow:var(--glow)}
+/* entrada */
+.ingrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:12px;height:100%;min-height:260px}
+@media (orientation:portrait){.ingrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.incard{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:96px;height:100%;padding:10px;text-transform:none}
+.incard svg{width:46px;height:40px;shape-rendering:crispEdges;color:var(--acc);filter:drop-shadow(0 0 6px rgba(0,240,255,.55))}
+.incard b{font:700 13px/1.1 var(--px);text-transform:uppercase;letter-spacing:.04em;color:var(--ink)}
+.incard small{font:17px/1.1 var(--tx);color:var(--dim);text-align:center}
+.incard.on,.incard.on:hover{background:rgba(0,240,255,.12)!important;box-shadow:var(--pxa);color:var(--ink)}.incard.on b{color:var(--acc)}.incard.on small{color:var(--ink)}
+/* presets: 6 por página con miniaturas grandes; se pasa de página deslizando */
+.nvchips{flex:1 1 auto;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.nvchips::-webkit-scrollbar{display:none}
+.nvchips button{flex:none;height:24px;min-height:24px;padding:0 8px;font:400 9px/1 var(--px);text-transform:uppercase}
+.nvpg{flex:none;font:16px/1 var(--tx);color:var(--dim)}
+.prpages{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.prpages::-webkit-scrollbar{display:none}
+.prpage{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:10px;
+  padding:10px max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+@media (orientation:portrait){.prpage{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}}
+.prc{position:relative;display:block;width:100%;height:100%;min-height:0;padding:0;overflow:hidden;background:#05141a;text-transform:none}
+.prc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.prc span{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:18px 8px 6px;background:linear-gradient(transparent,rgba(0,0,0,.85));text-align:left}
+.prc b{font:700 12px/1.15 var(--px);text-transform:uppercase;color:#fff;text-shadow:0 0 4px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.prc small{font:16px/1 var(--tx);color:var(--acc)}
+.prc.on{box-shadow:var(--pxa)}
+.prc:active{transform:scale(.97)}
+.prc.noimg{background:linear-gradient(135deg,#061c2a,#2f74ff55)}
+</style>
 </head>
 <body>
+<button id="navback" class="navback" aria-label="Atrás: paso anterior"></button>
+<div id="app">
 <canvas id="gl"></canvas>
 
 <div id="overlay">
 <div class="top ui">
+  <span class="nbsp" aria-hidden="true"></span>
   <div class="name"><button id="pbtn" aria-haspopup="listbox" aria-expanded="false" aria-label="Elegir preset"><span id="pname">—</span><i aria-hidden="true">▾</i></button></div>
   <button id="camb" aria-label="Parámetros de la cámara" aria-expanded="false"><svg viewBox="0 0 16 12" width="18" height="14" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M5 0h6v2h5v10H0V2h5zM2 4v6h12V4zM6 5h4v4H6z"/></svg></button>
   <span class="tsp"></span>
@@ -834,6 +897,27 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
 <div class="arhint ui" id="arhint"></div>
 </div>
 
+</div><!-- /#app -->
+<!-- Visuales 2 · índice táctil: tres pantallas a la izquierda de los visuales -->
+<div id="nav">
+  <section class="nv" id="nv-index" aria-label="Índice">
+    <header class="nvh"><span class="nvsp"></span><h2>Visuales 2</h2><button class="nvfwd" aria-label="Ir a los visuales">Visuales ▸</button></header>
+    <div class="nvb">
+      <button id="ixadd" class="ixadd primary">＋ Añadir capa</button>
+      <div id="ixlayers" class="ixlayers"></div>
+      <p class="nvnote">Toca una capa para editarla. El ＋ entre capas añade una máscara a la de debajo. ⠿ arrastra para ordenar: lo de arriba se pinta encima.</p>
+    </div>
+  </section>
+  <section class="nv" id="nv-input" aria-label="Entrada de la capa">
+    <header class="nvh"><span class="nvsp"></span><h2 id="nvin-t">Entrada</h2><button class="nvfwd" aria-label="Ir a los visuales">Visuales ▸</button></header>
+    <div class="nvb"><div class="ingrid" id="ingrid"></div></div>
+  </section>
+  <section class="nv" id="nv-presets" aria-label="Elige el preset">
+    <header class="nvh"><span class="nvsp"></span><h2 id="nvpr-t">Preset</h2><div class="nvchips" id="nvchips"></div><span class="nvpg" id="nvpg"></span><button class="nvfwd" aria-label="Ir a los visuales">Visuales ▸</button></header>
+    <div class="prpages" id="prpages"></div>
+  </section>
+  <input type="file" id="nvfile" hidden>
+</div>
 <dialog id="dlg"><form method="dialog"><h3 id="dlgt"></h3><p class="note" id="dlgm"></p><input id="dlgi" autocomplete="off" maxlength="60"><div class="btns"><button value="ok" class="primary" id="dlgo">Aceptar</button><button value="cancel" id="dlgc">Cancelar</button></div></form></dialog>
 <script type="module" src="app.js"></script>
 </body>
