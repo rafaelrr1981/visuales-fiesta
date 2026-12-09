@@ -986,7 +986,7 @@ const SK_STYLES = ['Mocap', 'Neón', 'Huesos', 'Marcadores', 'Manga', 'Robot'], 
   SK_ACCS = ['Sin accesorios', 'Corona', 'Aureola', 'Gorro de fiesta', 'Gafas pixel', 'Orejas de gato', 'Cuernos', 'Alas', 'Uno distinto a cada uno'];
 buildKnobs('skknobs', SKEL_PARAMS);
 function skBtns(id, list, key) { list.forEach((n, i) => { const b = document.createElement('button'); b.textContent = n; b.dataset.v = i; b.onclick = () => { cur[key] = i; markSkel(); dirty(); }; $(id).appendChild(b); }); }
-skBtns('skstyles', SK_STYLES, 'skStyle'); skBtns('skbgs', SK_BGS, 'skBg'); skBtns('skaccs', SK_ACCS, 'skAcc'); skBtns('skmodes', ['Batalla libre', 'Imita la pose', 'Congelados', 'Limbo', 'Rey de la pista'], 'skMode'); skBtns('skauras', ['Sin auras', 'Auras en el juego', 'Auras siempre'], 'skAura');
+skBtns('skstyles', SK_STYLES, 'skStyle'); skBtns('skbgs', SK_BGS, 'skBg'); skBtns('skaccs', SK_ACCS, 'skAcc'); skBtns('skmodes', ['Batalla libre', 'Imita la pose', 'Congelados', 'Limbo', 'Rey de la pista', 'Ninja de frutas', 'Duelo de Kamehameha', 'Muro imposible', 'Caras locas', 'Simón dice', 'Golpes al ritmo', 'Tira y afloja', 'Esquiva', 'Foto de grupo', 'Pintores de luz', 'Fiesta automática'], 'skMode'); skBtns('skauras', ['Sin auras', 'Auras en el juego', 'Auras siempre'], 'skAura');
 for (const [id, k] of [['skhands', 'skHands'], ['sklabels', 'skLabels'], ['skgame', 'skGame'], ['skauto', 'skAuto']]) $(id).onchange = () => { cur[k] = $(id).checked; markSkel(); dirty(); };
 const skFx = () => R && R.skel && typeof R.skel === 'object' ? R.skel : null;
 $('skstart').onclick = () => { if (!cur.skGame) { cur.skGame = true; markSkel(); dirty(); } setTimeout(() => { const s = skFx(); if (s) { s.startRound(); toast('¡Ronda en marcha!'); } }, 60); };

@@ -35,8 +35,8 @@ class Detector {
     this.state = 'loading';
     try {
       const V = await import(abs(MPT + 'vision_bundle.mjs'));
-      const fs = await V.FilesetResolver.forVisionTasks(abs(MPT + 'wasm'));
-      const mk = (Cls, model, o, delegate) => Cls.createFromOptions(fs, { baseOptions: { modelAssetPath: abs(MPT + model), delegate }, runningMode: 'VIDEO', ...o });
+      const fs = await V.FilesetResolver.forVisionTasks(abs(MPT + 'wasm')); this.V = V; this.fs = fs;
+      const mk = this.mk = (Cls, model, o, delegate) => Cls.createFromOptions(fs, { baseOptions: { modelAssetPath: abs(MPT + model), delegate }, runningMode: 'VIDEO', ...o });
       const po = { numPoses: maxP, minPoseDetectionConfidence: 0.45, minPosePresenceConfidence: 0.45, minTrackingConfidence: 0.45, outputSegmentationMasks: masks };
       const ho = { numHands: Math.min(8, maxP * 2), minHandDetectionConfidence: 0.45, minHandPresenceConfidence: 0.45, minTrackingConfidence: 0.45 };
       let dlg = navigator.webdriver ? 'CPU' : 'GPU';
@@ -49,6 +49,11 @@ class Detector {
   setMasks(on) { if (this.state !== 'ready' || on === this.masks) return; this.masks = on; try { this.pose.setOptions({ outputSegmentationMasks: on }); } catch (e) { console.warn(e); } }
   stamp() { const t = Math.max(this.ts + 1, Math.floor(performance.now())); this.ts = t; return t; }
   detectPose(src) { try { return this.pose.detectForVideo(src, this.stamp()); } catch (e) { console.warn(e); return null; } }
+  // caras (solo para «Caras locas»): se carga la primera vez que hace falta, con los 52 gestos de la cara
+  async initFace(n) { if (this.faceState) return; this.faceState = 'loading';
+    try { this.face = await this.mk(this.V.FaceLandmarker, 'face_landmarker.task', { numFaces: Math.max(1, Math.min(6, n)), outputFaceBlendshapes: true, minFaceDetectionConfidence: 0.45, minFacePresenceConfidence: 0.45, minTrackingConfidence: 0.45 }, this.dlg); this.faceState = 'ready'; }
+    catch (e) { console.warn('Esqueletos: caras no disponibles', e); this.faceState = 'error'; } }
+  detectFace(src) { if (!this.face) return null; try { return this.face.detectForVideo(src, this.stamp()); } catch (e) { console.warn(e); return null; } }
   detectHands(src) { if (!this.hands) return null; try { return this.hands.detectForVideo(src, this.stamp()); } catch (e) { console.warn(e); return null; } }
 }
 
@@ -110,6 +115,40 @@ class Tracker {
       h.n.set(h.eu.f(raw, dt, smooth)); h.age = 0; }
     // manos sin cuerpo (alguien muy cerca de la cámara): se dibujan sueltas
     this.free = L.filter((h, j) => !usedH.has(j)).map(h => { const n = new Float32Array(42); h.forEach((q, i) => { n[i * 2] = q.x; n[i * 2 + 1] = q.y; }); return { n, c: new Float32Array(42) }; });
+  }
+}
+
+// ---------- caras: gestos para las personas del cuerpo, o personas «solo cara» si alguien está muy cerca ----------
+const FACE_MAP = [[0, 1], [1, 473], [2, 473], [3, 263], [4, 468], [5, 468], [6, 33], [7, 454], [8, 234], [9, 291], [10, 61]];
+class FaceTracker {
+  constructor() { this.people = []; }
+  clear() { this.people = []; }
+  update(fr, dt, asp, smooth, bodies) {
+    const L = (fr && fr.faceLandmarks) || [], B = (fr && fr.faceBlendshapes) || [], used = new Set(), seen = new Set();
+    const faces = L.map((lm, i) => { const bs = {}; for (const c of (B[i] && B[i].categories) || []) bs[c.categoryName] = c.score; const fw = Math.max(0.01, Math.hypot((lm[454].x - lm[234].x) * asp, lm[454].y - lm[234].y)); return { lm, bs, fw, nx: lm[1].x * asp, ny: lm[1].y }; });
+    const blend = (p, bs) => { const a = Math.min(1, dt * 14); if (!p.bs) p.bs = { ...bs }; else for (const k in bs) p.bs[k] = (p.bs[k] || 0) + (bs[k] - (p.bs[k] || 0)) * a; p.bsAge = 0; };
+    // 1) a quien ya tiene cuerpo detectado
+    const cand = []; faces.forEach((f, j) => bodies.forEach(p => { if (p.lost) return; const d = Math.hypot(p.n[0] * asp - f.nx, p.n[1] - f.ny) / f.fw; if (d < 1.2) cand.push([d, j, p]); }));
+    cand.sort((a, b) => a[0] - b[0]); for (const [, j, p] of cand) { if (used.has(j) || seen.has(p)) continue; used.add(j); seen.add(p); blend(p, faces[j].bs); }
+    for (const p of bodies) if (!seen.has(p) && p.bs && (p.bsAge = (p.bsAge || 0) + dt) > 0.6) p.bs = null;
+    // 2) caras sin cuerpo: una persona con un cuerpo de mentira bajo la barbilla (no se dibuja; solo sirve para el juego)
+    const rest = faces.filter((f, j) => !used.has(j)), c2 = [], usedF = new Set(), usedP = new Set();
+    rest.forEach((f, j) => this.people.forEach(p => { const d = Math.hypot(p.n[0] * asp - f.nx, p.n[1] - f.ny) / f.fw; if (d < 1.5) c2.push([d, j, p]); }));
+    c2.sort((a, b) => a[0] - b[0]); for (const [, j, p] of c2) { if (usedF.has(j) || usedP.has(p)) continue; usedF.add(j); usedP.add(p); this.feed(p, rest[j], dt, smooth, asp); }
+    rest.forEach((f, j) => { if (!usedF.has(j)) { const p = new Person(); p.faceOnly = true; this.people.push(p); usedP.add(p); this.feed(p, f, dt, smooth, asp); } });
+    for (const p of this.people) if (!usedP.has(p)) p.lost += dt;
+    this.people = this.people.filter(p => p.lost < 1);
+  }
+  feed(p, f, dt, smooth, asp) {
+    const lm = f.lm, raw = new Float32Array(66), fh = Math.hypot((lm[10].x - lm[152].x) * asp, lm[10].y - lm[152].y), cx = lm[1].x, cy = lm[152].y, wx = f.fw / asp;
+    for (const [i, j] of FACE_MAP) { raw[i * 2] = lm[j].x; raw[i * 2 + 1] = lm[j].y; }
+    const put = (i, X, Y) => { raw[i * 2] = X; raw[i * 2 + 1] = Y; };
+    put(11, cx + wx * 0.95, cy + fh * 0.45); put(12, cx - wx * 0.95, cy + fh * 0.45); put(23, cx + wx * 0.6, cy + fh * 1.9); put(24, cx - wx * 0.6, cy + fh * 1.9);
+    for (const i of [13, 15, 17, 19, 21]) put(i, raw[22], raw[23]); for (const i of [14, 16, 18, 20, 22]) put(i, raw[24], raw[25]);
+    for (const i of [25, 27, 29, 31]) put(i, raw[46], raw[47]); for (const i of [26, 28, 30, 32]) put(i, raw[48], raw[49]);
+    p.vis.fill(0); for (let i = 0; i <= 10; i++) p.vis[i] = 1; p.vis[11] = p.vis[12] = p.vis[23] = p.vis[24] = 0.32;
+    if (p.lost > 0.3) p.eu.ok = false; p.n.set(p.eu.f(raw, dt, smooth)); p.lost = 0; p.age += dt; p.bc = [cx * asp, lm[1].y]; p.bs0 = f.fw;
+    const a = Math.min(1, dt * 14); if (!p.bs) p.bs = { ...f.bs }; else for (const k in f.bs) p.bs[k] = (p.bs[k] || 0) + (f.bs[k] - (p.bs[k] || 0)) * a;
   }
 }
 
@@ -268,7 +307,7 @@ const MIX = ['gorro', 'gato', 'aureola', 'gafas', 'cuernos', 'alas'];
 
 // ---------- el efecto completo ----------
 export class SkelFX {
-  constructor() { this.cv = document.createElement('canvas'); this.x = this.cv.getContext('2d'); this.small = document.createElement('canvas'); this.aura = null; this.mver = 0; this.det = new Detector(); this.tr = new Tracker(); this.groove = new Groove(); this.battle = new DanceBattle();
+  constructor() { this.cv = document.createElement('canvas'); this.x = this.cv.getContext('2d'); this.small = document.createElement('canvas'); this.aura = null; this.mver = 0; this.det = new Detector(); this.tr = new Tracker(); this.ft = new FaceTracker(); this.lastFace = 0; this.mot = null; this.groove = new Groove(); this.battle = new DanceBattle();
     this.lastPose = 0; this.lastHand = 0; this.lastSrcT = -1; this.fps = 0; this.dtc = 0; this.tone = null; this.wasGame = false; }
   get people() { return this.tr.people; }
   status() { const d = this.det; return d.state === 'error' ? 'No se pudo arrancar el detector: ' + ((d.err && d.err.message) || d.err) : d.state !== 'ready' ? 'Cargando el detector de cuerpos y manos… (la primera vez descarga unos 30 MB)' :
@@ -279,26 +318,33 @@ export class SkelFX {
     const game = !!P.skGame, auraMode = Math.round(P.skAura ?? 1), masksOn = auraMode >= 2 || (game && auraMode >= 1);
     if (this.det.state === 'off') this.det.init(maxP, masksOn); else { this.det.setMax(maxP); this.det.setMasks(masksOn); }
     const sw = src ? (src.videoWidth || src.naturalWidth || src.width || 0) : 0, shh = src ? (src.videoHeight || src.naturalHeight || src.height || 0) : 0, has = sw > 0 && shh > 0 && !(src.readyState < 2);
-    // detección (cuerpos hasta 30 veces por segundo; manos en los fotogramas siguientes)
+    // detección (cuerpos hasta 30 veces por segundo; manos —o caras en «Caras locas»— en los fotogramas siguientes)
+    const faceMode = game && !!this.battle.M.faces;
+    if (faceMode && this.det.state === 'ready' && !this.det.faceState) this.det.initFace(maxP);
+    if (!faceMode && this.ft.people.length) this.ft.clear();
     if (has && this.det.state === 'ready') {
       // vídeo o cámara: cada fotograma nuevo (hasta 30/s); foto fija: 4 veces por segundo basta
       const now = performance.now(), vid = typeof src.currentTime === 'number', vt = vid ? src.currentTime : now, fresh = vt !== this.lastSrcT || !vid || !src.currentTime;
-      let pr = null, hr = null;
+      let pr = null, hr = null, fr = null;
       if (fresh && now - this.lastPose > (vid ? 30 : 250)) {
         // con siluetas, el cuerpo se busca en una copia de 640 px: las máscaras salen de ese tamaño y leerlas cuesta poco
         let inp = src; if (this.det.masks) { const w = 640, h = Math.round(640 * shh / sw); if (this.small.width !== w || this.small.height !== h) { this.small.width = w; this.small.height = h; } this.small.getContext('2d').drawImage(src, 0, 0, w, h); inp = this.small; }
         pr = this.det.detectPose(inp); this.lastPose = now; this.lastSrcT = vt; this.dtc++; }
+      else if (faceMode && this.det.face && now - this.lastFace > (vid ? 40 : 250)) { fr = this.det.detectFace(src); this.lastFace = now; }
       else if (P.skHands !== false && now - this.lastHand > (vid ? 45 : 250)) { hr = this.det.detectHands(src); this.lastHand = now; }
       if (pr || hr) this.tr.update(pr, hr, Math.max(dt, 1 / 120), sw / shh, P.skSmooth ?? 0.5);
+      if (fr) this.ft.update(fr, Math.max(dt, 1 / 120), sw / shh, P.skSmooth ?? 0.5, this.tr.people);
       if (pr && pr.segmentationMasks) { try { this.packMasks(pr.segmentationMasks); } catch (e) { console.warn(e); } for (const m of pr.segmentationMasks) try { m.close(); } catch (e) {} }
       if ((this.fpsT = (this.fpsT || 0) + dt) > 1) { this.fps = this.dtc / this.fpsT; this.dtc = 0; this.fpsT = 0; }
     }
     // de la imagen a la pantalla (encuadre que llena, como la cámara) y espejo para la cámara frontal
     const s = has ? Math.max(W / sw, H / shh) : 1, ox = (W - sw * s) / 2, oy = (H - shh * s) / 2, mir = !!P.mirror;
     const toC = (n, c, m) => { for (let i = 0; i < m; i++) { const X = ox + n[i * 2] * sw * s; c[i * 2] = mir ? W - X : X; c[i * 2 + 1] = oy + n[i * 2 + 1] * shh * s; } };
-    const ppl = this.tr.people.filter(p => !p.lost || p.lost < 0.25);
+    const ppl = this.tr.people.filter(p => !p.lost || p.lost < 0.25); if (faceMode) for (const p of this.ft.people) if (p.lost < 0.25) ppl.push(p);
     for (const p of ppl) { toC(p.n, p.c, 33); for (const h of handsOf(p)) toC(h.n, h.c, 21); }
     for (const h of this.tr.free) toC(h.n, h.c, 21);
+    // movimiento de cada mitad de la pantalla (Tira y afloja): diferencia entre fotogramas en una copia diminuta
+    if (game && has && this.battle.M.needsMotion) this.motion(src, mir); else this.mot = null;
     // juego
     const lv = P.lv || [0, 0, 0, 0]; this.groove.update(dt, lv, 1);
     if (game !== this.wasGame) { this.wasGame = game; if (game) this.battle.reset(); }
@@ -323,20 +369,27 @@ export class SkelFX {
       if (bg === 3) { x.globalCompositeOperation = 'multiply'; x.fillStyle = this.tonePat(k); x.fillRect(-20, -20, W + 40, H + 40); x.globalCompositeOperation = 'source-over'; }
     }
     // estelas de manos y pies
-    const tl = (P.skTrail ?? 0.3) * 0.9; if (tl > 0.02) this.trails(x, ppl, t, tl, k);
+    const tl = (P.skTrail ?? 0.3) * 0.9; if (tl > 0.02) this.trails(x, ppl.filter(p => !p.faceOnly), t, tl, k);
     // cuerpos, manos y accesorios
     const style = AV_IDS[Math.round(P.skStyle ?? 0)] || 'mocap', accSel = ACC_IDS[Math.round(P.skAcc ?? 0)] || null, kick = lv[3] || 0;
     const o = { k, th: (P.skThick ?? 1) * (1 + kick * 0.35 * (P.skMusic ?? 1)), node: P.skNode ?? 1, glow: (P.skGlow ?? 1) * (1 + kick * 0.6 * (P.skMusic ?? 1)), hands: P.skHands !== false, labels: P.skLabels !== false, t, kick };
     const accOf = p => accSel === 'mix' ? MIX[(p.id - 1) % MIX.length] : accSel;
     for (const p of ppl) { const a = accOf(p), A = As.get(p); if (a && ACCESSORIES[a].back) ACCESSORIES[a].draw(x, p, A, { ...o, col: p.col }); }
     for (const p of ppl) { const A = As.get(p), oo = { ...o, col: p.col }; x.globalAlpha = p.lost ? 1 - p.lost / 0.25 : 1;
-      (AVATARS[p.look?.avatar] || AVATARS[style]).draw(x, p, A, oo); x.globalAlpha = 1;
+      if (!p.faceOnly) (AVATARS[p.look?.avatar] || AVATARS[style]).draw(x, p, A, oo); x.globalAlpha = 1;
       const a = accOf(p); if (a && !ACCESSORIES[a].back && !(game && p.rank)) ACCESSORIES[a].draw(x, p, A, oo); }
     if (o.hands) for (const h of this.tr.free) { x.save(); x.strokeStyle = '#fff'; x.lineWidth = 2 * k * o.th; x.lineCap = 'round'; handPath(x, h); x.stroke(); x.restore(); }
     if (game) this.battle.draw(x, ppl, As, W, H, k, t, P, cv);
     else if (has && this.det.state !== 'ready') this.banner(x, W, H, k, this.det.state === 'error' ? 'Detector no disponible' : 'Cargando detector…');
     x.setTransform(1, 0, 0, 1, 0, 0);
     return cv;
+  }
+  motion(src, mir) {
+    const vt = typeof src.currentTime === 'number' ? src.currentTime : -1; if (vt >= 0 && vt === this.mvt) return; this.mvt = vt;
+    const w = 80, h = 45; if (!this.mc) { this.mc = document.createElement('canvas'); this.mc.width = w; this.mc.height = h; this.mx = this.mc.getContext('2d', { willReadFrequently: true }); }
+    this.mx.drawImage(src, 0, 0, w, h); const d = this.mx.getImageData(0, 0, w, h).data, cur = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) cur[i] = (d[i * 4] * 77 + d[i * 4 + 1] * 151 + d[i * 4 + 2] * 28) >> 8;
+    let L = 0, R = 0; if (this.mprev) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, v = Math.abs(cur[i] - this.mprev[i]); if (v < 8) continue; if (x < w / 2) L += v; else R += v; }
+    this.mprev = cur; const n = w * h / 2; L /= n; R /= n; this.battle.motion = mir ? { L: R, R: L } : { L, R };
   }
   // siluetas de hasta 4 personas con aura, en los 4 canales de una textura pequeña (192 px de ancho)
   packMasks(masks) {

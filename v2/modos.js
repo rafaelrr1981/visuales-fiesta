@@ -4,9 +4,9 @@
 import { mangaText, PIX, outlined, burst, drawCrown, iceFrame, rnd, ease, rgba, fmt, twinkle } from './fx2d.js';
 
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60).padStart(2, '0')}`;
-function snowflake(x, X, Y, r, col = '#dff8ff') { x.save(); x.translate(X, Y); x.strokeStyle = col; x.lineWidth = Math.max(1.5, r * 0.18); x.lineCap = 'round'; x.shadowColor = '#7fe4ff'; x.shadowBlur = r;
+export function snowflake(x, X, Y, r, col = '#dff8ff') { x.save(); x.translate(X, Y); x.strokeStyle = col; x.lineWidth = Math.max(1.5, r * 0.18); x.lineCap = 'round'; x.shadowColor = '#7fe4ff'; x.shadowBlur = r;
   for (let i = 0; i < 6; i++) { x.rotate(Math.PI / 3); x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -r); x.moveTo(0, -r * 0.55); x.lineTo(-r * 0.28, -r * 0.8); x.moveTo(0, -r * 0.55); x.lineTo(r * 0.28, -r * 0.8); x.stroke(); } x.restore(); }
-function stamp(x, X, Y, w, txt, col, k, rot = -0.22) { x.save(); x.translate(X, Y); x.rotate(rot); const h = w * 0.3; x.globalAlpha = 0.92; x.strokeStyle = col; x.lineWidth = Math.max(3, w * 0.035);
+export function stamp(x, X, Y, w, txt, col, k, rot = -0.22) { x.save(); x.translate(X, Y); x.rotate(rot); const h = w * 0.3; x.globalAlpha = 0.92; x.strokeStyle = col; x.lineWidth = Math.max(3, w * 0.035);
   x.strokeRect(-w / 2, -h / 2, w, h); x.strokeRect(-w / 2 + w * 0.03, -h / 2 + w * 0.03, w - w * 0.06, h - w * 0.06); mangaText(x, txt, 0, 0, w * 0.17 / k, k, { fill: col, fill2: col, shadow: false, stroke: 'rgba(0,0,0,0.6)', lw: w * 0.012 / k + 2, skew: 0 }); x.restore(); }
 
 // ---------- CONGELADOS ----------

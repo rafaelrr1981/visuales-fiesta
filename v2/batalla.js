@@ -9,48 +9,10 @@ import { MANGA, PIX, fmt, rnd, outlined, burst, focusLines, drawCrown, drawCard,
 import { Fame } from './fama.js';
 import { Replay } from './replay.js';
 import { EXTRA_MODES } from './modos.js';
+import { EXTRA_MODES2, PLAYLIST } from './modos2.js';
 
-// ---------- IMITA LA POSE ----------
-// Cada pose es la dirección (en grados, en pantalla: 0 = derecha, 90 = abajo, −90 = arriba) de 8 segmentos: brazo y
-// antebrazo del hombro que se ve a la IZQUIERDA de la pantalla, los del de la derecha, y muslo y espinilla de cada lado
-// (null = da igual). Se compara por el lado de la pantalla y no por el del cuerpo: así vale igual con la cámara en espejo,
-// sin espejo o de espaldas, y cada uno copia lo que ve.
-export const POSES = [
-  { name: '¡EN Y!', a: [-125, -120, -55, -60, 95, 92, 85, 88] },
-  { name: '¡SUPERHÉROE!', a: [120, 40, -80, -92, 100, 95, 80, 85] },
-  { name: '¡DISCO!', a: [125, 120, -50, -55, 95, 90, 85, 90] },
-  { name: '¡AVIÓN!', a: [180, 180, 0, 0, null, null, null, null] },
-  { name: '¡BÍCEPS!', a: [175, -95, 5, -85, null, null, null, null] },
-  { name: '¡ESTRELLA!', a: [-150, -145, -30, -35, 115, 115, 65, 65] },
-  { name: '¡ROBOT!', a: [175, 90, 5, 90, null, null, null, null] },
-  { name: '¡VICTORIA!', a: [-105, -100, -75, -80, null, null, null, null] },
-  { name: '¡MANOS A LA CABEZA!', a: [-140, -10, -40, -170, null, null, null, null] },
-  { name: '¡KAMEHAMEHA!', a: [175, 180, 175, 180, 115, 100, 65, 80] },
-  { name: '¡SALUDO!', a: [95, 95, -10, -90, null, null, null, null] },
-  { name: '¡DAB!', a: [-20, -60, -35, -35, null, null, null, null] },
-];
-const SEG_W = [1.2, 1, 1.2, 1, 0.45, 0.35, 0.45, 0.35];
-const RATE = [[0.86, '¡PERFECTO!', 300, '#ffe600', true], [0.72, '¡GENIAL!', 200, '#39ff14', true], [0.55, 'BIEN', 100, '#00f0ff', false], [-1, 'FALLO', 0, '#9aa4b0', false]];
-export function segsOf(p) { const c = p.c, l = c[22] <= c[24], A = l ? [11, 13, 15, 23, 25, 27] : [12, 14, 16, 24, 26, 28], B = l ? [12, 14, 16, 24, 26, 28] : [11, 13, 15, 23, 25, 27];
-  return [[A[0], A[1]], [A[1], A[2]], [B[0], B[1]], [B[1], B[2]], [A[3], A[4]], [A[4], A[5]], [B[3], B[4]], [B[4], B[5]]]; }
-const angDiff = (a, b) => { let d = (a - b) % 360; if (d > 180) d -= 360; if (d < -180) d += 360; return d; };
-export function segAngles(p) { const c = p.c, S = segsOf(p), out = []; for (let i = 0; i < 8; i++) { const [a, b] = S[i]; out.push(p.vis[a] > 0.45 && p.vis[b] > 0.45 ? Math.atan2(c[b * 2 + 1] - c[a * 2 + 1], c[b * 2] - c[a * 2]) * 180 / Math.PI : null); } return out; }
-export function poseSim(p, pose, per) {
-  const c = p.c, v = p.vis, S = segsOf(p); let sum = 0, w = 0;
-  for (let i = 0; i < 8; i++) { const t = pose.a[i]; per[i] = -1; if (t == null) continue; const [a, b] = S[i], seen = v[a] > 0.45 && v[b] > 0.45;
-    if (!seen) { if (i < 4) w += SEG_W[i]; continue; }
-    const an = Math.atan2(c[b * 2 + 1] - c[a * 2 + 1], c[b * 2] - c[a * 2]) * 180 / Math.PI, q = Math.max(0, Math.cos(angDiff(an, t) * Math.PI / 180)); per[i] = q; sum += q * SEG_W[i]; w += SEG_W[i]; }
-  return w ? sum / w : 0;
-}
-export function drawPoseFig(x, cx, cy, s, pose, col, k) {
-  const sh = [[cx - 0.2 * s, cy - 0.22 * s], [cx + 0.2 * s, cy - 0.22 * s]], hp = [[cx - 0.12 * s, cy + 0.22 * s], [cx + 0.12 * s, cy + 0.22 * s]], L = [0.27, 0.25, 0.27, 0.25, 0.32, 0.3, 0.32, 0.3].map(f => f * s);
-  const def = [100, 100, 80, 80, 95, 90, 85, 90], P = [], go = (o, i) => { const a = (pose.a[i] ?? def[i]) * Math.PI / 180; return [o[0] + Math.cos(a) * L[i], o[1] + Math.sin(a) * L[i]]; };
-  P[0] = go(sh[0], 0); P[1] = go(P[0], 1); P[2] = go(sh[1], 2); P[3] = go(P[2], 3); P[4] = go(hp[0], 4); P[5] = go(P[4], 5); P[6] = go(hp[1], 6); P[7] = go(P[6], 7);
-  const path = () => { x.beginPath(); x.moveTo(sh[0][0], sh[0][1]); x.lineTo(sh[1][0], sh[1][1]); x.lineTo(hp[1][0], hp[1][1]); x.lineTo(hp[0][0], hp[0][1]); x.closePath();
-    for (const [o, a, b] of [[sh[0], 0, 1], [sh[1], 2, 3], [hp[0], 4, 5], [hp[1], 6, 7]]) { x.moveTo(o[0], o[1]); x.lineTo(P[a][0], P[a][1]); x.lineTo(P[b][0], P[b][1]); } };
-  x.save(); x.lineCap = 'round'; x.lineJoin = 'round'; x.shadowColor = col; x.shadowBlur = s * 0.12; path(); x.strokeStyle = '#000'; x.lineWidth = s * 0.12; x.stroke(); x.shadowBlur = 0; path(); x.strokeStyle = col; x.lineWidth = s * 0.07; x.stroke();
-  x.beginPath(); x.arc(cx, cy - 0.42 * s, 0.13 * s, 0, Math.PI * 2); x.fillStyle = col; x.fill(); x.lineWidth = s * 0.035; x.strokeStyle = '#000'; x.stroke(); x.restore();
-}
+import { POSES, SEG_W, RATE, segsOf, angDiff, segAngles, poseSim, drawPoseFig } from './poses.js';
+export { POSES, segsOf, segAngles, poseSim, drawPoseFig };
 
 // ---------- premios especiales (se sortean al final de cada ronda) ----------
 export const AWARDS = [
@@ -63,7 +25,16 @@ export const AWARDS = [
   { id: 'showman', l: 'SHOWMAN', crown: 'estrella', f: r => r.arms, min: 2.5 },
   { id: 'estatua', l: 'ESTATUA PERFECTA', crown: 'piedra', f: r => r.statue, min: 0.01, modes: ['congelados'] },
   { id: 'flexible', l: 'MÁS FLEXIBLE', crown: 'diamante', f: r => r.flex, min: 0.35, modes: ['limbo'] },
-  { id: 'perfectos', l: 'MÁS PERFECTOS', crown: 'diamante', f: r => r.perfect, min: 1, modes: ['pose'] },
+  { id: 'perfectos', l: 'MÁS PERFECTOS', crown: 'diamante', f: r => r.perfect, min: 1, modes: ['pose', 'caras'] },
+  { id: 'cortes', l: 'MÁS FRUTAS', crown: 'estrella', f: r => r.cuts, min: 5, modes: ['ninja'] },
+  { id: 'combo', l: 'COMBO MÁS LARGO', crown: 'fuego', f: r => r.maxCombo, min: 3, modes: ['ninja'] },
+  { id: 'potencia', l: 'MÁS POTENCIA', crown: 'rayo', f: r => r.pow, min: 1.5, modes: ['kame'] },
+  { id: 'contorsion', l: 'CONTORSIONISTA', crown: 'diamante', f: r => r.passes, min: 2, modes: ['muro'] },
+  { id: 'gracioso', l: 'CARA MÁS GRACIOSA', crown: 'estrella', f: r => r.expr, min: 1, modes: ['caras'] },
+  { id: 'atento', l: 'MÁS ATENTO', crown: 'diamante', f: r => r.traps, min: 1, modes: ['simon'] },
+  { id: 'preciso', l: 'MÁS PRECISO', crown: 'notas', f: r => r.perf, min: 2, modes: ['ritmo'] },
+  { id: 'intocable', l: 'INTOCABLE', crown: 'diamante', f: r => !r.out && r.lives >= 3 ? 1 : 0, min: 1, modes: ['esquiva'] },
+  { id: 'artista', l: 'MÁS ARTISTA', crown: 'arcoiris', f: r => r.len, min: 5, modes: ['pintores'] },
 ];
 const AWARD_BONUS = 250;
 
@@ -82,8 +53,8 @@ const BASE_MODES = {
     meter(b, p) { const s = Math.min(1, p.g.sim || 0); return { f: s, col: s > 0.86 ? '#ffe600' : s > 0.72 ? '#39ff14' : s > 0.55 ? '#00f0ff' : '#ff2d55', label: Math.round(s * 100) + '%' }; },
     mul(b, p) { return 1 + Math.min(3, Math.floor((p.g.pstreak || 0) / 2)); } },
 };
-export const MODES = { ...BASE_MODES, ...EXTRA_MODES };
-export const MODE_IDS = ['libre', 'pose', 'congelados', 'limbo', 'rey'];
+export const MODES = { ...BASE_MODES, ...EXTRA_MODES, ...EXTRA_MODES2 };
+export const MODE_IDS = ['libre', 'pose', 'congelados', 'limbo', 'rey', 'ninja', 'kame', 'muro', 'caras', 'simon', 'ritmo', 'tira', 'esquiva', 'foto', 'pintores', 'fiesta'];
 
 export class DanceBattle {
   constructor() { loadFonts(); this.fame = new Fame(); this.replay = new Replay(); this.parts = new Particles(); this.mode = null; this.reset(); }
@@ -110,7 +81,10 @@ export class DanceBattle {
   event(p, A, text, pts, big = false) { const M = this.M, g = p.g; if (this.phase === 'final' || !M.eventFx) return; const run = this.phase === 'ronda', give = run && M.eventPts ? pts * g.combo : 0; if (run) g.moves++;
     this.say(p, A, text, { pts: give, big, mul: g.combo, moment: big ? 100 + pts * g.combo : 0 }); }
   update(ppl, As, dt, groove, P, k) {
-    this.k = k; this.setMode(MODE_IDS[Math.round(P.skMode ?? 0)] || 'libre'); const M = this.M;
+    this.k = k; const want = MODE_IDS[Math.round(P.skMode ?? 0)] || 'libre';
+    if (want === 'fiesta') { if (!this.fiesta) { this.fiesta = true; this.plOrder = PLAYLIST.slice().sort(() => Math.random() - 0.5); this.plIdx = 0; this.setMode(this.plOrder[0]); this.rouletteT = this.t; } }
+    else { this.fiesta = false; this.setMode(want); }
+    const M = this.M;
     this.t += dt; this.pt += dt; this.shake = Math.max(0, this.shake - dt); this.lines = Math.max(0, this.lines - dt * 1.4); this.flash = Math.max(0, this.flash - dt * 3);
     const sens = P.skSens ?? 1, live = ppl.filter(p => !p.lost), lv = (P.lv && P.lv[0]) || 0;
     this.lvF += (lv - this.lvF) * Math.min(1, dt * 8); this.lvS += (lv - this.lvS) * Math.min(1, dt * 0.35);
@@ -122,14 +96,14 @@ export class DanceBattle {
       const over = M.update(this, live, As, dt, groove, P, k);
       for (const p of live) { const g = p.g, r = this.rec.get(p.id) || { id: p.id, col: p.col, score: 0, maxE: 0, jump: 0, beats: 0, moves: 0, perfect: 0, bestSim: 0, peak: 0, esum: 0, arms: 0, orig: 0, climb: 0, statue: 0, flex: 0, worst: 0 };
         r.score = g.score; r.maxE = Math.max(r.maxE, g.E); r.jump = Math.max(r.jump, g.jump); r.beats = g.beats; r.moves = g.moves; r.perfect = g.perfect || 0; r.bestSim = Math.max(r.bestSim, g.judged || 0);
-        r.peak = Math.max(r.peak, g.peak); r.esum = g.esum; r.arms = g.arms; r.statue = g.statue || 0; r.flex = Math.max(r.flex, g.flex || 0); r.pv = g.pv; r.out = !!g.out; this.rec.set(p.id, r); }
+        r.peak = Math.max(r.peak, g.peak); r.esum = g.esum; r.arms = g.arms; r.statue = g.statue || 0; r.flex = Math.max(r.flex, g.flex || 0); r.pv = g.pv; r.out = !!g.out; r.lives = g.lives; if (g.st) for (const kk in g.st) if (typeof g.st[kk] === 'number') r[kk] = g.st[kk]; this.rec.set(p.id, r); }
       // peor puesto pasada la primera parte (para la Remontada)
       if (this.pt > 8 && !M.continuous) { const ord = this.order(live); ord.forEach((p, i) => { const r = this.rec.get(p.id); if (r) r.worst = Math.max(r.worst, i + 1); }); }
       if (over && !M.continuous) this.finish(P, live);
     }
-    else if (this.phase === 'final') { const s = this.seg(); if (s && s.k === 'podio' && !this.saved) this.saveFame(); if (s && s.k === 'award' && !s.fired && this.pt - s.t0 > 0.75) { s.fired = true; this.flash = 0.8; this.parts.sparks(this.W / 2, this.H * 0.5, '#ffe600', 60, k, 1.4); this.parts.ring(this.W / 2, this.H * 0.5, '#fff', k, 420); this.shake = 0.3; }
+    else if (this.phase === 'final') { const s = this.seg(); if (s && (s.k === 'podio' || s.k === 'coop') && !this.saved) this.saveFame(); if (s && s.k === 'award' && !s.fired && this.pt - s.t0 > 0.75) { s.fired = true; this.flash = 0.8; this.parts.sparks(this.W / 2, this.H * 0.5, '#ffe600', 60, k, 1.4); this.parts.ring(this.W / 2, this.H * 0.5, '#fff', k, 420); this.shake = 0.3; }
       if (s && s.k === 'podio' && !s.fired) { s.fired = true; this.parts.confetti(this.W, this.H, 180, k); }
-      if (this.pt > this.planEnd) { this.phase = 'espera'; this.pt = 0; this.wait = 0; this.espT = 0; } }
+      if (this.pt > this.planEnd) { this.phase = 'espera'; this.pt = 0; this.wait = 0; this.espT = 0; if (this.fiesta) { this.plIdx = (this.plIdx + 1) % this.plOrder.length; const t0 = this.t, ch = this.champ; this.setMode(this.plOrder[this.plIdx]); this.t = t0; this.champ = ch; this.endT = t0; this.rouletteT = t0; } } }
     // coronas
     const run = this.phase === 'ronda' || this.phase === 'cuenta', ord = run ? this.order(live).filter(p => M.continuous || p.g.score > 0) : [];
     for (const p of ppl) { p.crownKind = null;
@@ -155,10 +129,12 @@ export class DanceBattle {
     for (const s of this.special) s.r.score += AWARD_BONUS;
     this.result = res.filter(r => r.score > 0).sort((a, b) => (M.recKey ? M.recKey(b) - M.recKey(a) : 0) || b.score - a.score); this.champ = this.result[0] ? this.result[0].id : null; this.wantSnap = true;
     // guion del final: ¡TIEMPO! → repetición → premios uno a uno → podio
-    const plan = [{ k: 'tiempo', d: 1.3 }]; if (this.replay.has()) plan.push({ k: 'replay', d: 5.4 }); for (const s of this.special) plan.push({ k: 'award', s, d: 2.9 }); plan.push({ k: 'podio', d: 9 });
+    const plan = [{ k: 'tiempo', d: 1.3 }];
+    if (M.coop) { this.special = []; plan.push({ k: 'coop', d: 9 }); }
+    else { if (M.finalSegs) plan.push(...M.finalSegs(this)); if (this.replay.has()) plan.push({ k: 'replay', d: 5.4 }); for (const s of this.special) plan.push({ k: 'award', s, d: 2.9 }); plan.push({ k: 'podio', d: 9 }); }
     let t0 = 0; for (const s of plan) { s.t0 = t0; t0 += s.d; } this.plan = plan; this.planEnd = t0;
   }
-  saveFame() { this.saved = true; const top = this.result[0]; if (!top) return; const game = this.M.name || 'BATALLA';
+  saveFame() { this.saved = true; const M = this.M; if (M.saveFame && M.saveFame(this) !== 'extra') return; if (M.coop) return; const top = this.result[0]; if (!top) return; const game = M.name || 'BATALLA';
     this.fame.add({ title: 'CAMPEÓN', value: `J${top.id} · ${fmt(top.score)}`, col: top.col, crown: 'oro', frame: 'oro', game, photo: this.snaps[top.id] });
     for (const s of this.special) this.fame.add({ title: s.a.l, value: `J${s.r.id}`, col: s.r.col, crown: s.a.crown, frame: 'premio', game, photo: this.snaps[s.r.id] }); }
   measure(p, A, dt, groove, sens) {
@@ -172,7 +148,7 @@ export class DanceBattle {
       sp.sort((a, b) => b - a); const top = sp.slice(0, 5); g.e = top.length ? top.reduce((a, b) => a + b, 0) / top.length : 0;
       if (run && sp.length >= 4) g.peak = Math.max(g.peak, Math.min(8, sp[0] * sens));
       const hy = (c[47] + c[49]) / 2, py = (g.prev[47] + g.prev[49]) / 2, vy = (hy - py) / S / T;
-      if (-vy > 2.4 && p.vis[23] > 0.5 && (g.cd.jump || 0) <= 0) { g.cd.jump = 1.2; if (run) g.jump = Math.max(g.jump, Math.min(-vy, 6)); this.event(p, A, '¡SALTO!', 80, true); }
+      if (-vy > 2.4 && p.vis[23] > 0.5 && (g.cd.jump || 0) <= 0) { g.cd.jump = 1.2; g.jumpT = this.t; if (run) g.jump = Math.max(g.jump, Math.min(-vy, 6)); this.event(p, A, '¡SALTO!', 80, true); }
       if (g.e > Math.max(1.3, g.E * 1.7) && this.t - g.accT > 0.2) { g.accT = this.t; if (this.t - this.kickT < 0.15 && g.hitK !== this.kickT) this.hit(p, A); }
       g.prev.set(c); g.acc = 0;
     }
@@ -183,7 +159,7 @@ export class DanceBattle {
     if (run && (g.pvT += dt) > 0.25 && g.E > 0.5) { g.pvT = 0; if (g.pv.length < 400) g.pv.push(segAngles(p)); }
     if (p.vis[15] > 0.5 && p.vis[16] > 0.5 && c[31] < A.top.y && c[33] < A.top.y) { g.armsT += dt; if (run && g.E > 0.6) g.arms += dt; if (g.armsT > 0.35 && g.E > 0.7 && (g.cd.arms || 0) <= 0) { g.cd.arms = 3.5; this.event(p, A, '¡ARRIBA!', 40); } } else g.armsT = 0;
     const ratio = A.sw / Math.max(1, A.torso); g.ref = Math.max(g.ref * (1 - dt * 0.05), ratio);
-    if (g.ref > 0.4 && ratio < g.ref * 0.38) g.turned = this.t; else if (this.t - g.turned < 1.6 && ratio > g.ref * 0.8 && (g.cd.spin || 0) <= 0) { g.cd.spin = 2.5; g.turned = -9; this.event(p, A, '¡GIRO!', 120, true); }
+    if (g.ref > 0.4 && ratio < g.ref * 0.38) g.turned = this.t; else if (this.t - g.turned < 1.6 && ratio > g.ref * 0.8 && (g.cd.spin || 0) <= 0) { g.cd.spin = 2.5; g.turned = -9; g.spinT = this.t; this.event(p, A, '¡GIRO!', 120, true); }
     const hy = (c[47] + c[49]) / 2; if (g.hip == null) g.hip = hy;
     if (hy > g.hip + A.torso * 0.5 && p.vis[23] > 0.5) { if ((g.cd.floor || 0) <= 0) { g.cd.floor = 3; this.event(p, A, '¡AL SUELO!', 90, true); } } else g.hip += (hy - g.hip) * Math.min(1, dt * 0.4);
     const open = h => { if (!h) return false; const n = h.c, base = Math.hypot(n[18] - n[0], n[19] - n[1]) || 1; let s = 0; for (const i of [4, 8, 12, 16, 20]) s += Math.hypot(n[i * 2] - n[0], n[i * 2 + 1] - n[1]); return s / 5 / base > 1.55; };
@@ -296,7 +272,8 @@ export class DanceBattle {
     if (M.continuous && M.hud) { M.hud(this, x, live, W, H, k, t, P); x.restore(); return; }
     if (this.phase === 'espera') {
       const cyc = this.espT % 15, wall = this.fame.list.length && cyc > 7.5;
-      if (wall) this.fame.drawWall(x, W, H, k, t, cyc - 7.5);
+      if (this.fiesta && this.t - this.rouletteT < 2.8) this.roulette(x, W, H, k, t, this.t - this.rouletteT);
+      else if (wall) this.fame.drawWall(x, W, H, k, t, cyc - 7.5);
       else { const cy = H * 0.28, R = Math.min(W * 0.3, (cy - 8 * k) / 0.72), sc = R / (300 * k), in1 = ease.outBack(Math.min(1, cyc / 0.5));
         x.save(); x.translate(W / 2, cy); x.scale(in1, in1); x.rotate(-0.04 + Math.sin(t * 2) * 0.015);
         x.save(); x.rotate(t * 0.25); x.globalCompositeOperation = 'lighter'; for (let i = 0; i < 12; i++) { x.rotate(Math.PI / 6); x.fillStyle = 'rgba(255,230,0,0.08)'; x.beginPath(); x.moveTo(0, 0); x.lineTo(R * 2.2, -R * 0.18); x.lineTo(R * 2.2, R * 0.18); x.fill(); } x.restore();
@@ -317,9 +294,11 @@ export class DanceBattle {
     } else if (this.phase === 'final' && seg) {
       const u = this.pt - seg.t0;
       if (seg.k === 'tiempo') { x.fillStyle = `rgba(0,0,0,${0.5 * Math.min(1, u / 0.4)})`; x.fillRect(-20, -20, W + 40, H + 40); x.save(); x.translate(W / 2, H / 2); const s = ease.outBack(Math.min(1, u / 0.35)); x.scale(s, s); x.rotate(-0.07); burst(x, 0, 0, 280 * k, 18, '#ff2d55', '#000', 0, 6 * k); x.restore();
-        mangaText(x, M.endWord || '¡TIEMPO!', W / 2, H / 2, 90, k, { fill: '#fff', scale: s, rot: -0.07 }); }
+        const ew = (typeof M.endWord === 'function' ? M.endWord(this) : M.endWord) || '¡TIEMPO!'; mangaText(x, ew, W / 2, H / 2, ew.length > 12 ? 64 : 90, k, { fill: '#fff', scale: s, rot: -0.07 }); }
+      else if (seg.k === 'coop' && M.drawFinal) M.drawFinal(this, x, W, H, k, t, u);
       else if (seg.k === 'award') this.awardCard(x, W, H, k, t, u, seg);
       else if (seg.k === 'podio') this.podium(x, W, H, k, t, u);
+      else if (M.drawSeg) M.drawSeg(this, x, seg, W, H, k, t, u);
     }
     x.restore();
   }
@@ -334,6 +313,14 @@ export class DanceBattle {
     x.fillStyle = f < 0.25 ? (Math.sin(t * 30) > 0 ? '#ff2d55' : '#fff') : '#00f0ff'; x.fillRect(-bw / 2, ch / 2 - 22 * k, bw * f, 10 * k); x.restore();
     mangaText(x, pose.name, cx, top + ch + 32 * k, pose.name.length > 12 ? 32 : 42, k, { fill: '#ffe600', fill2: '#ff7a00', rot: -0.05, scale: pop });
     this.ranking(x, live, W, k, t);
+  }
+  // fiesta automática: ruleta de títulos que frena en el siguiente juego
+  roulette(x, W, H, k, t, u) {
+    x.fillStyle = 'rgba(10,0,25,0.8)'; x.fillRect(-20, -20, W + 40, H + 40); mangaText(x, 'SIGUIENTE JUEGO', W / 2, H * 0.18, 36, k, { fill: '#00f0ff', halo: '#000' });
+    const names = PLAYLIST.map(id => MODES[id].name), stop = u > 1.9, ph = stop ? 0 : Math.pow(1.9 - u, 2) * 14, idx = stop ? names.indexOf(this.M.name) : (Math.floor(u * 20 / (1 + u * 2)) % names.length);
+    const s = stop ? ease.outBack(Math.min(1, (u - 1.9) / 0.35)) : 1; x.save(); x.translate(W / 2, H * 0.5); burst(x, 0, 0, Math.min(W * 0.36, 300 * k) * (stop ? s : 0.9), 18, stop ? '#ffe600' : '#ff3df0', '#000', t, 5 * k); x.restore();
+    mangaText(x, names[Math.max(0, idx)] || this.M.name, W / 2, H * 0.5 + (stop ? 0 : Math.sin(ph) * 8 * k), names[Math.max(0, idx)] && names[Math.max(0, idx)].length > 14 ? 54 : 70, k, { fill: stop ? '#ff3df0' : '#fff', halo: '#fff', scale: s });
+    if (stop && !this.rouletteFx) { this.rouletteFx = true; this.parts.sparks(W / 2, H / 2, '#ffe600', 60, k, 1.5); this.parts.ring(W / 2, H / 2, '#fff', k, 400, 18); } if (!stop) this.rouletteFx = false;
   }
   // un premio especial: redoble con la carta girando y, al descubrirse, la foto del ganador con su corona
   awardCard(x, W, H, k, t, u, seg) {
