@@ -401,7 +401,7 @@ export class Renderer {
   draw(P, W, H, t, layers) {
     const gl = this.gl;
     this.ensureOut(W, H);
-    if (this.grid || P.view === 'head' || P.view === 'world' || P.view === 'spectro' || P.view === 'synth' || P.view === 'p3d') this.drawScene(P, W, H, t);
+    if (this.grid || P.view === 'head' || P.view === 'world' || P.view === 'spectro' || P.view === 'synth' || P.view === 'p3d' || P.view === 'skel') this.drawScene(P, W, H, t);
     else { gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
     const useLayers = layers && layers.some(L => (L.kind === 'video' && L.visible) || (L.maskTex && L.visible)) || (layers && layers.some(L => L.kind === 'main' && (!L.visible || L.opacity < 1 || L.mode)));
     const src = useLayers ? this.composite([...layers].reverse(), W, H) : this.outT;
@@ -425,6 +425,18 @@ export class Renderer {
     if (typeof this.p3d !== 'object') { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
     const now = performance.now(), dt = this.p3dT ? Math.min(0.1, (now - this.p3dT) / 1000) : 1 / 60; this.p3dT = now; this.p3dN = (this.p3dN || 0) + 1;
     const cv = this.p3d.frame(P, W, H, t, dt, { touch: P.p3T, srcEl: P.srcEl, depth: () => (this.p3dN % 2 && this.p3dDep) ? this.p3dDep : (this.p3dDep = this.readProx()) });
+    gl.bindTexture(gl.TEXTURE_2D, this.outT.t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    try { gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, cv); } catch (e) { console.warn(e); }
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  }
+  // Visuales 2 · Esqueletos (Cara 3D): cuerpos y manos detectados en la imagen, dibujados en un lienzo 2D y copiados aquí
+  drawSkel(P, W, H, t) {
+    const gl = this.gl;
+    if (!this.skel) { this.skel = 'cargando'; import('./skel.js').then(m => { this.skel = new m.SkelFX(); }).catch(e => { this.skel = 'error'; this.skelErr = e; console.warn('Esqueletos', e); }); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb);
+    if (typeof this.skel !== 'object') { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
+    const now = performance.now(), dt = this.skT ? Math.min(0.1, (now - this.skT) / 1000) : 1 / 60; this.skT = now;
+    const cv = this.skel.frame(P, W, H, t, dt, P.srcEl);
     gl.bindTexture(gl.TEXTURE_2D, this.outT.t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     try { gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, cv); } catch (e) { console.warn(e); }
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
@@ -458,6 +470,7 @@ export class Renderer {
     if (P.view && P.view.startsWith('ar-')) P = { ...P, view: 'camera' };
     if (P.view === 'head') { if (!this.head) this.head = new Head3D(gl, this); this.head.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'p3d') { this.drawP3D(P, W, H, t); return; }
+    if (P.view === 'skel') { this.drawSkel(P, W, H, t); return; }
     if (P.view === 'long') { if (!this.long) this.long = new LongMovie(gl, this); this.long.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'grow') { if (!this.grow) this.grow = new Growth(gl, this); this.grow.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'face') { if (!this.face) this.face = new FaceScan(gl, this); this.face.draw(P, W, H, t, this.outT); return; }

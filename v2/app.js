@@ -4,7 +4,7 @@ import { DetailDepth } from './detail.js';
 import { ARMode } from './ar.js';
 import { Renderer } from './render.js';
 import { AudioEngine, SpectrumEditor, BAND_COLORS } from './audio.js';
-import { MOD_INFO, PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, CIRC_PARAMS, WORLD_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, SY_PALS, CREATE_PARAMS, P3D_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
+import { MOD_INFO, PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, CIRC_PARAMS, WORLD_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, SY_PALS, CREATE_PARAMS, P3D_PARAMS, SKEL_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
 import { SY_SRC } from './synth.js';
 import { CR_STYLES } from './create.js';
 import { CH_STYLES } from './charstyle.js';
@@ -212,7 +212,7 @@ function selectPreset(i) {
   requestAnimationFrame(() => { const c = document.querySelector('.pane.on .tcard.on'); if (c && !$('sheet').classList.contains('closed')) c.scrollIntoView({ block: 'nearest' }); });
   if (cur.view.startsWith('ar-') && !inAR && typeof inAR !== 'undefined') toast('Efecto AR: pulsa «AR» y mueve el móvil por la sala'); store.set('last', curIdx);
 }
-function refreshUI() { thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; try { renderGestList(); } catch {} try { markSynth(); } catch {} try { syncFxPane(); } catch {} try { renderLayers(); navSync(); } catch {} try { markP3D(); } catch {} }
+function refreshUI() { thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; try { renderGestList(); } catch {} try { markSynth(); } catch {} try { syncFxPane(); } catch {} try { renderLayers(); navSync(); } catch {} try { markP3D(); } catch {} try { markSkel(); } catch {} }
 // miniaturas: las de fábrica vienen hechas (thumbs/); las tuyas se capturan solas de la pantalla al usarlas
 const slug = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 let liveThumbs = store.get('thumbs', {});
@@ -226,7 +226,8 @@ const isMosaic = p => p.view === 'mosaic';
 const isPhys = p => p.view === 'phys';
 const isFace = p => p.view === 'face';
 const isGrow = p => p.view === 'grow';
-const isHead = p => p.view === 'head';
+const isHead = p => p.view === 'head' || p.view === 'skel';
+const isSkel = p => p.view === 'skel';
 const isLong = p => p.view === 'long';
 const isCirc = p => p.view === 'circ';
 const isWorld = p => p.view === 'world';
@@ -980,6 +981,21 @@ function markP3D() { if (!isP3D(cur)) return;
   const forms = Math.round(cur.p3Mode || 0) === 6; for (const el of [$('p3shapes').closest('.dd') || $('p3shapes'), $('p3auto').closest('label'), $('p3mkick').closest('label')]) if (el) el.hidden = !forms;
   p3Status(); }
 setInterval(() => { if (isP3D(cur) && !$('sheet').classList.contains('closed')) p3Status(); }, 1500);
+// ---------- Esqueletos y Batalla de baile (Cara 3D, Visuales 2) ----------
+const SK_STYLES = ['Mocap', 'Neón', 'Huesos', 'Marcadores', 'Manga', 'Robot'], SK_BGS = ['Cámara', 'Cámara oscura', 'Negro', 'Cómic'],
+  SK_ACCS = ['Sin accesorios', 'Corona', 'Aureola', 'Gorro de fiesta', 'Gafas pixel', 'Orejas de gato', 'Cuernos', 'Alas', 'Uno distinto a cada uno'];
+buildKnobs('skknobs', SKEL_PARAMS);
+function skBtns(id, list, key) { list.forEach((n, i) => { const b = document.createElement('button'); b.textContent = n; b.dataset.v = i; b.onclick = () => { cur[key] = i; markSkel(); dirty(); }; $(id).appendChild(b); }); }
+skBtns('skstyles', SK_STYLES, 'skStyle'); skBtns('skbgs', SK_BGS, 'skBg'); skBtns('skaccs', SK_ACCS, 'skAcc');
+for (const [id, k] of [['skhands', 'skHands'], ['sklabels', 'skLabels'], ['skgame', 'skGame'], ['skauto', 'skAuto']]) $(id).onchange = () => { cur[k] = $(id).checked; markSkel(); dirty(); };
+const skFx = () => R && R.skel && typeof R.skel === 'object' ? R.skel : null;
+$('skstart').onclick = () => { if (!cur.skGame) { cur.skGame = true; markSkel(); dirty(); } setTimeout(() => { const s = skFx(); if (s) { s.startRound(); toast('¡Ronda en marcha!'); } }, 60); };
+$('skreset').onclick = () => { const s = skFx(); if (s) s.resetGame(); toast('Puntos a cero'); };
+function skStatus() { const s = R && R.skel; $('skstatus').textContent = s === 'error' ? 'No se pudo cargar: ' + ((R.skelErr && R.skelErr.message) || '') : s && typeof s === 'object' ? s.status() : 'Cargando…'; }
+function markSkel() { const on = isSkel(cur); $('skbox').hidden = !on; $('hdbox').hidden = on; if (!on) return;
+  for (const [id, k] of [['skstyles', 'skStyle'], ['skbgs', 'skBg'], ['skaccs', 'skAcc']]) [...$(id).children].forEach(b => b.classList.toggle('on', +b.dataset.v === Math.round(cur[k] ?? DEFAULTS[k] ?? 0)));
+  $('skhands').checked = cur.skHands !== false; $('sklabels').checked = cur.skLabels !== false; $('skgame').checked = !!cur.skGame; $('skauto').checked = cur.skAuto !== false; skStatus(); }
+setInterval(() => { if (isSkel(cur) && !$('sheet').classList.contains('closed')) skStatus(); }, 1000);
 const toSpectro = () => { if (cur.view !== 'spectro') { const i = all().findIndex(isSpectro); if (i >= 0) selectPreset(i); } };
 Object.keys(SX_PALS).forEach(name => { const b = document.createElement('button'); b.dataset.p = name;
   b.innerHTML = SX_PALS[name].map(c => `<i style="display:inline-block;width:7px;height:12px;background:${c}"></i>`).join('') + ' ' + name;
@@ -1138,11 +1154,11 @@ $('sens').oninput = () => { audio.sens = +$('sens').value; $('sensv').textConten
 // elijas de ese efecto o del acabado de imagen. El mismo editor aparece en la pestaña de cada efecto y en Audio
 const MOD_SKIP = new Set(['sxPeaks', 'sxSeed', 'sxWidth', 'wSeed', 'wGrid', 'wCharScale', 'wObjScale', 'wLocals', 'wWorld', 'crCells', 'grFolds', 'lmLen', 'lmVar', 'fxScene', 'fxAuto', 'fxBeat', 'fxText']);
 const MOD_IMG = ['bright', 'black', 'hue', 'saturation', 'contrast', 'bloom', 'chroma', 'strobe', 'vignette', 'master'];
-function famParams(p = cur) { const f = famOf(p), L = { 'Nube 3D': CLOUD_PARAMS, 'Mesa': MESA_PARAMS, 'Mesa 2': MESA2_PARAMS, 'Vectors': VEC_PARAMS, 'Cuerpo': BODY_PARAMS, 'Flor 3D': FLOWER_PARAMS,
+function famParams(p = cur) { const f = famOf(p); let L = { 'Nube 3D': CLOUD_PARAMS, 'Mesa': MESA_PARAMS, 'Mesa 2': MESA2_PARAMS, 'Vectors': VEC_PARAMS, 'Cuerpo': BODY_PARAMS, 'Flor 3D': FLOWER_PARAMS,
     'Estratos': STRATA_PARAMS, 'Long Movie': LONG_PARAMS, 'Cara 3D': HEAD_PARAMS, 'Crecer': GROW_PARAMS, 'Rostro 3D': FACE_PARAMS, 'Física': PHYS_PARAMS.filter(q => !q.m || q.m === (p.phMode || 'memb')),
-    'Mosaico LED': MOSAIC_PARAMS, 'Flujo de color': CFLOW_PARAMS, 'Circuito': CIRC_PARAMS, 'Mundos': WORLD_PARAMS, 'Create': CREATE_PARAMS.concat(WORLD_PARAMS), 'Espectro': SPECTRO_PARAMS, 'Sintetizador': SYN_PARAMS, 'Partículas 3D': P3D_PARAMS }[f] || PARAMS;
+    'Mosaico LED': MOSAIC_PARAMS, 'Flujo de color': CFLOW_PARAMS, 'Circuito': CIRC_PARAMS, 'Mundos': WORLD_PARAMS, 'Create': CREATE_PARAMS.concat(WORLD_PARAMS), 'Espectro': SPECTRO_PARAMS, 'Sintetizador': SYN_PARAMS, 'Partículas 3D': P3D_PARAMS }[f] || PARAMS; if (isSkel(p)) L = SKEL_PARAMS;
   return L.filter(q => q && q.min != null && q.max != null && !MOD_SKIP.has(q.k)); }
-for (const L of [PARAMS, CLOUD_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, LONG_PARAMS, HEAD_PARAMS, GROW_PARAMS, FACE_PARAMS, PHYS_PARAMS, MOSAIC_PARAMS, CFLOW_PARAMS, CIRC_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, P3D_PARAMS])
+for (const L of [PARAMS, CLOUD_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, LONG_PARAMS, HEAD_PARAMS, GROW_PARAMS, FACE_PARAMS, PHYS_PARAMS, MOSAIC_PARAMS, CFLOW_PARAMS, CIRC_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, P3D_PARAMS, SKEL_PARAMS])
   for (const q of L || []) if (q && q.min != null && q.max != null && !MOD_INFO.has(q.k)) MOD_INFO.set(q.k, { r: (q.max - q.min) * 0.5, min: q.min, max: q.max, d: q.d, l: q.l });
 function modTargets() { const own = famParams(), ownK = new Set(own.map(q => q.k));
   const img = MOD_IMG.filter(k => !ownK.has(k)).map(k => { const T = TARGETS.find(t => t.k === k); const I = MOD_INFO.get(k); return { k, l: (T || I || { l: k }).l }; });
@@ -1186,7 +1202,7 @@ const sheetBody = document.querySelector('#sheet .body');
 for (const id of ['p-params', 'p-music', 'p-layers', 'p-source', 'p-audio']) sheetBody.appendChild($(id));
 $('p-presets').after($('p-projects'));
 // filas de botones excluyentes → desplegable (o conmutador si son 2-3 opciones cortas); las paletas, solo con sus tiras de color
-const DDL = { p3modes: 'Modo', p3renders: 'Render', p3cby: 'Color según', p3pals: 'Paleta', p3shapes: 'Figura', views: 'Vista', pals: 'Paleta', blends: 'Mezcla', m2src: 'Fuente B', m2mode: 'Mezcla', m2wipe: 'Cortinilla', wmode: 'Retardo', wmirror: 'Espejo',
+const DDL = { skstyles: 'Estilo', skbgs: 'Fondo', skaccs: 'Accesorios', p3modes: 'Modo', p3renders: 'Render', p3cby: 'Color según', p3pals: 'Paleta', p3shapes: 'Figura', views: 'Vista', pals: 'Paleta', blends: 'Mezcla', m2src: 'Fuente B', m2mode: 'Mezcla', m2wipe: 'Cortinilla', wmode: 'Retardo', wmirror: 'Espejo',
   nTape: 'Cinta', nLines: 'Líneas', lmorder: 'Orden', lmpals: 'Guion', fxsrc: 'Cara', hdeng: 'Motor', hdmodes: 'Acabado', hdpals: 'Colores', grpats: 'Patrón',
   grpals: 'Paleta', grsrc: 'Fuente', grcam: 'Cámara', famode: 'Captura', faloop: 'Bucle', fadir: 'Líneas', fapals: 'Color', phmodes: 'Motor', mzpals: 'Paleta',
   cfpals: 'Paleta', cstyles: 'Estilo', ccstyles: 'Personajes', sxpals: 'Paleta', sxmodes: 'Color', sypals: 'Paleta', crpals: 'Paleta', crmodes: 'Trazo',
@@ -1317,13 +1333,13 @@ let idleT; function poke() { document.body.classList.remove('hidden'); clearTime
 
 // ---------- gestos táctiles sobre la imagen ----------
 const ALLP = {};
-for (const L of [P3D_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, CIRC_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
+for (const L of [P3D_PARAMS, SKEL_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, CIRC_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
   for (const p of L) if (!ALLP[p.k]) ALLP[p.k] = { ...p, d: p.d ?? DEFAULTS[p.k] };
 ALLP.tbar = { k: 'tbar', l: 'T-BAR', min: 0, max: 1, d: 1 }; ALLP.m2t = { k: 'm2t', l: 'T-BAR', min: 0, max: 1, d: 0 };
 let gestOn = store.get('gestures', true);
 const gs = { slot: null, base: 0, seekT: 0 };
 const vidMode = () => lm.player && lm.M && (cur.view === 'long' || lm.src) ? 'montage' : srcKind === 'file' && !image && video.src && !lm.src ? 'file' : null;
-const curSpec = () => gestureSpec(famOf(cur), cur, vidMode());
+const curSpec = () => gestureSpec(isSkel(cur) ? 'Esqueletos' : famOf(cur), cur, vidMode());
 const gval = k => cur[k] ?? ALLP[k]?.d ?? 0;
 function syncParam(k) {
   const v = cur[k], p = ALLP[k]; if (knobUI[k]) drawKnob(k);
@@ -2094,7 +2110,7 @@ async function applyInput(L, type, file) {
 // presets que tienen sentido para cada entrada: Cabeza 3D → Cara 3D; Long Movie → Long Movie; el resto → todos los demás
 function presetsFor(type) {
   const A = all().map((p, i) => ({ p, i, f: famOf(p) })).filter(({ p, f }) => !(p.view || '').startsWith('ar-') &&
-    (type === 'head' ? f === 'Cara 3D' : type === 'long' ? f === 'Long Movie' : f !== 'Cara 3D' && f !== 'Long Movie'));
+    (type === 'head' ? f === 'Cara 3D' && !isSkel(p) : type === 'long' ? f === 'Long Movie' : (f !== 'Cara 3D' || isSkel(p)) && f !== 'Long Movie'));
   return [...A.filter(x => isFav(x.p.name)), ...A.filter(x => !isFav(x.p.name))];
 }
 let prList = [];

@@ -1,0 +1,350 @@
+// VISUALES 2 · ESQUELETOS (Cara 3D)
+// Detecta los cuerpos de una o varias personas y sus manos (21 puntos por mano, dedos incluidos) con MediaPipe Tasks Vision
+// (Google, Apache 2.0: PoseLandmarker y HandLandmarker, en el teléfono, sin internet una vez descargado) y los dibuja como en
+// una sesión de captura de movimiento.
+// Arquitectura, para poder ir añadiendo cosas sin tocar el resto:
+//   Detector  → puntos crudos de la imagen (cuerpos y manos)
+//   Tracker   → personas con número fijo mientras siguen en escena, puntos suavizados (filtro One Euro) y manos asignadas
+//   anchors() → puntos de anclaje de cada persona en pantalla (cabeza, ojos, hombros, caderas, manos, escala)
+//   AVATARS   → cómo se dibuja el cuerpo (mocap, neón, huesos, marcadores, manga, robot…): registerAvatar(id, def)
+//   ACCESSORIES → lo que se pone encima (corona, aureola, gorro, gafas, orejas, cuernos, alas…): registerAccessory(id, def)
+//   look      → qué avatar y qué accesorios lleva cada persona (todos igual, uno distinto cada una o los que da el juego)
+// Cada persona trae también sus puntos 3D en metros (world), pensados para mover personajes 3D con huesos más adelante.
+import { Groove } from './dance.js';
+import { DanceBattle } from './batalla.js';
+
+const MPT = 'lib/mpt/';
+const abs = p => new URL(p, location.href).href;
+// BlazePose (33 puntos): 0 nariz, 2/5 ojos, 7/8 orejas, 9/10 boca, 11/12 hombros, 13/14 codos, 15/16 muñecas, 17–22 manos,
+// 23/24 caderas, 25/26 rodillas, 27/28 tobillos, 29/30 talones, 31/32 puntas de los pies (impares = lado izquierdo de la persona)
+export const POSE_BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 29], [29, 31], [27, 31], [28, 30], [30, 32], [28, 32]];
+const POSE_HAND = [[15, 17], [15, 19], [15, 21], [17, 19], [16, 18], [16, 20], [16, 22], [18, 20]];
+export const HAND_BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
+const BODY_NODES = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 31, 32];
+export const PLAYER_COLS = ['#ff3df0', '#00f0ff', '#ffe600', '#39ff14', '#ff7a00', '#9d6bff', '#ff2d55', '#00ffa3'];
+export const SK_STYLES = ['Mocap', 'Neón', 'Huesos', 'Marcadores', 'Manga', 'Robot'];
+export const SK_BGS = ['Cámara', 'Cámara oscura', 'Negro', 'Cómic'];
+export const SK_ACCS = ['Nada', 'Corona', 'Aureola', 'Gorro de fiesta', 'Gafas pixel', 'Orejas de gato', 'Cuernos', 'Alas', 'Uno distinto a cada uno'];
+
+// ---------- detector ----------
+class Detector {
+  constructor() { this.state = 'off'; this.err = null; this.dlg = ''; this.ts = 0; this.np = 0; }
+  async init(maxP) {
+    this.state = 'loading';
+    try {
+      const V = await import(abs(MPT + 'vision_bundle.mjs'));
+      const fs = await V.FilesetResolver.forVisionTasks(abs(MPT + 'wasm'));
+      const mk = (Cls, model, o, delegate) => Cls.createFromOptions(fs, { baseOptions: { modelAssetPath: abs(MPT + model), delegate }, runningMode: 'VIDEO', ...o });
+      const po = { numPoses: maxP, minPoseDetectionConfidence: 0.45, minPosePresenceConfidence: 0.45, minTrackingConfidence: 0.45 };
+      const ho = { numHands: Math.min(8, maxP * 2), minHandDetectionConfidence: 0.45, minHandPresenceConfidence: 0.45, minTrackingConfidence: 0.45 };
+      let dlg = navigator.webdriver ? 'CPU' : 'GPU';
+      try { this.pose = await mk(V.PoseLandmarker, 'pose_landmarker_lite.task', po, dlg); } catch (e) { if (dlg === 'CPU') throw e; console.warn('Esqueletos: sin GPU, uso la CPU', e); dlg = 'CPU'; this.pose = await mk(V.PoseLandmarker, 'pose_landmarker_lite.task', po, dlg); }
+      try { this.hands = await mk(V.HandLandmarker, 'hand_landmarker.task', ho, dlg); } catch (e) { console.warn('Esqueletos: manos no disponibles', e); this.hands = null; }
+      this.dlg = dlg; this.np = maxP; this.state = 'ready';
+    } catch (e) { this.state = 'error'; this.err = e; console.warn('Esqueletos', e); }
+  }
+  setMax(n) { if (this.state !== 'ready' || n === this.np) return; this.np = n; try { this.pose.setOptions({ numPoses: n }); this.hands && this.hands.setOptions({ numHands: Math.min(8, n * 2) }); } catch (e) { console.warn(e); } }
+  stamp() { const t = Math.max(this.ts + 1, Math.floor(performance.now())); this.ts = t; return t; }
+  detectPose(src) { try { return this.pose.detectForVideo(src, this.stamp()); } catch (e) { console.warn(e); return null; } }
+  detectHands(src) { if (!this.hands) return null; try { return this.hands.detectForVideo(src, this.stamp()); } catch (e) { console.warn(e); return null; } }
+}
+
+// ---------- filtro One Euro (quita el temblor sin retrasar los movimientos rápidos) ----------
+class Euro {
+  constructor(n, minCut = 1.2, beta = 0.6) { this.x = new Float32Array(n); this.dx = new Float32Array(n); this.ok = false; this.minCut = minCut; this.beta = beta; }
+  f(src, dt, smooth = 0.5) {
+    if (!this.ok) { this.x.set(src); this.dx.fill(0); this.ok = true; return this.x; }
+    const dt2 = Math.max(1e-3, dt), al = c => { const r = 2 * Math.PI * c * dt2; return r / (r + 1); }, ad = al(1), mc = this.minCut * (1.6 - smooth * 1.4) + 0.05, b = this.beta * (1.4 - smooth);
+    for (let i = 0; i < src.length; i++) { const d = (src[i] - this.x[i]) / dt2; this.dx[i] += ad * (d - this.dx[i]); this.x[i] += al(mc + b * Math.abs(this.dx[i])) * (src[i] - this.x[i]); }
+    return this.x;
+  }
+}
+
+// ---------- personas ----------
+let nextId = 1;
+export class Person {
+  constructor() { this.id = nextId++; this.col = PLAYER_COLS[(this.id - 1) % PLAYER_COLS.length]; this.n = new Float32Array(66); this.vis = new Float32Array(33); this.eu = new Euro(66, 1.4, 0.7);
+    this.c = new Float32Array(66); this.hands = { L: null, R: null }; this.world = null; this.lost = 0; this.age = 0; this.trail = { 15: [], 16: [], 27: [], 28: [] }; this.g = null; this.rank = 0; this.look = null; }
+  get alive() { return this.lost === 0; }
+}
+const avgPts = (lm, ids, asp) => { let x = 0, y = 0, n = 0; for (const i of ids) { const p = lm[i]; if (!p || (p.visibility ?? 1) < 0.3) continue; x += p.x * asp; y += p.y; n++; } return n ? [x / n, y / n, n] : null; };
+function bodyOf(lm, asp) {
+  const c = avgPts(lm, [11, 12, 23, 24], asp) || avgPts(lm, [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26], asp) || [lm[0].x * asp, lm[0].y, 1];
+  const d = (a, b) => Math.hypot((lm[a].x - lm[b].x) * asp, lm[a].y - lm[b].y), sh = d(11, 12), tr = Math.hypot((lm[11].x + lm[12].x - lm[23].x - lm[24].x) * asp / 2, (lm[11].y + lm[12].y - lm[23].y - lm[24].y) / 2);
+  return { c, s: Math.max(0.04, tr, sh * 1.3) };
+}
+class Tracker {
+  constructor() { this.people = []; this.free = []; }
+  update(pr, hr, dt, asp, smooth) {
+    const dets = pr ? (pr.landmarks || []).map((lm, i) => ({ lm, wl: pr.worldLandmarks && pr.worldLandmarks[i], ...bodyOf(lm, asp) })) : null;
+    if (dets) {
+      // emparejar detecciones con personas (las perdidas hace poco también, para que recuperen su número y sus puntos)
+      const pairs = [];
+      this.people.forEach((p, a) => dets.forEach((d, b) => { const k = Math.hypot(p.bc[0] - d.c[0], p.bc[1] - d.c[1]) / Math.max(p.bs, d.s); if (k < (p.lost ? 1.6 : 1.1)) pairs.push([k, a, b]); }));
+      pairs.sort((x, y) => x[0] - y[0]); const usedP = new Set(), usedD = new Set();
+      for (const [, a, b] of pairs) { if (usedP.has(a) || usedD.has(b)) continue; usedP.add(a); usedD.add(b); this.feed(this.people[a], dets[b], dt, smooth); }
+      dets.forEach((d, b) => { if (!usedD.has(b)) { const p = new Person(); this.people.push(p); this.feed(p, d, dt, smooth); } });
+      this.people.forEach((p, a) => { if (!usedP.has(a)) p.lost += dt; });
+      this.people = this.people.filter(p => p.lost < 2.5);
+    } else this.people.forEach(p => { if (p.lost) p.lost += dt; });
+    if (hr) this.feedHands(hr, dt, asp, smooth);
+    for (const p of this.people) for (const s of ['L', 'R']) { const h = p.hands[s]; if (h && (h.age += dt) > 0.35) p.hands[s] = null; }
+  }
+  feed(p, d, dt, smooth) {
+    const raw = new Float32Array(66); for (let i = 0; i < 33; i++) { const q = d.lm[i]; raw[i * 2] = q.x; raw[i * 2 + 1] = q.y; p.vis[i] = p.vis[i] * 0.4 + (q.visibility ?? 1) * 0.6; }
+    if (p.lost > 0.4) p.eu.ok = false;   // vuelve tras un rato fuera: sin arrastrar el filtro
+    p.n.set(p.eu.f(raw, dt, smooth)); p.bc = d.c; p.bs = d.s; p.world = d.wl || null; p.lost = 0; p.age += dt;
+  }
+  feedHands(hr, dt, asp, smooth) {
+    const L = hr.landmarks || [], cand = [];
+    L.forEach((h, j) => { for (const p of this.people) { if (p.lost) continue; for (const [s, w] of [['L', 15], ['R', 16]]) {
+      const k = Math.hypot((h[0].x - p.n[w * 2]) * asp, h[0].y - p.n[w * 2 + 1]) / p.bs; if (k < 0.55) cand.push([k, j, p, s]); } } });
+    cand.sort((a, b) => a[0] - b[0]); const usedH = new Set(), usedS = new Set();
+    for (const [, j, p, s] of cand) { const key = p.id + s; if (usedH.has(j) || usedS.has(key)) continue; usedH.add(j); usedS.add(key);
+      const raw = new Float32Array(42); L[j].forEach((q, i) => { raw[i * 2] = q.x; raw[i * 2 + 1] = q.y; });
+      let h = p.hands[s]; if (!h) h = p.hands[s] = { eu: new Euro(42, 1.6, 0.8), n: new Float32Array(42), c: new Float32Array(42), age: 0 };
+      h.n.set(h.eu.f(raw, dt, smooth)); h.age = 0; }
+    // manos sin cuerpo (alguien muy cerca de la cámara): se dibujan sueltas
+    this.free = L.filter((h, j) => !usedH.has(j)).map(h => { const n = new Float32Array(42); h.forEach((q, i) => { n[i * 2] = q.x; n[i * 2 + 1] = q.y; }); return { n, c: new Float32Array(42) }; });
+  }
+}
+
+// ---------- anclajes en pantalla ----------
+const mid = (c, a, b) => [(c[a * 2] + c[b * 2]) / 2, (c[a * 2 + 1] + c[b * 2 + 1]) / 2];
+const dst = (c, a, b) => Math.hypot(c[a * 2] - c[b * 2], c[a * 2 + 1] - c[b * 2 + 1]);
+export function anchors(p, k) {
+  const c = p.c, v = p.vis, ok = i => v[i] > 0.35, sh = mid(c, 11, 12), hp = mid(c, 23, 24), sw = dst(c, 11, 12);
+  const torso = Math.hypot(sh[0] - hp[0], sh[1] - hp[1]), scale = Math.max(torso, sw * 1.3, 24 * k);
+  const eyes = [[c[4], c[5]], [c[10], c[11]]].sort((a, b) => a[0] - b[0]), ed = Math.hypot(eyes[1][0] - eyes[0][0], eyes[1][1] - eyes[0][1]);
+  const ears = ok(7) && ok(8) ? dst(c, 7, 8) : 0;
+  let hc = ok(7) && ok(8) ? mid(c, 7, 8) : [c[0], c[1]];
+  const r = Math.max(ears * 0.62, ed * 1.6, sw * 0.24, 10 * k);
+  let ang = Math.atan2(eyes[1][1] - eyes[0][1], eyes[1][0] - eyes[0][0]); ang = Math.max(-1, Math.min(1, ang));
+  if (!(ok(7) && ok(8))) hc = [c[0], c[1] - r * 0.15];
+  hc = [hc[0] + Math.sin(ang) * r * 0.12, hc[1] - Math.cos(ang) * r * 0.12];
+  const top = [hc[0] + Math.sin(ang) * r * 1.02, hc[1] - Math.cos(ang) * r * 1.02];
+  const eyeM = [(eyes[0][0] + eyes[1][0]) / 2, (eyes[0][1] + eyes[1][1]) / 2];
+  // caja que encierra a la persona (para etiquetas, fotos del podio y efectos)
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < 33; i++) if (v[i] > 0.3) { x0 = Math.min(x0, c[i * 2]); x1 = Math.max(x1, c[i * 2]); y0 = Math.min(y0, c[i * 2 + 1]); y1 = Math.max(y1, c[i * 2 + 1]); }
+  y0 = Math.min(y0, top[1]);
+  return { head: { x: hc[0], y: hc[1], r, ang }, top: { x: top[0], y: top[1] }, eyes, eyeM, ed: Math.max(ed, r * 0.6), sh, hp, sw, torso, scale, box: [x0, y0, x1, y1], ok };
+}
+
+// ---------- utilidades de dibujo ----------
+const hexRgb = h => { const n = parseInt((h || '#ffffff').slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+const rgba = (h, a) => { const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
+const lighten = (h, f) => { const [r, g, b] = hexRgb(h); return `rgb(${Math.round(r + (255 - r) * f)},${Math.round(g + (255 - g) * f)},${Math.round(b + (255 - b) * f)})`; };
+function line(x, c, a, b) { x.moveTo(c[a * 2], c[a * 2 + 1]); x.lineTo(c[b * 2], c[b * 2 + 1]); }
+function bonesPath(x, p, bones, vth = 0.35) { x.beginPath(); for (const [a, b] of bones) if (p.vis[a] > vth && p.vis[b] > vth) line(x, p.c, a, b); }
+function handPath(x, h) { x.beginPath(); for (const [a, b] of HAND_BONES) line(x, h.c, a, b); }
+function circle(x, X, Y, r) { x.moveTo(X + r, Y); x.arc(X, Y, r, 0, Math.PI * 2); }
+const handsOf = p => [p.hands.L, p.hands.R].filter(Boolean);
+const bodyBones = (p, o) => o.hands && handsOf(p).length ? POSE_BONES : POSE_BONES.concat(POSE_HAND);
+
+// ---------- avatares: cómo se dibuja cada cuerpo ----------
+export const AVATARS = {};
+export function registerAvatar(id, def) { AVATARS[id] = def; }
+registerAvatar('mocap', { name: 'Mocap', draw(x, p, A, o) {
+  const k = o.k, col = o.col; x.save(); x.lineCap = 'round'; x.lineJoin = 'round';
+  if (o.glow) { x.shadowColor = col; x.shadowBlur = 10 * k * o.glow; }
+  x.strokeStyle = rgba(col, 0.95); x.lineWidth = 2.4 * k * o.th; bonesPath(x, p, bodyBones(p, o)); x.stroke();
+  x.lineWidth = 1.2 * k * o.th; x.beginPath(); circle(x, A.head.x, A.head.y, A.head.r * 0.92); x.stroke();
+  x.beginPath(); line(x, p.c, 11, 0); line(x, p.c, 12, 0); x.globalAlpha = 0.35; x.stroke(); x.globalAlpha = 1;
+  for (const h of handsOf(p)) { x.lineWidth = 1.5 * k * o.th; handPath(x, h); x.stroke(); }
+  x.shadowBlur = 0;
+  // nodos: anillo de color con el centro blanco, como los marcadores de un estudio de captura
+  const rn = 5 * k * o.node; if (rn > 0.2) { x.beginPath(); for (const i of BODY_NODES) if (p.vis[i] > 0.35) circle(x, p.c[i * 2], p.c[i * 2 + 1], rn); x.lineWidth = 1.6 * k; x.strokeStyle = col; x.stroke();
+    x.beginPath(); for (const i of BODY_NODES) if (p.vis[i] > 0.35) circle(x, p.c[i * 2], p.c[i * 2 + 1], rn * 0.38); for (const h of handsOf(p)) for (let i = 0; i < 21; i++) circle(x, h.c[i * 2], h.c[i * 2 + 1], rn * 0.3); x.fillStyle = '#fff'; x.fill(); }
+  // corchetes de la caja y etiqueta con la confianza
+  if (o.labels) { const [x0, y0, x1, y1] = A.box, m = 10 * k, L = Math.min(22 * k, (x1 - x0) * 0.25); x.strokeStyle = rgba(col, 0.8); x.lineWidth = 1.5 * k; x.beginPath();
+    for (const [X, Y, sx, sy] of [[x0 - m, y0 - m, 1, 1], [x1 + m, y0 - m, -1, 1], [x0 - m, y1 + m, 1, -1], [x1 + m, y1 + m, -1, -1]]) { x.moveTo(X + sx * L, Y); x.lineTo(X, Y); x.lineTo(X, Y + sy * L); } x.stroke();
+    let cf = 0; for (const i of BODY_NODES) cf += p.vis[i]; x.font = `${Math.round(11 * k)}px "Press Start 2P", monospace`; x.fillStyle = col; x.textBaseline = 'bottom';
+    x.fillText(`ID ${String(p.id).padStart(2, '0')} · ${Math.round(cf / BODY_NODES.length * 100)}%`, x0 - m, y0 - m - 4 * k); }
+  x.restore(); } });
+registerAvatar('neon', { name: 'Neón', draw(x, p, A, o) {
+  const k = o.k, col = o.col; x.save(); x.lineCap = 'round'; x.lineJoin = 'round'; x.globalCompositeOperation = 'lighter';
+  const bones = bodyBones(p, o);
+  x.shadowColor = col; x.shadowBlur = 22 * k * (0.3 + o.glow); x.strokeStyle = rgba(col, 0.75); x.lineWidth = 10 * k * o.th; bonesPath(x, p, bones); x.stroke();
+  x.beginPath(); circle(x, A.head.x, A.head.y, A.head.r * 0.9); x.lineWidth = 7 * k * o.th; x.stroke();
+  for (const h of handsOf(p)) { x.lineWidth = 4.5 * k * o.th; handPath(x, h); x.stroke(); }
+  x.shadowBlur = 0; x.strokeStyle = lighten(col, 0.75); x.lineWidth = 2.6 * k * o.th; bonesPath(x, p, bones); x.stroke(); x.beginPath(); circle(x, A.head.x, A.head.y, A.head.r * 0.9); x.stroke();
+  for (const h of handsOf(p)) { x.lineWidth = 1.4 * k * o.th; handPath(x, h); x.stroke(); }
+  const rn = 4.5 * k * o.node; if (rn > 0.2) { x.fillStyle = '#fff'; x.beginPath(); for (const i of BODY_NODES) if (p.vis[i] > 0.35 && i) circle(x, p.c[i * 2], p.c[i * 2 + 1], rn); x.fill(); }
+  x.restore(); } });
+registerAvatar('huesos', { name: 'Huesos', draw(x, p, A, o) {
+  const k = o.k, c = p.c, w = Math.max(3 * k, A.scale * 0.075) * o.th; x.save(); x.lineCap = 'round';
+  const bone = (a, b, ww = w) => { if (p.vis[a] < 0.35 || p.vis[b] < 0.35) return; const ax = c[a * 2], ay = c[a * 2 + 1], bx = c[b * 2], by = c[b * 2 + 1], L = Math.hypot(bx - ax, by - ay); if (L < 2) return;
+    const an = Math.atan2(by - ay, bx - ax); x.save(); x.translate(ax, ay); x.rotate(an); x.beginPath();
+    x.moveTo(ww * 0.6, -ww * 0.32); x.lineTo(L - ww * 0.6, -ww * 0.32); x.lineTo(L - ww * 0.6, ww * 0.32); x.lineTo(ww * 0.6, ww * 0.32); x.closePath();
+    for (const [X, s] of [[0, 1], [L, -1]]) { circle(x, X + s * ww * 0.15, -ww * 0.38, ww * 0.42); circle(x, X + s * ww * 0.15, ww * 0.38, ww * 0.42); }
+    x.fill(); x.stroke(); x.restore(); };
+  x.fillStyle = '#f4efe2'; x.strokeStyle = 'rgba(0,0,0,0.55)'; x.lineWidth = 1.2 * k;
+  if (o.glow) { x.shadowColor = o.col; x.shadowBlur = 12 * k * o.glow; }
+  for (const [a, b] of [[11, 13], [13, 15], [12, 14], [14, 16], [23, 25], [25, 27], [24, 26], [26, 28], [27, 31], [28, 32]]) bone(a, b);
+  // columna, costillas y pelvis
+  const sh = A.sh, hp = A.hp, n = 7; x.beginPath(); for (let i = 0; i <= n; i++) { const t = i / n; circle(x, sh[0] + (hp[0] - sh[0]) * t, sh[1] + (hp[1] - sh[1]) * t, w * 0.34); } x.fill(); x.stroke();
+  if (p.vis[11] > 0.35 && p.vis[12] > 0.35) { bone(11, 12, w * 0.8);
+    const ax = sh[0], ay = sh[1], dx = (hp[0] - sh[0]), dy = (hp[1] - sh[1]); x.lineWidth = w * 0.32; x.strokeStyle = '#f4efe2';
+    for (let i = 1; i <= 4; i++) { const t = i * 0.13, cx = ax + dx * t, cy = ay + dy * t, rw = A.sw * (0.52 - i * 0.04); x.beginPath(); x.ellipse(cx, cy + rw * 0.12, rw, rw * 0.35, Math.atan2(dy, dx) - Math.PI / 2, Math.PI * 0.05, Math.PI * 0.95); x.stroke(); }
+    x.strokeStyle = 'rgba(0,0,0,0.55)'; x.lineWidth = 1.2 * k; }
+  if (p.vis[23] > 0.35 && p.vis[24] > 0.35) { x.beginPath(); x.ellipse(hp[0], hp[1] - w * 0.2, dst(c, 23, 24) * 0.7, w * 1.1, Math.atan2(c[49] - c[47], c[48] - c[46]), 0, Math.PI * 2); x.fill(); x.stroke(); }
+  for (const h of handsOf(p)) { x.save(); x.lineWidth = w * 0.42; x.strokeStyle = '#f4efe2'; handPath(x, h); x.stroke(); x.restore(); }
+  x.shadowBlur = 0;
+  // calavera
+  const H = A.head, r = H.r; x.translate(H.x, H.y); x.rotate(H.ang); x.beginPath(); x.ellipse(0, -r * 0.08, r * 0.82, r * 0.92, 0, 0, Math.PI * 2); x.fill(); x.stroke();
+  x.beginPath(); x.roundRect ? x.roundRect(-r * 0.42, r * 0.5, r * 0.84, r * 0.45, r * 0.12) : x.rect(-r * 0.42, r * 0.5, r * 0.84, r * 0.45); x.fill(); x.stroke();
+  x.fillStyle = '#111'; x.beginPath(); x.ellipse(-r * 0.32, r * 0.05, r * 0.22, r * 0.26, 0.2, 0, Math.PI * 2); x.ellipse(r * 0.32, r * 0.05, r * 0.22, r * 0.26, -0.2, 0, Math.PI * 2); x.fill();
+  x.beginPath(); x.moveTo(0, r * 0.28); x.lineTo(-r * 0.09, r * 0.45); x.lineTo(r * 0.09, r * 0.45); x.closePath(); x.fill();
+  x.strokeStyle = '#111'; x.lineWidth = Math.max(1, r * 0.05); x.beginPath(); for (let i = -2; i <= 2; i++) { x.moveTo(i * r * 0.15, r * 0.55); x.lineTo(i * r * 0.15, r * 0.92); } x.stroke();
+  if (o.glow) { x.fillStyle = rgba(o.col, 0.9); x.beginPath(); circle(x, -r * 0.32, r * 0.08, r * 0.07); circle(x, r * 0.32, r * 0.08, r * 0.07); x.fill(); }
+  x.restore(); } });
+registerAvatar('marcadores', { name: 'Marcadores', draw(x, p, A, o) {
+  const k = o.k; x.save(); x.strokeStyle = rgba(o.col, 0.28); x.lineWidth = 1 * k; bonesPath(x, p, bodyBones(p, o)); x.stroke();
+  const r = 6.5 * k * Math.max(0.3, o.node), ball = (X, Y, rr) => { const g = x.createRadialGradient(X - rr * 0.35, Y - rr * 0.35, rr * 0.1, X, Y, rr); g.addColorStop(0, '#fff'); g.addColorStop(0.5, '#cfd6e0'); g.addColorStop(1, '#5a6270'); x.fillStyle = g; x.beginPath(); circle(x, X, Y, rr); x.fill(); };
+  if (o.glow) { x.shadowColor = o.col; x.shadowBlur = 14 * k * o.glow; }
+  for (const i of [0, 2, 5, 7, 8, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]) if (p.vis[i] > 0.35) ball(p.c[i * 2], p.c[i * 2 + 1], r);
+  for (const h of handsOf(p)) for (const i of [0, 4, 8, 12, 16, 20, 5, 9, 13, 17]) ball(h.c[i * 2], h.c[i * 2 + 1], r * 0.55);
+  x.restore(); } });
+registerAvatar('manga', { name: 'Manga', draw(x, p, A, o) {
+  const k = o.k, bones = bodyBones(p, o); x.save(); x.lineCap = 'round'; x.lineJoin = 'round';
+  x.strokeStyle = '#000'; x.lineWidth = 15 * k * o.th; bonesPath(x, p, bones); x.stroke(); for (const h of handsOf(p)) { x.lineWidth = 7 * k * o.th; handPath(x, h); x.stroke(); }
+  x.strokeStyle = o.col; x.lineWidth = 8 * k * o.th; bonesPath(x, p, bones); x.stroke(); for (const h of handsOf(p)) { x.lineWidth = 3 * k * o.th; handPath(x, h); x.stroke(); }
+  x.strokeStyle = 'rgba(255,255,255,0.7)'; x.lineWidth = 2.2 * k * o.th; bonesPath(x, p, bones); x.stroke();
+  // cabeza chibi con cara de dibujo
+  const H = A.head, r = H.r; x.translate(H.x, H.y); x.rotate(H.ang); x.lineWidth = 5 * k; x.strokeStyle = '#000'; x.fillStyle = '#fff'; x.beginPath(); x.ellipse(0, 0, r * 1.05, r * 1.0, 0, 0, Math.PI * 2); x.fill(); x.stroke();
+  x.fillStyle = '#000'; x.beginPath(); x.ellipse(-r * 0.35, r * 0.02, r * 0.13, r * 0.22, 0, 0, Math.PI * 2); x.ellipse(r * 0.35, r * 0.02, r * 0.13, r * 0.22, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#fff'; x.beginPath(); circle(x, -r * 0.31, -r * 0.07, r * 0.05); circle(x, r * 0.39, -r * 0.07, r * 0.05); x.fill();
+  x.fillStyle = rgba(o.col, 0.6); x.beginPath(); x.ellipse(-r * 0.62, r * 0.32, r * 0.16, r * 0.08, 0, 0, Math.PI * 2); x.ellipse(r * 0.62, r * 0.32, r * 0.16, r * 0.08, 0, 0, Math.PI * 2); x.fill();
+  x.beginPath(); x.arc(0, r * 0.35, r * 0.2, 0.15 * Math.PI, 0.85 * Math.PI); x.lineWidth = 3.5 * k; x.stroke();
+  x.restore(); } });
+registerAvatar('robot', { name: 'Robot', draw(x, p, A, o) {
+  const k = o.k, c = p.c, w = Math.max(6 * k, A.scale * 0.16) * o.th; x.save();
+  const metal = (x0, y0, x1, y1) => { const g = x.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, '#e8edf2'); g.addColorStop(0.5, '#8d98a5'); g.addColorStop(1, '#3d4550'); return g; };
+  const seg = (a, b, ww) => { if (p.vis[a] < 0.35 || p.vis[b] < 0.35) return; const ax = c[a * 2], ay = c[a * 2 + 1], bx = c[b * 2], by = c[b * 2 + 1], L = Math.hypot(bx - ax, by - ay); x.save(); x.translate(ax, ay); x.rotate(Math.atan2(by - ay, bx - ax));
+    x.fillStyle = metal(0, -ww / 2, 0, ww / 2); x.strokeStyle = '#111'; x.lineWidth = 1.5 * k; x.beginPath(); x.roundRect ? x.roundRect(0, -ww / 2, L, ww, ww * 0.3) : x.rect(0, -ww / 2, L, ww); x.fill(); x.stroke();
+    x.fillStyle = o.col; x.fillRect(L * 0.3, -ww * 0.12, L * 0.4, ww * 0.24); x.restore(); };
+  for (const [a, b, f] of [[11, 13, 0.8], [13, 15, 0.7], [12, 14, 0.8], [14, 16, 0.7], [23, 25, 1], [25, 27, 0.85], [24, 26, 1], [26, 28, 0.85]]) seg(a, b, w * f);
+  if (p.vis[11] > 0.35 && p.vis[24] > 0.35) { const q = [[c[22], c[23]], [c[24], c[25]], [c[48], c[49]], [c[46], c[47]]]; x.beginPath(); x.moveTo(q[0][0], q[0][1]); for (const v of q.slice(1)) x.lineTo(v[0], v[1]); x.closePath();
+    x.fillStyle = metal(A.sh[0] - A.sw, A.sh[1], A.sh[0] + A.sw, A.hp[1]); x.strokeStyle = '#111'; x.lineWidth = 2 * k; x.fill(); x.stroke();
+    x.fillStyle = o.col; x.shadowColor = o.col; x.shadowBlur = 10 * k * o.glow; x.beginPath(); circle(x, (A.sh[0] * 2 + A.hp[0]) / 3, (A.sh[1] * 2 + A.hp[1]) / 3, A.sw * 0.12); x.fill(); x.shadowBlur = 0; }
+  for (const h of handsOf(p)) { x.save(); x.lineWidth = w * 0.22; x.lineCap = 'round'; x.strokeStyle = '#9aa4b0'; handPath(x, h); x.stroke(); x.restore(); }
+  const H = A.head, r = H.r; x.translate(H.x, H.y); x.rotate(H.ang); x.fillStyle = metal(-r, -r, r, r); x.strokeStyle = '#111'; x.lineWidth = 2 * k; x.beginPath(); x.roundRect ? x.roundRect(-r * 0.85, -r * 0.85, r * 1.7, r * 1.6, r * 0.25) : x.rect(-r * 0.85, -r * 0.85, r * 1.7, r * 1.6); x.fill(); x.stroke();
+  x.beginPath(); x.moveTo(0, -r * 0.85); x.lineTo(0, -r * 1.3); x.stroke(); x.fillStyle = o.col; x.beginPath(); circle(x, 0, -r * 1.36, r * 0.12); x.fill();
+  x.fillStyle = '#111'; x.fillRect(-r * 0.6, -r * 0.3, r * 1.2, r * 0.42); x.shadowColor = o.col; x.shadowBlur = 12 * k * (0.4 + o.glow); x.fillStyle = o.col; x.fillRect(-r * 0.5, -r * 0.2, r * 0.32, r * 0.22); x.fillRect(r * 0.18, -r * 0.2, r * 0.32, r * 0.22);
+  x.restore(); } });
+const AV_IDS = ['mocap', 'neon', 'huesos', 'marcadores', 'manga', 'robot'];
+
+// ---------- accesorios: van sobre la cabeza, los ojos o los hombros ----------
+export const ACCESSORIES = {};
+export function registerAccessory(id, def) { ACCESSORIES[id] = def; }
+const METALS = { oro: ['#fff3a0', '#ffc928', '#b07800'], plata: ['#ffffff', '#c9d2dc', '#6c7785'], bronce: ['#ffd6a8', '#d08a45', '#7a4416'] };
+export function drawCrown(x, X, Y, r, ang, metal = 'oro', k = 1, t = 0) {
+  const m = METALS[metal] || METALS.oro, w = r * 1.55, h = r * 0.95; x.save(); x.translate(X, Y); x.rotate(ang);
+  const g = x.createLinearGradient(0, -h, 0, 0); g.addColorStop(0, m[0]); g.addColorStop(0.5, m[1]); g.addColorStop(1, m[2]);
+  x.beginPath(); x.moveTo(-w / 2, 0); x.lineTo(-w / 2, -h * 0.55); x.lineTo(-w * 0.3, -h * 0.25); x.lineTo(-w * 0.17, -h); x.lineTo(0, -h * 0.35); x.lineTo(w * 0.17, -h); x.lineTo(w * 0.3, -h * 0.25); x.lineTo(w / 2, -h * 0.55); x.lineTo(w / 2, 0); x.closePath();
+  x.fillStyle = g; x.strokeStyle = '#3a2400'; x.lineWidth = Math.max(1.5, r * 0.06); x.lineJoin = 'round'; x.fill(); x.stroke();
+  x.fillStyle = m[2]; x.fillRect(-w / 2, -h * 0.18, w, h * 0.18); x.strokeRect(-w / 2, -h * 0.18, w, h * 0.18);
+  for (const [jx, col] of [[-w * 0.3, '#ff2d55'], [0, '#00b3ff'], [w * 0.3, '#39ff14']]) { x.fillStyle = col; x.beginPath(); circle(x, jx, -h * 0.09, r * 0.07); x.fill(); x.stroke(); }
+  for (const jx of [-w * 0.17, w * 0.17]) { x.fillStyle = '#fff'; x.beginPath(); circle(x, jx, -h, r * 0.07); x.fill(); x.stroke(); }
+  const s = (Math.sin(t * 5) * 0.5 + 0.5) * r * 0.22; x.fillStyle = 'rgba(255,255,255,0.9)'; x.beginPath(); x.moveTo(w * 0.36, -h * 0.75 - s); x.lineTo(w * 0.36 + s * 0.25, -h * 0.75); x.lineTo(w * 0.36, -h * 0.75 + s); x.lineTo(w * 0.36 - s * 0.25, -h * 0.75); x.closePath(); x.fill();
+  x.restore();
+}
+registerAccessory('corona', { name: 'Corona', draw(x, p, A, o) { drawCrown(x, A.top.x, A.top.y + A.head.r * 0.1, A.head.r, A.head.ang, 'oro', o.k, o.t); } });
+registerAccessory('aureola', { name: 'Aureola', draw(x, p, A, o) { const r = A.head.r; x.save(); x.translate(A.top.x, A.top.y); x.rotate(A.head.ang); x.shadowColor = '#ffe66a'; x.shadowBlur = 18 * o.k;
+  x.strokeStyle = '#fff6b0'; x.lineWidth = r * 0.14; x.beginPath(); x.ellipse(0, -r * 0.38 + Math.sin(o.t * 2.4) * r * 0.06, r * 0.85, r * 0.24, 0, 0, Math.PI * 2); x.stroke(); x.restore(); } });
+registerAccessory('gorro', { name: 'Gorro de fiesta', draw(x, p, A, o) { const r = A.head.r; x.save(); x.translate(A.top.x, A.top.y + r * 0.12); x.rotate(A.head.ang + 0.18);
+  x.beginPath(); x.moveTo(-r * 0.6, 0); x.lineTo(r * 0.6, 0); x.lineTo(r * 0.08, -r * 1.75); x.closePath(); x.save(); x.clip(); x.fillStyle = o.col; x.fillRect(-r, -r * 2, r * 2, r * 2);
+  x.fillStyle = 'rgba(255,255,255,0.85)'; for (let i = -4; i < 6; i++) { x.beginPath(); x.moveTo(-r + i * r * 0.45, 0); x.lineTo(-r + i * r * 0.45 + r * 0.18, 0); x.lineTo(-r + i * r * 0.45 + r * 0.9, -r * 2); x.lineTo(-r + i * r * 0.45 + r * 0.72, -r * 2); x.fill(); } x.restore();
+  x.strokeStyle = '#000'; x.lineWidth = r * 0.05; x.beginPath(); x.moveTo(-r * 0.6, 0); x.lineTo(r * 0.6, 0); x.lineTo(r * 0.08, -r * 1.75); x.closePath(); x.stroke();
+  x.fillStyle = '#fff'; x.beginPath(); circle(x, r * 0.08, -r * 1.78, r * 0.17); x.fill(); x.stroke(); x.restore(); } });
+registerAccessory('gafas', { name: 'Gafas pixel', draw(x, p, A, o) { const e = A.ed, u = e / 6; x.save(); x.translate(A.eyeM[0], A.eyeM[1]); x.rotate(A.head.ang); x.fillStyle = '#000';
+  const rows = ['XXXXXXXXXXXXXXXXXX', 'XWWXXXXX..XWWXXXXX', 'XWXXXXXX..XWXXXXXX', '.XXXXXX....XXXXXX.', '..XXXX......XXXX..'];
+  rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const ch = row[i]; if (ch === '.') continue; x.fillStyle = ch === 'W' ? '#fff' : '#000'; x.fillRect((i - row.length / 2) * u, (j - 1.2) * u, u + 0.5, u + 0.5); } }); x.restore(); } });
+registerAccessory('gato', { name: 'Orejas de gato', draw(x, p, A, o) { const r = A.head.r; x.save(); x.translate(A.top.x, A.top.y + r * 0.3); x.rotate(A.head.ang);
+  for (const s of [-1, 1]) { x.save(); x.translate(s * r * 0.55, 0); x.rotate(s * 0.25); x.beginPath(); x.moveTo(-r * 0.32, 0); x.lineTo(0, -r * 0.75); x.lineTo(r * 0.32, 0); x.closePath(); x.fillStyle = '#1a1a1a'; x.fill(); x.lineWidth = r * 0.05; x.strokeStyle = '#000'; x.stroke();
+    x.beginPath(); x.moveTo(-r * 0.17, -r * 0.05); x.lineTo(0, -r * 0.5); x.lineTo(r * 0.17, -r * 0.05); x.closePath(); x.fillStyle = '#ff8fc8'; x.fill(); x.restore(); } x.restore(); } });
+registerAccessory('cuernos', { name: 'Cuernos', draw(x, p, A, o) { const r = A.head.r; x.save(); x.translate(A.top.x, A.top.y + r * 0.35); x.rotate(A.head.ang); x.shadowColor = '#ff2020'; x.shadowBlur = 12 * o.k;
+  for (const s of [-1, 1]) { const g = x.createLinearGradient(0, 0, 0, -r); g.addColorStop(0, '#7a0000'); g.addColorStop(1, '#ff3b3b'); x.fillStyle = g; x.beginPath(); x.moveTo(s * r * 0.3, 0);
+    x.quadraticCurveTo(s * r * 0.45, -r * 0.55, s * r * 0.85, -r * 0.85); x.quadraticCurveTo(s * r * 0.75, -r * 0.35, s * r * 0.68, 0); x.closePath(); x.fill(); } x.restore(); } });
+registerAccessory('alas', { name: 'Alas', back: true, draw(x, p, A, o) { if (!(p.vis[11] > 0.35 && p.vis[12] > 0.35)) return; const s = A.sw, flap = Math.sin(o.t * 3 + p.id) * 0.12 + (o.kick || 0) * 0.15;
+  x.save(); x.translate((A.sh[0] * 3 + A.hp[0]) / 4, (A.sh[1] * 3 + A.hp[1]) / 4); x.globalCompositeOperation = 'lighter'; x.shadowColor = o.col; x.shadowBlur = 16 * o.k;
+  for (const sd of [-1, 1]) { x.save(); x.scale(sd, 1); x.rotate(-flap); for (let i = 0; i < 6; i++) { const a = -0.9 + i * 0.32, L = s * (1.9 - i * 0.18);
+    x.beginPath(); x.ellipse(s * 0.25 + Math.cos(a) * L * 0.5, Math.sin(a) * L * 0.5, L * 0.5, s * 0.13, a, 0, Math.PI * 2); x.fillStyle = rgba(o.col, 0.22); x.fill(); x.strokeStyle = lighten(o.col, 0.6); x.lineWidth = 1.5 * o.k; x.stroke(); } x.restore(); }
+  x.restore(); } });
+const ACC_IDS = [null, 'corona', 'aureola', 'gorro', 'gafas', 'gato', 'cuernos', 'alas', 'mix'];
+const MIX = ['gorro', 'gato', 'aureola', 'gafas', 'cuernos', 'alas'];
+
+// ---------- el efecto completo ----------
+export class SkelFX {
+  constructor() { this.cv = document.createElement('canvas'); this.x = this.cv.getContext('2d'); this.det = new Detector(); this.tr = new Tracker(); this.groove = new Groove(); this.battle = new DanceBattle();
+    this.lastPose = 0; this.lastHand = 0; this.lastSrcT = -1; this.fps = 0; this.dtc = 0; this.tone = null; this.wasGame = false; }
+  get people() { return this.tr.people; }
+  status() { const d = this.det; return d.state === 'error' ? 'No se pudo arrancar el detector: ' + ((d.err && d.err.message) || d.err) : d.state !== 'ready' ? 'Cargando el detector de cuerpos y manos… (la primera vez descarga unos 30 MB)' :
+    `Detector: ${d.dlg === 'GPU' ? 'tarjeta gráfica' : 'procesador'} · ${this.tr.people.filter(p => !p.lost).length} personas · ${Math.round(this.fps)} detecciones/s`; }
+  frame(P, W, H, t, dt, src) {
+    const cv = this.cv, x = this.x, k = Math.min(W, H) / 720, maxP = Math.max(1, Math.min(6, Math.round(P.skMax ?? 4)));
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    if (this.det.state === 'off') this.det.init(maxP); else this.det.setMax(maxP);
+    const sw = src ? (src.videoWidth || src.naturalWidth || src.width || 0) : 0, shh = src ? (src.videoHeight || src.naturalHeight || src.height || 0) : 0, has = sw > 0 && shh > 0 && !(src.readyState < 2);
+    // detección (cuerpos hasta 30 veces por segundo; manos en los fotogramas siguientes)
+    if (has && this.det.state === 'ready') {
+      // vídeo o cámara: cada fotograma nuevo (hasta 30/s); foto fija: 4 veces por segundo basta
+      const now = performance.now(), vid = typeof src.currentTime === 'number', vt = vid ? src.currentTime : now, fresh = vt !== this.lastSrcT || !vid || !src.currentTime;
+      let pr = null, hr = null;
+      if (fresh && now - this.lastPose > (vid ? 30 : 250)) { pr = this.det.detectPose(src); this.lastPose = now; this.lastSrcT = vt; this.dtc++; }
+      else if (P.skHands !== false && now - this.lastHand > (vid ? 45 : 250)) { hr = this.det.detectHands(src); this.lastHand = now; }
+      if (pr || hr) this.tr.update(pr, hr, Math.max(dt, 1 / 120), sw / shh, P.skSmooth ?? 0.5);
+      if ((this.fpsT = (this.fpsT || 0) + dt) > 1) { this.fps = this.dtc / this.fpsT; this.dtc = 0; this.fpsT = 0; }
+    }
+    // de la imagen a la pantalla (encuadre que llena, como la cámara) y espejo para la cámara frontal
+    const s = has ? Math.max(W / sw, H / shh) : 1, ox = (W - sw * s) / 2, oy = (H - shh * s) / 2, mir = !!P.mirror;
+    const toC = (n, c, m) => { for (let i = 0; i < m; i++) { const X = ox + n[i * 2] * sw * s; c[i * 2] = mir ? W - X : X; c[i * 2 + 1] = oy + n[i * 2 + 1] * shh * s; } };
+    const ppl = this.tr.people.filter(p => !p.lost || p.lost < 0.25);
+    for (const p of ppl) { toC(p.n, p.c, 33); for (const h of handsOf(p)) toC(h.n, h.c, 21); }
+    for (const h of this.tr.free) toC(h.n, h.c, 21);
+    // juego
+    const lv = P.lv || [0, 0, 0, 0]; this.groove.update(dt, lv, 1);
+    const game = !!P.skGame; if (game !== this.wasGame) { this.wasGame = game; if (game) this.battle.reset(); }
+    const As = new Map(ppl.map(p => [p, anchors(p, k)]));
+    if (game) this.battle.update(ppl, As, dt, this.groove, P, k);
+    else for (const p of ppl) p.rank = 0;
+    // fondo
+    const sh = game ? this.battle.shakeXY(k) : [0, 0]; x.setTransform(1, 0, 0, 1, sh[0], sh[1]);
+    const bg = Math.round(P.skBg ?? 1), dim = P.skDim ?? 0.55;
+    x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.filter = 'none';
+    if (bg === 2 || !has) { x.fillStyle = '#000'; x.fillRect(-20, -20, W + 40, H + 40); }
+    if (has && bg !== 2) {
+      x.save(); if (mir) { x.translate(W, 0); x.scale(-1, 1); } if (bg === 3) x.filter = 'grayscale(1) contrast(1.7) brightness(1.08)';
+      x.drawImage(src, ox, oy, sw * s, shh * s); x.restore(); x.filter = 'none';
+      if (bg === 1 && dim > 0) { x.fillStyle = `rgba(0,0,0,${dim})`; x.fillRect(-20, -20, W + 40, H + 40); }
+      if (bg === 3) { x.globalCompositeOperation = 'multiply'; x.fillStyle = this.tonePat(k); x.fillRect(-20, -20, W + 40, H + 40); x.globalCompositeOperation = 'source-over'; }
+    }
+    // estelas de manos y pies
+    const tl = (P.skTrail ?? 0.3) * 0.9; if (tl > 0.02) this.trails(x, ppl, t, tl, k);
+    // cuerpos, manos y accesorios
+    const style = AV_IDS[Math.round(P.skStyle ?? 0)] || 'mocap', accSel = ACC_IDS[Math.round(P.skAcc ?? 0)] || null, kick = lv[3] || 0;
+    const o = { k, th: (P.skThick ?? 1) * (1 + kick * 0.35 * (P.skMusic ?? 1)), node: P.skNode ?? 1, glow: (P.skGlow ?? 1) * (1 + kick * 0.6 * (P.skMusic ?? 1)), hands: P.skHands !== false, labels: P.skLabels !== false, t, kick };
+    const accOf = p => accSel === 'mix' ? MIX[(p.id - 1) % MIX.length] : accSel;
+    for (const p of ppl) { const a = accOf(p), A = As.get(p); if (a && ACCESSORIES[a].back) ACCESSORIES[a].draw(x, p, A, { ...o, col: p.col }); }
+    for (const p of ppl) { const A = As.get(p), oo = { ...o, col: p.col }; x.globalAlpha = p.lost ? 1 - p.lost / 0.25 : 1;
+      (AVATARS[p.look?.avatar] || AVATARS[style]).draw(x, p, A, oo); x.globalAlpha = 1;
+      const a = accOf(p); if (a && !ACCESSORIES[a].back && !(game && p.rank)) ACCESSORIES[a].draw(x, p, A, oo); }
+    if (o.hands) for (const h of this.tr.free) { x.save(); x.strokeStyle = '#fff'; x.lineWidth = 2 * k * o.th; x.lineCap = 'round'; handPath(x, h); x.stroke(); x.restore(); }
+    if (game) this.battle.draw(x, ppl, As, W, H, k, t, P, cv);
+    else if (has && this.det.state !== 'ready') this.banner(x, W, H, k, this.det.state === 'error' ? 'Detector no disponible' : 'Cargando detector…');
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    return cv;
+  }
+  trails(x, ppl, t, len, k) {
+    x.save(); x.globalCompositeOperation = 'lighter'; x.lineCap = 'round'; x.lineJoin = 'round';
+    for (const p of ppl) for (const j of [15, 16, 27, 28]) { const tr = p.trail[j]; if (p.vis[j] > 0.4) tr.push(p.c[j * 2], p.c[j * 2 + 1], t); while (tr.length && t - tr[2] > len) tr.splice(0, 3);
+      if (tr.length < 6) continue; for (let i = 3; i < tr.length; i += 3) { const a = 1 - (t - tr[i + 2]) / len; x.strokeStyle = rgba(p.col, a * 0.8); x.lineWidth = (2 + 10 * a) * k; x.beginPath(); x.moveTo(tr[i - 3], tr[i - 2]); x.lineTo(tr[i], tr[i + 1]); x.stroke(); } }
+    x.restore();
+  }
+  tonePat(k) { const n = Math.max(4, Math.round(7 * k)); if (this.tone && this.toneN === n) return this.tone; const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, n, n);
+    g.fillStyle = '#bbb'; g.beginPath(); g.arc(n / 2, n / 2, n * 0.28, 0, Math.PI * 2); g.fill(); this.tone = this.x.createPattern(c, 'repeat'); this.toneN = n; return this.tone; }
+  banner(x, W, H, k, txt) { x.save(); x.font = `${Math.round(14 * k)}px "Press Start 2P", monospace`; x.textAlign = 'center'; x.fillStyle = 'rgba(0,0,0,0.6)'; const w = x.measureText(txt).width + 30 * k; x.fillRect(W / 2 - w / 2, H - 60 * k, w, 34 * k); x.fillStyle = '#fff'; x.fillText(txt, W / 2, H - 37 * k); x.restore(); }
+  startRound() { this.battle.start(); }
+  resetGame() { this.battle.reset(); }
+  dispose() { try { this.det.pose && this.det.pose.close(); this.det.hands && this.det.hands.close(); } catch (e) {} }
+}
