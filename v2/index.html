@@ -178,6 +178,26 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 #tpad .tp-btns b{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font:28px/1 sans-serif;color:#fff;background:rgba(0,0,0,.3);border:2px solid rgba(255,255,255,.4);touch-action:none;user-select:none}
 #tpad .tp-btns b:nth-child(2){margin-bottom:34px}
 #tpad .tp-btns b.on{background:rgba(255,255,255,.35)}
+#rcbox .rcqr{display:flex;gap:12px;align-items:center;margin:6px 0}
+#rcqr{width:132px;height:132px;image-rendering:pixelated;border-radius:10px;background:#fff;flex:none;cursor:zoom-in}
+#rcqr.off{opacity:.25;filter:blur(2px)}
+#rcurl{font-size:11px;word-break:break-all;opacity:.7;margin:4px 0 0}
+#rclist{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.rcc{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:8px;border-radius:12px;background:#ffffff0d;border:1px solid #ffffff1a}
+.rcc.air{border-color:#ff2d55;box-shadow:0 0 12px #ff2d5555}
+.rcc canvas{width:96px;height:54px;border-radius:8px;background:#000;flex:none}
+.rcc .rci{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rcc .rcb{width:100%;display:flex;gap:6px}
+.rcc .rcb button{flex:1}
+.rcc b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rcc small{opacity:.7;font-size:12px}
+.rcc button{padding:6px 8px;margin:0}
+.rcc.off{opacity:.5}
+#rcover{position:fixed;inset:0;z-index:99;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;text-align:center;padding:20px}
+#rcover[hidden]{display:none}
+#rcover canvas{width:min(78vw,72vh);height:min(78vw,72vh);image-rendering:pixelated;border-radius:16px}
+#rcover b{font-size:22px}
+#rcover small{opacity:.7;max-width:90vw;word-break:break-all}
 </style>
 <style id="skin90">
 /* SKIN «videojuego HD de finales de los 90»: fondo negro, tinta y bordes turquesa / azul neón, tipografía de píxel,
@@ -887,6 +907,20 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
       <label class="chk"><input type="checkbox" id="mirror"> Espejo horizontal</label>
       <label class="chk"><input type="checkbox" id="tv"> Modo TV: ocultar controles a los 3 s</label>
       <label class="chk"><input type="checkbox" id="hudchk" checked> Mostrar medidores y FPS</label>
+      <h3>Cámaras de amigos</h3>
+      <div id="rcbox">
+        <div class="rcqr"><canvas id="rcqr" width="132" height="132" class="off" title="Ver el QR en grande"></canvas>
+          <div><p class="note" id="rcstat">Los móviles de tus amigos como cámaras: escanean este QR y mandan su imagen por la wifi, sin instalar nada.</p>
+            <div class="btns"><button id="rcon" class="primary">Activar</button><button id="rcbig">QR grande</button><button id="rcshare">Compartir enlace</button></div></div></div>
+        <p id="rcurl"></p>
+        <div id="rclist"></div>
+        <p class="note" style="margin:6px 0 2px">Programa</p><div class="btns" id="rcmodes"></div>
+        <p class="note" style="margin:6px 0 2px">Paso de una cámara a otra</p><div class="btns" id="rctrans"></div>
+        <p class="note" style="margin:6px 0 2px">El realizador cambia cada</p><div class="btns" id="rcevery"></div>
+        <label class="chk"><input type="checkbox" id="rcown" checked> Incluir mi cámara en el realizador y el mosaico</label>
+        <div class="btns"><button id="rcmain" class="primary">Ver el programa en la capa principal</button></div>
+        <p class="note">Todos en la misma wifi (si la de la fiesta no deja que los móviles se vean, comparte la conexión desde este móvil y que se conecten a ella). El vídeo va cifrado y directo de móvil a móvil; un servidor gratuito (PeerJS) solo los presenta al principio. El <b>realizador</b> cambia de cámara al ritmo del bombo (sin música, cada 6 s); el <b>mosaico</b> las pone todas a la vez. Cuando la imagen de un amigo está en pantalla, en su móvil se enciende un piloto rojo «EN DIRECTO». Cada capa de efecto puede usar el programa o la cámara de un amigo (botón «Capa» de cada cámara). Van bien 3 o 4 cámaras a la vez.</p>
+      </div>
       <h3>Proyector por cable</h3>
       <p class="note" id="projnote"></p>
       <h3>Gestos sobre la imagen</h3>
@@ -954,6 +988,7 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
   <input type="file" id="nvfile" hidden>
 </div>
 <dialog id="dlg"><form method="dialog"><h3 id="dlgt"></h3><p class="note" id="dlgm"></p><input id="dlgi" autocomplete="off" maxlength="60"><div class="btns"><button value="ok" class="primary" id="dlgo">Aceptar</button><button value="cancel" id="dlgc">Cancelar</button></div></form></dialog>
+<div id="rcover" hidden><b>Escanea para mandar tu cámara</b><canvas id="rcbigqr"></canvas><small id="rcbigurl"></small><small>Toca para cerrar</small></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

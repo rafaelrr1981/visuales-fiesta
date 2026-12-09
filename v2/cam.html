@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>Visuales · Cámara</title>
+<link rel="manifest" href="cam.webmanifest">
+<link rel="icon" href="icon.svg">
+<style>
+  @font-face { font-family: Bangers; src: url(lib/fonts/bangers.woff2) format('woff2'); font-display: swap; }
+  :root { --mag: #ff3df0; --cy: #00f0ff; --red: #ff2d55; --bg: #05000c; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #000; color: #fff; font: 16px/1.35 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; overflow: hidden; touch-action: manipulation; }
+  video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
+  video.mir { transform: scaleX(-1); }
+  #tally { position: fixed; inset: 0; pointer-events: none; border: 0 solid var(--red); transition: border-width .2s, box-shadow .2s; }
+  body.live #tally { border-width: 7px; box-shadow: inset 0 0 40px rgba(255, 45, 85, .55); }
+  .bar { position: fixed; left: 0; right: 0; display: flex; align-items: center; gap: 10px; padding: 12px max(14px, env(safe-area-inset-right)) 12px max(14px, env(safe-area-inset-left)); }
+  #top { top: 0; padding-top: max(12px, env(safe-area-inset-top)); background: linear-gradient(#000a, #0000); }
+  #bot { bottom: 0; padding-bottom: max(16px, env(safe-area-inset-bottom)); justify-content: center; gap: 18px; background: linear-gradient(#0000, #000b); }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 99px; background: #000a; border: 1px solid #fff3; font-weight: 600; font-size: 14px; white-space: nowrap; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #888; }
+  .ok .dot { background: #39ff14; box-shadow: 0 0 8px #39ff14; } .wait .dot { background: #ffe600; animation: bl 1s infinite; } .bad .dot { background: var(--red); }
+  body.live #st { background: var(--red); border-color: var(--red); } body.live #st .dot { background: #fff; animation: bl .8s infinite; }
+  @keyframes bl { 50% { opacity: .25; } }
+  #num { font-family: Bangers, Impact, sans-serif; font-size: 26px; letter-spacing: 1px; color: var(--cy); text-shadow: 0 2px 0 #000; margin-left: auto; }
+  .rb { width: 62px; height: 62px; border-radius: 50%; border: 2px solid #fff5; background: #0009; color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 700; padding: 0; }
+  .rb svg { width: 28px; height: 28px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .rb.on { background: #ffe600; border-color: #ffe600; } .rb.on svg { stroke: #000; }
+  .rb:active { transform: scale(.94); } .rb[hidden] { display: none; }
+  #zoomw { position: fixed; right: max(14px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); height: 44vh; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  #zoomw[hidden] { display: none; }
+  #zoom { writing-mode: vertical-lr; direction: rtl; width: 34px; height: 100%; accent-color: var(--cy); }
+  #zv { font-weight: 700; font-size: 13px; background: #000a; padding: 2px 6px; border-radius: 8px; }
+  #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 28px; text-align: center;
+    background: radial-gradient(ellipse at 50% 30%, #3a0b5a 0%, var(--bg) 70%); z-index: 5; }
+  #start[hidden] { display: none; }
+  h1 { font-family: Bangers, Impact, sans-serif; font-weight: 400; font-size: 46px; line-height: 1; margin: 0; letter-spacing: 1px; color: #ffe600;
+    text-shadow: 3px 3px 0 var(--mag), -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000; transform: rotate(-3deg); }
+  h1 small { display: block; font-size: 24px; color: var(--cy); text-shadow: 2px 2px 0 #000; margin-top: 6px; }
+  p { margin: 0; color: #ddd; max-width: 34em; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .seg button, #go { font: inherit; border-radius: 14px; border: 2px solid #fff3; background: #ffffff12; color: #fff; padding: 10px 14px; }
+  .seg button.on { border-color: var(--cy); background: #00f0ff22; }
+  input { font: inherit; width: min(320px, 100%); padding: 12px 14px; border-radius: 14px; border: 2px solid #fff3; background: #0008; color: #fff; text-align: center; }
+  #go { background: linear-gradient(135deg, var(--mag), #8e3dff); border: 0; font-family: Bangers, Impact, sans-serif; font-size: 30px; letter-spacing: 1px; padding: 12px 44px; box-shadow: 0 6px 24px #ff3df066; }
+  #go:disabled { opacity: .5; }
+  .small { font-size: 13px; color: #aaa; }
+  #msg { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%); background: #000c; border: 1px solid #fff3; border-radius: 16px; padding: 14px 18px; text-align: center; max-width: 86vw; z-index: 4; }
+  #msg[hidden] { display: none; }
+  #onair { position: fixed; left: 50%; top: max(64px, calc(env(safe-area-inset-top) + 56px)); transform: translateX(-50%) rotate(-3deg); font-family: Bangers, Impact, sans-serif; font-size: 34px; color: #fff;
+    background: var(--red); padding: 2px 16px; border-radius: 8px; box-shadow: 0 4px 18px #ff2d5588; display: none; }
+  body.live #onair { display: block; }
+  #stats { font-size: 12px; color: #ccc; }
+</style>
+</head>
+<body>
+<video id="v" playsinline muted autoplay></video>
+<div id="tally"></div>
+<div id="onair">EN DIRECTO</div>
+<div class="bar" id="top"><span class="pill wait" id="st"><span class="dot"></span><span id="stt">Preparando…</span></span><span id="stats"></span><span id="num"></span></div>
+<div id="zoomw" hidden><span id="zv">1×</span><input type="range" id="zoom" min="1" max="4" step="0.1" value="1" aria-label="Zoom"></div>
+<div class="bar" id="bot">
+  <button class="rb" id="flip" aria-label="Cambiar de cámara"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13a3 3 0 0 1 5-2.2M15 13a3 3 0 0 1-5 2.2"/><path d="M14 9.5v1.6h-1.6M10 16.5v-1.6h1.6"/></svg></button>
+  <button class="rb" id="torch" aria-label="Linterna" hidden><svg viewBox="0 0 24 24"><path d="M13 2 5 13h6l-1 9 8-11h-6z"/></svg></button>
+  <button class="rb" id="stop" aria-label="Dejar de enviar"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+</div>
+<div id="msg" hidden></div>
+<div id="start">
+  <h1>VISUALES<small>CÁMARA DE LA FIESTA</small></h1>
+  <p>Tu cámara se verá en la pantalla de la fiesta. Va directa por la wifi a la app del organizador, cifrada, y no se graba nada.</p>
+  <input id="name" maxlength="20" placeholder="Tu nombre (opcional)" autocomplete="nickname">
+  <div class="row seg" id="face"><button data-v="environment" class="on">Cámara de detrás</button><button data-v="user">Cámara de delante</button></div>
+  <div class="row seg" id="qual"><button data-v="480">Ahorro</button><button data-v="720" class="on">Normal</button><button data-v="1080">Alta</button></div>
+  <button id="go">¡EMPEZAR!</button>
+  <p class="small" id="hint">Pon el móvil en horizontal para que se vea mejor. Deja la pantalla encendida mientras envías.</p>
+</div>
+<script type="module" src="cam.js"></script>
+</body>
+</html>

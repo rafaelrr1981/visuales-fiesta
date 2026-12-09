@@ -1,4 +1,5 @@
 import './v2data.js';
+import { RemoteCams } from './remote.js';
 import { DepthNet } from './depth.js';
 import { DetailDepth } from './detail.js';
 import { ARMode } from './ar.js';
@@ -71,7 +72,8 @@ function watchFrames() {
   if ('requestVideoFrameCallback' in video) { const cb = () => { newFrame = true; video.requestVideoFrameCallback(cb); }; video.requestVideoFrameCallback(cb); }
 }
 watchFrames();
-function stopCam() { if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; } document.body.classList.remove('cam'); }
+function stopCam() { if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; } document.body.classList.remove('cam'); if (RC) RC.own = null; }
+const RC = new RemoteCams();
 
 async function listCams() {
   try {
@@ -93,6 +95,17 @@ async function startCamera(facing) {
   hasSource = true; srcKind = 'camera'; srcFile = null; listCams(); setupCamCtl(); try { renderGestList(); } catch {}
   store.set('cam', id);
 }
+// la capa principal ve el PROGRAMA de las cámaras de amigos (una cámara, el realizador o el mosaico)
+async function useRemoteMain() {
+  await ready; RC.start(); store.set('rcOn', true); image = null;
+  if (fileURL) { URL.revokeObjectURL(fileURL); fileURL = null; }
+  rcOwn(); if (!RC.stream) RC.stream = RC.cv.captureStream(30);
+  RC.used = 3; RC.tick(null); video.srcObject = RC.stream; video.muted = true; await video.play().catch(() => {});
+  hasSource = true; srcKind = 'remote'; srcFile = null; mainInput = 'remote'; renderRC();
+}
+// mi cámara también puede entrar en el realizador: otra vista del mismo vídeo (no abre la cámara otra vez)
+function rcOwn() { if (!camStream) { RC.own = null; return; } if (!RC.ownEl) { const e = RC.ownEl = document.createElement('video'); e.playsInline = true; e.muted = true; }
+  if (RC.ownEl.srcObject !== camStream) { RC.ownEl.srcObject = camStream; RC.ownEl.play().catch(() => {}); } RC.own = RC.ownEl; }
 async function openFile(f) {
   await ready; stopCam();
   if (fileURL) URL.revokeObjectURL(fileURL); fileURL = URL.createObjectURL(f); srcKind = 'file'; srcFile = f;
@@ -1452,7 +1465,7 @@ let layerSeq = 0;
 // ---------- Visuales 2 · capas de efecto ----------
 // Cada capa de efecto tiene su preset, su entrada (cámara, vídeo corto, foto fija, Long Movie o cabeza 3D) y su propio motor.
 // La capa «activa» es la que edita el panel: sus ajustes viven en las variables de siempre (cur, curIdx y R).
-const IN_LABEL = { 'cam-back': 'Cámara trasera', 'cam-front': 'Cámara frontal', video: 'Vídeo corto', long: 'Long Movie', photo: 'Foto fija', head: 'Cabeza 3D' };
+const IN_LABEL = { remote: 'Cámaras de amigos', 'cam-back': 'Cámara trasera', 'cam-front': 'Cámara frontal', video: 'Vídeo corto', long: 'Long Movie', photo: 'Foto fija', head: 'Cabeza 3D' };
 let activeL = layers[0], mainInput = 'cam-back';
 const rPool = [];
 function mainCur() { const m = layers.find(L => L.kind === 'main'); return !m || activeL === m || !m.ctx.cur ? cur : m.ctx.cur; }
@@ -1460,18 +1473,20 @@ function curOf(L) { return L === activeL ? cur : (L.ctx && L.ctx.cur) || cur; }
 function inputOf(L) { return L.kind === 'main' ? mainInput : L.ctx.input.type; }
 function fxUsesLong() { return layers.some(L => L.kind === 'fx' && L.visible && (L.ctx.input.type === 'long' || curOf(L).view === 'long')); }
 function newRenderer() { return rPool.pop() || new Renderer(gl, new DepthNet(gl, depthModel, depthW)); }
-function camShared(facing) { return srcKind === 'camera' && camStream && camFacing === facing ? video : null; }
+function camShared(facing) { return srcKind === 'camera' && camStream && camFacing === facing ? video : srcKind === 'remote' && camStream && camFacing === facing && RC.own ? RC.own : null; }
 function inputEl(c) { const i = c.input;
   if (i.type === 'photo') return i.img && i.img.complete ? i.img : null;
   if (i.type === 'video') return i.el && i.el.readyState >= 2 ? i.el : null;
   if (i.type === 'cam-front' || i.type === 'cam-back') { const sh = camShared(i.type === 'cam-front' ? 'user' : 'environment');
     if (sh) return sh.readyState >= 2 ? sh : null; return i.el && i.el.readyState >= 2 ? i.el : null; }
+  if (i.type === 'remote') return RC.el(i.sel || 'program');
   return null; }
 function releaseInput(c) { const i = c.input || {};
   if (i.stream) i.stream.getTracks().forEach(t => t.stop()); if (i.url) URL.revokeObjectURL(i.url); if (i.el) { try { i.el.pause(); i.el.removeAttribute('src'); i.el.srcObject = null; } catch {} } }
 // cambia la entrada de una capa de efecto: vídeo o foto (archivo), cámara frontal/trasera, Long Movie o cabeza 3D
 async function setFxInput(L, type, file) {
   const c = L.ctx; releaseInput(c); c.input = { type }; c.fresh = true; c.n = 0; const i = c.input;
+  if (type === 'remote') { i.sel = typeof file === 'string' ? file : 'program'; RC.start(); store.set('rcOn', true); rcOwn(); return; }
   if ((type === 'video' || type === 'photo') && file) { i.file = file; i.url = URL.createObjectURL(file);
     if (type === 'photo') { i.img = new Image(); i.img.src = i.url; await i.img.decode().catch(() => {}); }
     else { const el = i.el = document.createElement('video'); el.playsInline = true; el.muted = true; el.loop = true; el.src = i.url;
@@ -1506,7 +1521,7 @@ function drawFx(L, P, W, H, now, lmEl) {
   const view = P.view;
   if (i.type === 'long') { P.mirror = false; if (lmEl) { Rl.uploadVideo(lmEl, lmEl.videoWidth, lmEl.videoHeight); Rl.updateDepth(P); } else if (view !== 'long') return Rl.clearLayer(W, H); }
   else if (i.type !== 'head') { const el = inputEl(c);
-    if (el) { const w = el.videoWidth || el.naturalWidth, h = el.videoHeight || el.naturalHeight, sh = el === video;
+    if (el) { const w = el.videoWidth || el.naturalWidth || el.width, h = el.videoHeight || el.naturalHeight || el.height, sh = el === video || i.type === 'remote';
       if (w && h && (c.fresh || sh || !('requestVideoFrameCallback' in el) && el.tagName === 'VIDEO' || i.type === 'photo' && c.n++ % 3 === 0)) { c.fresh = false; Rl.uploadVideo(el, w, h); Rl.updateDepth(P); c.has = true; } }
     P.srcEl = el; if (!c.has && view !== 'head' && view !== 'world' && view !== 'synth' && view !== 'spectro' && view !== 'p3d') return Rl.clearLayer(W, H); }
   return Rl.drawLayer(P, W, H, now / 1000);
@@ -1981,7 +1996,7 @@ function frame(now) {
   { const fb = focusBand(); P.focusBand = Array.isArray(fb) ? fb : null; if (fb === 'all') { P.near = 0; P.far = 0; P.cut = 0; } else if (P.focusBand) P.cut = Math.max(P.cut || 0, 0.015); }   // en ∞: toda la escena, sin recortes de fondo
   if (cur.model === 'detail' && detail.state === 'off') wantDetail();
   const mL = layers.find(L => L.kind === 'main'), mc = mainCur(), Pm = mc === cur ? P : frameP(paramsFor(mc, dt)), RA = RM || R;
-  P.p3T = p3T; Pm.srcEl = hasSource ? (image || video) : null;
+  P.p3T = p3T; Pm.srcEl = hasSource ? (image || video) : null; rcFrame(P);
   const headOn = headSrc && RA.head && RA.head.ready && mc.view !== 'head';
   // Long Movie: el montaje (dos vídeos que se turnan) es la imagen de entrada (de la capa principal o de una capa de efecto)
   const lmWant = mc.view === 'long' || lm.src || fxUsesLong();
@@ -2054,8 +2069,9 @@ Object.assign(ICONS, {
   long: ['####.####.##', '............', '############', '#..........#', '#.##.##.##.#', '#.##.##.##.#', '#..........#', '############', '#.#.#.#.#.##', '############'],
   photo: ['############', '#..........#', '#.......##.#', '#.......##.#', '#...#......#', '#..###..#..#', '#.#####.##.#', '############'],
   head: ['....####....', '...######...', '..########..', '..##.##.##..', '..########..', '...######...', '....####....', '...######...', '.##########.', '############'],
+  remote: ['.##......##.', '#..#....#..#', '.#..#..#..#.', '..#......#..', '....####....', '....#..#....', '....#..#....', '....#..#....', '....#..#....', '....####....'],
 });
-const IN_INFO = [['cam-back', 'Cámara trasera', 'La pista y la gente'], ['cam-front', 'Cámara frontal', 'Tú, de cara al móvil'], ['video', 'Vídeo corto', 'Del teléfono, en bucle'],
+const IN_INFO = [['cam-back', 'Cámara trasera', 'La pista y la gente'], ['cam-front', 'Cámara frontal', 'Tú, de cara al móvil'], ['remote', 'Cámaras de amigos', 'Sus móviles, por la wifi'], ['video', 'Vídeo corto', 'Del teléfono, en bucle'],
   ['long', 'Long Movie', 'Vídeo largo con montaje'], ['photo', 'Foto fija', 'Una imagen del teléfono'], ['head', 'Cabeza 3D', 'Tu cara en 3D']];
 const NV = { L: 0, target: null, input: null, file: null };   // target: 'new' (capa nueva) o la capa que se está cambiando
 const NVK = { 'nv-index': 3, 'nv-input': 2, 'nv-presets': 1 };
@@ -2105,6 +2121,7 @@ async function applyInput(L, type, file) {
     mainInput = type;
     if (type === 'cam-back' || type === 'cam-front') { try { await startCamera(type === 'cam-front' ? 'user' : 'environment'); if (!audio.label || audio.label === 'Sin audio') audio.useMic().then(updateAudioLabel).catch(() => {}); } catch (e) { toast('Cámara no disponible: ' + e.message); } }
     else if ((type === 'video' || type === 'photo') && file) { try { await openFile(file); } catch (e) { toast('No se pudo abrir: ' + e.message); } }
+    else if (type === 'remote') { try { await useRemoteMain(); } catch (e) { toast('Cámaras de amigos: ' + e.message); } }
     hideStart();
   } else await setFxInput(L, type, file);
   renderLayers();
@@ -2146,6 +2163,58 @@ function pickPreset(i) {
       .catch(e => toast('No se pudo crear la capa: ' + (e.message || e)));
   } else if (NV.target) { activateLayer(NV.target, true); selectPreset(i); }
   if (type === 'head' && !headFront && !headGLB) setTimeout(() => toast('Cabeza genérica: sube tu foto en el panel → Cabeza 3D → Tus fotos'), 900);
-  hideStart(); NV.file = null; navGo(0); openPanelAt('fx');
+  hideStart(); NV.file = null; navGo(0); openPanelAt('fx'); if (type === 'remote' && !RC.count) setTimeout(showRemotePanel, 450);
 }
 renderLayers(); navGo(0, true);
+
+// ---------- Visuales 2 · cámaras de amigos (panel) ----------
+const RC_MODES = [['one', 'Una cámara'], ['auto', 'Realizador al ritmo'], ['mosaic', 'Mosaico']], RC_TRANS = [['mezcla', 'Mezcla'], ['corte', 'Corte'], ['fundido', 'Fundido'], ['destello', 'Destello']], RC_EVERY = [4, 8, 16, 32];
+{ const o = store.get('rc', {}); if (o.mode) RC.mode = o.mode; if (o.trans) RC.trans = o.trans; if (o.every) RC.every = o.every; if (o.own != null) RC.useOwn = o.own; }
+const rcSave = () => store.set('rc', { mode: RC.mode, trans: RC.trans, every: RC.every, own: RC.useOwn });
+function rcBtns(id, list, get, set) { const box = $(id); box.innerHTML = ''; for (const [v, t] of list) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.classList.toggle('on', get() === v);
+  b.onclick = () => { set(v); rcSave(); for (const x of box.children) x.classList.toggle('on', x === b); }; box.appendChild(b); } }
+rcBtns('rcmodes', RC_MODES, () => RC.mode, v => { RC.mode = v; if (v === 'one' && !RC.sel) RC.sel = (RC.sources()[0] || {}).id; renderRC(); });
+rcBtns('rctrans', RC_TRANS, () => RC.trans, v => RC.trans = v);
+rcBtns('rcevery', RC_EVERY.map(n => [n, n + ' golpes']), () => RC.every, v => RC.every = v);
+$('rcown').checked = RC.useOwn; $('rcown').onchange = e => { RC.useOwn = e.target.checked; rcSave(); };
+const rcPanelOpen = () => !$('sheet').classList.contains('closed') && $('p-source').classList.contains('on') && !!$('rcbox').offsetParent;
+let rcThumbT = 0, rcQrRoom = null;
+function rcQR() { if (rcQrRoom === RC.room + RC.state) return; rcQrRoom = RC.room + RC.state; const c = RC.qr(4), d = $('rcqr'); d.width = c.width; d.height = c.height; d.getContext('2d').drawImage(c, 0, 0); d.classList.toggle('off', RC.state === 'off');
+  $('rcurl').textContent = RC.state === 'off' ? '' : RC.url; }
+function renderRC() {
+  if (!$('rcbox')) return; rcQR(); $('rcstat').textContent = RC.status(); $('rcon').textContent = RC.state === 'off' ? 'Activar' : 'Apagar';
+  const box = $('rclist'); box.innerHTML = '';
+  for (const c of RC.cams) { const d = document.createElement('div'); d.className = 'rcc' + (c.on ? '' : ' off') + (RC.live.has(c.id) ? ' air' : ''); d.dataset.id = c.id;
+    const cv = document.createElement('canvas'); cv.width = 160; cv.height = 90; c.thumb = cv;
+    const info = document.createElement('div'), row = document.createElement('div'), b = document.createElement('b'), sm = document.createElement('small'); b.textContent = `CÁM ${c.n}` + (c.name ? ' · ' + c.name : '');
+    sm.textContent = !c.on ? 'Desconectada (vuelve sola si su móvil sigue en la página)' : [c.el.videoHeight ? c.el.videoWidth + '×' + c.el.videoHeight : 'conectando…', c.bat != null ? 'batería ' + c.bat + ' %' : '', RC.live.has(c.id) ? 'EN DIRECTO' : ''].filter(Boolean).join(' · ');
+    info.className = 'rci'; row.className = 'rcb'; info.append(b, sm);
+    const air = document.createElement('button'); air.textContent = 'Al aire'; air.onclick = () => { RC.mode = 'one'; RC.sel = c.id; rcSave(); rcBtns('rcmodes', RC_MODES, () => RC.mode, v => { RC.mode = v; renderRC(); }); if (srcKind !== 'remote' && !layers.some(L => L.kind === 'fx' && L.ctx && L.ctx.input.type === 'remote')) useRemoteMain(); };
+    const lay = document.createElement('button'); lay.textContent = 'Capa'; lay.title = 'Capa de efecto nueva con esta cámara'; lay.onclick = () => makeFxLayer('remote', c.id, curIdx).then(L => { layers.unshift(L); activateLayer(L, true); renderLayers(); toast('Capa nueva con la cámara ' + c.n); });
+    const del = document.createElement('button'); del.textContent = '✕'; del.title = 'Quitar esta cámara'; del.onclick = () => RC.remove(c.id);
+    del.style.flex = '0 0 auto'; row.append(air, lay, del); d.append(cv, info, row); box.appendChild(d); }
+  rcThumbs();
+}
+function rcThumbs() { for (const c of RC.cams) { if (!c.thumb) continue; const g = c.thumb.getContext('2d'); if (c.on && c.el.readyState >= 2 && c.el.videoWidth) { const s = Math.max(160 / c.el.videoWidth, 90 / c.el.videoHeight), w = c.el.videoWidth * s, h = c.el.videoHeight * s; g.drawImage(c.el, (160 - w) / 2, (90 - h) / 2, w, h); }
+  else { g.fillStyle = '#111'; g.fillRect(0, 0, 160, 90); } } }
+RC.on(() => renderRC());
+const sameSet = (a, b) => a.size === b.size && [...a].every(x => b.has(x));
+function rcFrame(P) {
+  if (RC.state === 'off' && !RC.cams.length) return;
+  const fxR = layers.filter(L => L.kind === 'fx' && L.visible && L.ctx && L.ctx.input && L.ctx.input.type === 'remote'), prog = srcKind === 'remote' || fxR.some(L => (L.ctx.input.sel || 'program') === 'program');
+  if (prog) { RC.used = 3; if (RC.useOwn) rcOwn(); } RC.tick(P.lv);
+  const live = new Set(prog ? RC.progLive || [] : []); for (const L of fxR) { const s = L.ctx.input.sel; if (s && s !== 'program') live.add(s); }
+  if (!sameSet(live, RC.live)) { RC.setLive(live); renderRC(); }
+  if (performance.now() - rcThumbT > 500 && rcPanelOpen()) { rcThumbT = performance.now(); rcThumbs(); }
+}
+function showRemotePanel() { $('sheet').classList.remove('closed'); syncPanel(); showSec('scene'); const lr = $('rcbox').closest('.lr'); if (lr && !lr.classList.contains('open')) lr.setOpen(true);
+  requestAnimationFrame(() => $('rcbox').scrollIntoView({ block: 'center', behavior: 'smooth' })); renderRC(); }
+$('rcon').onclick = () => { if (RC.state === 'off') { RC.start(); store.set('rcOn', true); } else { RC.stop(); store.set('rcOn', false); } renderRC(); };
+const rcBig = () => { if (RC.state === 'off') { RC.start(); store.set('rcOn', true); } const c = RC.qr(10), d = $('rcbigqr'); d.width = c.width; d.height = c.height; d.getContext('2d').drawImage(c, 0, 0); $('rcbigurl').textContent = RC.url; $('rcover').hidden = false; };
+$('rcbig').onclick = rcBig; $('rcqr').onclick = rcBig; $('rcover').onclick = () => { $('rcover').hidden = true; };
+$('rcshare').onclick = async () => { if (RC.state === 'off') { RC.start(); store.set('rcOn', true); } const url = RC.url;
+  try { if (navigator.share) await navigator.share({ title: 'Cámara para la fiesta', text: 'Abre esto en el móvil y manda tu cámara a la pantalla de la fiesta:', url }); else { await navigator.clipboard.writeText(url); toast('Enlace copiado'); } } catch {} };
+$('rcmain').onclick = () => { useRemoteMain(); toast('Capa principal: programa de las cámaras de amigos'); };
+if (store.get('rcOn', false)) RC.start();
+if (new URLSearchParams(location.search).has('sig')) Object.assign(window, { __RC: RC, __rcMain: useRemoteMain });   // pruebas
+renderRC();
