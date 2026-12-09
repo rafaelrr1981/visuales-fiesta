@@ -23,8 +23,11 @@ jobs:
           pip install onnx numpy
           mkdir -p /tmp/m && cd /tmp/m && npm pack com.bonjour-lab.monoculardepth@1.0.8-preview --silent && tar xzf *.tgz
           cd "$GITHUB_WORKSPACE" && python tools/build_weights.py /tmp/m/package/ONNX/fastdepth_7.onnx
-          mkdir -p _site && cp -r thumbs third_party fonts index.html app.js depth.js render.js fx.js sim.js analog.js vectors.js mesa2.js bodyfx.js flower.js strata.js colorflow.js mosaic.js physics.js face.js grow.js head3d.js cloud3d.js facemodel.js montage.js longmovie.js projects.js gestures.js circuit.js spectrum.js facefx.js synth.js create.js charstyle.js worlds.js worldgen.js worldassets.js pixel.js dance.js proyector.js salida.html gamepad.js ar.js audio.js presets.js detail.js detail-worker.js sw.js manifest.webmanifest icon.svg logo-leafar.png model.json weights.js _site/
-          # Visuales 2 (carpeta v2/) se publica en /v2/ con las mismas bibliotecas y el mismo modelo de profundidad
+          # Visuales 1 (raíz del repositorio, congelada) queda como copia de seguridad en /v1/
+          mkdir -p _site/v1 && cp -r thumbs third_party fonts index.html app.js depth.js render.js fx.js sim.js analog.js vectors.js mesa2.js bodyfx.js flower.js strata.js colorflow.js mosaic.js physics.js face.js grow.js head3d.js cloud3d.js facemodel.js montage.js longmovie.js projects.js gestures.js circuit.js spectrum.js facefx.js synth.js create.js charstyle.js worlds.js worldgen.js worldassets.js pixel.js dance.js proyector.js salida.html gamepad.js ar.js audio.js presets.js detail.js detail-worker.js sw.js manifest.webmanifest icon.svg logo-leafar.png model.json weights.js _site/v1/
+          # Visuales 2 (carpeta v2/) es la app: se publica en la raíz (la web y la app Android abren esta) y también en /v2/
+          # para los enlaces y accesos directos que ya apuntaban ahí; las mismas bibliotecas y el mismo modelo de profundidad
+          cp -r v2/. _site/ && cp -r third_party model.json weights.js _site/
           mkdir -p _site/v2 && cp -r v2/. _site/v2/ && cp -r third_party model.json weights.js _site/v2/
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5

@@ -5,6 +5,7 @@
 //  · El color sale de las dos fotos (frente para la cara, perfil para lados y nuca) con el tono igualado.
 //  · Se dibuja girando con varios acabados (foto, liso, degradado, iridiscente, bandas, alambre) y puede hacer de
 //    fuente para todos los efectos de la app: se pinta en la textura de vídeo y deja su profundidad exacta.
+import { fitHead, genericHead } from './headfit.js';
 import { compile, FULLSCREEN_VS } from './depth.js';
 import { CANON_V, CANON_T } from './facemodel.js';
 import { FaceFX } from './facefx.js';
@@ -540,6 +541,8 @@ export class Head3D {
     this.ang = 0; this.lt = 0; this.kick = 0; this.kickV = 0; this.ready = false; this.hasF = false; this.hasS = false;
     this.sideGain = [1, 1, 1]; this.backCol = [0.12, 0.08, 0.06]; this.skin = [0.82, 0.66, 0.56];
     this.TF = this.tex(); this.TS = this.tex(); this.setMesh(buildMesh(faceFromCanon(), null, null, {})); this.generic = true;
+    // la cabeza genérica (sin foto) también sale de la plantilla real, en cuanto carga
+    genericHead().then(r => { if (this.generic && r) { this.upTex(this.TF, r.tex); this.hasF = true; this.setMesh(r.mesh); } }).catch(() => {});
   }
   tex() { const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([200, 170, 150, 255]));
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; }
@@ -553,12 +556,13 @@ export class Head3D {
     else { gl.disableVertexAttribArray(5); gl.vertexAttrib4f(5, 1, 1, 1, 1); }
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.idx, gl.STATIC_DRAW); gl.bindVertexArray(null);
     this.nIdx = m.idx.length; this.ready = true; this.extra = null;
-    if (!m.col) { try { const e = buildExtras(m); if (!this.xvao) { this.xvao = gl.createVertexArray(); this.xb = [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()]; }
+    if (!m.col && !m.template) { try { const e = buildExtras(m); if (!this.xvao) { this.xvao = gl.createVertexArray(); this.xb = [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()]; }
       gl.bindVertexArray(this.xvao); [[e.pos, 3], [e.nrm, 3]].forEach(([a, n], k) => { gl.bindBuffer(gl.ARRAY_BUFFER, this.xb[k]); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, gl.FLOAT, false, 0, 0); });
       for (const k of [2, 3, 4, 5]) gl.disableVertexAttribArray(k);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.xb[2]); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, e.idx, gl.STATIC_DRAW); gl.bindVertexArray(null); this.extra = e.idx.length; } catch (er) { console.warn(er); } }
   }
-  resetGeneric() { this.setMesh(buildMesh(faceFromCanon(), null, null, {})); this.hasF = this.hasS = false; this.generic = true; }
+  resetGeneric() { this.setMesh(buildMesh(faceFromCanon(), null, null, {})); this.hasF = this.hasS = false; this.generic = true;
+    genericHead().then(r => { if (this.generic && r) { this.upTex(this.TF, r.tex); this.hasF = true; this.setMesh(r.mesh); } }).catch(() => {}); }
   // fotos → modelo. status(texto) informa del progreso
   async build(frontBlob, sideBlob, opt = {}, status = () => {}) {
     try { return await this.build0(frontBlob, sideBlob, opt, status); } finally { releaseDetectors(); }
@@ -576,6 +580,11 @@ export class Head3D {
     if (S) { let num = 0, den = 0; for (const i of MID) { const p = F.face[i], r = S.top + (p[1] - S.yTop) / S.s, zf = S.dir * (S.fc(r) - S.fc(S.nose)) * S.sAbs; num += p[2] * zf; den += p[2] * p[2]; }
       const kz = Math.max(0.6, Math.min(2.2, den > 1e-6 ? num / den : 1)); for (const p of F.face) p[2] *= kz; }
     status('Construyendo la cabeza…');
+    // cabeza real: la plantilla escaneada se deforma a esta cara (si no carga, el método anterior)
+    let fit = null; try { fit = await fitHead(F.face, F, S, fcv, opt, status); } catch (e) { console.warn('Cabeza 3D: plantilla no disponible', e); }
+    if (fit) { this.bakeCv = fit.tex; this.upTex(this.TF, fit.tex); this.hasF = true; this.hasS = false; this.sideGain = [1, 1, 1]; this.setMesh(fit.mesh); this.generic = false;
+      status(S ? 'Cabeza creada con la foto de frente y la de perfil.' : 'Cabeza creada con la foto de frente (con la de perfil afina la nuca y la nariz).');
+      return { side: !!S, dir: S ? S.dir : 0 }; }
     const m = buildMesh(F.face, F, S, opt);
     // color: textura frontal, perfil con el tono igualado, nuca de reserva
     const fpx = pixels(fcv), cheek = [50, 280, 205, 425, 101, 330].map(i => [lm[i].x * fcv.width, lm[i].y * fcv.height]);
