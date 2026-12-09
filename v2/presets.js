@@ -892,6 +892,38 @@ export const LONG_PARAMS = [
 export const TRIGGERS = [['tear', 'Desgarro'], ['roll', 'Rodar'], ['freeze', 'Congelar'], ['neg', 'Negativo'], ['swap', 'Canales'], ['mosh', 'Datamosh'], ['snow', 'Nieve'], ['black', 'Apagón'], ['bend', 'Locura']];
 export const SOURCES = [['', '—'], ['low', 'Graves'], ['mid', 'Medios'], ['high', 'Agudos'], ['kick', 'Golpe']];
 
+// PARTÍCULAS 3D (Visuales 2): simulación en la tarjeta gráfica con three.js (ver p3d.js)
+const P3G = { s: 'Simulación', f: 'Formas', a: 'Aspecto', c: 'Cámara y foco', p: 'Posprocesado', m: 'Música y dedo' };
+export const P3D_PARAMS = [
+  { g: P3G.s, k: 'p3Count', l: 'Cantidad', min: 0, max: 6, d: 4, step: 1, opts: ['16 mil', '32 mil', '64 mil', '128 mil', '256 mil', '512 mil', '1 millón'] },
+  { g: P3G.s, k: 'p3Speed', l: 'Velocidad', min: 0, max: 3, d: 1 },
+  { g: P3G.s, k: 'p3Turb', l: 'Turbulencia', min: 0, max: 3, d: 1 },
+  { g: P3G.s, k: 'p3NScale', l: 'Tamaño de los remolinos', min: 0.1, max: 3, d: 0.6 },
+  { g: P3G.s, k: 'p3Life', l: 'Vida (s)', min: 0.5, max: 20, d: 6 },
+  { g: P3G.s, k: 'p3Damp', l: 'Freno', min: 0, max: 1, d: 0.08 },
+  { g: P3G.s, k: 'p3Grav', l: 'Gravedad', min: -2, max: 2, d: 0 },
+  { g: P3G.s, k: 'p3Spin', l: 'Giro', min: 0, max: 3, d: 1 },
+  { g: P3G.s, k: 'p3Emit', l: 'Tamaño del emisor', min: 0.1, max: 5, d: 1.5 },
+  { g: P3G.f, k: 'p3Radius', l: 'Radio de la figura', min: 0.5, max: 5, d: 2 },
+  { g: P3G.f, k: 'p3MorphT', l: 'Cambio de figura (s)', min: 1, max: 30, d: 8 },
+  { g: P3G.a, k: 'p3Size', l: 'Tamaño', min: 0.1, max: 6, d: 1 },
+  { g: P3G.a, k: 'p3Bright', l: 'Brillo', min: 0, max: 4, d: 1 },
+  { g: P3G.a, k: 'p3Stretch', l: 'Largo de estela', min: 0, max: 8, d: 2 },
+  { g: P3G.c, k: 'p3Dist', l: 'Distancia', min: 1, max: 30, d: 7 },
+  { g: P3G.c, k: 'p3Elev', l: 'Altura', min: -1.4, max: 1.4, d: 0.15 },
+  { g: P3G.c, k: 'p3Orbit', l: 'Órbita', min: -1, max: 1, d: 0.15 },
+  { g: P3G.c, k: 'p3Yaw', l: 'Ángulo', min: -180, max: 180, d: 0, u: '°' },
+  { g: P3G.c, k: 'p3Fov', l: 'Ángulo de cámara', min: 15, max: 100, d: 45, u: '°' },
+  { g: P3G.c, k: 'p3Focus', l: 'Distancia de foco', min: 0.5, max: 30, d: 6 },
+  { g: P3G.c, k: 'p3Dof', l: 'Desenfoque', min: 0, max: 3, d: 0 },
+  { g: P3G.p, k: 'p3Bloom', l: 'Bloom', min: 0, max: 3, d: 0.8 },
+  { g: P3G.p, k: 'p3BloomR', l: 'Radio del bloom', min: 0, max: 1, d: 0.4 },
+  { g: P3G.p, k: 'p3Trail', l: 'Estela de fotogramas', min: 0, max: 0.98, d: 0 },
+  { g: P3G.p, k: 'p3Exp', l: 'Exposición', min: 0.2, max: 3, d: 1 },
+  { g: P3G.m, k: 'p3Music', l: 'Reacción a la música', min: 0, max: 3, d: 1 },
+  { g: P3G.m, k: 'p3Kick', l: 'Golpe del bombo', min: 0, max: 3, d: 1 },
+  { g: P3G.m, k: 'p3Touch', l: 'Fuerza del dedo (− repele)', min: -3, max: 3, d: 1.2 },
+];
 export const PALETTES = {
   Hielo: ['#020611', '#0b3d91', '#18c6c9', '#b9ffcf'],
   Magenta: ['#08001a', '#3a0ca3', '#b5179e', '#ff4d8d'],
@@ -958,6 +990,8 @@ Object.assign(BASE, { bmode: 'slit', bAxis: 0, bBgCol: '#000000', bInk: '', bAut
 Object.assign(BASE, { mesa2: false, ntsc: false, m2t: 0, m2src: 2, m2mode: 0, m2wipe: 4, wmode: 0, wmirror: 0, nTape: 2, nLines: 0, nVBlend: 1,
   m2nega: 0, m2mono: 0, m2still: 0, m2fadeW: 0, m2kinv: 0, m2bcol: '#ffffff', m2kcol: '#00ff00', m2autoKick: false });
 Object.assign(BASE, { vmode: 'field', vBg: '#050507', vAutoPulse: false, vAutoSeed: false });
+for (const p of P3D_PARAMS) BASE[p.k] = p.d;
+Object.assign(BASE, { p3Mode: 0, p3Render: 0, p3Shape: 0, p3ColorBy: 0, p3Auto: false, p3MorphKick: false, p3Bg: '#000000' });
 export const DEFAULTS = BASE;
 // base de los presets de efectos de vídeo de Cara 3D: la cámara la ponen las escenas (sin giro continuo)
 const FXB = { ...BASE, view: 'head', hdMode: 'foto', hdSpin: 0, hdSwing: 0, hdTilt: 0, hdSway: 0.6, hdKick: 0 };
@@ -1302,6 +1336,22 @@ export const FACTORY = [
   { name: 'Circuito · Raíces de luz', ...BASE, view: 'circ', crPal: 'Oro', crTrunk: 0.7, crRoots: 1.1, crDiag: 0.9, crBoil: 0.25, crTrail: 0.5, crGlow: 1.2, crFine: 0.3, bloom: 0 },
   { name: 'Circuito · Color real', ...BASE, view: 'circ', crCol: 1, crCells: 190, crFine: 0.7, crBoil: 0.6, crGlow: 0.8, crWhite: 0.3, crDensity: 1.2, bloom: 0 },
   { name: 'Circuito · Curvas de nivel', ...BASE, view: 'circ', crPal: 'Tiza', crIso: 7, crIsoSm: 0.8, crDensity: 0.35, crBoil: 0.1, crRoots: 0, crFine: 0, crGlow: 0.6, crWhite: 0.5, bloom: 0 },
+  // PARTÍCULAS 3D (Visuales 2): estilo TouchDesigner, simulación en la tarjeta gráfica
+  ...[
+    ['Humo curl', 'Hielo', { p3Mode: 0, p3Count: 4, p3Turb: 1.2, p3NScale: 0.55, p3Life: 7, p3Size: 0.9, p3Bloom: 0.9, p3Trail: 0.6, p3ColorBy: 0, p3Orbit: 0.1 }],
+    ['Lorenz', 'Magenta', { p3Mode: 1, p3Count: 4, p3Render: 1, p3Stretch: 1.2, p3Size: 0.5, p3Bloom: 0.8, p3Dist: 6.5, p3Orbit: 0.12, p3ColorBy: 0, p3Turb: 0.6 }],
+    ['Aizawa', 'Aurora', { p3Mode: 2, p3Count: 4, p3Size: 0.6, p3Bloom: 1, p3Dist: 6, p3Dof: 0.8, p3Focus: 6, p3Elev: 0.35, p3ColorBy: 2 }],
+    ['Thomas', 'Violeta', { p3Mode: 3, p3Count: 4, p3Size: 0.55, p3Bloom: 1.2, p3Dist: 7, p3Orbit: 0.2, p3ColorBy: 0, p3Trail: 0.5 }],
+    ['Halvorsen', 'Térmico', { p3Mode: 4, p3Count: 4, p3Render: 1, p3Stretch: 1.2, p3Size: 0.6, p3Bloom: 1, p3Dist: 7, p3ColorBy: 1 }],
+    ['Galaxia', 'Orquídea', { p3Mode: 5, p3Count: 6, p3Size: 0.5, p3Bloom: 1.3, p3Dist: 8, p3Elev: 0.55, p3Orbit: 0.06, p3Spin: 1.1, p3Turb: 0.8, p3ColorBy: 2, p3Dof: 0.8, p3Focus: 8 }],
+    ['Esfera que respira', 'Cobalto', { p3Mode: 6, p3Shape: 0, p3Count: 4, p3ColorBy: 2, p3Radius: 1.8, p3Turb: 0.5, p3Size: 0.5, p3Bloom: 0.8, p3Dist: 8, p3Music: 1.5, p3Kick: 1.2 }],
+    ['Formas que cambian', 'Neón', { p3Mode: 6, p3Auto: true, p3MorphKick: true, p3MorphT: 6, p3Count: 4, p3Radius: 2.2, p3Turb: 0.4, p3Size: 0.6, p3Bloom: 1.1, p3ColorBy: 2, p3Trail: 0.45 }],
+    ['Toro de cubos', 'Ámbar', { p3Mode: 6, p3Shape: 1, p3Render: 2, p3Count: 2, p3Elev: 0.6, p3Dist: 9, p3ColorBy: 2, p3Radius: 2.4, p3Turb: 0.3, p3Size: 1.6, p3Bloom: 0.4, p3Bright: 1, p3Exp: 1, p3Orbit: 0.2 }],
+    ['Enjambre de esferas', 'Kinect', { p3Mode: 0, p3Render: 3, p3Count: 2, p3Turb: 1.4, p3NScale: 0.4, p3Life: 12, p3Size: 2, p3Bloom: 0.35, p3Emit: 2.5, p3Exp: 0.9, p3Bright: 0.6, p3ColorBy: 2 }],
+    ['Fuegos', 'VHS', { p3Mode: 7, p3Count: 4, p3Render: 1, p3Stretch: 1.4, p3Life: 2.6, p3Size: 0.7, p3Bloom: 1, p3Trail: 0.7, p3Kick: 1.2, p3Damp: 0.15, p3Dist: 8 }],
+    ['Hipervelocidad', 'Hielo', { p3Mode: 8, p3Count: 4, p3Render: 1, p3Stretch: 4, p3Size: 0.35, p3Bright: 0.6, p3Bloom: 0.7, p3Spin: 1.2, p3ColorBy: 3, p3Fov: 70 }],
+    ['Tu cuerpo', 'Blanco', { p3Mode: 9, p3Count: 4, p3Size: 0.9, p3Life: 1.6, p3Turb: 0.7, p3Grav: 0.3, p3Bloom: 0.7, p3Dist: 4.2, p3Orbit: 0, p3Elev: 0.05, p3Trail: 0.35 }],
+  ].map(([n, pal, o]) => ({ name: 'Partículas · ' + n, ...BASE, view: 'p3d', palette: PALETTES[pal], bloom: 0, vignette: 0.15, grain: 0, ...o })),
 ];
 
 // parámetros propios de cada efecto que la música puede mover (los registra la app: recorrido = medio rango, con límites)

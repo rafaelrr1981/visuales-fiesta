@@ -29,6 +29,8 @@ const FAM = {
   'Espectro': { h1: { k: 'sxExtrude' }, p2: { k: 'sxHeight', mul: 1 }, p3: { k: 'sxStripes' }, v2: { k: 'sxRise' }, h2: { k: 'sxGlow' } },
   // un dedo, libre en las dos direcciones: el mezclador de 4 esquinas sobre la propia imagen; 2 y 3 dedos, según el preset (syGest)
   'Sintetizador': { xy1: { act: 'mix' }, p2: { k: 'syZoom', mul: 1 }, p3: { k: 'syLines', mul: 1 }, v2: { k: 'black', inv: 1 }, h2: { k: 'syMoDf' } },
+  // un dedo, libre: atrae (o repele) las partículas en 3D; pellizco = distancia de la cámara
+  'Partículas 3D': { xy1: { act: 'p3' }, p2: { k: 'p3Dist', mul: 1, inv: 1 }, p3: { k: 'p3Size' }, v2: { k: 'p3Turb' }, h2: { k: 'p3Yaw' } },
   'Circuito': { v1: { k: 'crLo', inv: 1 }, h1: { k: 'crDiag' }, p2: { k: 'crCells', mul: 1, inv: 1 }, p3: { k: 'crGlow' }, v2: { k: 'crTrail' }, h2: { k: 'crBoil' } },
   'Long Movie': { v1: { k: 'lmMosh' }, h1: { act: 'scrub' }, p2: { k: 'lmBlock' }, p3: { k: 'lmPaint' }, v2: { k: 'lmKey' }, h2: { k: 'lmGrade' } },
 };
@@ -43,7 +45,7 @@ const PHYS = {
 const FLAT_VIEWS = ['camera', 'depth'];
 // velocidad principal de cada familia (girar dos dedos)
 const SPEED = { 'Nube 3D': 'orbitSpeed', 'Mesa': 'foldSpeed', 'Mesa 2': 'm2oSync', 'Vectors': 'vSpeed', 'Cuerpo': 'bDrift', 'Flor 3D': 'fNSpeed', 'Estratos': 'sEvo', 'Long Movie': 'lmSpeed',
-  'Cara 3D': 'hdSpin', 'Crecer': 'grSpeed', 'Rostro 3D': 'faSpeed', 'Mosaico LED': 'mzFlow', 'Flujo de color': 'cfFlow', 'Circuito': 'crBoil', 'Create': 'wSpeed', 'Mundos': 'wSpeed', 'Espectro': 'sxRise', 'Sintetizador': 'sySpeed' };
+  'Cara 3D': 'hdSpin', 'Crecer': 'grSpeed', 'Rostro 3D': 'faSpeed', 'Mosaico LED': 'mzFlow', 'Flujo de color': 'cfFlow', 'Circuito': 'crBoil', 'Create': 'wSpeed', 'Mundos': 'wSpeed', 'Espectro': 'sxRise', 'Sintetizador': 'sySpeed', 'Partículas 3D': 'p3Speed' };
 const PHYS_SPEED = { memb: 'meSpeed', pits: 'piSpeed', coral: 'coSpeed', springs: 'spWander', fur: 'fuSpeed', cloth: 'clSpeed' };
 
 // fam: familia del preset; P: el preset; video: 'montage' | 'file' | null según lo que se está reproduciendo

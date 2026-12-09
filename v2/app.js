@@ -4,7 +4,7 @@ import { DetailDepth } from './detail.js';
 import { ARMode } from './ar.js';
 import { Renderer } from './render.js';
 import { AudioEngine, SpectrumEditor, BAND_COLORS } from './audio.js';
-import { MOD_INFO, PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, CIRC_PARAMS, WORLD_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, SY_PALS, CREATE_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
+import { MOD_INFO, PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, CIRC_PARAMS, WORLD_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, SY_PALS, CREATE_PARAMS, P3D_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
 import { SY_SRC } from './synth.js';
 import { CR_STYLES } from './create.js';
 import { CH_STYLES } from './charstyle.js';
@@ -189,7 +189,7 @@ function icoSVG(n) { const R = ICONS[n]; if (!R) return ''; let d = '';
 function iconize(root = document) { root.querySelectorAll('[data-ico]').forEach(b => { if (b.dataset.icoDone === b.dataset.ico) return; b.innerHTML = icoSVG(b.dataset.ico); b.dataset.icoDone = b.dataset.ico; if (!b.title && b.getAttribute('aria-label')) b.title = b.getAttribute('aria-label'); }); }
 iconize();
 function rememberTab() { try { for (const b of document.querySelectorAll('.tabs button[data-sec=fx]')) { const pane = $('p-' + b.dataset.tab), el = plistOf(cur); if (pane && el && pane.contains(el)) { tabPre[b.dataset.tab] = cur.name; store.set('tabPre', tabPre); break; } } } catch {} }
-function presetName() { $('pname').textContent = cur.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create) · /, '') + (cur.dirty ? ' •' : ''); markFav(); rememberTab(); }
+function presetName() { $('pname').textContent = cur.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas) · /, '') + (cur.dirty ? ' •' : ''); markFav(); rememberTab(); }
 // ---------- favoritos: corazón junto al nombre del efecto abierto ----------
 let favs = store.get('favs', []);
 const HEART_ON = 'M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z';
@@ -212,7 +212,7 @@ function selectPreset(i) {
   requestAnimationFrame(() => { const c = document.querySelector('.pane.on .tcard.on'); if (c && !$('sheet').classList.contains('closed')) c.scrollIntoView({ block: 'nearest' }); });
   if (cur.view.startsWith('ar-') && !inAR && typeof inAR !== 'undefined') toast('Efecto AR: pulsa «AR» y mueve el móvil por la sala'); store.set('last', curIdx);
 }
-function refreshUI() { thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; try { renderGestList(); } catch {} try { markSynth(); } catch {} try { syncFxPane(); } catch {} try { renderLayers(); navSync(); } catch {} }
+function refreshUI() { thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; try { renderGestList(); } catch {} try { markSynth(); } catch {} try { syncFxPane(); } catch {} try { renderLayers(); navSync(); } catch {} try { markP3D(); } catch {} }
 // miniaturas: las de fábrica vienen hechas (thumbs/); las tuyas se capturan solas de la pantalla al usarlas
 const slug = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 let liveThumbs = store.get('thumbs', {});
@@ -233,11 +233,12 @@ const isWorld = p => p.view === 'world';
 const isCreate = p => p.view === 'world' && p.wWorld === 'create';
 const isSpectro = p => p.view === 'spectro';
 const isSynth = p => p.view === 'synth';
+const isP3D = p => p.view === 'p3d';
 const isMesa = p => !!p.mesa && !(p.view || '').startsWith('ar-') && !isVec(p);
-const FAMS = ['Nube 3D', 'Mesa', 'Mesa 2', 'Vectors', 'Cuerpo', 'Flor 3D', 'Estratos', 'Long Movie', 'Cara 3D', 'Crecer', 'Rostro 3D', 'Física', 'Mosaico LED', 'Flujo de color', 'Circuito', 'Create', 'Mundos', 'Espectro', 'Sintetizador'];
-function famOf(p) { return isSynth(p) ? 'Sintetizador' : isSpectro(p) ? 'Espectro' : isCreate(p) ? 'Create' : isWorld(p) ? 'Mundos' : isCirc(p) ? 'Circuito' : isLong(p) ? 'Long Movie' : isHead(p) ? 'Cara 3D' : isGrow(p) ? 'Crecer' : isFace(p) ? 'Rostro 3D' : isPhys(p) ? 'Física' : isMosaic(p) ? 'Mosaico LED' : isCflow(p) ? 'Flujo de color' : isStrata(p) ? 'Estratos' : isFlor(p) ? 'Flor 3D' : isBody(p) ? 'Cuerpo' : isM2(p) ? 'Mesa 2' : isVec(p) ? 'Vectors' : isMesa(p) ? 'Mesa' : 'Nube 3D'; }
+const FAMS = ['Nube 3D', 'Mesa', 'Mesa 2', 'Vectors', 'Cuerpo', 'Flor 3D', 'Estratos', 'Long Movie', 'Cara 3D', 'Crecer', 'Rostro 3D', 'Física', 'Mosaico LED', 'Flujo de color', 'Circuito', 'Create', 'Mundos', 'Espectro', 'Sintetizador', 'Partículas 3D'];
+function famOf(p) { return isP3D(p) ? 'Partículas 3D' : isSynth(p) ? 'Sintetizador' : isSpectro(p) ? 'Espectro' : isCreate(p) ? 'Create' : isWorld(p) ? 'Mundos' : isCirc(p) ? 'Circuito' : isLong(p) ? 'Long Movie' : isHead(p) ? 'Cara 3D' : isGrow(p) ? 'Crecer' : isFace(p) ? 'Rostro 3D' : isPhys(p) ? 'Física' : isMosaic(p) ? 'Mosaico LED' : isCflow(p) ? 'Flujo de color' : isStrata(p) ? 'Estratos' : isFlor(p) ? 'Flor 3D' : isBody(p) ? 'Cuerpo' : isM2(p) ? 'Mesa 2' : isVec(p) ? 'Vectors' : isMesa(p) ? 'Mesa' : 'Nube 3D'; }
 function thumbOf(p) { return liveThumbs[p.name] || (p.factory && !(p.view || '').startsWith('ar-') ? 'thumbs/' + slug(p.name) + '.webp' : ''); }
-function plistOf(p) { return isSynth(p) ? $('syplist') : isSpectro(p) ? $('sxplist') : isCreate(p) ? $('cplist') : isWorld(p) ? $('wplist') : isCirc(p) ? $('crplist') : isLong(p) ? $('lmplist') : isHead(p) ? $('hdplist') : isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist'); }
+function plistOf(p) { return isP3D(p) ? $('p3plist') : isSynth(p) ? $('syplist') : isSpectro(p) ? $('sxplist') : isCreate(p) ? $('cplist') : isWorld(p) ? $('wplist') : isCirc(p) ? $('crplist') : isLong(p) ? $('lmplist') : isHead(p) ? $('hdplist') : isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist'); }
 function renderPresetList() {
   const list = all(), favCards = [], lib = {}; $('favlist').innerHTML = ''; $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = ''; $('grplist').innerHTML = ''; $('hdplist').innerHTML = ''; $('lmplist').innerHTML = ''; $('crplist').innerHTML = ''; $('wplist').innerHTML = ''; $('sxplist').innerHTML = '';
   list.forEach((p, i) => {
@@ -245,7 +246,7 @@ function renderPresetList() {
     const th = thumbOf(p);
     if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.onerror = () => im.remove(); b.appendChild(im); }
     else { const s = document.createElement('div'); s.className = 'tsw'; p.palette.forEach(c => { const x = document.createElement('b'); x.style.background = c; s.appendChild(x); }); b.appendChild(s); }
-    const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
+    const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
     if (isFav(p.name)) b.classList.add('isfav');
     b.onclick = () => selectPreset(i);
     if (isFav(p.name)) { const f = b.cloneNode(true); f.onclick = () => selectPreset(i); favCards[favs.indexOf(p.name)] = f; }
@@ -278,7 +279,7 @@ function renderDrop() {
   for (const [g, items] of groups) { const h = document.createElement('h4'); h.textContent = g; box.appendChild(h);
     for (const [p, i] of items) { const b = document.createElement('button'); b.setAttribute('role', 'option'); b.setAttribute('aria-selected', i === curIdx ? 'true' : 'false'); if (i === curIdx && !onEl) { b.classList.add('on'); onEl = b; }
       const th = thumbOf(p); if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; b.appendChild(im); } else { const x = document.createElement('i'); x.style.background = `linear-gradient(90deg,${(p.palette || ['#222', '#444']).join(',')})`; b.appendChild(x); }
-      const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
+      const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
       b.onclick = () => { closeDrop(); selectPreset(i); }; box.appendChild(b); } }
   return onEl;
 }
@@ -957,6 +958,28 @@ function markSynth() { if (!syRows.syZoom) return; for (const k in syRows) syncR
   [...$('sypals').children].forEach(b => b.classList.toggle('on', cur.syPal === b.dataset.p)); drawPad(); }
 // ---------- pestaña Espectro ----------
 buildKnobs('sxknobs', SPECTRO_PARAMS);
+// ---------- Partículas 3D (Visuales 2) ----------
+const P3_MODES = ['Flujo', 'Lorenz', 'Aizawa', 'Thomas', 'Halvorsen', 'Galaxia', 'Formas', 'Fuegos', 'Túnel', 'Cuerpo'], P3_RENDERS = ['Puntos', 'Estelas', 'Cubos', 'Esferas'],
+  P3_SHAPES = ['Esfera', 'Toro', 'Cubo', 'Hélice', 'Anillos'], P3_CBY = ['Velocidad', 'Vida', 'Altura', 'Azar'];
+const p3T = { on: false, x: 0.5, y: 0.5 };   // el dedo sobre la imagen (atrae o repele)
+buildKnobs('p3knobs', P3D_PARAMS);
+function p3Btns(id, list, key) { list.forEach((n, i) => { const b = document.createElement('button'); b.textContent = n; b.dataset.v = i; b.onclick = () => { cur[key] = i; markP3D(); dirty(); }; $(id).appendChild(b); }); }
+p3Btns('p3modes', P3_MODES, 'p3Mode'); p3Btns('p3renders', P3_RENDERS, 'p3Render'); p3Btns('p3shapes', P3_SHAPES, 'p3Shape'); p3Btns('p3cby', P3_CBY, 'p3ColorBy');
+Object.entries(PALETTES).forEach(([name, cols]) => { const b = document.createElement('button'); b.dataset.p = name;
+  b.innerHTML = cols.map(c => `<i style="display:inline-block;width:7px;height:12px;background:${c}"></i>`).join('') + ' ' + name;
+  b.onclick = () => { cur.palette = [...cols]; markP3D(); try { markPal(); } catch {} dirty(); }; $('p3pals').appendChild(b); });
+$('p3auto').onchange = () => { cur.p3Auto = $('p3auto').checked; dirty(); };
+$('p3mkick').onchange = () => { cur.p3MorphKick = $('p3mkick').checked; dirty(); };
+$('p3reset').onclick = () => { if (R && R.p3d && typeof R.p3d === 'object') { R.p3d.modeNow = -1; toast('Partículas reiniciadas'); } };
+function p3Status() { const st = R && R.p3d; $('p3status').textContent = st === 'error' ? 'No se pudo arrancar el motor 3D: ' + ((R.p3dErr && R.p3dErr.message) || '') :
+  st && typeof st === 'object' ? 'Motor: ' + (st.gpu ? 'WebGPU' : 'WebGL2') + ' · ' + Math.round(st.N / 1024) + ' mil partículas' : 'Cargando el motor 3D…'; }
+function markP3D() { if (!isP3D(cur)) return;
+  for (const [id, k] of [['p3modes', 'p3Mode'], ['p3renders', 'p3Render'], ['p3shapes', 'p3Shape'], ['p3cby', 'p3ColorBy']]) [...$(id).children].forEach(b => b.classList.toggle('on', +b.dataset.v === Math.round(cur[k] || 0)));
+  [...$('p3pals').children].forEach(b => b.classList.toggle('on', JSON.stringify(PALETTES[b.dataset.p]) === JSON.stringify(cur.palette)));
+  $('p3auto').checked = !!cur.p3Auto; $('p3mkick').checked = !!cur.p3MorphKick;
+  const forms = Math.round(cur.p3Mode || 0) === 6; for (const el of [$('p3shapes').closest('.dd') || $('p3shapes'), $('p3auto').closest('label'), $('p3mkick').closest('label')]) if (el) el.hidden = !forms;
+  p3Status(); }
+setInterval(() => { if (isP3D(cur) && !$('sheet').classList.contains('closed')) p3Status(); }, 1500);
 const toSpectro = () => { if (cur.view !== 'spectro') { const i = all().findIndex(isSpectro); if (i >= 0) selectPreset(i); } };
 Object.keys(SX_PALS).forEach(name => { const b = document.createElement('button'); b.dataset.p = name;
   b.innerHTML = SX_PALS[name].map(c => `<i style="display:inline-block;width:7px;height:12px;background:${c}"></i>`).join('') + ' ' + name;
@@ -1117,9 +1140,9 @@ const MOD_SKIP = new Set(['sxPeaks', 'sxSeed', 'sxWidth', 'wSeed', 'wGrid', 'wCh
 const MOD_IMG = ['bright', 'black', 'hue', 'saturation', 'contrast', 'bloom', 'chroma', 'strobe', 'vignette', 'master'];
 function famParams(p = cur) { const f = famOf(p), L = { 'Nube 3D': CLOUD_PARAMS, 'Mesa': MESA_PARAMS, 'Mesa 2': MESA2_PARAMS, 'Vectors': VEC_PARAMS, 'Cuerpo': BODY_PARAMS, 'Flor 3D': FLOWER_PARAMS,
     'Estratos': STRATA_PARAMS, 'Long Movie': LONG_PARAMS, 'Cara 3D': HEAD_PARAMS, 'Crecer': GROW_PARAMS, 'Rostro 3D': FACE_PARAMS, 'Física': PHYS_PARAMS.filter(q => !q.m || q.m === (p.phMode || 'memb')),
-    'Mosaico LED': MOSAIC_PARAMS, 'Flujo de color': CFLOW_PARAMS, 'Circuito': CIRC_PARAMS, 'Mundos': WORLD_PARAMS, 'Create': CREATE_PARAMS.concat(WORLD_PARAMS), 'Espectro': SPECTRO_PARAMS, 'Sintetizador': SYN_PARAMS }[f] || PARAMS;
+    'Mosaico LED': MOSAIC_PARAMS, 'Flujo de color': CFLOW_PARAMS, 'Circuito': CIRC_PARAMS, 'Mundos': WORLD_PARAMS, 'Create': CREATE_PARAMS.concat(WORLD_PARAMS), 'Espectro': SPECTRO_PARAMS, 'Sintetizador': SYN_PARAMS, 'Partículas 3D': P3D_PARAMS }[f] || PARAMS;
   return L.filter(q => q && q.min != null && q.max != null && !MOD_SKIP.has(q.k)); }
-for (const L of [PARAMS, CLOUD_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, LONG_PARAMS, HEAD_PARAMS, GROW_PARAMS, FACE_PARAMS, PHYS_PARAMS, MOSAIC_PARAMS, CFLOW_PARAMS, CIRC_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS])
+for (const L of [PARAMS, CLOUD_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, LONG_PARAMS, HEAD_PARAMS, GROW_PARAMS, FACE_PARAMS, PHYS_PARAMS, MOSAIC_PARAMS, CFLOW_PARAMS, CIRC_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, P3D_PARAMS])
   for (const q of L || []) if (q && q.min != null && q.max != null && !MOD_INFO.has(q.k)) MOD_INFO.set(q.k, { r: (q.max - q.min) * 0.5, min: q.min, max: q.max, d: q.d, l: q.l });
 function modTargets() { const own = famParams(), ownK = new Set(own.map(q => q.k));
   const img = MOD_IMG.filter(k => !ownK.has(k)).map(k => { const T = TARGETS.find(t => t.k === k); const I = MOD_INFO.get(k); return { k, l: (T || I || { l: k }).l }; });
@@ -1163,7 +1186,7 @@ const sheetBody = document.querySelector('#sheet .body');
 for (const id of ['p-params', 'p-music', 'p-layers', 'p-source', 'p-audio']) sheetBody.appendChild($(id));
 $('p-presets').after($('p-projects'));
 // filas de botones excluyentes → desplegable (o conmutador si son 2-3 opciones cortas); las paletas, solo con sus tiras de color
-const DDL = { views: 'Vista', pals: 'Paleta', blends: 'Mezcla', m2src: 'Fuente B', m2mode: 'Mezcla', m2wipe: 'Cortinilla', wmode: 'Retardo', wmirror: 'Espejo',
+const DDL = { p3modes: 'Modo', p3renders: 'Render', p3cby: 'Color según', p3pals: 'Paleta', p3shapes: 'Figura', views: 'Vista', pals: 'Paleta', blends: 'Mezcla', m2src: 'Fuente B', m2mode: 'Mezcla', m2wipe: 'Cortinilla', wmode: 'Retardo', wmirror: 'Espejo',
   nTape: 'Cinta', nLines: 'Líneas', lmorder: 'Orden', lmpals: 'Guion', fxsrc: 'Cara', hdeng: 'Motor', hdmodes: 'Acabado', hdpals: 'Colores', grpats: 'Patrón',
   grpals: 'Paleta', grsrc: 'Fuente', grcam: 'Cámara', famode: 'Captura', faloop: 'Bucle', fadir: 'Líneas', fapals: 'Color', phmodes: 'Motor', mzpals: 'Paleta',
   cfpals: 'Paleta', cstyles: 'Estilo', ccstyles: 'Personajes', sxpals: 'Paleta', sxmodes: 'Color', sypals: 'Paleta', crpals: 'Paleta', crmodes: 'Trazo',
@@ -1294,7 +1317,7 @@ let idleT; function poke() { document.body.classList.remove('hidden'); clearTime
 
 // ---------- gestos táctiles sobre la imagen ----------
 const ALLP = {};
-for (const L of [WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, CIRC_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
+for (const L of [P3D_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, CIRC_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
   for (const p of L) if (!ALLP[p.k]) ALLP[p.k] = { ...p, d: p.d ?? DEFAULTS[p.k] };
 ALLP.tbar = { k: 'tbar', l: 'T-BAR', min: 0, max: 1, d: 1 }; ALLP.m2t = { k: 'm2t', l: 'T-BAR', min: 0, max: 1, d: 0 };
 let gestOn = store.get('gestures', true);
@@ -1354,7 +1377,7 @@ function renderGestList() {
   const html = gestRows().map(([g, l]) => `<div><b>${g}</b><span>${l}</span></div>`).join('');
   $('gestlist').innerHTML = html; $('glegend').innerHTML = `<h4>${cur.name}</h4>` + html; $('gestchk').checked = gestOn;
 }
-window.__g = { ff: cv => fullFace(cv), cur: () => cur, spec: () => curSpec(), sel: i => selectPreset(i), names: () => all().map(p => p.name), vid: () => ({ t: video.currentTime, paused: video.paused }), gest: () => gest, R: () => R,
+window.__R = () => R; window.__g = { ff: cv => fullFace(cv), cur: () => cur, spec: () => curSpec(), sel: i => selectPreset(i), names: () => all().map(p => p.name), vid: () => ({ t: video.currentTime, paused: video.paused }), gest: () => gest, R: () => R,
   wAdd: async (kind, url) => { const b = await (await fetch(url)).blob(); await addWorldItem(kind, await fileCanvas(b)); return wItems.map(i => [i.type, i.sub || i.cat, i.name]); }, wItems: () => wItems };   // para las pruebas automáticas
 $('gestchk').onchange = () => { gestOn = $('gestchk').checked; store.set('gestures', gestOn); };
 // mezclador sobre la imagen: ligero mientras se arrastra (solo los valores), y al soltar se refresca el panel
@@ -1389,11 +1412,13 @@ const gest = new Gestures(canvas, ev => {
     if ((g === 'v1' || g === 'h1') && cur.view === 'cflow' && cur.cfFinger) { gs.slot = null; return; }   // pintando con el dedo
     if (s.act === 'scrub') { const vm = vidMode(); gs.base = vm === 'montage' ? lm.player.lastTau : video.currentTime; scrub(0); return; }
     if (s.act === 'mix') { gs.base = { ...syPad }; mixHud(); return; }
+    if (s.act === 'p3') { const r = gest.el.getBoundingClientRect(); gs.base = { x: (gest.b.cx - r.left) / r.width, y: (gest.b.cy - r.top) / r.height }; Object.assign(p3T, gs.base, { on: true }); return; }
     if (s.k === 'fxScene' && cur.hdFx && R && R.head && R.head.fx) { cur.fxScene = R.head.fx.lastSP = R.head.fx.sc; }   // las escenas siguen desde la que se ve
     gs.base = gval(s.k); showParam(s.k); return;
   }
   const s = gs.slot; if (!s) return;
   if (s.act === 'scrub') { scrub(ev.d, ev.type === 'end'); return; }
+  if (s.act === 'p3') { if (ev.type === 'end') { gs.slot = null; p3T.on = false; return; } p3T.x = gs.base.x + ev.d[0]; p3T.y = gs.base.y + ev.d[1]; return; }
   if (s.act === 'mix') { if (ev.type === 'end') { gs.slot = null; padMix(); return; } syPad = { x: Math.max(0, Math.min(1, gs.base.x + ev.d[0] * 1.3)), y: Math.max(0, Math.min(1, gs.base.y + ev.d[1] * 1.3)) }; padLive(); mixHud(); return; }
   gApply(s, g, ev.d);
   if (ev.type === 'end') { gs.slot = null; dirty(); }
@@ -1465,7 +1490,7 @@ function drawFx(L, P, W, H, now, lmEl) {
   else if (i.type !== 'head') { const el = inputEl(c);
     if (el) { const w = el.videoWidth || el.naturalWidth, h = el.videoHeight || el.naturalHeight, sh = el === video;
       if (w && h && (c.fresh || sh || !('requestVideoFrameCallback' in el) && el.tagName === 'VIDEO' || i.type === 'photo' && c.n++ % 3 === 0)) { c.fresh = false; Rl.uploadVideo(el, w, h); Rl.updateDepth(P); c.has = true; } }
-    if (!c.has && view !== 'head' && view !== 'world' && view !== 'synth' && view !== 'spectro') return Rl.clearLayer(W, H); }
+    P.srcEl = el; if (!c.has && view !== 'head' && view !== 'world' && view !== 'synth' && view !== 'spectro' && view !== 'p3d') return Rl.clearLayer(W, H); }
   return Rl.drawLayer(P, W, H, now / 1000);
 }
 function addLayerFromFile(f, quiet) {
@@ -1938,6 +1963,7 @@ function frame(now) {
   { const fb = focusBand(); P.focusBand = Array.isArray(fb) ? fb : null; if (fb === 'all') { P.near = 0; P.far = 0; P.cut = 0; } else if (P.focusBand) P.cut = Math.max(P.cut || 0, 0.015); }   // en ∞: toda la escena, sin recortes de fondo
   if (cur.model === 'detail' && detail.state === 'off') wantDetail();
   const mL = layers.find(L => L.kind === 'main'), mc = mainCur(), Pm = mc === cur ? P : frameP(paramsFor(mc, dt)), RA = RM || R;
+  P.p3T = p3T; Pm.srcEl = hasSource ? (image || video) : null;
   const headOn = headSrc && RA.head && RA.head.ready && mc.view !== 'head';
   // Long Movie: el montaje (dos vídeos que se turnan) es la imagen de entrada (de la capa principal o de una capa de efecto)
   const lmWant = mc.view === 'long' || lm.src || fxUsesLong();
@@ -1960,7 +1986,7 @@ function frame(now) {
     }
   }
   const hasLayers = layers.some(L => L.kind === 'video'), fxL = layers.filter(L => L.kind === 'fx');
-  const mainLive = hasSource || headOn || lmOn || mc.view === 'head' || mc.view === 'world';
+  const mainLive = hasSource || headOn || lmOn || mc.view === 'head' || mc.view === 'world' || mc.view === 'p3d';
   if (!fxL.length) {
     if (mL) mL.outTex = null;
     if (!mainLive && !hasLayers) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }

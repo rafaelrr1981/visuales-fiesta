@@ -225,6 +225,9 @@ function rotY(a) { const c = Math.cos(a), s = Math.sin(a); return [c, 0, -s, 0, 
 function rotX(a) { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]; }
 function trans(x, y, z) { return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1]; }
 
+const FS_COPYR = `#version 300 es
+precision highp float; uniform sampler2D S; uniform vec2 res; out vec4 o;
+void main(){ float d = clamp(texture(S, gl_FragCoord.xy / res).r, 0.0, 1.0); o = vec4(d, d, d, 1.0); }`;
 const NEUTRAL = { mirror: 0, bgReal: 0, contrast: 1, saturation: 1, hue: 0, temp: 0, gammaOut: 1, mesa: 0, mesa2: 0, black: 0, bloom: 0, chroma: 0, vignette: 0, grain: 0, strobe: 0, lv: null, invert: 0, kaleido: 0, master: 1 };
 export class Renderer {
   constructor(gl, net) {
@@ -398,7 +401,7 @@ export class Renderer {
   draw(P, W, H, t, layers) {
     const gl = this.gl;
     this.ensureOut(W, H);
-    if (this.grid || P.view === 'head' || P.view === 'world' || P.view === 'spectro' || P.view === 'synth') this.drawScene(P, W, H, t);
+    if (this.grid || P.view === 'head' || P.view === 'world' || P.view === 'spectro' || P.view === 'synth' || P.view === 'p3d') this.drawScene(P, W, H, t);
     else { gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
     const useLayers = layers && layers.some(L => (L.kind === 'video' && L.visible) || (L.maskTex && L.visible)) || (layers && layers.some(L => L.kind === 'main' && (!L.visible || L.opacity < 1 || L.mode)));
     const src = useLayers ? this.composite([...layers].reverse(), W, H) : this.outT;
@@ -409,6 +412,35 @@ export class Renderer {
     this.post(P, W, H, t, src, P.mesa2 ? this.mesa2.target(W, H) : aT);
     if (P.mesa2) this.mesa2.run(P, W, H, t, aT);
     if (P.mesa) this.analog.run(P, W, H, t);
+  }
+  // Visuales 2 · Partículas 3D: three.js (WebGPU) dibuja en su propio lienzo y aquí se copia a la textura del efecto
+  drawP3D(P, W, H, t) {
+    const gl = this.gl;
+    if (!this.p3d) { this.p3d = 'cargando';
+      // primero WebGPU; si este navegador no deja copiar su lienzo a la app, se repite con WebGL2 (siempre se puede copiar)
+      import('./p3d.js').then(async m => { let p = await m.P3D.create().catch(() => null);
+        if (!p || !this.p3dCopyOK(p.probe(64, 32))) { if (p) p.dispose(); p = await m.P3D.create({ webgl: true }); }
+        this.p3d = p; }).catch(e => { this.p3d = 'error'; this.p3dErr = e; console.warn('Partículas 3D', e); }); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb);
+    if (typeof this.p3d !== 'object') { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
+    const now = performance.now(), dt = this.p3dT ? Math.min(0.1, (now - this.p3dT) / 1000) : 1 / 60; this.p3dT = now; this.p3dN = (this.p3dN || 0) + 1;
+    const cv = this.p3d.frame(P, W, H, t, dt, { touch: P.p3T, srcEl: P.srcEl, depth: () => (this.p3dN % 2 && this.p3dDep) ? this.p3dDep : (this.p3dDep = this.readProx()) });
+    gl.bindTexture(gl.TEXTURE_2D, this.outT.t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    try { gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, cv); } catch (e) { console.warn(e); }
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  }
+  p3dCopyOK(cv) { const gl = this.gl, t = gl.createTexture(), fb = gl.createFramebuffer(), px = new Uint8Array(4);
+    try { gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.readPixels(8, 8, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
+    catch (e) { console.warn(e); } finally { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.deleteTexture(t); }
+    return px[0] > 200 && px[1] < 60; }
+  // profundidad de la cámara en pequeño (96×96, 8 bits) para las partículas que salen de la imagen
+  readProx(n = 96) {
+    const gl = this.gl; if (!this.pCopyR) this.pCopyR = compile(gl, FULLSCREEN_VS, FS_COPYR);
+    if (!this.pxS) { this.pxS = makeTarget(gl, n, n, 'RGBA8', gl.LINEAR); this.pxBuf = new Uint8Array(n * n * 4); }
+    gl.useProgram(this.pCopyR.p); gl.disable(gl.BLEND); this.bind(0, this.prox[this.pi].t, this.pCopyR.u.S); gl.uniform2f(this.pCopyR.u.res, n, n);
+    this.quad(this.pCopyR, this.pxS, n, n); gl.readPixels(0, 0, n, n, gl.RGBA, gl.UNSIGNED_BYTE, this.pxBuf);
+    return { data: this.pxBuf, w: n, h: n };
   }
   // Visuales 2 · capas de efecto: dibuja el preset completo (escena + posprocesado + Mesa) en una textura propia
   // en vez de en la pantalla, para mezclarlo después con las demás capas
@@ -425,6 +457,7 @@ export class Renderer {
     const gl = this.gl;
     if (P.view && P.view.startsWith('ar-')) P = { ...P, view: 'camera' };
     if (P.view === 'head') { if (!this.head) this.head = new Head3D(gl, this); this.head.draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'p3d') { this.drawP3D(P, W, H, t); return; }
     if (P.view === 'long') { if (!this.long) this.long = new LongMovie(gl, this); this.long.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'grow') { if (!this.grow) this.grow = new Growth(gl, this); this.grow.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'face') { if (!this.face) this.face = new FaceScan(gl, this); this.face.draw(P, W, H, t, this.outT); return; }

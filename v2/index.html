@@ -543,7 +543,7 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
   </div>
   <div class="tabs" role="tablist">
     <button class="ib" data-sec="lib" data-tab="projects" data-ico="folder" aria-label="Proyectos"></button><button class="ib" data-sec="lib" data-tab="favs" data-ico="heart" aria-label="Favoritos"></button><button class="ib on" data-sec="lib" data-tab="presets" data-ico="grid" aria-label="Presets"></button>
-    <button data-sec="fx" data-tab="cloud">Nube 3D</button><button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button><button data-sec="fx" data-tab="circ">Circuito</button><button data-sec="fx" data-tab="create">Create</button><button data-sec="fx" data-tab="world">Mundos</button><button data-sec="fx" data-tab="spectro">Espectro</button><button data-sec="fx" data-tab="synth">Sintetizador</button>
+    <button data-sec="fx" data-tab="cloud">Nube 3D</button><button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button><button data-sec="fx" data-tab="circ">Circuito</button><button data-sec="fx" data-tab="create">Create</button><button data-sec="fx" data-tab="world">Mundos</button><button data-sec="fx" data-tab="spectro">Espectro</button><button data-sec="fx" data-tab="synth">Sintetizador</button><button data-sec="fx" data-tab="p3d">Partículas 3D</button>
     <button class="ib" data-sec="scene" data-tab="layers" data-ico="layers" aria-label="Capas"></button><button class="ib" data-sec="scene" data-tab="source" data-ico="camera" aria-label="Fuente"></button><button class="ib" data-sec="scene" data-tab="audio" data-ico="speaker" aria-label="Audio"></button><button class="ib" data-sec="scene" data-tab="params" data-ico="sliders" aria-label="Ajustes"></button>
   </div>
   <div class="body">
@@ -766,6 +766,21 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
       <div class="sycols"><input type="color" data-k="syC1"><input type="color" data-k="syC2"><input type="color" data-k="syC3"><input type="color" data-k="syC4"><input type="color" data-k="syBg"><span class="note" style="margin:0">4 colores y fondo</span></div>
       <div id="syfaders"></div>
       <p class="note">Sintetizador de vídeo: una forma lenta (ondas, ruido, química) dobla unas líneas finas y una segunda rejilla casi igual crea el moiré. Cada mando tiene su botón ♪: tócalo para que siga a los graves, medios, agudos, el bombo o una onda lenta, y ajusta cuánto con la barra que aparece debajo (a la izquierda, al revés).</p>
+    </section>
+    <section class="pane" id="p-p3d">
+      <h3>Presets de Partículas 3D</h3>
+      <div class="tgrid" id="p3plist"></div>
+      <div class="btns" id="p3modes"></div>
+      <div class="btns" id="p3renders"></div>
+      <div class="btns" id="p3cby"></div>
+      <div class="btns" id="p3pals"></div>
+      <div class="btns" id="p3shapes"></div>
+      <label class="chk"><input type="checkbox" id="p3auto"> Cambiar de figura sola</label>
+      <label class="chk"><input type="checkbox" id="p3mkick"> Cambiar de figura con el bombo</label>
+      <div class="btns"><button id="p3reset" class="primary">Reiniciar partículas</button></div>
+      <p class="note" id="p3status"></p>
+      <div id="p3knobs"></div>
+      <p class="note">Hasta un millón de partículas calculadas en la tarjeta gráfica (WebGPU; si el navegador no lo tiene, WebGL2) y dibujadas en 3D: puntos de luz, estelas que siguen su velocidad, o cubos y esferas con luces de la paleta. Flujo y Cuerpo usan ruido de rotacional (remolinos de humo); Lorenz, Aizawa, Thomas y Halvorsen son atractores extraños; Formas se agrupa en figuras que cambian con el bombo. Con un dedo sobre la imagen atraes las partículas (con «Fuerza del dedo» en negativo, las repeles); pellizco = distancia, dos dedos arriba/abajo = turbulencia y a los lados = ángulo, girar dos dedos = velocidad. «Desenfoque» hace grandes y tenues las que están fuera de la distancia de foco, como una lente.</p>
     </section>
     <section class="pane" id="p-circ">
       <h3>Presets de Circuito</h3>
