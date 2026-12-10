@@ -19,6 +19,7 @@ import { LongMovie } from './longmovie.js';
 import { Circuit } from './circuit.js';
 import { World } from './worlds.js';
 import { Diorama } from './diorama.js';
+import { PixelFX } from './pfx.js';
 import { FS_FX, VS_LINES, FS_LINES, VS_VOX, FS_VOX, FS_SCAN, makeGlyphAtlas } from './fx.js';
 const FS_POST = `#version 300 es
 precision highp float;
@@ -267,6 +268,8 @@ void main(){
 }`;
 
 export class Renderer {
+  // Pixel FX: un único motor para toda la app (todas las capas comparten el mismo contexto WebGL)
+  get pfx() { return Renderer._pfx || (Renderer._pfx = new PixelFX(this.gl)); }
   constructor(gl, net) {
     this.gl = gl; this.net = net;
     this.pProx = compile(gl, FULLSCREEN_VS, FS_PROX); this.pBand = compile(gl, FULLSCREEN_VS, FS_BAND); this.pSmall = compile(gl, FULLSCREEN_VS, FS_SMALL);

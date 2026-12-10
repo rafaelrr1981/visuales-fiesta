@@ -1,6 +1,9 @@
 import './v2data.js';
 import { RemoteCams } from './remote.js';
 import { Places, makePlace, STYLES, styleOpts, learnStyle, thumb } from './lugares.js';
+import { CLIMAS } from './diorama.js';
+import { CLIMA, RAFAGAS, TRANSICIONES } from './pfx.js';
+import { PFX_CATS } from './pfxcat.js';
 import { DepthNet } from './depth.js';
 import { DetailDepth } from './detail.js';
 import { ARMode } from './ar.js';
@@ -1282,7 +1285,7 @@ lrify($('p-presets'), 'Presets'); lrify($('p-projects'), 'Proyectos'); lrify($('
 const MODS = { lib: ['p-presets', 'p-projects'], scene: ['p-layers', 'p-source', 'p-audio'] };
 const famPane = () => 'p-' + (FXTAB[famOf(cur)] || 'cloud');
 let curSec = null, lastFamPane = null; const secScroll = {};
-function paneIds(sec) { return sec === 'fx' ? [famPane(), 'p-params', 'p-music'] : MODS[sec] || []; }
+function paneIds(sec) { return sec === 'fx' ? [famPane(), 'p-params', 'p-music', 'p-pfx'] : MODS[sec] || []; }
 function showSec(sec) {
   if (curSec) secScroll[curSec] = sheetBody.scrollTop;
   curSec = sec; store.set('lrSec', sec); closeDD();
@@ -1427,6 +1430,9 @@ const gest = new Gestures(canvas, ev => {
     if (ev.n === 1 && isWorld(cur) && R && R.world && ev.x != null) { const r = canvas.getBoundingClientRect(), res = R.world.hit((ev.x - r.left) / r.width, (ev.y - r.top) / r.height);
       if (res) { if (res.remove) removeWorldItem(res.remove.id); return; } }
     if (ev.n !== 1 || (cur.view === 'cflow' && cur.cfFinger)) return;
+    // Pixel FX: con el panel escondido, tocar la pantalla lanza el efecto elegido donde está el dedo (arriba del todo, el panel)
+    if (pfxCfg.tap && pfxCfg.on && document.body.classList.contains('hidden') && $('sheet').classList.contains('closed') && ev.x != null) { const r = canvas.getBoundingClientRect(), fy = (ev.y - r.top) / r.height;
+      if (fy > 0.12) { pfxFire(pfxCfg.pick, (ev.x - r.left) / r.width, fy); return; } }
     if (!$('sheet').classList.contains('closed')) $('sheet').classList.add('closed');
     else if (document.body.classList.contains('hidden')) poke(); else document.body.classList.add('hidden');
     return;
@@ -2033,6 +2039,7 @@ function frame(now) {
     for (const L of fxL) L.outTex = L.visible ? drawFx(L, L === activeL ? P : frameP(paramsFor(L.ctx.cur, dt)), W, H, now, lmEl).t : null;
     RA.present(layers, W, H, now / 1000); grabProjThumb();
   }
+  try { pfxFrame(W, H, P0.lv); } catch (e) { if (!window.__pfxErr) { window.__pfxErr = 1; console.warn('Pixel FX', e); } }
   if (proj.on) proj.afterDraw();
   cpuAcc += performance.now() - c0; perfAcc += dt; perfN++;
   if (now - perfT > 2000) { // calidad automática: baja o sube la resolución para mantener la fluidez
@@ -2222,7 +2229,7 @@ if (new URLSearchParams(location.search).has('sig')) Object.assign(window, { __R
 renderRC();
 
 // ---------- Visuales 2 · Lugares (dioramas de pixel art) ----------
-const DIO_CAMS = ['Automática', 'Avance', 'Deslizar', 'Giro', 'Grúa', 'Maqueta', 'Quieta'], DIO_TRANS = ['Mezcla', 'Píxeles', 'Tramado', 'Puerta', 'Barrido'], DIO_COLS = [[128, 'Grueso'], [160, 'Medio'], [192, 'Normal'], [240, 'Fino'], [288, 'Muy fino']];
+const DIO_CAMS = ['Automática', 'Avance', 'Deslizar', 'Giro', 'Grúa', 'Maqueta', 'Quieta'], DIO_TRANS = ['Mezcla', 'Píxeles', 'Tramado', 'Puerta', 'Barrido', 'Iris', 'Estrella', 'Diamantes', 'Bloques', 'Cristal', 'Tajo', 'Tele', 'Persianas', 'Fuego', 'Glitch'], DIO_COLS = [[128, 'Grueso'], [160, 'Medio'], [192, 'Normal'], [240, 'Fino'], [288, 'Muy fino']];
 let dioList = [], dioBusy = false, dioLive = null;
 const dioSet = list => { dioList = list; Renderer.places = list.length ? list : dioLive ? [dioLive] : []; renderDioList(); };
 const dioFx = () => (R && R.dio) || null;
@@ -2231,12 +2238,14 @@ buildKnobs('dioknobs', DIO_PARAMS);
 function dioBtns(id, list, set) { const box = $(id); box.innerHTML = ''; list.forEach(([v, n]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.dataset.v = v; b.onclick = () => { set(v); markDio(); }; box.appendChild(b); }); }
 dioBtns('diocams', DIO_CAMS.map((n, i) => [i, n]), v => { cur.dioCam = +v; dirty(); });
 dioBtns('diotrans', DIO_TRANS.map((n, i) => [i, n]), v => { cur.dioTrans = +v; dirty(); });
+dioBtns('dioclima', CLIMAS.map(([, n], i) => [i, n]), v => { cur.dioClima = +v; dirty(); });
 dioBtns('diostyles', STYLES.map(s => [s.id, s.name]), v => { if (v === 'propio' && !store.get('dioStyle', null)) { toast('Primero: «Aprender un estilo de mis imágenes»'); return; } store.set('dioCfg', { ...dioCfg(), style: v }); toast('Estilo para las fotos nuevas. «Volver a pixelar todo» lo aplica a las que ya tienes'); });
 dioBtns('diocols', DIO_COLS, v => { store.set('dioCfg', { ...dioCfg(), cols: +v }); toast('Detalle para las fotos nuevas. «Volver a pixelar todo» lo aplica a las que ya tienes'); });
 $('dioauto').onchange = () => { cur.dioAuto = $('dioauto').checked ? 1 : 0; dirty(); };
 function markDio() { if (!isDio(cur)) return; const c = dioCfg();
   [...$('diocams').children].forEach(b => b.classList.toggle('on', +b.dataset.v === Math.round(cur.dioCam || 0)));
   [...$('diotrans').children].forEach(b => b.classList.toggle('on', +b.dataset.v === Math.round(cur.dioTrans || 0)));
+  [...$('dioclima').children].forEach(b => b.classList.toggle('on', +b.dataset.v === Math.round(cur.dioClima || 0)));
   [...$('diostyles').children].forEach(b => b.classList.toggle('on', b.dataset.v === c.style));
   [...$('diocols').children].forEach(b => b.classList.toggle('on', +b.dataset.v === c.cols));
   $('dioauto').checked = (cur.dioAuto ?? 1) > 0.5; renderDioList(); }
@@ -2280,3 +2289,65 @@ async function dioSnap(save) { if (dioBusy) return; if (!hasSource) { if (save) 
 setInterval(() => { if (!isDio(cur) || dioList.length || !hasSource) return; if (!dioLive || Date.now() - dioLive.t > Math.max(8000, (cur.dioSecs ?? 10) * 1000)) dioSnap(false); }, 1500);
 Places.list().then(dioSet).catch(e => console.warn('Lugares', e));
 if (new URLSearchParams(location.search).has('test')) Object.assign(window, { __dio: { make: dioMake, set: dioSet, list: () => dioList, put: p => Places.put(p), fx: dioFx, snap: dioSnap, add: dioAddFiles } });
+// ---------- Pixel FX: los 244 efectos de pixel art de pixelfx (patch-gg, MIT) encima de cualquier visual ----------
+// Se calculan en segundo plano (pfxworker.js) y se dibujan al final, sin pasar por los filtros: píxeles nítidos.
+const PFX_DEF = { on: false, clima: 0, beat: 0, every: 4, grid: 180, tint: 0, tap: 1, pick: 'explosions/firework-burst' };
+let pfxCfg = { ...PFX_DEF, ...store.get('pfx', {}) };
+const pfxS = { amb: [], key: '', kicks: 0, k0: 0, cat: 'explosions' };
+const PFX_BEAT = [['', 'Nada'], ['fuegos', 'Fuegos artificiales'], ['fiesta', 'Fiesta'], ['explosiones', 'Explosiones'], ['rayos', 'Rayos'], ['magia', 'Magia'], ['monedas', 'Monedas y premios']];
+const PFX_GRID = [[120, 'Píxel grande'], [180, 'Normal'], [270, 'Píxel fino']];
+const pfxEng = () => (R && R.pfx) || null;
+const pfxName = id => { for (const c of PFX_CATS) { const f = c.fx.find(x => x[0] === id); if (f) return f[1]; } return id; };
+function pfxRamp() { const L = h => { const n = parseInt(h.slice(1), 16); return (n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11; };
+  const c = (cur.palette || []).filter(x => /^#[0-9a-f]{6}$/i.test(x)).sort((a, b) => L(a) - L(b)); return c.length ? [...c, '#ffffff'] : null; }
+const pfxOpts = (o = {}) => { if (pfxCfg.tint) { const r = pfxRamp(); if (r) o.palette = r; } o.seed = o.seed ?? ((Math.random() * 999) | 0); return o; };
+const pfxGridSize = (W, H) => { const gh = pfxCfg.grid || 180; return [Math.max(64, Math.round(gh * W / H)), gh]; };
+// lanza un efecto: en (fx, fy) (0..1 de la pantalla) o en su sitio natural; el clima se pone de fondo y las transiciones tapan la pantalla
+function pfxFire(id, fx, fy) { const X = pfxEng(); if (!X || !id) return;
+  if (id.startsWith('weather/')) { const i = CLIMA.findIndex(c => c[0] === id); pfxCfg.clima = pfxCfg.clima === i ? 0 : i; if (pfxCfg.clima) pfxCfg.on = true; pfxSave(); return; }
+  if (id.startsWith('transitions/')) { X.size('screenT', 320, 180); X.play(id, pfxOpts({ x: 0, y: 0, focus: [Math.round((fx ?? 0.5) * 320), Math.round((fy ?? 0.5) * 180)] }), 'screenT'); return; }
+  const [gw, gh] = pfxGridSize(canvas.width || 16, canvas.height || 9); X.size('screen', gw, gh);
+  const rocket = /firework-rocket|rocket-launcher/.test(id), x = (fx ?? (0.15 + 0.7 * Math.random())) * gw, y = rocket && fy == null ? gh : (fy ?? (0.28 + 0.3 * Math.random())) * gh;
+  const crit = id.startsWith('critters/'); X.play(id, pfxOpts({ x, y }), 'screen', crit ? { life: 6 } : {}); }
+function pfxFrame(W, H, lv) { const X = Renderer._pfx || (pfxCfg.on ? pfxEng() : null); if (!X) return;
+  const [gw, gh] = pfxGridSize(W, H); X.size('screen', gw, gh); X.size('screenT', 320, 180);
+  const cl = pfxCfg.on ? (CLIMA[pfxCfg.clima] || CLIMA[0])[0] : '', key = cl + '|' + gw + 'x' + gh;
+  if (key !== pfxS.key) { for (const h of pfxS.amb) X.stop(h); pfxS.amb = cl ? X.tile(cl, 'screen', gw, gh, pfxOpts({ seed: 3, haze: 0.3 }), { z: -1 }) : []; pfxS.key = key; }
+  const k = lv && lv[3] || 0, hit = k > 0.5 && pfxS.k0 <= 0.5; pfxS.k0 = k;
+  if (hit && pfxCfg.on && pfxCfg.beat) { pfxS.kicks++; const set = RAFAGAS[PFX_BEAT[pfxCfg.beat][0]];
+    if (set && pfxS.kicks % Math.max(1, Math.round(pfxCfg.every || 4)) === 0) pfxFire(set[(Math.random() * set.length) | 0]); }
+  X.tick(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); X.drawOver('screen', null, W, H); X.drawOver('screenT', null, W, H); }
+function pfxSave() { store.set('pfx', pfxCfg); markPfx(); }
+(() => { const pane = document.createElement('section'); pane.className = 'pane'; pane.id = 'p-pfx';
+  pane.innerHTML = `<h3>Pixel FX</h3><div class="mtop"><button id="pfxon">PIXEL FX: apagado</button><button id="pfxstop">Quitar efectos</button></div>
+    <p class="note" style="margin:6px 0 2px">Clima de fondo</p><div class="btns" id="pfxclima"></div>
+    <p class="note" style="margin:6px 0 2px">Con el bombo</p><div class="btns" id="pfxbeat"></div><div id="pfxevery"></div>
+    <p class="note" style="margin:6px 0 2px">Tamaño del píxel</p><div class="btns" id="pfxgrid"></div>
+    <label class="chk"><input type="checkbox" id="pfxtint"> Con los colores de la paleta del preset</label>
+    <label class="chk"><input type="checkbox" id="pfxtap"> Tocar la pantalla lanza el efecto elegido (con el panel escondido; para volver a ver el panel, toca arriba del todo)</label>
+    <h3>Galería de efectos</h3><div class="btns" id="pfxcats"></div><div class="btns pfxg" id="pfxlist"></div>
+    <p class="note">244 efectos de pixel art de pixelfx (código abierto, licencia MIT) calculados en segundo plano y dibujados encima de cualquier visual, sin pasar por los filtros, con los píxeles nítidos. El clima se repite en mosaico hasta cubrir la pantalla; «Con el bombo» lanza una ráfaga cada pocos golpes; en la galería cada botón lanza su efecto al momento y lo deja elegido para tocar la pantalla. Funciona sin conexión.</p>`;
+  sheetBody.appendChild(pane);
+  const btns = (id, list, get, set) => { const box = pane.querySelector('#' + id); list.forEach(([v, n], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.dataset.i = i; b.dataset.v = v;
+    b.onclick = () => { set(v, i); pfxSave(); }; box.appendChild(b); }); box._get = get; };
+  btns('pfxclima', CLIMA, () => pfxCfg.clima, (v, i) => { pfxCfg.clima = i; if (i) pfxCfg.on = true; });
+  btns('pfxbeat', PFX_BEAT, () => pfxCfg.beat, (v, i) => { pfxCfg.beat = i; if (i) pfxCfg.on = true; });
+  btns('pfxgrid', PFX_GRID.map(([v, n]) => [v, n]), () => PFX_GRID.findIndex(g => g[0] === pfxCfg.grid), v => { pfxCfg.grid = +v; });
+  btns('pfxcats', PFX_CATS.map(c => [c.id, c.name]), () => PFX_CATS.findIndex(c => c.id === pfxS.cat), v => { pfxS.cat = v; pfxList(); });
+  const ev = mkSlider({ label: 'Ráfaga cada (golpes)', min: 1, max: 16, step: 1, def: 4, get: () => pfxCfg.every, set: v => { pfxCfg.every = v; store.set('pfx', pfxCfg); }, fmt: v => Math.round(v) });
+  pane.querySelector('#pfxevery').appendChild(ev.el); pfxS.evDraw = ev.draw;
+  pane.querySelector('#pfxon').onclick = () => { pfxCfg.on = !pfxCfg.on; pfxSave(); };
+  pane.querySelector('#pfxstop').onclick = () => { const X = pfxEng(); if (X) { X.clear('screen'); X.clear('screenT'); } pfxS.key = ''; pfxCfg.clima = 0; pfxCfg.beat = 0; pfxSave(); };
+  pane.querySelector('#pfxtint').onchange = e => { pfxCfg.tint = e.target.checked ? 1 : 0; pfxS.key = ''; pfxSave(); };
+  pane.querySelector('#pfxtap').onchange = e => { pfxCfg.tap = e.target.checked ? 1 : 0; pfxSave(); };
+  pfxS.cat = PFX_CATS.find(c => c.fx.some(f => f[0] === pfxCfg.pick))?.id || 'explosions';
+})();
+function pfxList() { const box = $('pfxlist'); box.innerHTML = ''; const c = PFX_CATS.find(x => x.id === pfxS.cat) || PFX_CATS[0];
+  for (const [id, n] of c.fx) { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.dataset.v = id; b.title = id;
+    b.onclick = () => { if (!id.startsWith('weather/')) pfxCfg.pick = id; pfxFire(id); pfxSave(); }; box.appendChild(b); } markPfx(); }
+function markPfx() { const on = !!pfxCfg.on; $('pfxon').classList.toggle('on', on); $('pfxon').textContent = on ? 'PIXEL FX: encendido' : 'PIXEL FX: apagado';
+  for (const id of ['pfxclima', 'pfxbeat', 'pfxgrid', 'pfxcats']) { const box = $(id), k = box._get(); [...box.children].forEach((b, i) => b.classList.toggle('on', i === k)); }
+  [...$('pfxlist').children].forEach(b => b.classList.toggle('on', b.dataset.v === pfxCfg.pick || (b.dataset.v.startsWith('weather/') && CLIMA[pfxCfg.clima] && CLIMA[pfxCfg.clima][0] === b.dataset.v)));
+  $('pfxtint').checked = !!pfxCfg.tint; $('pfxtap').checked = !!pfxCfg.tap; if (pfxS.evDraw) pfxS.evDraw(); }
+pfxList(); lrify($('p-pfx'), 'Pixel FX', 'p-pfx', 0);
+if (new URLSearchParams(location.search).has('test')) window.__pfx = { cfg: () => pfxCfg, set: o => { Object.assign(pfxCfg, o); pfxS.key = ''; pfxSave(); }, fire: pfxFire, eng: pfxEng };

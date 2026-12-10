@@ -938,6 +938,7 @@ export const DIO_PARAMS = [
   { g: DG.v, k: 'dioNight', l: 'Noche', min: 0, max: 1, d: 0 },
   { g: DG.v, k: 'dioWarm', l: 'Atardecer', min: 0, max: 1, d: 0 },
   { g: DG.i, k: 'dioRes', l: 'Tamaño del píxel', min: 0.5, max: 1.6, d: 1 },
+  { g: DG.v, k: 'dioFx', l: 'Pixel FX (clima, bichos, fuegos)', min: 0, max: 1, d: 0.7 },
   { g: DG.i, k: 'dioLock', l: 'Paleta fija', min: 0, max: 1, d: 1 },
   { g: DG.i, k: 'dioRelief', l: 'Relieve', min: 1.5, max: 12, d: 5 },
   { g: DG.i, k: 'dioFov', l: 'Ángulo de la foto (°)', min: 35, max: 110, d: 65, step: 1 },
@@ -1030,7 +1031,7 @@ Object.assign(BASE, { vmode: 'field', vBg: '#050507', vAutoPulse: false, vAutoSe
 for (const p of P3D_PARAMS) BASE[p.k] = p.d;
 for (const p of SKEL_PARAMS) BASE[p.k] = p.d;
 for (const p of DIO_PARAMS) BASE[p.k] = p.d;
-Object.assign(BASE, { dioCam: 0, dioTrans: 0, dioAuto: 1 });
+Object.assign(BASE, { dioCam: 0, dioTrans: 0, dioAuto: 1, dioClima: 0 });
 Object.assign(BASE, { skStyle: 0, skBg: 1, skAcc: 0, skHands: true, skLabels: true, skGame: false, skAuto: true, skMode: 0, skAura: 1 });
 Object.assign(BASE, { p3Mode: 0, p3Render: 0, p3Shape: 0, p3ColorBy: 0, p3Auto: false, p3MorphKick: false, p3Bg: '#000000' });
 export const DEFAULTS = BASE;
@@ -1423,6 +1424,11 @@ export const FACTORY = [
     ['Atardecer', { dioWarm: 1, dioTrans: 3, dioMove: 0.5 }],
     ['Noche', { dioNight: 1, dioTrans: 2, dioMove: 0.45, bloom: 0.3 }],
     ['Postal quieta', { dioCam: 6, dioMove: 0.25, dioEvery: 32, dioSecs: 16, dioTrans: 2 }],
+    // con Pixel FX (pixelfx): clima en pixel art y transiciones de videojuego
+    ['Arcade', { dioParty: 0.75, dioNight: 0.35, dioTrans: 6, dioEvery: 8, dioFx: 1, bloom: 0.3 }],
+    ['Lluvia', { dioClima: 2, dioTrans: 8, dioMove: 0.5, dioWarm: 0, dioLife: 0.3 }],
+    ['Nieve', { dioClima: 3, dioTrans: 7, dioMove: 0.45, dioNight: 0.15 }],
+    ['Aurora', { dioClima: 10, dioNight: 1, dioTrans: 5, dioMove: 0.4, bloom: 0.3 }],
   ].map(([n, o]) => ({ name: 'Lugares · ' + n, ...BASE, view: 'dio', bloom: 0.12, vignette: 0.12, grain: 0, chroma: 0, ...o })),
 ];
 

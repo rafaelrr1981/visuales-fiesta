@@ -1,0 +1,5 @@
+pixelfx 0.3.1 (https://github.com/patch-gg/pixelfx), commit 5294518, copia fija para Visuales 2.
+src/ (núcleo y 244 efectos), licencia MIT (LICENSE y NOTICE.md). La fuente Patch Pixel de su galería NO se incluye.
+Cambios propios de Visuales 2 (marcados en el código con «Visuales 2»): opción `haze` (0–1, por defecto 1) en weather/rain, snow,
+fireflies, falling-leaves y storm, que atenúa la neblina de fondo pensada para su galería cuando el clima va encima de otra imagen.
+Herramientas (tools/) y documentación (docs/AUTHORING.md, docs/CATALOG.md) incluidas para crear efectos nuevos; ver .claude/skills/pixelfx.

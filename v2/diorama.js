@@ -111,7 +111,16 @@ function lookAt(e, c) {
 }
 const ease = u => u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
 const NEON = [[1, 0.24, 0.94], [0, 0.94, 1], [1, 0.9, 0], [0.22, 1, 0.08], [1, 0.48, 0], [0.55, 0.3, 1], [1, 0.18, 0.33], [0.03, 0.03, 0.1]];
-export const CAMS = ['auto', 'avance', 'deslizar', 'giro', 'grua', 'maqueta', 'quieta'], TRANS = ['mezcla', 'pixeles', 'tramado', 'puerta', 'barrido'];
+export const CAMS = ['auto', 'avance', 'deslizar', 'giro', 'grua', 'maqueta', 'quieta'], TRANS = ['mezcla', 'pixeles', 'tramado', 'puerta', 'barrido',
+  'iris', 'estrella', 'diamantes', 'bloques', 'cristal', 'tajo', 'tele', 'persianas', 'fuego', 'glitch'];
+// Pixel FX (pixelfx, MIT): transiciones de pantalla, clima, bichos y fuegos artificiales dibujados en pixel art encima del lugar
+const PFX_TR = { iris: ['transitions/iris', 2.2], estrella: ['transitions/star-iris', 2.2], diamantes: ['transitions/diamond-wipe', 2.0], bloques: ['transitions/pixel-dissolve', 2.2],
+  cristal: ['transitions/shatter-wipe', 2.8], tajo: ['transitions/slash-wipe', 1.7], tele: ['transitions/crt-off', 2.0], persianas: ['transitions/blinds', 2.0], fuego: ['transitions/burn-away', 3.0], glitch: ['transitions/glitch-wipe', 1.8] };
+export const CLIMAS = [['auto', 'Automático'], ['', 'Nada'], ['weather/rain', 'Lluvia'], ['weather/snow', 'Nieve'], ['weather/cherry-blossoms', 'Pétalos'], ['weather/falling-leaves', 'Hojas'],
+  ['weather/fireflies', 'Luciérnagas'], ['weather/shooting-stars', 'Estrellas fugaces'], ['weather/fog', 'Niebla'], ['weather/god-rays', 'Rayos de luz'], ['weather/aurora', 'Aurora'], ['weather/storm', 'Tormenta']];
+const FIRE_PALS = [['#2a0626', '#6a0f5a', '#c01f9e', '#ff3fd8', '#ff9be9', '#ffe1f8', '#ffffff'], ['#04213a', '#0a4f7a', '#0f8fc4', '#2fd6ff', '#9af0ff', '#e2fdff', '#ffffff'],
+  ['#2a1d00', '#6b4500', '#c08000', '#ffc21a', '#ffe680', '#fff7cf', '#ffffff'], ['#0b2a06', '#1c6410', '#33b01c', '#5cff3a', '#b4ff9a', '#ecffe2', '#ffffff'], ['#2e0606', '#7a1010', '#d0261c', '#ff5a3a', '#ffab8a', '#ffe6da', '#ffffff']];
+const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) / 4294967296; };
 
 export class Diorama {
   constructor(gl, R) {
@@ -219,8 +228,9 @@ export class Diorama {
     if (ci < 0) { const i = this.sh ? Math.min(this.lastIdx || 0, n - 1) : 0; this.sh = { id: this.places[i].id, t0: t, ...this.pick(P) }; ci = i; this.tr = null; }
     this.lastIdx = ci;
     const camP = Math.round(P.dioCam ?? 0); if (camP !== this.camP) { if (this.camP != null) this.sh = { ...this.sh, t0: t, ...this.pick(P) }; this.camP = camP; }   // cambio de cámara en el panel: se nota ya
-    if (this.want != null) { const w = this.want; this.want = null; if (typeof w === 'string') { const j = this.places.findIndex(p => p.id === w); if (j >= 0 && j !== ci) this.startTr(j, P, t); } else if (n > 1) this.startTr(w, P, t); }
-    if (!this.tr && n > 1 && (P.dioAuto ?? 1) > 0.5 && ((music && this.kicks >= every) || (!music && t - this.sh.t0 > secs))) this.startTr(ci + 1, P, t);
+    if (this.want != null && !this.cut) { const w = this.want; this.want = null; if (typeof w === 'string') { const j = this.places.findIndex(p => p.id === w); if (j >= 0 && j !== ci) this.startTr(j, P, t); } else if (n > 1) this.startTr(w, P, t); }
+    if (this.cut && t >= this.cut.at) { const j = this.places.findIndex(q => q.id === this.cut.id); if (j >= 0) { this.sh = { id: this.cut.id, t0: t, ...this.pick(P) }; this.kicks = 0; ci = j; } this.cut = null; }
+    if (!this.tr && !this.cut && n > 1 && (P.dioAuto ?? 1) > 0.5 && ((music && this.kicks >= every) || (!music && t - this.sh.t0 > secs))) this.startTr(ci + 1, P, t);
     const p = this.places[ci], [lw, lh] = this.lowSize(p, W, H, P), A = this.target(0, lw, lh);
     let uT = this.tr ? Math.min(1, Math.max(0, (t - this.tr.t0) / this.tr.d)) : 0; if (this.tr && typeof globalThis.__dioU === 'number') uT = globalThis.__dioU;
     if (this.tr && this.tr.typ === 2) { const f = uT; this.sh.fly = f; this.sh.fx = this.tr.fx; this.sh.fy = this.tr.fy; this.sh.fd = this.tr.fd; } else if (this.sh) this.sh.fly = 0;
@@ -241,12 +251,57 @@ export class Diorama {
     if ((P.dioParty ?? 0) > 0 || (P.dioNight ?? 0) > 0.3) for (const c of NEON) { if (np >= 64) break; pal.set(c, np * 3); np++; }
     gl.uniform3fv(up.pal, pal); gl.uniform1i(up.npal, np); gl.uniform1f(up.lock, P.dioLock ?? 1);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    try { this.pixelFx(P, W, H, t, p, lw, lh, kick, out); } catch (e) { if (!this.pfxErr) { this.pfxErr = 1; console.warn('Pixel FX en Lugares', e); } }
+  }
+  // lo que sabe Pixel FX de un lugar: cuánto cielo y agua tiene y dónde, y si es de dentro
+  info(p) { if (p._fx) return p._fx; const n = p.w * p.h, G = p.geo; let sky = 0, sy = 0, wat = 0, wx = 0, wy = 0, lit = 0;
+    for (let i = 0; i < n; i++) { const y = ((i / p.w) | 0) / p.h, x = (i % p.w) / p.w; if (G[i * 4 + 1] > 127) { sky++; sy = Math.max(sy, y); } if (G[i * 4 + 2] > 127) { wat++; wx += x; wy += y; } if (G[i * 4 + 3] > 127) lit++; }
+    return (p._fx = { sky: sky / n, skyBot: sky ? Math.min(0.7, sy) : 0.3, water: wat / n, wx: wat ? wx / wat : 0.5, wy: wat ? wy / wat : 0.8, light: lit / n, out: sky / n > 0.03, h: hash(p.id || p.name || '') }); }
+  pixelFx(P, W, H, t, p, lw, lh, kick, out) {
+    const amt = P.dioFx ?? 0.7, fx = this.R && this.R.pfx; if (!fx) return; fx.tick();
+    const k = Math.max(1, 180 / lh), gw = Math.round(lw * k), gh = Math.round(lh * k); fx.size('dio', gw, gh); fx.size('dioT', 320, 180); fx.size('dioC', gw * 2, gh * 2);
+    const I = this.info(p), night = (P.dioNight ?? 0) > 0.3, warm = (P.dioWarm ?? 0) > 0.4, party = (P.dioParty ?? 0) > 0.05;
+    // clima del lugar (en bucle y en mosaico); cambia con el lugar, la hora o el tamaño
+    const ci = Math.round(P.dioClima ?? 0), cl = (CLIMAS[ci] || CLIMAS[0])[0];
+    let want = [];
+    if (cl === 'auto') { if (night) { want.push('weather/fireflies'); if (I.out) want.push('weather/shooting-stars'); }
+      else if (warm && (I.out || I.light > 0.04)) want.push('weather/god-rays');
+      else if (!party) { if (!I.out && I.light > 0.05 && I.h < 0.5) want.push('weather/god-rays'); else if (I.out) { const r = I.h; if (r < 0.3) want.push('weather/cherry-blossoms'); else if (r < 0.55) want.push('weather/falling-leaves'); } } }
+    else if (cl) want.push(cl);
+    if (amt <= 0) want = [];
+    const key = want.join(',') + '|' + gw + 'x' + gh + '|' + (this.sh && this.sh.id);
+    if (this.fxAmb && this.fxAmb.length && !this.fxAmb.some(h => fx.isAlive(h))) this.fxKey = null;   // se quitaron (al volver de otro preset)
+    if (key !== this.fxKey) { for (const h of [...(this.fxAmb || []), ...(this.crit || [])]) fx.stop(h); this.crit = []; this.fxAmb = []; this.fxKey = key; for (const id of want) this.fxAmb.push(...fx.tile(id, 'dio', gw, gh, { seed: 1 + ((I.h * 97) | 0), haze: 0.2 }, { z: -1 })); }
+    // bichos de vez en cuando: murciélagos de noche, peces en el agua, mariposas de día
+    // (en una rejilla el doble de fina: pequeños, como en la escena; como mucho dos a la vez)
+    this.crit = (this.crit || []).filter(h => fx.isAlive(h));
+    if (amt > 0 && !this.tr && !this.cut && this.crit.length < 2) { if (this.critT == null) this.critT = t + 4;
+      if (t > this.critT) { this.critT = t + (26 - 14 * Math.min(1, amt)) * (0.7 + 0.6 * this.rnd()); const dir = this.rnd() < 0.5 ? 1 : -1, cw = gw * 2, ch = gh * 2, sd = (this.rnd() * 99) | 0;
+        let h = 0;
+        if (night) h = fx.play('critters/bat', { x: dir > 0 ? -50 : cw + 50, y: ch * Math.min(0.4, 0.1 + (I.out ? I.skyBot * 0.6 : 0.2) * this.rnd()), flip: dir < 0, seed: sd }, 'dioC', { mv: { vx: dir * (60 + 40 * this.rnd()), vy: 0, bob: 2.3, bobA: 18, x0: -70, x1: cw + 70 } });
+        else if (I.water > 0.03 && this.rnd() < 0.5) h = fx.play('critters/fish-school', { x: I.wx * cw, y: Math.min(ch * 0.93, I.wy * ch), seed: sd }, 'dioC', { life: 8 });
+        else if (!party) h = fx.play('critters/butterfly', { x: dir > 0 ? -50 : cw + 50, y: ch * (0.5 + 0.3 * this.rnd()), flip: dir < 0, seed: sd }, 'dioC', { mv: { vx: dir * (30 + 20 * this.rnd()), vy: -4, bob: 1.7, bobA: 22, x0: -70, x1: cw + 70 } });
+        if (h) this.crit.push(h); } }
+    // fiesta: fuegos artificiales y confeti con el bombo, en el cielo (o arriba si es de dentro)
+    if (kick && party && amt > 0) { this.fxKicks = (this.fxKicks || 0) + 1; const every = Math.max(1, Math.round(8 - 7 * Math.min(1, P.dioParty)));
+      if (this.fxKicks % every === 0) { const r = this.rnd(), x = gw * (0.15 + 0.7 * this.rnd()), top = gh * Math.max(0.18, I.out ? I.skyBot * 0.75 : 0.32), pal = FIRE_PALS[(this.rnd() * FIRE_PALS.length) | 0];
+        if (r < 0.62) fx.play('explosions/firework-burst', { x, y: top * (0.55 + 0.45 * this.rnd()), palette: pal, seed: (this.rnd() * 999) | 0 }, 'dio');
+        else if (r < 0.82) fx.play('explosions/firework-rocket', { x, y: gh, palette: pal, seed: (this.rnd() * 999) | 0 }, 'dio');
+        else fx.play('ui/confetti', { x, y: gh * 0.35, seed: (this.rnd() * 999) | 0 }, 'dio'); } }
+    const al = Math.min(1, 0.45 + 0.75 * amt); fx.drawOver('dioC', out.fb, W, H, [0, 0, 1, 1], al); fx.drawOver('dio', out.fb, W, H, [0, 0, 1, 1], al);
+    fx.drawOver('dioT', out.fb, W, H);
   }
   startTr(to, P, t) {
     const n = this.places.length; if (n < 2) return; to = ((to % n) + n) % n; const ci = this.places.findIndex(p => p.id === this.sh.id); if (to === ci) to = (to + 1) % n;
-    let typ = TRANS[Math.round(P.dioTrans ?? 0)] || 'mezcla'; if (typ === 'mezcla') typ = ['pixeles', 'tramado', 'puerta', 'barrido', 'pixeles'][(this.rnd() * 5) | 0];
+    let typ = TRANS[Math.round(P.dioTrans ?? 0)] || 'mezcla'; if (typ === 'mezcla') { const r = this.rnd(), pf = Object.keys(PFX_TR);
+      typ = r < 0.4 && this.R && this.R.pfx ? pf[(this.rnd() * pf.length) | 0] : ['pixeles', 'tramado', 'puerta', 'barrido', 'pixeles'][(this.rnd() * 5) | 0]; }
     // punto de fuga para «puerta»: la zona más lejana que no es cielo (el fondo de la habitación)
     let fx = 0.5, fy = 0.5, fd = 0; const p = this.places[ci]; if (p) { let best = 1e9, bi = 0; for (let i = 0; i < p.w * p.h; i++) { const x = i % p.w, y = (i / p.w) | 0, d = p.geo[i * 4] + 90 * Math.hypot(x / p.w - 0.5, y / p.h - 0.45); if (p.geo[i * 4 + 1] < 128 && d < best) { best = d; bi = i; } } fx = (bi % p.w + 0.5) / p.w; fy = (Math.floor(bi / p.w) + 0.5) / p.h; fd = p.geo[bi * 4] / 255; }
+    // transiciones de Pixel FX: tapan la pantalla, el lugar cambia de golpe mientras está tapada y se destapa
+    if (PFX_TR[typ] && this.R && this.R.pfx) { const [id, d] = PFX_TR[typ], X = this.R.pfx; X.clear('dioT'); X.size('dioT', 320, 180);
+      const ink = p ? this.tex(p).dark : [0.04, 0.04, 0.06], col = '#' + ink.map(v => Math.round(Math.min(1, v * 0.7) * 255).toString(16).padStart(2, '0')).join('');
+      X.play(id, { x: 0, y: 0, color: col, focus: [Math.round(fx * 320), Math.round(fy * 180)], seed: (this.rnd() * 999) | 0 }, 'dioT');
+      this.cut = { id: this.places[to].id, at: t + d * 0.47 }; return; }
     this.tr = { sh: { id: this.places[to].id, t0: t, ...this.pick(P) }, t0: t, d: typ === 'puerta' ? 1.8 : 1.1, typ: ['pixeles', 'tramado', 'puerta', 'barrido'].indexOf(typ), fx, fy, fd };
   }
   get cur() { return this.sh ? this.places.findIndex(p => p.id === this.sh.id) : -1; }
