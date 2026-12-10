@@ -27,34 +27,65 @@ export const PLAYER_COLS = ['#ff3df0', '#00f0ff', '#ffe600', '#39ff14', '#ff7a00
 export const SK_STYLES = ['Mocap', 'Neón', 'Huesos', 'Marcadores', 'Manga', 'Robot'];
 export const SK_BGS = ['Cámara', 'Cámara oscura', 'Negro', 'Cómic'];
 export const SK_ACCS = ['Nada', 'Corona', 'Aureola', 'Gorro de fiesta', 'Gafas pixel', 'Orejas de gato', 'Cuernos', 'Alas', 'Uno distinto a cada uno'];
+// «movimiento chulo»: golpes y patadas rápidos, saltos, brazos arriba y la estrella encienden a quien los hace
+export const SK_COOL = ['Fuego', 'Líquido', 'Electricidad', 'Aura de color', 'Al azar'];
+const COOL_AURA = [2, 3, 1, 0];   // tipo de aura de la silueta (render.js): 0 halo, 1 eléctrica, 2 fuego, 3 líquido
+// ráfaga de Pixel FX que sale donde ocurre el movimiento, según el estilo
+const COOL_PFX = [
+  { golpe: 'explosions/small-explosion', patada: 'explosions/small-explosion', salto: 'fire/flame-pillar', arriba: 'fire/fire-ring', estrella: 'explosions/firework-burst' },
+  { golpe: 'water/splash', patada: 'water/splash', salto: 'water/geyser', arriba: 'water/fountain', estrella: 'water/wave-crash' },
+  { golpe: 'lightning/zap-hit', patada: 'lightning/zap-hit', salto: 'lightning/thunderclap', arriba: 'lightning/lightning-strike', estrella: 'lightning/ball-lightning' },
+  { golpe: 'impacts/hit-spark', patada: 'impacts/crit-hit', salto: 'impacts/heavy-landing', arriba: 'arcane/mana-burst', estrella: 'holy/sunburst' }];
+const FIRE_STOPS = [[1, 0.97, 0.78], [1, 0.78, 0.25], [1, 0.38, 0.08], [0.72, 0.08, 0.03], [0.25, 0.02, 0.02]];
+// llamas: 8 manchas de luz ya pintadas (de blanco a rojo oscuro), más rápidas que pintar degradados en cada partícula
+let fireSpr = null;
+const FIRE_SPR = () => fireSpr || (fireSpr = Array.from({ length: 8 }, (_, i) => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), t = i / 7;
+  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, fireCol(t * 0.85, 1)); r.addColorStop(0.45, fireCol(Math.min(1, t * 0.85 + 0.15), 0.55)); r.addColorStop(1, fireCol(1, 0)); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c; }));
+const fireCol = (t, a) => { const f = Math.min(0.999, Math.max(0, t)) * (FIRE_STOPS.length - 1), i = f | 0, u = f - i, A = FIRE_STOPS[i], B = FIRE_STOPS[i + 1];
+  return `rgba(${(A[0] + (B[0] - A[0]) * u) * 255 | 0},${(A[1] + (B[1] - A[1]) * u) * 255 | 0},${(A[2] + (B[2] - A[2]) * u) * 255 | 0},${a.toFixed(3)})`; };
 
 // ---------- detector ----------
+// En algunos móviles la tarjeta gráfica falla con MediaPipe (se queda cargando, da errores o no encuentra a nadie): el
+// detector lo nota y pasa solo al procesador, y lo recuerda para la próxima vez («vf2.mpDlg»).
+const DLG_KEY = 'vf2.mpDlg', lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const tmo = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what + ': tiempo agotado')), ms))]);
 class Detector {
-  constructor() { this.state = 'off'; this.err = null; this.dlg = ''; this.ts = 0; this.np = 0; }
-  async init(maxP, masks = false) {
-    this.state = 'loading';
+  constructor() { this.state = 'off'; this.err = null; this.dlg = ''; this.ts = 0; this.np = 0; this.fails = 0; this.gen = 0; }
+  async init(maxP, masks = false, force = null) {
+    this.state = 'loading'; const gen = ++this.gen;
     try {
-      const V = await import(abs(MPT + 'vision_bundle.mjs'));
-      const fs = await V.FilesetResolver.forVisionTasks(abs(MPT + 'wasm')); this.V = V; this.fs = fs;
+      const V = this.V || await import(abs(MPT + 'vision_bundle.mjs'));
+      const fs = this.fs || await V.FilesetResolver.forVisionTasks(abs(MPT + 'wasm')); this.V = V; this.fs = fs;
       const mk = this.mk = (Cls, model, o, delegate) => Cls.createFromOptions(fs, { baseOptions: { modelAssetPath: abs(MPT + model), delegate }, runningMode: 'VIDEO', ...o });
       const po = { numPoses: maxP, minPoseDetectionConfidence: 0.45, minPosePresenceConfidence: 0.45, minTrackingConfidence: 0.45, outputSegmentationMasks: masks };
       const ho = { numHands: Math.min(8, maxP * 2), minHandDetectionConfidence: 0.45, minHandPresenceConfidence: 0.45, minTrackingConfidence: 0.45 };
-      let dlg = navigator.webdriver ? 'CPU' : 'GPU';
-      try { this.pose = await mk(V.PoseLandmarker, 'pose_landmarker_lite.task', po, dlg); } catch (e) { if (dlg === 'CPU') throw e; console.warn('Esqueletos: sin GPU, uso la CPU', e); dlg = 'CPU'; this.pose = await mk(V.PoseLandmarker, 'pose_landmarker_lite.task', po, dlg); }
-      try { this.hands = await mk(V.HandLandmarker, 'hand_landmarker.task', ho, dlg); } catch (e) { console.warn('Esqueletos: manos no disponibles', e); this.hands = null; }
-      this.dlg = dlg; this.np = maxP; this.masks = masks; this.state = 'ready';
-    } catch (e) { this.state = 'error'; this.err = e; console.warn('Esqueletos', e); }
+      let dlg = force || lsGet(DLG_KEY) || (navigator.webdriver ? 'CPU' : 'GPU');
+      // la tarjeta gráfica, con tiempo límite (en algunos móviles nunca termina de arrancar); si no, el procesador
+      const mkT = (Cls, m, o, d) => { const p = mk(Cls, m, o, d); return d === 'GPU' ? tmo(p, 20000, 'GPU').catch(e => { p.then(x => x.close()).catch(() => {}); throw e; }) : p; };
+      if (dlg === 'GPU') globalThis.__mpGpuAt = performance.now();
+      let pose; try { pose = await mkT(V.PoseLandmarker, 'pose_landmarker_lite.task', po, dlg); }
+      catch (e) { if (dlg === 'CPU') throw e; console.warn('Esqueletos: la tarjeta gráfica no arranca, uso el procesador', e); dlg = 'CPU'; lsSet(DLG_KEY, 'CPU'); pose = await mk(V.PoseLandmarker, 'pose_landmarker_lite.task', po, dlg); }
+      let hands = null; try { hands = await mkT(V.HandLandmarker, 'hand_landmarker.task', ho, dlg); } catch (e) { console.warn('Esqueletos: manos no disponibles', e); }
+      if (gen !== this.gen) { try { pose.close(); hands && hands.close(); } catch {} return; }   // otro arranque más nuevo ganó
+      this.pose = pose; this.hands = hands; this.dlg = dlg; this.np = maxP; this.masks = masks; this.fails = 0; this.readyAt = performance.now(); this.state = 'ready';
+    } catch (e) { if (gen === this.gen) { this.state = 'error'; this.err = e; console.warn('Esqueletos', e); } }
   }
+  // cambia de tarjeta gráfica a procesador (o al revés) sin parar la app
+  switchTo(dlg) { if (this.state === 'loading') return; console.warn('Esqueletos: cambio a', dlg === 'CPU' ? 'procesador' : 'tarjeta gráfica');
+    const old = [this.pose, this.hands, this.face]; this.pose = this.hands = this.face = null; this.faceState = null; for (const o of old) try { o && o.close(); } catch {}
+    this.init(this.np || 2, !!this.masks, dlg); }
+  ok() { this.fails = 0; }
+  bad(e) { console.warn(e); if (++this.fails >= 3 && this.state === 'ready') { const to = this.dlg === 'GPU' ? 'CPU' : 'GPU'; if (to === 'CPU') lsSet(DLG_KEY, 'CPU'); this.fails = 0; if (to === 'CPU' || !this.retried) { this.retried = to === 'GPU'; this.switchTo(to); } } }
   setMax(n) { if (this.state !== 'ready' || n === this.np) return; this.np = n; try { this.pose.setOptions({ numPoses: n }); this.hands && this.hands.setOptions({ numHands: Math.min(8, n * 2) }); } catch (e) { console.warn(e); } }
   setMasks(on) { if (this.state !== 'ready' || on === this.masks) return; this.masks = on; try { this.pose.setOptions({ outputSegmentationMasks: on }); } catch (e) { console.warn(e); } }
   stamp() { const t = Math.max(this.ts + 1, Math.floor(performance.now())); this.ts = t; return t; }
-  detectPose(src) { try { return this.pose.detectForVideo(src, this.stamp()); } catch (e) { console.warn(e); return null; } }
+  detectPose(src) { if (!this.pose) return null; try { const r = this.pose.detectForVideo(src, this.stamp()); this.ok(); return r; } catch (e) { this.bad(e); return null; } }
   // caras (solo para «Caras locas»): se carga la primera vez que hace falta, con los 52 gestos de la cara
   async initFace(n) { if (this.faceState) return; this.faceState = 'loading';
     try { this.face = await this.mk(this.V.FaceLandmarker, 'face_landmarker.task', { numFaces: Math.max(1, Math.min(6, n)), outputFaceBlendshapes: true, minFaceDetectionConfidence: 0.45, minFacePresenceConfidence: 0.45, minTrackingConfidence: 0.45 }, this.dlg); this.faceState = 'ready'; }
     catch (e) { console.warn('Esqueletos: caras no disponibles', e); this.faceState = 'error'; } }
   detectFace(src) { if (!this.face) return null; try { return this.face.detectForVideo(src, this.stamp()); } catch (e) { console.warn(e); return null; } }
-  detectHands(src) { if (!this.hands) return null; try { return this.hands.detectForVideo(src, this.stamp()); } catch (e) { console.warn(e); return null; } }
+  detectHands(src) { if (!this.hands) return null; try { const r = this.hands.detectForVideo(src, this.stamp()); this.ok(); return r; } catch (e) { this.bad(e); return null; } }
 }
 
 // ---------- filtro One Euro (quita el temblor sin retrasar los movimientos rápidos) ----------
@@ -308,6 +339,7 @@ const MIX = ['gorro', 'gato', 'aureola', 'gafas', 'cuernos', 'alas'];
 // ---------- el efecto completo ----------
 export class SkelFX {
   constructor() { this.cv = document.createElement('canvas'); this.x = this.cv.getContext('2d'); this.small = document.createElement('canvas'); this.aura = null; this.mver = 0; this.det = new Detector(); this.tr = new Tracker(); this.ft = new FaceTracker(); this.lastFace = 0; this.mot = null; this.groove = new Groove(); this.battle = new DanceBattle();
+    this.parts = []; this.events = [];
     this.lastPose = 0; this.lastHand = 0; this.lastSrcT = -1; this.fps = 0; this.dtc = 0; this.tone = null; this.wasGame = false; }
   get people() { return this.tr.people; }
   status() { const d = this.det; return d.state === 'error' ? 'No se pudo arrancar el detector: ' + ((d.err && d.err.message) || d.err) : d.state !== 'ready' ? 'Cargando el detector de cuerpos y manos… (la primera vez descarga unos 30 MB)' :
@@ -315,7 +347,7 @@ export class SkelFX {
   frame(P, W, H, t, dt, src) {
     const cv = this.cv, x = this.x, k = Math.min(W, H) / 720, maxP = Math.max(1, Math.min(6, Math.round(P.skMax ?? 4)));
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-    const game = !!P.skGame, auraMode = Math.round(P.skAura ?? 1), masksOn = auraMode >= 2 || (game && auraMode >= 1);
+    const game = !!P.skGame, auraMode = Math.round(P.skAura ?? 1), coolOn = (P.skCool ?? 0.8) > 0.01, masksOn = auraMode >= 2 || (auraMode >= 1 && (game || coolOn));
     if (this.det.state === 'off') this.det.init(maxP, masksOn); else { this.det.setMax(maxP); this.det.setMasks(masksOn); }
     const sw = src ? (src.videoWidth || src.naturalWidth || src.width || 0) : 0, shh = src ? (src.videoHeight || src.naturalHeight || src.height || 0) : 0, has = sw > 0 && shh > 0 && !(src.readyState < 2);
     // detección (cuerpos hasta 30 veces por segundo; manos —o caras en «Caras locas»— en los fotogramas siguientes)
@@ -333,6 +365,11 @@ export class SkelFX {
       else if (faceMode && this.det.face && now - this.lastFace > (vid ? 40 : 250)) { fr = this.det.detectFace(src); this.lastFace = now; }
       else if (P.skHands !== false && now - this.lastHand > (vid ? 45 : 250)) { hr = this.det.detectHands(src); this.lastHand = now; }
       if (pr || hr) this.tr.update(pr, hr, Math.max(dt, 1 / 120), sw / shh, P.skSmooth ?? 0.5);
+      // la tarjeta gráfica que no encuentra nunca a nadie (pasa en algunos móviles): se prueba el procesador; si este sí
+      // encuentra a alguien enseguida, se queda para siempre
+      if (pr) { const got = !!(pr.landmarks && pr.landmarks.length); this.nobody = got ? 0 : (this.nobody || 0) + dt;
+        if (got) { this.everSeen = true; if (this.cpuTrial && performance.now() - this.cpuTrial < 4000) { lsSet(DLG_KEY, 'CPU'); this.cpuTrial = 0; } }
+        else if (!this.everSeen && this.det.dlg === 'GPU' && !this.triedCPU && performance.now() - (this.det.readyAt || 0) > 9000 && this.nobody > 8) { this.triedCPU = true; this.cpuTrial = performance.now(); this.det.switchTo('CPU'); } }
       if (fr) this.ft.update(fr, Math.max(dt, 1 / 120), sw / shh, P.skSmooth ?? 0.5, this.tr.people);
       if (pr && pr.segmentationMasks) { try { this.packMasks(pr.segmentationMasks); } catch (e) { console.warn(e); } for (const m of pr.segmentationMasks) try { m.close(); } catch (e) {} }
       if ((this.fpsT = (this.fpsT || 0) + dt) > 1) { this.fps = this.dtc / this.fpsT; this.dtc = 0; this.fpsT = 0; }
@@ -351,6 +388,8 @@ export class SkelFX {
     const As = new Map(ppl.map(p => [p, anchors(p, k)]));
     if (game) this.battle.update(ppl, As, dt, this.groove, P, k);
     else for (const p of ppl) p.rank = 0;
+    // movimientos chulos: quién acaba de hacer algo espectacular (se enciende su silueta y su esqueleto)
+    this.coolMoves(ppl.filter(p => !p.faceOnly), P, dt, k, t);
     // auras: quién la lleva, de qué color y con cuánta fuerza (la pinta la tarjeta gráfica con la silueta de cada uno)
     this.auraFrame(ppl, P, game, auraMode, dt, has ? [ox, oy, sw * s, shh * s, mir ? 1 : 0] : null);
     // golpe de efecto: la imagen se congela un instante
@@ -378,11 +417,72 @@ export class SkelFX {
     for (const p of ppl) { const A = As.get(p), oo = { ...o, col: p.col }; x.globalAlpha = p.lost ? 1 - p.lost / 0.25 : 1;
       if (!p.faceOnly) (AVATARS[p.look?.avatar] || AVATARS[style]).draw(x, p, A, oo); x.globalAlpha = 1;
       const a = accOf(p); if (a && !ACCESSORIES[a].back && !(game && p.rank)) ACCESSORIES[a].draw(x, p, A, oo); }
+    this.drawCool(x, ppl.filter(p => !p.faceOnly), P, dt, k);
     if (o.hands) for (const h of this.tr.free) { x.save(); x.strokeStyle = '#fff'; x.lineWidth = 2 * k * o.th; x.lineCap = 'round'; handPath(x, h); x.stroke(); x.restore(); }
     if (game) this.battle.draw(x, ppl, As, W, H, k, t, P, cv);
-    else if (has && this.det.state !== 'ready') this.banner(x, W, H, k, this.det.state === 'error' ? 'Detector no disponible' : 'Cargando detector…');
+    else if (has && this.det.state !== 'ready') this.banner(x, W, H, k, this.det.state === 'error' ? 'Detector no disponible' : 'Cargando detector de cuerpos…');
+    else if (has && !ppl.length && (this.nobody || 0) > 2.5) this.banner(x, W, H, k, 'Buscando personas · que se vea el cuerpo');
+    else if (!has && (this.noSrc = (this.noSrc || 0) + dt) > 1.5) this.banner(x, W, H, k, 'Sin imagen: elige una cámara o un vídeo');
+    if (has) this.noSrc = 0;
     x.setTransform(1, 0, 0, 1, 0, 0);
     return cv;
+  }
+  // detecta los movimientos chulos con la velocidad de manos, pies y cadera (en cuerpos por segundo) en los últimos 0,12 s
+  coolMoves(ppl, P, dt, k, t) {
+    const amt = P.skCool ?? 0.8, sens = P.skCoolSens ?? 1, sty = Math.round(P.skCoolFx ?? 0); if (amt <= 0.01) { for (const p of ppl) p.cool = 0; return; }
+    for (const p of ppl) {
+      const c = p.c, v = p.vis, H = p.hist || (p.hist = []);
+      p.cool = Math.max(0, (p.cool || 0) - dt * 0.85); if (p.lost) continue;
+      const hip = [(c[46] + c[48]) / 2, (c[47] + c[49]) / 2], sho = [(c[22] + c[24]) / 2, (c[23] + c[25]) / 2], sz = Math.max(24 * k, Math.hypot(sho[0] - hip[0], sho[1] - hip[1]));
+      H.push([t, c[30], c[31], c[32], c[33], c[54], c[55], c[56], c[57], hip[0], hip[1]]); while (H.length > 2 && t - H[1][0] > 0.12) H.shift();
+      const o = H[0], span = t - o[0]; if (span < 0.06) continue;
+      const hvx = (hip[0] - o[9]) / span, hvy = (hip[1] - o[10]) / span; let best = 0, bj = -1;
+      [15, 16, 27, 28].forEach((j, i) => { if (v[j] < 0.5) return; const vx = (c[j * 2] - o[1 + i * 2]) / span - hvx, vy = (c[j * 2 + 1] - o[2 + i * 2]) / span - hvy, s = Math.hypot(vx, vy) / sz; if (s > best) { best = s; bj = j; } });
+      const now = t, ready = now - (p.coolAt || -9) > 0.45, thr = 4.3 / sens;
+      let ev = null;
+      if (best > thr && ready) ev = { kind: bj >= 27 ? 'patada' : 'golpe', x: c[bj * 2], y: c[bj * 2 + 1], s: Math.min(1, 0.6 + (best - thr) / thr * 0.6), j: bj };
+      else if (-hvy / sz > 2.3 / sens && ready && v[23] > 0.5 && v[24] > 0.5) ev = { kind: 'salto', x: (c[54] + c[56]) / 2, y: Math.max(c[55], c[57]), s: 0.9 };
+      // brazos arriba (las dos muñecas por encima de la cabeza) y la estrella (brazos y piernas bien abiertos): al entrar en la pose
+      const up = v[15] > 0.5 && v[16] > 0.5 && v[0] > 0.4 && c[31] < c[1] - sz * 0.15 && c[33] < c[1] - sz * 0.15;
+      const star = v[15] > 0.5 && v[16] > 0.5 && v[27] > 0.4 && v[28] > 0.4 && Math.abs(c[30] - c[32]) > sz * 2.3 && Math.abs(c[54] - c[56]) > sz * 1.15;
+      p.upT = up ? (p.upT || 0) + dt : 0; p.starT = star ? (p.starT || 0) + dt : 0;
+      if (!ev && p.upT > 0.3 && !p.upDone) { p.upDone = true; ev = { kind: 'arriba', x: (c[30] + c[32]) / 2, y: Math.min(c[31], c[33]) - sz * 0.2, s: 1 }; } if (!up) p.upDone = false;
+      if (!ev && p.starT > 0.25 && !p.starDone) { p.starDone = true; ev = { kind: 'estrella', x: sho[0], y: (sho[1] + hip[1]) / 2, s: 1 }; } if (!star) p.starDone = false;
+      if (!ev) continue;
+      p.coolAt = now; p.coolKind = sty < 4 ? sty : (Math.random() * 4) | 0; p.coolJ = ev.j ?? -1; p.cool = Math.max(p.cool, ev.s);
+      p.coolCol = p.coolKind === 1 ? '#3fd8ff' : p.coolKind === 0 ? '#ff7a1a' : p.col;
+      if (this.events.length < 12) this.events.push({ ...ev, fx: COOL_PFX[p.coolKind][ev.kind], col: p.coolCol, W: this.cv.width, H: this.cv.height });
+    }
+  }
+  // partículas sobre el esqueleto de quien hizo el movimiento: llamas, gotas, chispas eléctricas o destellos de su color
+  drawCool(x, ppl, P, dt, k) {
+    const amt = P.skCool ?? 0.8, ps = this.parts, R = Math.random;
+    if (amt > 0.01) for (const p of ppl) { const cl = p.cool || 0; if (cl < 0.04 || p.lost) continue; const c = p.c, kd = p.coolKind || 0;
+      const n = Math.min(14, Math.round(cl * amt * (kd === 2 ? 3 : 9) * dt * 60));
+      for (let i = 0; i < n && ps.length < 900; i++) {
+        // un punto al azar sobre un hueso (más en el brazo o la pierna que hizo el movimiento)
+        let b = POSE_BONES[(R() * POSE_BONES.length) | 0]; if (p.coolJ >= 0 && R() < 0.55) b = p.coolJ === 15 ? [13, 15] : p.coolJ === 16 ? [14, 16] : p.coolJ === 27 ? [25, 27] : [26, 28];
+        if (p.vis[b[0]] < 0.4 || p.vis[b[1]] < 0.4) continue; const u = R(), X = c[b[0] * 2] + (c[b[1] * 2] - c[b[0] * 2]) * u, Y = c[b[0] * 2 + 1] + (c[b[1] * 2 + 1] - c[b[0] * 2 + 1]) * u;
+        if (kd === 0) ps.push({ kd, x: X + (R() - 0.5) * 8 * k, y: Y, vx: (R() - 0.5) * 50 * k, vy: -(70 + 150 * R()) * k, a: 0, L: 0.45 + 0.45 * R(), s: (7 + 11 * R()) * k * (0.6 + 0.5 * cl) });
+        else if (kd === 1) ps.push({ kd, x: X, y: Y, vx: (R() - 0.5) * 110 * k, vy: -(20 + 110 * R()) * k, a: 0, L: 0.7 + 0.6 * R(), s: (3 + 5 * R()) * k, col: p.coolCol, px: X, py: Y });
+        else if (kd === 2) ps.push({ kd, x: X, y: Y, a: 0, L: 0.09 + 0.12 * R(), s: (25 + 45 * R()) * k, ang: R() * Math.PI * 2, col: p.col, seed: R() * 1e3 });
+        else ps.push({ kd, x: X, y: Y, vx: (R() - 0.5) * 30 * k, vy: -(15 + 45 * R()) * k, a: 0, L: 0.7 + 0.7 * R(), s: (2 + 4 * R()) * k, col: p.col });
+      } }
+    if (!ps.length) return;
+    x.save(); x.globalCompositeOperation = 'lighter'; x.lineCap = 'round';
+    for (let i = ps.length - 1; i >= 0; i--) { const q = ps[i]; q.a += dt; const f = q.a / q.L; if (f >= 1) { ps[i] = ps[ps.length - 1]; ps.pop(); continue; }
+      if (q.kd === 0) { q.vx *= 0.96; q.x += q.vx * dt + Math.sin(q.a * 9 + q.s) * 12 * k * dt; q.y += q.vy * dt; const r = q.s * (1 - f * 0.6);
+        x.globalAlpha = 0.9 * (1 - f); x.drawImage(FIRE_SPR()[Math.min(7, (f * 8) | 0)], q.x - r, q.y - r, r * 2, r * 2); x.globalAlpha = 1; }
+      else if (q.kd === 1) { q.px = q.x; q.py = q.y; q.vy += 520 * k * dt; q.x += q.vx * dt; q.y += q.vy * dt; const al = 1 - f * f;
+        x.strokeStyle = rgba(q.col, 0.55 * al); x.lineWidth = q.s * 1.6; x.beginPath(); x.moveTo(q.px - q.vx * 0.03, q.py - q.vy * 0.03); x.lineTo(q.x, q.y); x.stroke();
+        x.fillStyle = `rgba(235,250,255,${(0.75 * al).toFixed(3)})`; x.beginPath(); x.arc(q.x - q.s * 0.3, q.y - q.s * 0.3, q.s * 0.45, 0, 7); x.fill(); }
+      else if (q.kd === 2) { const al = 1 - f; let px = q.x, py = q.y; x.strokeStyle = rgba(q.col, 0.9 * al); x.lineWidth = 2.2 * k; x.beginPath(); x.moveTo(px, py);
+        for (let s = 1; s <= 5; s++) { const d = q.s * s / 5, j = (Math.sin(q.seed + s * 12.9) * 0.5) * q.s * 0.35; px = q.x + Math.cos(q.ang) * d - Math.sin(q.ang) * j; py = q.y + Math.sin(q.ang) * d + Math.cos(q.ang) * j; x.lineTo(px, py); }
+        x.stroke(); x.strokeStyle = `rgba(255,255,255,${(0.85 * al).toFixed(3)})`; x.lineWidth = 0.9 * k; x.stroke(); }
+      else { q.x += q.vx * dt; q.y += q.vy * dt; const al = Math.sin(f * Math.PI), r = q.s * (1 + Math.sin(q.a * 20) * 0.3); x.fillStyle = rgba(q.col, 0.9 * al);
+        x.beginPath(); x.moveTo(q.x, q.y - r * 2.2); x.lineTo(q.x + r * 0.5, q.y); x.lineTo(q.x, q.y + r * 2.2); x.lineTo(q.x - r * 0.5, q.y); x.closePath(); x.moveTo(q.x - r * 2.2, q.y); x.lineTo(q.x, q.y - r * 0.5); x.lineTo(q.x + r * 2.2, q.y); x.lineTo(q.x, q.y + r * 0.5); x.closePath(); x.fill(); }
+    }
+    x.restore();
   }
   motion(src, mir) {
     const vt = typeof src.currentTime === 'number' ? src.currentTime : -1; if (vt >= 0 && vt === this.mvt) return; this.mvt = vt;
@@ -405,7 +505,8 @@ export class SkelFX {
   auraFrame(ppl, P, game, mode, dt, xf) {
     const cols = new Float32Array(12), ints = new Float32Array(4), kinds = new Float32Array(4); let any = false;
     for (const p of this.tr.people) {
-      const a = mode === 0 ? null : game ? this.battle.auraOf(p, P) : mode >= 2 ? [p.col, 0.6, 0] : null;
+      let a = mode === 0 ? null : game ? this.battle.auraOf(p, P) : mode >= 2 ? [p.col, 0.6, 0] : null;
+      if (mode > 0 && (p.cool || 0) > 0.04) { const c = [p.coolCol || p.col, Math.min(1.5, p.cool * (P.skCool ?? 0.8) * 1.5), COOL_AURA[p.coolKind || 0]]; if (!a || c[1] >= a[1] * 0.8) a = c; }
       p.auraWant = a; p.auraF = Math.max(0, Math.min(1, (p.auraF || 0) + (a ? dt * 3 : -dt * 2.5)));
       if (a) p.auraLast = a; const L = a || p.auraLast;
       if (p.auraCh >= 0 && L && p.auraF > 0) { const n = parseInt(L[0].slice(1), 16), c = p.auraCh; cols[c * 3] = (n >> 16 & 255) / 255; cols[c * 3 + 1] = (n >> 8 & 255) / 255; cols[c * 3 + 2] = (n & 255) / 255;

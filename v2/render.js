@@ -257,13 +257,24 @@ void main(){
   vec4 rim = clamp(sd - core*0.6, 0.0, 1.0) * clamp(core*2.0, 0.0, 1.0);   // borde de luz por dentro del cuerpo
   float fl = 0.55 + 0.9*fbm(q*vec2(16.0, 5.0) + vec2(0.0, T*3.2));
   float el = smoothstep(0.47, 0.5, fbm(q*28.0 + vec2(T*7.0, -T*5.0))) * smoothstep(0.52, 0.49, fbm(q*28.0 + vec2(T*7.0, -T*5.0)) - 0.02);
-  vec3 col = vec3(0.0);
-  vec4 a = smoothstep(vec4(0.04), vec4(0.75), g*fl) * I;
-  vec4 e = E * (g*1.6) * (0.35 + 2.2*el) * I;
-  col += C0*(a.x*(1.0-E.x) + e.x) + vec3(1.0)*pow(a.x, 3.0)*0.9 + C0*rim.x*I.x*0.8;
-  col += C1*(a.y*(1.0-E.y) + e.y) + vec3(1.0)*pow(a.y, 3.0)*0.9 + C1*rim.y*I.y*0.8;
-  col += C2*(a.z*(1.0-E.z) + e.z) + vec3(1.0)*pow(a.z, 3.0)*0.9 + C2*rim.z*I.z*0.8;
-  col += C3*(a.w*(1.0-E.w) + e.w) + vec3(1.0)*pow(a.w, 3.0)*0.9 + C3*rim.w*I.w*0.8;
+  // tipos de aura (E, uno por persona): 0 halo de color, 1 eléctrica, 2 fuego que baña la silueta, 3 líquido que la cubre y gotea
+  bool fire = any(lessThan(abs(E - 2.0), vec4(0.5))), wet = any(lessThan(abs(E - 3.0), vec4(0.5)));
+  vec4 dn = vec4(0); float rip = 0.0, fla = 0.0;
+  if (wet) { float ws2 = 0.0; for (int i = 1; i <= 6; i++){ float f = float(i)/6.0; float w = 1.0 - f*0.8; dn += mk(s - vec2(sin(q.y*30.0 + T*2.0 + float(i))*R*0.06, R*f*1.5))*w; ws2 += w; } dn /= ws2;
+    rip = 0.5 + 0.5*sin((q.x*0.8 + q.y)*64.0 - T*5.0 + fbm(q*8.0 + T*0.5)*9.0); }
+  if (fire) fla = fbm(q*vec2(9.0, 3.5) + vec2(0.0, T*4.5));
+  vec3 col = vec3(0.0); vec3 Cs[4] = vec3[4](C0, C1, C2, C3);
+  for (int i = 0; i < 4; i++){
+    float Ik = I[i]; if (Ik <= 0.0) continue; float kd = E[i], gi = g[i], ci = core[i], ri = rim[i]; vec3 C = Cs[i];
+    if (kd < 1.5) { float a = smoothstep(0.04, 0.75, gi*fl) * Ik, w = clamp(kd, 0.0, 1.0), e = w * gi * 1.6 * (0.35 + 2.2*el) * Ik;
+      col += C*(a*(1.0 - w) + e) + vec3(1.0)*pow(a, 3.0)*0.9 + C*ri*Ik*0.8; }
+    else if (kd < 2.5) { float tongue = smoothstep(0.3, 0.85, fla + 0.25*fl - 0.2), up = clamp(acc[i]*1.3 - ci*0.35, 0.0, 1.0);
+      float t = clamp((up*fl*0.85 + ci*(0.12 + 0.6*tongue)) * min(Ik, 1.0) * 0.95, 0.0, 0.97);
+      vec3 fc = t < 0.35 ? mix(vec3(0.0), vec3(0.85, 0.1, 0.02), t/0.35) : t < 0.7 ? mix(vec3(0.85, 0.1, 0.02), vec3(1.0, 0.55, 0.06), (t - 0.35)/0.35) : mix(vec3(1.0, 0.55, 0.06), vec3(1.0, 0.95, 0.7), (t - 0.7)/0.3);
+      col += fc + vec3(1.0, 0.75, 0.35)*ri*min(Ik, 1.0)*0.45; }
+    else { float wetc = ci*(0.22 + 0.35*rip*rip), drip = clamp(dn[i]*1.3 - ci, 0.0, 1.0)*(0.55 + 0.45*fbm(q*vec2(34.0, 2.5) + vec2(0.0, -T*2.5)));
+      col += (C*0.85 + vec3(0.75, 0.92, 1.0)*pow(rip, 12.0)*ci*1.2)*(wetc + drip)*min(Ik, 1.0) + vec3(0.9, 0.97, 1.0)*ri*ri*Ik*0.7 + C*smoothstep(0.05, 0.6, gi)*Ik*0.35; }
+  }
   o = vec4(col, 1.0);
 }`;
 
@@ -481,6 +492,11 @@ export class Renderer {
     try { gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, cv); } catch (e) { console.warn(e); }
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     const au = this.skel.aura; if (au && au.on && au.data) this.drawAura(au, W, H, t);
+    // ráfagas de Pixel FX donde alguien hace un movimiento chulo (golpe, patada, salto, brazos arriba, estrella)
+    const ev = this.skel.events; if (ev && ev.length && (P.skCool ?? 0.8) > 0.01 && (P.skCoolPfx ?? 1) > 0.5) { const X = this.pfx, gh = 180, gw = Math.round(gh * W / H); X.size('skel', gw, gh);
+      for (const e of ev.splice(0)) if (e.fx) X.play(e.fx, { x: e.x / e.W * gw, y: e.y / e.H * gh, seed: (Math.random() * 999) | 0, flip: Math.random() < 0.5 }, 'skel'); }
+    else if (ev) ev.length = 0;
+    if (Renderer._pfx && Renderer._pfx.count('skel')) { const X = Renderer._pfx; X.size('skel', Math.round(180 * W / H), 180); X.tick(); X.drawOver('skel', this.outT.fb, W, H); }
   }
   drawAura(au, W, H, t) {
     const gl = this.gl; if (!this.pAura) { try { this.pAura = compile(gl, FULLSCREEN_VS, FS_AURA); } catch (e) { console.warn(e); this.pAura = 'x'; } }

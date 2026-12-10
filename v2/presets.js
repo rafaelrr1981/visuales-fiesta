@@ -945,7 +945,7 @@ export const DIO_PARAMS = [
   { g: DG.i, k: 'dioShade', l: 'Luz y sombra', min: 0, max: 1, d: 0 },
 ];
 // Esqueletos (Cara 3D) y la Batalla de baile
-const SKG = { e: 'Esqueleto', j: 'Batalla de baile' };
+const SKG = { e: 'Esqueleto', c: 'Movimiento chulo', j: 'Batalla de baile' };
 export const SKEL_PARAMS = [
   { g: SKG.e, k: 'skMax', l: 'Personas a la vez', min: 1, max: 6, d: 4, step: 1 },
   { g: SKG.e, k: 'skThick', l: 'Grosor', min: 0.2, max: 3, d: 1 },
@@ -955,6 +955,8 @@ export const SKEL_PARAMS = [
   { g: SKG.e, k: 'skDim', l: 'Oscurecer la cámara', min: 0, max: 1, d: 0.55 },
   { g: SKG.e, k: 'skSmooth', l: 'Suavizado', min: 0, max: 1, d: 0.5 },
   { g: SKG.e, k: 'skMusic', l: 'Reacción al bombo', min: 0, max: 2, d: 1 },
+  { g: SKG.c, k: 'skCool', l: 'Efecto al hacer un movimiento chulo', min: 0, max: 1, d: 0.8 },
+  { g: SKG.c, k: 'skCoolSens', l: 'Sensibilidad (qué cuenta como chulo)', min: 0.4, max: 2.5, d: 1 },
   { g: SKG.j, k: 'skRound', l: 'Duración de la ronda (s)', min: 15, max: 120, d: 40, step: 5 },
   { g: SKG.j, k: 'skPoses', l: 'Poses por ronda', min: 3, max: 20, d: 8, step: 1 },
   { g: SKG.j, k: 'skPoseT', l: 'Tiempo por pose (s)', min: 2, max: 10, d: 4, step: 0.5 },
@@ -1032,7 +1034,7 @@ for (const p of P3D_PARAMS) BASE[p.k] = p.d;
 for (const p of SKEL_PARAMS) BASE[p.k] = p.d;
 for (const p of DIO_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { dioCam: 0, dioTrans: 0, dioAuto: 1, dioClima: 0 });
-Object.assign(BASE, { skStyle: 0, skBg: 1, skAcc: 0, skHands: true, skLabels: true, skGame: false, skAuto: true, skMode: 0, skAura: 1 });
+Object.assign(BASE, { skStyle: 0, skBg: 1, skAcc: 0, skHands: true, skLabels: true, skGame: false, skAuto: true, skMode: 0, skAura: 1, skCoolFx: 0, skCoolPfx: 1 });
 Object.assign(BASE, { p3Mode: 0, p3Render: 0, p3Shape: 0, p3ColorBy: 0, p3Auto: false, p3MorphKick: false, p3Bg: '#000000' });
 export const DEFAULTS = BASE;
 // base de los presets de efectos de vídeo de Cara 3D: la cámara la ponen las escenas (sin giro continuo)
@@ -1181,13 +1183,13 @@ export const FACTORY = [
   { name: 'Cara · Escaneo', ...BASE, view: 'head', hdMode: 'scan', hdPal: 'Escáner', hdSpin: 14, hdSwing: 32, hdRelight: 0.35, hdTilt: 2, bloom: 0.2, vignette: 0.15 },
   { name: 'Cara · Escultura', ...BASE, view: 'head', hdMode: 'liso', hdPal: 'Mármol', hdLight: 1.15, hdSpec: 0.25, hdRim: 0.3, bloom: 0.15, vignette: 0.25 },
   { name: 'Cara · Holograma', ...BASE, view: 'head', hdMode: 'iris', hdPal: 'Holograma', hdWire: 0.35, hdWireN: 50, hdRim: 1.4, bloom: 0.5, vignette: 0.2 },
-  { name: 'Cara · Esqueletos', ...BASE, view: 'skel', skStyle: 0, skBg: 1, skDim: 0.6, skTrail: 0.25, bloom: 0.25, vignette: 0.15 },
-  { name: 'Cara · Esqueletos neón', ...BASE, view: 'skel', skStyle: 1, skBg: 2, skTrail: 0.6, skGlow: 1.3, skLabels: false, bloom: 0.7, vignette: 0.2, palette: PALETTES.Magenta },
-  { name: 'Cara · Esqueletos de huesos', ...BASE, view: 'skel', skStyle: 2, skBg: 1, skDim: 0.75, skGlow: 0.8, skLabels: false, skTrail: 0, bloom: 0.2, vignette: 0.35 },
-  { name: 'Cara · Esqueletos marcadores', ...BASE, view: 'skel', skStyle: 3, skBg: 1, skDim: 0.7, skNode: 1.2, skGlow: 0.6, skTrail: 0.15, bloom: 0.3, vignette: 0.2 },
-  { name: 'Cara · Esqueletos manga', ...BASE, view: 'skel', skStyle: 4, skBg: 3, skThick: 1, skLabels: false, skTrail: 0, bloom: 0, vignette: 0.1 },
-  { name: 'Cara · Esqueletos robot', ...BASE, view: 'skel', skStyle: 5, skBg: 1, skDim: 0.55, skLabels: false, skTrail: 0.2, bloom: 0.35, vignette: 0.2 },
-  { name: 'Cara · Esqueletos de fiesta', ...BASE, view: 'skel', skStyle: 1, skBg: 1, skDim: 0.45, skAcc: 8, skLabels: false, skTrail: 0.5, bloom: 0.5, vignette: 0.15, palette: PALETTES.Magenta },
+  { name: 'Cara · Esqueletos', ...BASE, view: 'skel', skCoolFx: 0, skStyle: 0, skBg: 1, skDim: 0.6, skTrail: 0.25, bloom: 0.25, vignette: 0.15 },
+  { name: 'Cara · Esqueletos neón', ...BASE, view: 'skel', skCoolFx: 2, skStyle: 1, skBg: 2, skTrail: 0.6, skGlow: 1.3, skLabels: false, bloom: 0.7, vignette: 0.2, palette: PALETTES.Magenta },
+  { name: 'Cara · Esqueletos de huesos', ...BASE, view: 'skel', skCoolFx: 0, skStyle: 2, skBg: 1, skDim: 0.75, skGlow: 0.8, skLabels: false, skTrail: 0, bloom: 0.2, vignette: 0.35 },
+  { name: 'Cara · Esqueletos marcadores', ...BASE, view: 'skel', skCoolFx: 1, skStyle: 3, skBg: 1, skDim: 0.7, skNode: 1.2, skGlow: 0.6, skTrail: 0.15, bloom: 0.3, vignette: 0.2 },
+  { name: 'Cara · Esqueletos manga', ...BASE, view: 'skel', skCoolFx: 3, skStyle: 4, skBg: 3, skThick: 1, skLabels: false, skTrail: 0, bloom: 0, vignette: 0.1 },
+  { name: 'Cara · Esqueletos robot', ...BASE, view: 'skel', skCoolFx: 2, skStyle: 5, skBg: 1, skDim: 0.55, skLabels: false, skTrail: 0.2, bloom: 0.35, vignette: 0.2 },
+  { name: 'Cara · Esqueletos de fiesta', ...BASE, view: 'skel', skCoolFx: 4, skStyle: 1, skBg: 1, skDim: 0.45, skAcc: 8, skLabels: false, skTrail: 0.5, bloom: 0.5, vignette: 0.15, palette: PALETTES.Magenta },
   { name: 'Cara · Batalla de baile', ...BASE, view: 'skel', skStyle: 4, skBg: 0, skGame: true, skLabels: false, skTrail: 0.35, bloom: 0.15, vignette: 0.1 },
   { name: 'Cara · Congelados', ...BASE, view: 'skel', skStyle: 1, skBg: 1, skDim: 0.4, skGame: true, skMode: 2, skLabels: false, skTrail: 0.3, bloom: 0.45, vignette: 0.15, palette: PALETTES.Hielo || PALETTES.Magenta },
   { name: 'Cara · Limbo', ...BASE, view: 'skel', skStyle: 1, skBg: 1, skDim: 0.5, skGame: true, skMode: 3, skLabels: false, skTrail: 0.2, bloom: 0.5, vignette: 0.15, palette: PALETTES.Magenta },

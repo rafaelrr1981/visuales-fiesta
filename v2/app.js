@@ -58,7 +58,9 @@ const canvas = $('gl');
 const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance', xrCompatible: true });
 // el móvil puede quitarle los gráficos a la app al minimizarla: se recuperan en el sitio, sin recargar ni perder nada
 let glDead = false, glLostAt = 0, visAt = performance.now();
-canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); glDead = true; glLostAt = performance.now(); try { saveSession(); } catch {} });
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); glDead = true; glLostAt = performance.now(); try { saveSession(); } catch {}
+  // si se acaba de arrancar el detector de esqueletos en la tarjeta gráfica, es él quien se ha llevado los gráficos: la próxima vez, procesador
+  if (performance.now() - (globalThis.__mpGpuAt || -1e9) < 20000) try { localStorage.setItem('vf2.mpDlg', 'CPU'); } catch {} });
 canvas.addEventListener('webglcontextrestored', () => { try { rebuildGL(); glDead = false; } catch (err) { console.warn('Gráficos', err); reloadResume(); } });
 let net, R, RM = null, depthModel = null, depthW = null;   // RM: motor de la capa principal; R: el de la capa que se edita
 async function initGL() {
@@ -1002,9 +1004,11 @@ function markP3D() { if (!isP3D(cur)) return;
 setInterval(() => { if (isP3D(cur) && !$('sheet').classList.contains('closed')) p3Status(); }, 1500);
 // ---------- Esqueletos y Batalla de baile (Cara 3D, Visuales 2) ----------
 const SK_STYLES = ['Mocap', 'Neón', 'Huesos', 'Marcadores', 'Manga', 'Robot'], SK_BGS = ['Cámara', 'Cámara oscura', 'Negro', 'Cómic'],
-  SK_ACCS = ['Sin accesorios', 'Corona', 'Aureola', 'Gorro de fiesta', 'Gafas pixel', 'Orejas de gato', 'Cuernos', 'Alas', 'Uno distinto a cada uno'];
+  SK_ACCS = ['Sin accesorios', 'Corona', 'Aureola', 'Gorro de fiesta', 'Gafas pixel', 'Orejas de gato', 'Cuernos', 'Alas', 'Uno distinto a cada uno'],
+  SK_COOL = ['Fuego', 'Líquido', 'Electricidad', 'Aura de color', 'Al azar'];
 buildKnobs('skknobs', SKEL_PARAMS);
 function skBtns(id, list, key) { list.forEach((n, i) => { const b = document.createElement('button'); b.textContent = n; b.dataset.v = i; b.onclick = () => { cur[key] = i; markSkel(); dirty(); }; $(id).appendChild(b); }); }
+skBtns('skcools', SK_COOL, 'skCoolFx'); $('skcoolpfx').onchange = () => { cur.skCoolPfx = $('skcoolpfx').checked ? 1 : 0; dirty(); };
 skBtns('skstyles', SK_STYLES, 'skStyle'); skBtns('skbgs', SK_BGS, 'skBg'); skBtns('skaccs', SK_ACCS, 'skAcc'); skBtns('skmodes', ['Batalla libre', 'Imita la pose', 'Congelados', 'Limbo', 'Rey de la pista', 'Ninja de frutas', 'Duelo de Kamehameha', 'Muro imposible', 'Caras locas', 'Simón dice', 'Golpes al ritmo', 'Tira y afloja', 'Esquiva', 'Foto de grupo', 'Pintores de luz', 'Fiesta automática'], 'skMode'); skBtns('skauras', ['Sin auras', 'Auras en el juego', 'Auras siempre'], 'skAura');
 for (const [id, k] of [['skhands', 'skHands'], ['sklabels', 'skLabels'], ['skgame', 'skGame'], ['skauto', 'skAuto']]) $(id).onchange = () => { cur[k] = $(id).checked; markSkel(); dirty(); };
 const skFx = () => R && R.skel && typeof R.skel === 'object' ? R.skel : null;
@@ -1014,7 +1018,8 @@ $('skfame').onclick = async () => { const s = skFx(); if (!s) return toast('Abre
 $('skfameclr').onclick = async () => { const s = skFx(); if (!s) return; if (!confirm('¿Vaciar el Salón de la fama? Se borran todas las cartas.')) return; await s.clearFame(); toast('Salón de la fama vacío'); };
 function skStatus() { const s = R && R.skel; $('skstatus').textContent = s === 'error' ? 'No se pudo cargar: ' + ((R.skelErr && R.skelErr.message) || '') : s && typeof s === 'object' ? s.status() : 'Cargando…'; }
 function markSkel() { const on = isSkel(cur); $('skbox').hidden = !on; $('hdbox').hidden = on; if (!on) return;
-  for (const [id, k] of [['skstyles', 'skStyle'], ['skbgs', 'skBg'], ['skaccs', 'skAcc'], ['skmodes', 'skMode'], ['skauras', 'skAura']]) [...$(id).children].forEach(b => b.classList.toggle('on', +b.dataset.v === Math.round(cur[k] ?? DEFAULTS[k] ?? 0)));
+  $('skcoolpfx').checked = (cur.skCoolPfx ?? 1) > 0.5;
+  for (const [id, k] of [['skstyles', 'skStyle'], ['skbgs', 'skBg'], ['skaccs', 'skAcc'], ['skmodes', 'skMode'], ['skauras', 'skAura'], ['skcools', 'skCoolFx']]) [...$(id).children].forEach(b => b.classList.toggle('on', +b.dataset.v === Math.round(cur[k] ?? DEFAULTS[k] ?? 0)));
   $('skhands').checked = cur.skHands !== false; $('sklabels').checked = cur.skLabels !== false; $('skgame').checked = !!cur.skGame; $('skauto').checked = cur.skAuto !== false; skStatus(); }
 setInterval(() => { if (isSkel(cur) && !$('sheet').classList.contains('closed')) skStatus(); }, 1000);
 const toSpectro = () => { if (cur.view !== 'spectro') { const i = all().findIndex(isSpectro); if (i >= 0) selectPreset(i); } };
@@ -1223,7 +1228,7 @@ const sheetBody = document.querySelector('#sheet .body');
 for (const id of ['p-params', 'p-music', 'p-layers', 'p-source', 'p-audio']) sheetBody.appendChild($(id));
 $('p-presets').after($('p-projects'));
 // filas de botones excluyentes → desplegable (o conmutador si son 2-3 opciones cortas); las paletas, solo con sus tiras de color
-const DDL = { skstyles: 'Estilo', skbgs: 'Fondo', skaccs: 'Accesorios', skmodes: 'Juego', skauras: 'Auras', p3modes: 'Modo', p3renders: 'Render', p3cby: 'Color según', p3pals: 'Paleta', p3shapes: 'Figura', views: 'Vista', pals: 'Paleta', blends: 'Mezcla', m2src: 'Fuente B', m2mode: 'Mezcla', m2wipe: 'Cortinilla', wmode: 'Retardo', wmirror: 'Espejo',
+const DDL = { skstyles: 'Estilo', skbgs: 'Fondo', skaccs: 'Accesorios', skmodes: 'Juego', skauras: 'Auras', skcools: 'Movimiento chulo', p3modes: 'Modo', p3renders: 'Render', p3cby: 'Color según', p3pals: 'Paleta', p3shapes: 'Figura', views: 'Vista', pals: 'Paleta', blends: 'Mezcla', m2src: 'Fuente B', m2mode: 'Mezcla', m2wipe: 'Cortinilla', wmode: 'Retardo', wmirror: 'Espejo',
   nTape: 'Cinta', nLines: 'Líneas', lmorder: 'Orden', lmpals: 'Guion', fxsrc: 'Cara', hdeng: 'Motor', hdmodes: 'Acabado', hdpals: 'Colores', grpats: 'Patrón',
   grpals: 'Paleta', grsrc: 'Fuente', grcam: 'Cámara', famode: 'Captura', faloop: 'Bucle', fadir: 'Líneas', fapals: 'Color', phmodes: 'Motor', mzpals: 'Paleta',
   cfpals: 'Paleta', cstyles: 'Estilo', ccstyles: 'Personajes', sxpals: 'Paleta', sxmodes: 'Color', sypals: 'Paleta', crpals: 'Paleta', crmodes: 'Trazo',
