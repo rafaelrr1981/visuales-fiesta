@@ -924,6 +924,25 @@ export const P3D_PARAMS = [
   { g: P3G.m, k: 'p3Kick', l: 'Golpe del bombo', min: 0, max: 3, d: 1 },
   { g: P3G.m, k: 'p3Touch', l: 'Fuerza del dedo (− repele)', min: -3, max: 3, d: 1.2 },
 ];
+// Lugares: tus fotos en pixel art con relieve (diorama de videojuego)
+const DG = { c: 'Cámara y ritmo', v: 'Vida', i: 'Imagen' };
+export const DIO_PARAMS = [
+  { g: DG.c, k: 'dioMove', l: 'Movimiento de cámara', min: 0, max: 1.5, d: 0.6 },
+  { g: DG.c, k: 'dioEvery', l: 'Cambiar de lugar cada (golpes)', min: 4, max: 64, d: 16, step: 4 },
+  { g: DG.c, k: 'dioSecs', l: 'Sin música, cada (s)', min: 4, max: 40, d: 10, step: 1 },
+  { g: DG.c, k: 'dioMaq', l: 'Planos de maqueta (automático)', min: 0, max: 1, d: 0.25 },
+  { g: DG.v, k: 'dioSky', l: 'Nubes que pasan', min: 0, max: 1, d: 1 },
+  { g: DG.v, k: 'dioWater', l: 'Agua viva', min: 0, max: 1, d: 1 },
+  { g: DG.v, k: 'dioLife', l: 'Gaviotas, polvo y confeti', min: 0, max: 1, d: 1 },
+  { g: DG.v, k: 'dioParty', l: 'Luces de fiesta', min: 0, max: 1, d: 0 },
+  { g: DG.v, k: 'dioNight', l: 'Noche', min: 0, max: 1, d: 0 },
+  { g: DG.v, k: 'dioWarm', l: 'Atardecer', min: 0, max: 1, d: 0 },
+  { g: DG.i, k: 'dioRes', l: 'Tamaño del píxel', min: 0.5, max: 1.6, d: 1 },
+  { g: DG.i, k: 'dioLock', l: 'Paleta fija', min: 0, max: 1, d: 1 },
+  { g: DG.i, k: 'dioRelief', l: 'Relieve', min: 1.5, max: 12, d: 5 },
+  { g: DG.i, k: 'dioFov', l: 'Ángulo de la foto (°)', min: 35, max: 110, d: 65, step: 1 },
+  { g: DG.i, k: 'dioShade', l: 'Luz y sombra', min: 0, max: 1, d: 0 },
+];
 // Esqueletos (Cara 3D) y la Batalla de baile
 const SKG = { e: 'Esqueleto', j: 'Batalla de baile' };
 export const SKEL_PARAMS = [
@@ -1010,6 +1029,8 @@ Object.assign(BASE, { mesa2: false, ntsc: false, m2t: 0, m2src: 2, m2mode: 0, m2
 Object.assign(BASE, { vmode: 'field', vBg: '#050507', vAutoPulse: false, vAutoSeed: false });
 for (const p of P3D_PARAMS) BASE[p.k] = p.d;
 for (const p of SKEL_PARAMS) BASE[p.k] = p.d;
+for (const p of DIO_PARAMS) BASE[p.k] = p.d;
+Object.assign(BASE, { dioCam: 0, dioTrans: 0, dioAuto: 1 });
 Object.assign(BASE, { skStyle: 0, skBg: 1, skAcc: 0, skHands: true, skLabels: true, skGame: false, skAuto: true, skMode: 0, skAura: 1 });
 Object.assign(BASE, { p3Mode: 0, p3Render: 0, p3Shape: 0, p3ColorBy: 0, p3Auto: false, p3MorphKick: false, p3Bg: '#000000' });
 export const DEFAULTS = BASE;
@@ -1395,6 +1416,14 @@ export const FACTORY = [
     ['Hipervelocidad', 'Hielo', { p3Mode: 8, p3Count: 4, p3Render: 1, p3Stretch: 4, p3Size: 0.35, p3Bright: 0.6, p3Bloom: 0.7, p3Spin: 1.2, p3ColorBy: 3, p3Fov: 70 }],
     ['Tu cuerpo', 'Blanco', { p3Mode: 9, p3Count: 4, p3Size: 0.9, p3Life: 1.6, p3Turb: 0.7, p3Grav: 0.3, p3Bloom: 0.7, p3Dist: 4.2, p3Orbit: 0, p3Elev: 0.05, p3Trail: 0.35 }],
   ].map(([n, pal, o]) => ({ name: 'Partículas · ' + n, ...BASE, view: 'p3d', palette: PALETTES[pal], bloom: 0, vignette: 0.15, grain: 0, ...o })),
+  ...[
+    ['Paseo de verano', {}],
+    ['Maqueta', { dioCam: 5, dioMove: 0.8, dioShade: 0.6 }],
+    ['Fiesta', { dioParty: 1, dioNight: 0.55, dioTrans: 1, dioEvery: 8, dioSky: 0.4, bloom: 0.35 }],
+    ['Atardecer', { dioWarm: 1, dioTrans: 3, dioMove: 0.5 }],
+    ['Noche', { dioNight: 1, dioTrans: 2, dioMove: 0.45, bloom: 0.3 }],
+    ['Postal quieta', { dioCam: 6, dioMove: 0.25, dioEvery: 32, dioSecs: 16, dioTrans: 2 }],
+  ].map(([n, o]) => ({ name: 'Lugares · ' + n, ...BASE, view: 'dio', bloom: 0.12, vignette: 0.12, grain: 0, chroma: 0, ...o })),
 ];
 
 // parámetros propios de cada efecto que la música puede mover (los registra la app: recorrido = medio rango, con límites)

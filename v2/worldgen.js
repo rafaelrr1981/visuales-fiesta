@@ -9,6 +9,7 @@ import { PixBuf, rgb, shade, mix, ramp as ramp0, bayer as bayer0, rngf, fbm, vno
 let K = 1, KI = 1;
 // el tramado va siempre a 1 píxel del lienzo (= 1 píxel de la rejilla)
 let GR = 1;
+const snapTo = (v, q) => Math.round(v / q) * q;   // a la rejilla del lienzo (estrellas fugaces, lluvia de luces)
 const bayer = (x, y) => bayer0(Math.floor(x / GR), Math.floor(y / GR)), ramp = (R, t, x, y) => ramp0(R, t, Math.floor(x / GR), Math.floor(y / GR));
 
 const C = a => a.map(rgb);

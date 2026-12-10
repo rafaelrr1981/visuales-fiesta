@@ -1,11 +1,12 @@
 import './v2data.js';
 import { RemoteCams } from './remote.js';
+import { Places, makePlace, STYLES, styleOpts, learnStyle, thumb } from './lugares.js';
 import { DepthNet } from './depth.js';
 import { DetailDepth } from './detail.js';
 import { ARMode } from './ar.js';
 import { Renderer } from './render.js';
 import { AudioEngine, SpectrumEditor, BAND_COLORS } from './audio.js';
-import { MOD_INFO, PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, CIRC_PARAMS, WORLD_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, SY_PALS, CREATE_PARAMS, P3D_PARAMS, SKEL_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
+import { MOD_INFO, PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, CIRC_PARAMS, WORLD_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, SY_PALS, CREATE_PARAMS, P3D_PARAMS, DIO_PARAMS, SKEL_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
 import { SY_SRC } from './synth.js';
 import { CR_STYLES } from './create.js';
 import { CH_STYLES } from './charstyle.js';
@@ -225,7 +226,7 @@ function selectPreset(i) {
   requestAnimationFrame(() => { const c = document.querySelector('.pane.on .tcard.on'); if (c && !$('sheet').classList.contains('closed')) c.scrollIntoView({ block: 'nearest' }); });
   if (cur.view.startsWith('ar-') && !inAR && typeof inAR !== 'undefined') toast('Efecto AR: pulsa «AR» y mueve el móvil por la sala'); store.set('last', curIdx);
 }
-function refreshUI() { thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; try { renderGestList(); } catch {} try { markSynth(); } catch {} try { syncFxPane(); } catch {} try { renderLayers(); navSync(); } catch {} try { markP3D(); } catch {} try { markSkel(); } catch {} }
+function refreshUI() { thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; try { renderGestList(); } catch {} try { markSynth(); } catch {} try { syncFxPane(); } catch {} try { renderLayers(); navSync(); } catch {} try { markP3D(); } catch {} try { markSkel(); } catch {} try { markDio(); } catch {} }
 // miniaturas: las de fábrica vienen hechas (thumbs/); las tuyas se capturan solas de la pantalla al usarlas
 const slug = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 let liveThumbs = store.get('thumbs', {});
@@ -248,13 +249,14 @@ const isCreate = p => p.view === 'world' && p.wWorld === 'create';
 const isSpectro = p => p.view === 'spectro';
 const isSynth = p => p.view === 'synth';
 const isP3D = p => p.view === 'p3d';
+const isDio = p => p.view === 'dio';
 const isMesa = p => !!p.mesa && !(p.view || '').startsWith('ar-') && !isVec(p);
-const FAMS = ['Nube 3D', 'Mesa', 'Mesa 2', 'Vectors', 'Cuerpo', 'Flor 3D', 'Estratos', 'Long Movie', 'Cara 3D', 'Crecer', 'Rostro 3D', 'Física', 'Mosaico LED', 'Flujo de color', 'Circuito', 'Create', 'Mundos', 'Espectro', 'Sintetizador', 'Partículas 3D'];
-function famOf(p) { return isP3D(p) ? 'Partículas 3D' : isSynth(p) ? 'Sintetizador' : isSpectro(p) ? 'Espectro' : isCreate(p) ? 'Create' : isWorld(p) ? 'Mundos' : isCirc(p) ? 'Circuito' : isLong(p) ? 'Long Movie' : isHead(p) ? 'Cara 3D' : isGrow(p) ? 'Crecer' : isFace(p) ? 'Rostro 3D' : isPhys(p) ? 'Física' : isMosaic(p) ? 'Mosaico LED' : isCflow(p) ? 'Flujo de color' : isStrata(p) ? 'Estratos' : isFlor(p) ? 'Flor 3D' : isBody(p) ? 'Cuerpo' : isM2(p) ? 'Mesa 2' : isVec(p) ? 'Vectors' : isMesa(p) ? 'Mesa' : 'Nube 3D'; }
+const FAMS = ['Nube 3D', 'Mesa', 'Mesa 2', 'Vectors', 'Cuerpo', 'Flor 3D', 'Estratos', 'Long Movie', 'Cara 3D', 'Crecer', 'Rostro 3D', 'Física', 'Mosaico LED', 'Flujo de color', 'Circuito', 'Create', 'Mundos', 'Espectro', 'Sintetizador', 'Partículas 3D', 'Lugares'];
+function famOf(p) { return isDio(p) ? 'Lugares' : isP3D(p) ? 'Partículas 3D' : isSynth(p) ? 'Sintetizador' : isSpectro(p) ? 'Espectro' : isCreate(p) ? 'Create' : isWorld(p) ? 'Mundos' : isCirc(p) ? 'Circuito' : isLong(p) ? 'Long Movie' : isHead(p) ? 'Cara 3D' : isGrow(p) ? 'Crecer' : isFace(p) ? 'Rostro 3D' : isPhys(p) ? 'Física' : isMosaic(p) ? 'Mosaico LED' : isCflow(p) ? 'Flujo de color' : isStrata(p) ? 'Estratos' : isFlor(p) ? 'Flor 3D' : isBody(p) ? 'Cuerpo' : isM2(p) ? 'Mesa 2' : isVec(p) ? 'Vectors' : isMesa(p) ? 'Mesa' : 'Nube 3D'; }
 function thumbOf(p) { return liveThumbs[p.name] || (p.factory && !(p.view || '').startsWith('ar-') ? 'thumbs/' + slug(p.name) + '.webp' : ''); }
-function plistOf(p) { return isP3D(p) ? $('p3plist') : isSynth(p) ? $('syplist') : isSpectro(p) ? $('sxplist') : isCreate(p) ? $('cplist') : isWorld(p) ? $('wplist') : isCirc(p) ? $('crplist') : isLong(p) ? $('lmplist') : isHead(p) ? $('hdplist') : isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist'); }
+function plistOf(p) { return isDio(p) ? $('dioplist') : isP3D(p) ? $('p3plist') : isSynth(p) ? $('syplist') : isSpectro(p) ? $('sxplist') : isCreate(p) ? $('cplist') : isWorld(p) ? $('wplist') : isCirc(p) ? $('crplist') : isLong(p) ? $('lmplist') : isHead(p) ? $('hdplist') : isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist'); }
 function renderPresetList() {
-  const list = all(), favCards = [], lib = {}; $('favlist').innerHTML = ''; $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = ''; $('grplist').innerHTML = ''; $('hdplist').innerHTML = ''; $('lmplist').innerHTML = ''; $('crplist').innerHTML = ''; $('wplist').innerHTML = ''; $('sxplist').innerHTML = '';
+  const list = all(), favCards = [], lib = {}; $('favlist').innerHTML = ''; $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = ''; $('grplist').innerHTML = ''; $('hdplist').innerHTML = ''; $('lmplist').innerHTML = ''; $('crplist').innerHTML = ''; $('wplist').innerHTML = ''; $('sxplist').innerHTML = ''; $('dioplist').innerHTML = '';
   list.forEach((p, i) => {
     const b = document.createElement('button'); b.className = 'tcard' + (i === curIdx ? ' on' : ''); b.setAttribute('aria-label', p.name);
     const th = thumbOf(p);
@@ -1171,9 +1173,9 @@ const MOD_SKIP = new Set(['sxPeaks', 'sxSeed', 'sxWidth', 'wSeed', 'wGrid', 'wCh
 const MOD_IMG = ['bright', 'black', 'hue', 'saturation', 'contrast', 'bloom', 'chroma', 'strobe', 'vignette', 'master'];
 function famParams(p = cur) { const f = famOf(p); let L = { 'Nube 3D': CLOUD_PARAMS, 'Mesa': MESA_PARAMS, 'Mesa 2': MESA2_PARAMS, 'Vectors': VEC_PARAMS, 'Cuerpo': BODY_PARAMS, 'Flor 3D': FLOWER_PARAMS,
     'Estratos': STRATA_PARAMS, 'Long Movie': LONG_PARAMS, 'Cara 3D': HEAD_PARAMS, 'Crecer': GROW_PARAMS, 'Rostro 3D': FACE_PARAMS, 'Física': PHYS_PARAMS.filter(q => !q.m || q.m === (p.phMode || 'memb')),
-    'Mosaico LED': MOSAIC_PARAMS, 'Flujo de color': CFLOW_PARAMS, 'Circuito': CIRC_PARAMS, 'Mundos': WORLD_PARAMS, 'Create': CREATE_PARAMS.concat(WORLD_PARAMS), 'Espectro': SPECTRO_PARAMS, 'Sintetizador': SYN_PARAMS, 'Partículas 3D': P3D_PARAMS }[f] || PARAMS; if (isSkel(p)) L = SKEL_PARAMS;
+    'Mosaico LED': MOSAIC_PARAMS, 'Flujo de color': CFLOW_PARAMS, 'Circuito': CIRC_PARAMS, 'Mundos': WORLD_PARAMS, 'Create': CREATE_PARAMS.concat(WORLD_PARAMS), 'Espectro': SPECTRO_PARAMS, 'Sintetizador': SYN_PARAMS, 'Partículas 3D': P3D_PARAMS, 'Lugares': DIO_PARAMS }[f] || PARAMS; if (isSkel(p)) L = SKEL_PARAMS;
   return L.filter(q => q && q.min != null && q.max != null && !MOD_SKIP.has(q.k)); }
-for (const L of [PARAMS, CLOUD_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, LONG_PARAMS, HEAD_PARAMS, GROW_PARAMS, FACE_PARAMS, PHYS_PARAMS, MOSAIC_PARAMS, CFLOW_PARAMS, CIRC_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, P3D_PARAMS, SKEL_PARAMS])
+for (const L of [DIO_PARAMS, PARAMS, CLOUD_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, LONG_PARAMS, HEAD_PARAMS, GROW_PARAMS, FACE_PARAMS, PHYS_PARAMS, MOSAIC_PARAMS, CFLOW_PARAMS, CIRC_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, P3D_PARAMS, SKEL_PARAMS])
   for (const q of L || []) if (q && q.min != null && q.max != null && !MOD_INFO.has(q.k)) MOD_INFO.set(q.k, { r: (q.max - q.min) * 0.5, min: q.min, max: q.max, d: q.d, l: q.l });
 function modTargets() { const own = famParams(), ownK = new Set(own.map(q => q.k));
   const img = MOD_IMG.filter(k => !ownK.has(k)).map(k => { const T = TARGETS.find(t => t.k === k); const I = MOD_INFO.get(k); return { k, l: (T || I || { l: k }).l }; });
@@ -1348,7 +1350,7 @@ let idleT; function poke() { document.body.classList.remove('hidden'); clearTime
 
 // ---------- gestos táctiles sobre la imagen ----------
 const ALLP = {};
-for (const L of [P3D_PARAMS, SKEL_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, CIRC_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
+for (const L of [DIO_PARAMS, P3D_PARAMS, SKEL_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, CIRC_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
   for (const p of L) if (!ALLP[p.k]) ALLP[p.k] = { ...p, d: p.d ?? DEFAULTS[p.k] };
 ALLP.tbar = { k: 'tbar', l: 'T-BAR', min: 0, max: 1, d: 1 }; ALLP.m2t = { k: 'm2t', l: 'T-BAR', min: 0, max: 1, d: 0 };
 let gestOn = store.get('gestures', true);
@@ -1523,7 +1525,7 @@ function drawFx(L, P, W, H, now, lmEl) {
   else if (i.type !== 'head') { const el = inputEl(c);
     if (el) { const w = el.videoWidth || el.naturalWidth || el.width, h = el.videoHeight || el.naturalHeight || el.height, sh = el === video || i.type === 'remote';
       if (w && h && (c.fresh || sh || !('requestVideoFrameCallback' in el) && el.tagName === 'VIDEO' || i.type === 'photo' && c.n++ % 3 === 0)) { c.fresh = false; Rl.uploadVideo(el, w, h); Rl.updateDepth(P); c.has = true; } }
-    P.srcEl = el; if (!c.has && view !== 'head' && view !== 'world' && view !== 'synth' && view !== 'spectro' && view !== 'p3d') return Rl.clearLayer(W, H); }
+    P.srcEl = el; if (!c.has && view !== 'head' && view !== 'world' && view !== 'synth' && view !== 'spectro' && view !== 'p3d' && view !== 'dio') return Rl.clearLayer(W, H); }
   return Rl.drawLayer(P, W, H, now / 1000);
 }
 function addLayerFromFile(f, quiet) {
@@ -2019,7 +2021,7 @@ function frame(now) {
     }
   }
   const hasLayers = layers.some(L => L.kind === 'video'), fxL = layers.filter(L => L.kind === 'fx');
-  const mainLive = hasSource || headOn || lmOn || mc.view === 'head' || mc.view === 'world' || mc.view === 'p3d';
+  const mainLive = hasSource || headOn || lmOn || mc.view === 'head' || mc.view === 'world' || mc.view === 'p3d' || mc.view === 'dio';
   if (!fxL.length) {
     if (mL) mL.outTex = null;
     if (!mainLive && !hasLayers) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
@@ -2218,3 +2220,63 @@ $('rcmain').onclick = () => { useRemoteMain(); toast('Capa principal: programa d
 if (store.get('rcOn', false)) RC.start();
 if (new URLSearchParams(location.search).has('sig')) Object.assign(window, { __RC: RC, __rcMain: useRemoteMain });   // pruebas
 renderRC();
+
+// ---------- Visuales 2 · Lugares (dioramas de pixel art) ----------
+const DIO_CAMS = ['Automática', 'Avance', 'Deslizar', 'Giro', 'Grúa', 'Maqueta', 'Quieta'], DIO_TRANS = ['Mezcla', 'Píxeles', 'Tramado', 'Puerta', 'Barrido'], DIO_COLS = [[128, 'Grueso'], [160, 'Medio'], [192, 'Normal'], [240, 'Fino'], [288, 'Muy fino']];
+let dioList = [], dioBusy = false, dioLive = null;
+const dioSet = list => { dioList = list; Renderer.places = list.length ? list : dioLive ? [dioLive] : []; renderDioList(); };
+const dioFx = () => (R && R.dio) || null;
+const dioCfg = () => store.get('dioCfg', { style: 'auto', cols: 192 });
+buildKnobs('dioknobs', DIO_PARAMS);
+function dioBtns(id, list, set) { const box = $(id); box.innerHTML = ''; list.forEach(([v, n]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.dataset.v = v; b.onclick = () => { set(v); markDio(); }; box.appendChild(b); }); }
+dioBtns('diocams', DIO_CAMS.map((n, i) => [i, n]), v => { cur.dioCam = +v; dirty(); });
+dioBtns('diotrans', DIO_TRANS.map((n, i) => [i, n]), v => { cur.dioTrans = +v; dirty(); });
+dioBtns('diostyles', STYLES.map(s => [s.id, s.name]), v => { if (v === 'propio' && !store.get('dioStyle', null)) { toast('Primero: «Aprender un estilo de mis imágenes»'); return; } store.set('dioCfg', { ...dioCfg(), style: v }); toast('Estilo para las fotos nuevas. «Volver a pixelar todo» lo aplica a las que ya tienes'); });
+dioBtns('diocols', DIO_COLS, v => { store.set('dioCfg', { ...dioCfg(), cols: +v }); toast('Detalle para las fotos nuevas. «Volver a pixelar todo» lo aplica a las que ya tienes'); });
+$('dioauto').onchange = () => { cur.dioAuto = $('dioauto').checked ? 1 : 0; dirty(); };
+function markDio() { if (!isDio(cur)) return; const c = dioCfg();
+  [...$('diocams').children].forEach(b => b.classList.toggle('on', +b.dataset.v === Math.round(cur.dioCam || 0)));
+  [...$('diotrans').children].forEach(b => b.classList.toggle('on', +b.dataset.v === Math.round(cur.dioTrans || 0)));
+  [...$('diostyles').children].forEach(b => b.classList.toggle('on', b.dataset.v === c.style));
+  [...$('diocols').children].forEach(b => b.classList.toggle('on', +b.dataset.v === c.cols));
+  $('dioauto').checked = (cur.dioAuto ?? 1) > 0.5; renderDioList(); }
+function dioStatus(msg) { const el = $('diostatus'); if (!el) return; el.textContent = msg || (dioList.length ? `${dioList.length} ${dioList.length === 1 ? 'lugar' : 'lugares'}` + (dioBusy ? ' · procesando…' : '') : dioLive ? 'Sin fotos: uso lo que ve la cámara (cambia cada poco). Añade fotos para tener tus lugares.' : 'Añade fotos de casas, salas o la calle para empezar.'); }
+function renderDioList() { const box = $('diolist'); if (!box) return; box.innerHTML = ''; const cur0 = dioFx() ? dioFx().cur : -1;
+  dioList.forEach((p, i) => { const d = document.createElement('div'); d.className = 'dc' + (i === cur0 ? ' on' : ''); d.appendChild(thumb(p));
+    const x = document.createElement('button'); x.className = 'dx'; x.textContent = '✕'; x.title = 'Quitar este lugar'; x.onclick = async e => { e.stopPropagation(); await Places.del(p.id); dioSet(dioList.filter(q => q.id !== p.id)); toast('Lugar quitado'); };
+    d.appendChild(x); d.onclick = () => { const f = dioFx(); if (f) f.go(p.id); setTimeout(renderDioList, 1800); }; box.appendChild(d); });
+  dioStatus(); }
+// profundidad de una foto: Depth Anything (modo detalle) si se puede; si no, la red rápida de la app
+async function dioDepth(cv) {
+  try { if (detail.state === 'off') await Promise.race([detail.load(() => dioStatus('Descargando el modelo de profundidad (una sola vez)…')), new Promise((_, ko) => setTimeout(() => ko(new Error('lento')), 90000))]);
+    if (detail.state === 'ready') { while (detail.busy) await new Promise(r => setTimeout(r, 30)); detail.busy = true;
+      try { const r = await detail.infer(cv, cv.width, cv.height, false); return { data: r.data, w: r.w, h: r.h }; } finally { detail.busy = false; } } } catch (e) { console.warn('Lugares: sin modo detalle', e.message); }
+  if (!R || !R.net) return null; const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  try { R.net.run(t, [0, 0, 1, 1], 0); const m = R.net.read(), o = R.net.out, d = new Float32Array(m.length); for (let i = 0; i < m.length; i++) d[i] = 1 / Math.max(0.05, m[i]); return { data: d, w: o.w, h: o.h }; }
+  finally { gl.deleteTexture(t); } }
+async function dioMake(src, name, opts = {}) { const c = dioCfg(), st = styleOpts(c.style, store.get('dioStyle', null)); return makePlace(src, { cols: c.cols, style: st, depthFn: dioDepth, name, ...opts }); }
+// guarda la foto reducida para poder volver a pixelarla con otro estilo
+async function dioSrcBlob(f) { try { const b = await createImageBitmap(f); const s = Math.min(1, 1280 / Math.max(b.width, b.height)), c = new OffscreenCanvas(Math.round(b.width * s), Math.round(b.height * s)); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); b.close?.(); return await c.convertToBlob({ type: 'image/jpeg', quality: 0.9 }); } catch { return f; } }
+async function dioAddFiles(files) { if (!files.length || dioBusy) return; dioBusy = true; let n = 0;
+  for (const f of files) { dioStatus(`Convirtiendo ${++n} de ${files.length} en pixel art…`); try { const b = await createImageBitmap(f); const p = await dioMake(b, (f.name || 'Lugar').replace(/\.[^.]+$/, '')); b.close?.();
+    p.src = await dioSrcBlob(f); p.order = Date.now(); await Places.put(p); dioSet([...dioList, p]); const fx = dioFx(); if (fx) fx.go(p.id); } catch (e) { console.warn(e); toast('No se pudo convertir ' + (f.name || '') + ': ' + e.message); } }
+  dioBusy = false; dioStatus(); toast(files.length === 1 ? 'Lugar añadido' : files.length + ' lugares añadidos'); }
+$('dioadd').onclick = () => $('diofile').click();
+$('diofile').onchange = () => { const files = [...$('diofile').files]; $('diofile').value = ''; dioAddFiles(files); };
+$('diorepix').onclick = async () => { if (!dioList.length) return toast('Aún no hay lugares'); if (dioBusy) return; dioBusy = true; let n = 0; const out = [];
+  for (const p of dioList) { dioStatus(`Volviendo a pixelar ${++n} de ${dioList.length}…`); try { if (!p.src) { out.push(p); continue; } const b = await createImageBitmap(p.src); const q = await dioMake(b, p.name); b.close?.();
+    Object.assign(q, { id: p.id.replace(/r\d+$/, '') + 'r' + Date.now().toString(36).slice(-4), src: p.src, order: p.order ?? p.t, name: p.name }); await Places.del(p.id); await Places.put(q); out.push(q); } catch (e) { console.warn(e); out.push(p); } }
+  dioBusy = false; dioSet(out); toast('Listo'); };
+$('diolearn').onclick = () => $('diolearnfile').click();
+$('diolearnfile').onchange = async () => { const files = [...$('diolearnfile').files]; $('diolearnfile').value = ''; if (!files.length) return; dioStatus('Aprendiendo el estilo de tus imágenes…');
+  try { const s = await learnStyle(files); store.set('dioStyle', s); const cols = s.rows ? Math.max(96, Math.min(320, Math.round(s.rows * 16 / 9 / 16) * 16)) : dioCfg().cols; store.set('dioCfg', { ...dioCfg(), style: 'propio', cols }); markDio();
+    toast(`Estilo aprendido: ${s.palette.length / 3} colores` + (s.rows ? ` y unas ${s.rows} filas de píxeles` : '') + '. «Volver a pixelar todo» lo aplica a tus lugares'); } catch (e) { toast('No se pudo aprender el estilo: ' + e.message); } dioStatus(); };
+// sin fotos: lo que ve la cámara se convierte en un lugar cada pocos segundos
+$('diolive').onclick = () => dioSnap(true);
+async function dioSnap(save) { if (dioBusy) return; if (!hasSource) { if (save) toast('No hay cámara ni vídeo abiertos'); return; } const el = image || video; if (!el || (el.readyState != null && el.readyState < 2)) return;
+  dioBusy = true; try { const p = await dioMake(el, 'Cámara ' + new Date().toLocaleTimeString().slice(0, 5)); if (save) { p.order = Date.now(); await Places.put(p); dioSet([...dioList, p]); toast('Lugar guardado'); } else { dioLive = p; if (!dioList.length) dioSet(dioList); }
+    const fx = dioFx(); if (fx) fx.go(p.id); } catch (e) { console.warn(e); } finally { dioBusy = false; dioStatus(); } }
+setInterval(() => { if (!isDio(cur) || dioList.length || !hasSource) return; if (!dioLive || Date.now() - dioLive.t > Math.max(8000, (cur.dioSecs ?? 10) * 1000)) dioSnap(false); }, 1500);
+Places.list().then(dioSet).catch(e => console.warn('Lugares', e));
+if (new URLSearchParams(location.search).has('test')) Object.assign(window, { __dio: { make: dioMake, set: dioSet, list: () => dioList, put: p => Places.put(p), fx: dioFx, snap: dioSnap, add: dioAddFiles } });
