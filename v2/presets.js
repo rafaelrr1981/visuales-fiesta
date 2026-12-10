@@ -1231,6 +1231,7 @@ export const FACTORY = [
   { name: 'Cara · Líneas de luz', ...FXB, hdFx: 'joy', fxVar: 0, hdSwing: 6, hdLAz: 0, hdLEl: 10, bloom: 0.45, vignette: 0.2, fxStr: 'LEA FAR VISUALS' },
   { name: 'Cara · Corte de luz', ...FXB, hdFx: 'cut', fxVar: 0.45, bloom: 0.7, vignette: 0.3 },
   { name: 'Cara · Sueño neón', ...FXB, hdFx: 'neon', hdLAz: 0, hdLEl: 15, bloom: 0.6, vignette: 0.3 },
+  { name: 'Cara · Tinta partida', ...FXB, hdFx: 'ink', hdLAz: 40, hdLEl: 34, hdSway: 0.4, bloom: 0.04, vignette: 0.12, grain: 0.03 },
   { name: 'Cara · Cebra VHS', ...FXB, hdFx: 'vhs', hdSwing: 25, hdLAz: -40, hdLEl: 30, bloom: 0.15, chroma: 0.25, vignette: 0.15 },
   { name: 'Cara · VHS azul', ...FXB, hdFx: 'vhs2', hdSwing: 6, hdLAz: 60, hdLEl: 20, bloom: 0.15, chroma: 0.2, vignette: 0.2 },
   { name: 'Cara · Infierno', ...FXB, hdFx: 'fire', hdLAz: -70, hdLEl: 15, bloom: 0.5, vignette: 0.35 },

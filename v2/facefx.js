@@ -14,17 +14,17 @@ import { compile, FULLSCREEN_VS } from './depth.js';
 const VS_G = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aUF; layout(location=3) in vec2 aUS; layout(location=4) in vec3 aG; layout(location=5) in vec4 aC;
-uniform mat4 M, VP; uniform float zs, puff, half_; uniform vec3 offL, offR;
+uniform mat4 M, VP; uniform float zs, puff, half_; uniform vec3 offL, offR, soff;
 out vec3 vW; out vec3 vN; out vec3 vMN; out vec2 vUF; out vec2 vUS; out vec3 vG; out vec3 vM; out vec4 vC;
 void main(){
-  vec3 p = aP; p.z *= zs; vec3 n = normalize(vec3(aN.xy * zs, aN.z)); p += n * puff; p += half_ < -0.5 ? offL : half_ > 0.5 ? offR : vec3(0.0);
+  vec3 p = aP; p.z *= zs; vec3 n = normalize(vec3(aN.xy * zs, aN.z)); p += n * puff; p += half_ < -0.5 ? offL : half_ > 0.5 ? offR : vec3(0.0); p += soff;
   vec4 w = M * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(M) * n); vMN = n; vUF = aUF; vUS = aUS; vG = aG; vM = aP; vC = aC;
   gl_Position = VP * w; }`;
 // foto fija: rejilla con el relieve leído de una textura (alto en r, máscara en g)
 const VS_P = `#version 300 es
 precision highp float;
 layout(location=0) in vec2 aU;
-uniform sampler2D TD; uniform mat4 M, VP; uniform float asp, zs, half_; uniform vec2 dU; uniform vec3 offL, offR;
+uniform sampler2D TD; uniform mat4 M, VP; uniform float asp, zs, half_; uniform vec2 dU; uniform vec3 offL, offR, soff;
 out vec3 vW; out vec3 vN; out vec3 vMN; out vec2 vUF; out vec2 vUS; out vec3 vG; out vec3 vM; out vec4 vC;
 float H(vec2 u){ return textureLod(TD, u, 0.0).r * zs; }
 void main(){
@@ -32,17 +32,18 @@ void main(){
   vec3 p = vec3((u.x * 2.0 - 1.0) * asp, 1.0 - u.y * 2.0, h);
   float hx = H(u + vec2(dU.x, 0.0)) - H(u - vec2(dU.x, 0.0)), hy = H(u + vec2(0.0, dU.y)) - H(u - vec2(0.0, dU.y));
   vec3 n = normalize(vec3(-hx / (4.0 * asp * dU.x), hy / (4.0 * dU.y), 1.0));
-  vM = p; p += half_ < -0.5 ? offL : half_ > 0.5 ? offR : vec3(0.0);
+  vM = p; p += half_ < -0.5 ? offL : half_ > 0.5 ? offR : vec3(0.0); p += soff;
   vec4 w = M * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(M) * n); vMN = vec3(0.0, 0.0, 1.0); vUF = u; vUS = u; vG = vec3(u, 1.0); vC = vec4(1.0);
   gl_Position = VP * w; }`;
 const FS_G = `#version 300 es
 precision highp float;
 in vec3 vW; in vec3 vN; in vec3 vMN; in vec2 vUF; in vec2 vUS; in vec3 vG; in vec3 vM; in vec4 vC;
-uniform sampler2D TF, TS, TD; uniform float hasF, hasS, useVC, sat, half_, isPh;
+uniform sampler2D TF, TS, TD; uniform float hasF, hasS, useVC, sat, half_, isPh, slabOn; uniform vec4 slab;
 uniform vec3 L, sideGain, backCol, skin;
 layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2;
 void main(){
   if (half_ != 0.0 && vM.x * half_ < 0.0) discard;
+  if (slabOn > 0.5 && (vM.x < slab.x || vM.x >= slab.y || vM.y < slab.z || vM.y >= slab.w)) discard;   // losas (Tinta partida): solo el trozo de esta pasada
   if (isPh > 0.5 && texture(TD, vUF).g < 0.5) discard;
   vec3 mn = normalize(vMN);
   float wF = max(vG.z, smoothstep(0.15, 0.6, mn.z));
@@ -159,6 +160,44 @@ void main(){ o = vec4(max(fx(gl_FragCoord.xy), 0.0), 1.0); }
 `;
 
 const LOOK = {
+// TINTA PARTIDA: luz dura de lado, grano de tinta pegado a la superficie (manchas en blanco y negro, casi sin grises),
+// goteo vertical en columnas finas (unas arrastran el blanco hacia abajo y otras el negro), rayado horizontal fino en la
+// penumbra y el interior de los cortes en gris oscuro
+ink: `
+float inkv(vec2 f){
+  vec4 a = g0(f); if (a.a < 0.25) return -1.0;   // fondo
+  vec4 b = g1(f), c = g2(f);
+  float ph = lum(a.rgb), lam = b.a;
+  float s = clamp(pow(lam, 1.6) * 1.35 * (0.5 + 0.8 * ph), 0.0, 1.3);
+  // pecho y hombros: el del lado de la luz claro, el otro casi en negro (como el busto del vídeo)
+  float bod = smoothstep(yBot + (yTop - yBot) * 0.42, yBot + (yTop - yBot) * 0.3, c.y);
+  s *= mix(1.0, 0.25 + 0.95 * smoothstep(-0.55, 0.45, c.x), bod);
+  if (a.a < 0.75) s = 0.16 + 0.3 * ph * lam;
+  vec3 Q = c.xyz * vec3(85.0, 72.0, 85.0); float dens = vn(c.xy * 7.0 + c.z * 3.0);
+  float n = smoothstep(0.3, 0.7, fbm(Q.xy + Q.z * 0.73 + vn(Q.yx * 0.35) * 1.2) * 0.65 + vn(Q.zy * 2.2 + 11.0) * 0.35) * (0.75 + 0.5 * dens);
+  float sp = vn(c.xy * 520.0 + c.z * 233.0);
+  float th = 0.37 - 0.2 * K.x;
+  // lo muy iluminado no se queda en blanco liso: las manchas de tinta siguen saliendo (como en el vídeo)
+  float sc = min(s, 0.8) + max(s - 0.8, 0.0) * 0.25;
+  // la tinta sigue a la luz: la sombra queda negra, lo iluminado blanco con manchas, la penumbra moteada
+  float v = smoothstep(th - 0.04, th + 0.04, sc * (1.0 - 0.62 * amt + (n * 1.05 + sp * 0.12) * amt));
+  return mix(v, smoothstep(0.05, 1.1, s), 0.16); }
+vec3 fx(vec2 f){
+  float b0 = inkv(f), base = max(b0, 0.0);
+  // goteo por zonas: columnas de 2–4 px, más en la mitad de abajo de la cara y el cuello
+  float cw = max(1.0, (3.5 + 5.0 * h11(floor(f.x / (6.0 * px)))) * px), ci = floor(f.x / cw);
+  float zone = smoothstep(0.3, 0.7, vn(vec2(f.x / (70.0 * px), f.y / (300.0 * px) + t * 0.05))) * smoothstep(0.9, 0.1, (f.y - hc.y) / hc.z) + 0.5 * smoothstep(0.25, -0.8, (f.y - hc.y) / hc.z);
+  float on = step(0.4, h11(ci * 1.7 + 3.0)) * step(0.45, zone), r = h11(ci + floor(t * 0.6 + h11(ci) * 5.0) * 13.0);
+  float Lc = (20.0 + 160.0 * r * r) * px * lines * on;
+  float hi_ = base, lo_ = base;
+  if (Lc > 1.0) for (int k = 1; k <= 6; k++) { float d = Lc * float(k) / 6.0, w = 1.0 - float(k) / 8.0, v2 = inkv(f + vec2(0.0, d)); hi_ = max(hi_, max(v2, 0.0) * w); if (v2 >= 0.0 && b0 >= 0.0) lo_ = min(lo_, mix(1.0, v2, w)); }
+  float v = mix(base, step(0.5, h11(ci + 9.0)) > 0.5 ? hi_ : lo_, on * 0.9);
+  vec4 a = g0(f), b = g1(f);
+  float term = smoothstep(0.06, 0.22, b.a) * (1.0 - smoothstep(0.3, 0.5, b.a)) * step(0.75, a.a);
+  float hl = step(0.5, fract(f.y / (2.6 * px) + vn(f / (36.0 * px)) * 2.0));
+  v = mix(v, hl * max(v, 0.55), term * K.y * 0.3 * smoothstep(0.35, 0.65, vn(f / (90.0 * px) + t * 0.1)));
+  v *= 0.94 + 0.06 * h21(vec2(ci, floor(t * 12.0)));
+  return vec3(v) * vec3(0.93, 0.94, 1.0); }`,
 // CARA LÍNEAS (composición): las líneas vectoriales + estela de la imagen anterior arrastrada píxel a píxel (sin
 // emborronar: se toma el píxel exacto), relleno de la cabeza con trama de puntos, fondo y destellos
 vec: `
@@ -730,6 +769,18 @@ export const FX = {
     E(6.0, 0, 0, { yaw: 10, tilt: 8, zoom: 0.8, y: -0.1 }, { win: [[0.0, -0.75, 0.3, 1, 0.05, 0.05, 0.5, 1.0]] })],
     gest: { h1: 'fxScene', p3: 'fxLines', v2: 'fxGlitch', h2: 'fxAmt' } },
 };
+// TINTA PARTIDA (vídeo de referencia de 10 s, analizado fotograma a fotograma): busto de tinta blanca sobre negro con
+// grano pegado a la piel, goteo vertical y la cabeza cortada en losas. sl = [[derecha dx, dy], [izquierda dx, dy]]
+// (unidades de la cabeza): reposo con una raya fina, la losa derecha (pelo y hombro) sube y se aparta, luego cae por
+// debajo, vuelve, y la izquierda se desliza un poco. K = [umbral, rayado de penumbra, -, -]
+FX.ink = { n: 'Tinta partida', slabs: 1, cuts: [-0.37, 0.29], scenes: [
+  E(0.45, 0, [0.0, 0.6, 0, 0], { yaw: -15, tilt: 6, zoom: 1.12, y: 0.58 }, { sl: [[0.0, 0.0], [0, 0]] }),
+  E(2.9, 0, [0.05, 0.7, 0, 0], { yaw: -15, tilt: 6, zoom: 1.12, y: 0.58 }, { sl: [[0.12, 0.34], [0, 0]] }),
+  E(1.4, 0, [0.0, 0.9, 0, 0], { yaw: -15, tilt: 6, zoom: 1.12, y: 0.58 }, { sl: [[0.2, -0.14], [0, 0]] }),
+  E(1.6, 0, [0.08, 1.0, 0, 0], { yaw: -15, tilt: 6, zoom: 1.12, y: 0.58 }, { sl: [[0.04, 0.03], [-0.05, -0.07]] }),
+  E(2.3, 0, [0.04, 0.8, 0, 0], { yaw: -15, tilt: 6, zoom: 1.12, y: 0.58 }, { sl: [[0.1, 0.36], [-0.02, -0.03]] }),
+  E(1.35, 0, [0.0, 0.6, 0, 0], { yaw: -15, tilt: 6, zoom: 1.12, y: 0.58 }, { sl: [[0.015, 0.01], [0, 0]] })],
+  gest: { h1: 'fxScene', p3: 'fxLines', v2: 'fxAmt', h2: 'hdLAz' } };
 // manos de neón: cada escena trae dos poses de mano [x, y (en caras, desde el centro de la cara), giro, tamaño, abrir dedos,
 // doblar dedos] y una tercera que cruza por debajo cuando «Variación» pasa de 0,75
 const HAND3 = [0.05, -1.05, 0.15, 1.05, 0.9, 0.2];
@@ -867,7 +918,10 @@ export class FaceFX {
     if (ph) { gl.uniform1f(u.hasF, 1); gl.uniform1f(u.hasS, 0); gl.uniform1f(u.useVC, 0); gl.uniform1f(u.asp, this.photo.asp); gl.uniform2f(u.dU, 1 / this.photo.DW, 1 / this.photo.DH); }
     else { gl.uniform1f(u.hasF, hd.hasF ? 1 : 0); gl.uniform1f(u.hasS, hd.hasS ? 1 : 0); gl.uniform1f(u.useVC, hd.useVC ? 1 : 0); }
     gl.bindVertexArray(ph ? this.pvao : hd.vao);
-    for (const h of split ? [-1, 1] : [0]) { gl.uniform1f(u.half_, h); gl.drawElements(gl.TRIANGLES, ph ? this.pn : hd.nIdx, gl.UNSIGNED_INT, 0); }
+    gl.uniform1f(u.slabOn, 0); gl.uniform3f(u.soff, 0, 0, 0);
+    // losas: la cabeza cortada en trozos [x0, x1, y0, y1] (en el modelo); cada uno se pinta aparte con su desplazamiento
+    if (this.slabs) { gl.uniform1f(u.half_, 0); gl.uniform1f(u.slabOn, 1); for (const s of this.slabs) { gl.uniform4f(u.slab, s[0], s[1], s[2], s[3]); gl.uniform3f(u.soff, s[4], s[5], s[6]); gl.drawElements(gl.TRIANGLES, ph ? this.pn : hd.nIdx, gl.UNSIGNED_INT, 0); } gl.uniform1f(u.slabOn, 0); gl.uniform3f(u.soff, 0, 0, 0); }
+    else for (const h of split ? [-1, 1] : [0]) { gl.uniform1f(u.half_, h); gl.drawElements(gl.TRIANGLES, ph ? this.pn : hd.nIdx, gl.UNSIGNED_INT, 0); }
     gl.bindVertexArray(null); gl.disable(gl.DEPTH_TEST);
   }
   // rótulo (fósforo, apilado, neón) en una textura a la medida de la salida
@@ -910,6 +964,17 @@ export class FaceFX {
       const pr0 = this.usePhoto ? [0, 0, 0] : this.head.m.pivot, zR = xf(mt.Ma, [pr0[0] + 0.5, pr0[1], pr0[2]])[2], zL = xf(mt.Ma, [pr0[0] - 0.5, pr0[1], pr0[2]])[2];
       offs = zR > zL ? [[-far, 0, 0], [near, -0.12 * near, 0]] : [[-near, -0.12 * near, 0], [far, 0, 0]]; }
     this.offs = offs;
+    // TINTA PARTIDA: cortes verticales en la cabeza (en el modelo) y las losas se separan, suben y bajan por escenas
+    this.slabs = null;
+    if (def.slabs) { const un = this.usePhoto ? this.photo.unit : 1, tg = S.sl || [[0, 0], [0, 0]], g = (P.fxAmt ?? 1) * (0.6 + 0.4 * (P.fxVar ?? 0.5) * 2);
+      const k = 1 - Math.exp(-dt / 0.11), sv = this.slabV || (this.slabV = [[0, 0], [0, 0]]), dr = Math.sin(this.st * 1.1) * 0.018, kk = this.kenv * 0.035;
+      for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) sv[i][j] += (tg[i][j] - sv[i][j]) * k;
+      // a la derecha, el trozo de arriba (lado de la cabeza y oreja) es el que sube y se aparta; el hombro de debajo se queda
+      const x0 = this.usePhoto ? this.photo.center[0] : 0, cl = x0 + def.cuts[0] * un, cr = x0 + def.cuts[1] * un, gap = 0.012;
+      const yN = this.usePhoto ? this.photo.center[1] - 0.62 * un : (this.head.m.yChin ?? -0.7) + 0.06, sh = Math.min(1, Math.abs(sv[0][1]) * 3);
+      this.slabs = [[-99, cl, -99, 99, (sv[1][0] * g - gap) * un, (sv[1][1] * g) * un, 0], [cl, cr, -99, 99, 0, 0, 0],
+        [cr, 99, yN, 99, (sv[0][0] * g + gap) * un, (sv[0][1] * g + dr * Math.abs(sv[0][1]) * 4 + kk) * un, 0],
+        [cr, 99, -99, yN, (gap + 0.03 * sh * g) * un, 0, 0]]; }
     this.geometry(P, mt, W, H, !!def.split, offs);
     if (def.hands) this.handPass(P, def, S, mt, W, H, dt, lv);
     if (def.vec) this.linePass(P, def.vec, W, H, dt, lv);
