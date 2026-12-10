@@ -65,5 +65,7 @@ export class PixelFX {
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, W, H); gl.useProgram(this.prog.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, L.tex); gl.uniform1i(u.T, 0);
     gl.uniform2f(u.res, W, H); gl.uniform4f(u.box, ...box); gl.uniform1f(u.alpha, alpha); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); return true;
   }
+  // gráficos recuperados: las texturas y el programa viejos ya no valen (los efectos siguen vivos en segundo plano)
+  resetGL() { this.prog = null; for (const L of this.L.values()) { L.tex = null; L.tw = L.th = 0; } }
   tex(layer) { const L = this.L.get(layer); return L && L.n ? L.tex : null; }
 }

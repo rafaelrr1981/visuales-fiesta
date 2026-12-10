@@ -56,9 +56,10 @@ let fpsCap = store.get('fpsCap', 60), autoQ = store.get('autoQ', true), qAuto = 
 // ---------- WebGL ----------
 const canvas = $('gl');
 const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance', xrCompatible: true });
-canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); const last = +localStorage.getItem('vf2.glLost') || 0, now = Date.now(); localStorage.setItem('vf2.glLost', now);
-  if (now - last > 60000) { try { toast('El móvil ha liberado los gráficos: reiniciando…'); } catch {} setTimeout(() => location.reload(), 1200); }
-  else { try { store.set('quality', 0.7); toast('Gráficos perdidos otra vez: baja la calidad o cierra otras apps y recarga'); } catch {} } });
+// el móvil puede quitarle los gráficos a la app al minimizarla: se recuperan en el sitio, sin recargar ni perder nada
+let glDead = false, glLostAt = 0, visAt = performance.now();
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); glDead = true; glLostAt = performance.now(); try { saveSession(); } catch {} });
+canvas.addEventListener('webglcontextrestored', () => { try { rebuildGL(); glDead = false; } catch (err) { console.warn('Gráficos', err); reloadResume(); } });
 let net, R, RM = null, depthModel = null, depthW = null;   // RM: motor de la capa principal; R: el de la capa que se edita
 async function initGL() {
   if (!gl) throw new Error('Este navegador no tiene WebGL2.');
@@ -1986,6 +1987,7 @@ function frameP(Q) { Q.fit = FIT; Q.useDetail = false; const fb = focusBand(); Q
 let perfT = 0, perfN = 0, perfAcc = 0, cpuAcc = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  if (glDead) { glWatch(now); return; }
   // límite de fotogramas: en pantallas de 120 Hz evita hacer el doble de trabajo
   if (fpsCap && now - last < 1000 / fpsCap - 2) return;
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -2351,3 +2353,64 @@ function markPfx() { const on = !!pfxCfg.on; $('pfxon').classList.toggle('on', o
   $('pfxtint').checked = !!pfxCfg.tint; $('pfxtap').checked = !!pfxCfg.tap; if (pfxS.evDraw) pfxS.evDraw(); }
 pfxList(); lrify($('p-pfx'), 'Pixel FX', 'p-pfx', 0);
 if (new URLSearchParams(location.search).has('test')) window.__pfx = { cfg: () => pfxCfg, set: o => { Object.assign(pfxCfg, o); pfxS.key = ''; pfxSave(); }, fire: pfxFire, eng: pfxEng };
+// ---------- volver a la app al instante: gráficos, cámara, micrófono y la sesión ----------
+// 1) gráficos perdidos (Android los libera al minimizar): se rehace el motor con el mismo preset, capas y fuentes
+function rebuildGL() {
+  const old = RM, keep = ['skel', 'p3d', 'gameInput', 'lmPlayer', 'lmLoop', 'worldItems', 'redirect'];
+  const mk = o => { const r = new Renderer(gl, new DepthNet(gl, depthModel, depthW)); if (o) for (const k of keep) if (o[k] != null && (typeof o[k] === 'object' || k === 'lmLoop')) r[k] = o[k]; return r; };
+  rPool.length = 0; RM = mk(old); net = RM.net;
+  for (const L of layers) {
+    if (L.kind === 'video') { L.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, L.tex);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      L.dirty = true; }
+    if (L.kind === 'fx' && L.ctx && L.ctx.R) L.ctx.R = mk(L.ctx.R);
+    L.maskTex = null; L.outTex = null;
+  }
+  R = activeL && activeL.kind === 'fx' && activeL.ctx && activeL.ctx.R ? activeL.ctx.R : RM;
+  if (Renderer._pfx) Renderer._pfx.resetGL(); pfxS.key = '';
+  if (headFront || headGLB) setTimeout(() => { try { buildHead(); } catch (e) { console.warn(e); } }, 60);
+  newFrame = true; console.info('Gráficos recuperados');
+}
+// si los gráficos no vuelven solos en unos segundos con la app a la vista, se recarga y se sigue donde estaba (sin portada)
+function glWatch(now) { if (document.visibilityState !== 'visible') return; if (now - Math.max(visAt, glLostAt) > 3500) reloadResume(); }
+let reloading = false;
+function reloadResume() { if (reloading) return; reloading = true; saveSession(true); location.reload(); }
+// 2) la sesión: dónde estaba trabajando (se guarda al irse y cada 15 s); si Android cierra la app, al volver se reanuda
+function saveSession(force) { try { if (!force && $('start')) return; const m = mainCur(), c = clone(m); delete c.dirty;
+  store.set('session', { t: Date.now(), cur: c, src: srcKind, facing: camFacing, camId: $('cams').value || '', mic: audio.label === 'Micrófono', project: curProject ? curProject.id : null,
+    started: !$('start'), head: !!headSrc, pfx: !!pfxCfg.on }); } catch (e) { console.warn(e); } }
+setInterval(() => saveSession(), 15000);
+const media0 = new Map();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { saveSession(); media0.clear(); for (const el of [video, ...layers.filter(L => L.kind === 'video' && !L.img).map(L => L.el)]) if (el && !el.paused) media0.set(el, true); return; }
+  visAt = performance.now(); resumeMedia();
+});
+addEventListener('pagehide', () => saveSession());
+addEventListener('pageshow', e => { if (e.persisted) resumeMedia(); });
+// 3) al volver: la cámara y el micrófono que Android cortó se vuelven a abrir, el audio sigue y los vídeos siguen sonando
+async function resumeMedia() {
+  try { if (audio.ctx && audio.ctx.state !== 'running') await audio.ctx.resume(); } catch {}
+  try { if (srcKind === 'camera') { const t = camStream && camStream.getVideoTracks()[0];
+      if (!t || t.readyState === 'ended') await startCamera($('cams').value ? undefined : camFacing); else if (video.paused) await video.play().catch(() => {}); } } catch (e) { console.warn('Cámara', e); }
+  try { const a = audio.stream && audio.stream.getAudioTracks()[0]; if (audio.label === 'Micrófono' && (!a || a.readyState === 'ended')) { await audio.useMic(); updateAudioLabel(); } } catch (e) { console.warn('Micrófono', e); }
+  for (const el of media0.keys()) if (el.paused) el.play().catch(() => {}); media0.clear(); newFrame = true;
+}
+// 4) arranque: si la app se cerró hace poco mientras se usaba, se reanuda sin portada, con su preset y su fuente
+async function autoResume() {
+  const s = store.get('session', null), Q = new URLSearchParams(location.search);
+  if (!s || !s.started || Date.now() - s.t > 4 * 3600e3 || !$('start') || Q.has('test') || Q.has('lm') || Q.has('fresh')) return;
+  const own = s.src === 'camera' || s.src === 'remote' || s.head || s.project;
+  try {
+    if (s.project) await openProject(s.project);
+    if (s.cur && s.cur.name) { const i = all().findIndex(p => p.name === s.cur.name); if (i >= 0) curIdx = i; cur = { ...clone(DEFAULTS), ...clone(s.cur) }; refreshUI(); }
+    if (!own) return;   // era un archivo suelto: se queda la portada para volver a elegirlo, con el preset ya puesto
+    hideStart();
+    if (!s.project && s.src === 'camera') { await listCams(); if (s.camId && [...$('cams').options].some(o => o.value === s.camId)) $('cams').value = s.camId; else $('cams').value = '';
+      await startCamera($('cams').value ? undefined : s.facing).catch(e => toast('Cámara: ' + e.message)); }
+    else if (!s.project && s.src === 'remote') await useRemoteMain().catch(() => {});
+    if (s.mic) audio.useMic().then(updateAudioLabel).catch(() => {});
+    if (s.pfx) { pfxCfg.on = true; markPfx(); }
+    addEventListener('pointerdown', () => { try { audio.ensure(); } catch {} }, { once: true });
+  } catch (e) { console.warn('Reanudar', e); }
+}
+ready.then(autoResume);

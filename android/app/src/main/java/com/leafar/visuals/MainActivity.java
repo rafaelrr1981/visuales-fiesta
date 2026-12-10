@@ -94,6 +94,9 @@ public class MainActivity extends Activity {
         dm = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
         dm.registerDisplayListener(displays, ui);
         askPerms();
+        // el motor de la web con la misma prioridad que la app, también minimizada (así Android no lo descarta primero)
+        if (Build.VERSION.SDK_INT >= 26) web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
+        KeepAlive.start(this);
         web.loadUrl(BASE + "index.html?app=android");
     }
 
@@ -218,7 +221,7 @@ public class MainActivity extends Activity {
 
         @Override
         public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
-            // si el motor de la web se cae, se cierra el proyector y se vuelve a empezar
+            // si el motor de la web se cae, se cierra el proyector y se vuelve a cargar: la web retoma la sesión donde estaba
             hideOut(false);
             recreate();
             return true;
@@ -482,6 +485,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (isFinishing()) KeepAlive.stop(this);
         if (dm != null) dm.unregisterDisplayListener(displays);
         hideOut(false);
         if (web != null) {
