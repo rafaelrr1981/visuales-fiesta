@@ -67,12 +67,14 @@ canvas.addEventListener('webglcontextrestored', () => { try { rebuildGL(); glDea
 let net, R, RM = null, depthModel = null, depthW = null;   // RM: motor de la capa principal; R: el de la capa que se edita
 async function initGL() {
   if (!gl) throw new Error('Este navegador no tiene WebGL2.');
-  const model = await (await fetch('model.json')).json();
+  window.__ld?.set(62); const model = await (await fetch('model.json')).json(); window.__ld?.set(72);
   const b64 = (await import('./weights.js')).default; const bin = atob(b64); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   const w = new Uint16Array(bytes.buffer);
-  net = new DepthNet(gl, model, w); R = RM = new Renderer(gl, net); depthModel = model; depthW = w;
+  window.__ld?.set(86); net = new DepthNet(gl, model, w); R = RM = new Renderer(gl, net); depthModel = model; depthW = w; window.__ld?.set(95);
 }
-const ready = initGL().catch(e => { $('err').textContent = 'No se pudo iniciar el motor: ' + e.message; throw e; });
+const ready = initGL().catch(e => { $('err').textContent = 'No se pudo iniciar el motor: ' + e.message; window.__ld?.done(); throw e; });
+// al 100 %: motor listo y letras cargadas (si algo tarda más de 4 s, se entra igual)
+ready.then(() => Promise.race([document.fonts?.ready, new Promise(r => setTimeout(r, 4000))])).then(() => window.__ld?.done(), () => {});
 
 // ---------- fuentes ----------
 const video = document.createElement('video'); video.playsInline = true; video.muted = true; video.loop = true; video.crossOrigin = 'anonymous';
@@ -1560,7 +1562,11 @@ $('vidfile').onchange = () => { for (const f of $('vidfile').files) addLayerFrom
 function renderLayers() {
   for (const [id, big] of [['layers', false], ['ixlayers', true]]) { const box = $(id); if (box) renderLayersInto(box, big); }
   updateMasks();
+  // aviso a la vista cuando hay más de un preset pintándose a la vez (capas de efecto encima de la principal)
+  const n = layers.filter(L => (L.kind === 'fx' || L.kind === 'main') && L.visible).length, b = $('nlayers');
+  if (b) { b.hidden = n < 2; b.textContent = n + ' CAPAS'; }
 }
+$('nlayers').onclick = () => { renderLayers(); navGo(3); };
 function renderLayersInto(box, big) {
   box.innerHTML = '';
   layers.forEach((L, li) => {
@@ -1949,7 +1955,7 @@ $('rec').onclick = async () => {
 };
 
 // ---------- pantalla de inicio ----------
-function hideStart() { $('start')?.remove(); }
+function hideStart() { $('start')?.remove(); try { navSync(); } catch {} }
 $('s-live').onclick = async () => {
   $('err').textContent = '';
   try { await startCamera(); } catch (e) { $('err').textContent = 'No se pudo abrir la cámara (' + e.message + '). Prueba con un vídeo del teléfono.'; return; }
@@ -2105,7 +2111,7 @@ function navGo(L, instant) {
   if (!NV.L) navGo.t = setTimeout(() => { if (!NV.L) { app.style.transform = 'none'; app.classList.remove('nvmov'); } }, instant ? 0 : 520);
   navSync();
 }
-function navSync() { const b = $('navback'); if (!b) return; b.hidden = NV.L === 3;
+function navSync() { const b = $('navback'); if (!b) return; b.hidden = NV.L === 3 || !!$('start');
   b.setAttribute('aria-label', ['Atrás: elegir otro preset', 'Atrás: elegir otra entrada', 'Atrás: índice de capas', ''][NV.L]); b.title = b.getAttribute('aria-label'); }
 const tgtName = () => NV.target === 'new' ? 'Capa nueva' : NV.target ? layerTitle(NV.target) : '';
 function openPanelAt(sec) { $('sheet').classList.remove('closed'); syncPanel(); if (sec === 'layers') openTab('layers'); else showSec('fx'); }
@@ -2119,6 +2125,7 @@ $('navback').onclick = () => {
 document.querySelectorAll('.nvfwd').forEach(b => b.onclick = () => navGo(0));
 const mainEmpty = () => !hasSource && !headSrc && !layers.some(L => L.kind === 'fx' || L.kind === 'video');
 $('ixadd').onclick = () => { NV.target = mainEmpty() ? layers.find(L => L.kind === 'main') : 'new'; NV.input = null; NV.file = null; renderInputScreen(); navGo(2); };
+$('ixchg').onclick = () => { const L = activeL && (activeL.kind === 'main' || activeL.kind === 'fx') ? activeL : layers.find(x => x.kind === 'main'); NV.target = L; NV.input = inputOf(L); NV.file = null; renderPresetsScreen(); navGo(1); };
 function renderInputScreen() {
   $('nvin-t').textContent = 'Entrada · ' + tgtName();
   const now = NV.target && NV.target !== 'new' ? inputOf(NV.target) : null, g = $('ingrid'); g.innerHTML = '';
@@ -2177,7 +2184,8 @@ function pickPreset(i) {
   const type = NV.input || (NV.target && NV.target !== 'new' ? inputOf(NV.target) : 'cam-back');
   if (type === 'long' && !lm.file) $('lmf').click();   // en el mismo toque, para que el teléfono deje abrir el selector de archivos
   if (NV.target === 'new') {
-    makeFxLayer(type, NV.file, i).then(L => { layers.unshift(L); activateLayer(L, true); renderLayers(); toast('Capa nueva: ' + layerTitle(L) + ' · ' + IN_LABEL[type]); })
+    makeFxLayer(type, NV.file, i).then(L => { layers.unshift(L); activateLayer(L, true); renderLayers(); NV.target = L; const n = layers.filter(x => x.kind === 'fx' || x.kind === 'main').length;
+      toast('Capa nueva ENCIMA: ' + layerTitle(L) + ' · ' + n + ' presets a la vez. Para quitarla: ← ← ← y papelera'); })
       .catch(e => toast('No se pudo crear la capa: ' + (e.message || e)));
   } else if (NV.target) { activateLayer(NV.target, true); selectPreset(i); }
   if (type === 'head' && !headFront && !headGLB) setTimeout(() => toast('Cabeza genérica: sube tu foto en el panel → Cabeza 3D → Tus fotos'), 900);

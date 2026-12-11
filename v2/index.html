@@ -278,6 +278,14 @@ select{color:var(--ink);font:18px var(--tx)}
 .start p{font:20px/1.2 var(--tx);color:var(--dim)}
 .start button{font-size:13px;min-height:52px}
 .start .box::after{content:"PULSA PARA EMPEZAR";font:400 10px var(--ttl);color:var(--acc);text-align:center;margin-top:10px;animation:blink 1.1s steps(1) infinite}
+.start .ld{height:10px;border:1px solid var(--acc);box-shadow:0 0 8px rgba(0,240,255,.45),inset 0 0 6px rgba(0,240,255,.25);padding:2px;margin:4px 0 0}
+.start .ld i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--acc) 0 6px,rgba(0,240,255,.55) 6px 8px);box-shadow:0 0 10px rgba(0,240,255,.8)}
+.start .ldp{font:400 10px var(--ttl);color:var(--acc);text-align:center;letter-spacing:.1em;min-height:106px}   /* mismo alto que los botones: el logo no salta al terminar */
+.start:not(.ok) button,.start:not(.ok) .box::after{display:none}
+.start.ok .ld,.start.ok .ldp{display:none}
+.start.ok button{animation:ldin .35s ease-out both}
+@keyframes ldin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+body:has(#start) .navback{display:none}
 @keyframes blink{50%{opacity:0}}
 input[type=color]{box-shadow:var(--pxb)}
 .mkplus{display:block;width:100%;min-height:22px;height:22px;margin:2px 0;padding:0;font:400 14px/1 var(--px);color:var(--acc);background:transparent;box-shadow:none;opacity:.85;text-shadow:var(--glow)}
@@ -489,10 +497,13 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
   display:flex;align-items:center;justify-content:center;color:var(--acc);background:#000;box-shadow:var(--pxb),0 0 12px rgba(0,240,255,.25)}
 .navback svg{width:15px;height:15px;shape-rendering:crispEdges}
 .navback:active{box-shadow:var(--pxa)}
+.nlayers{left:auto;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 52px);width:auto;padding:0 8px;font:400 9px/1 var(--ttl);letter-spacing:.06em;color:#ffd84a;box-shadow:var(--pxb),0 0 12px rgba(255,216,74,.35)}
+body.innav .nlayers{display:none}
 .navback[hidden],body.hidden:not(.innav) .navback,body.inar .navback,body:has(#mkedit:not([hidden])) .navback{display:none}
 .top .nbsp{flex:0 0 36px;height:24px}
 /* índice */
 .ixadd{display:block;width:100%;min-height:52px;font:400 14px/1 var(--px);text-transform:uppercase;letter-spacing:.06em}
+.ixadd.ixsec{min-height:40px;font-size:11px;margin-top:8px;opacity:.85}
 .ixlayers{margin-top:6px}
 .layer.big{padding:8px;margin:6px 0}
 .layer.big .lh{gap:10px}
@@ -534,6 +545,7 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
 </head>
 <body>
 <button id="navback" class="navback" aria-label="Atrás: paso anterior"></button>
+<button id="nlayers" class="navback nlayers" hidden aria-label="Hay varios presets a la vez: ver las capas"></button>
 <div id="app">
 <canvas id="gl"></canvas>
 
@@ -991,7 +1003,8 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
 <div class="start" id="start">
   <div class="box">
     <h1 class="logo"><img src="logo-leafar.png" alt="LEA-FAR Visuals" width="165" height="168"></h1>
-    <p>Nube de puntos de profundidad en tiempo real, sincronizada con la música.</p>
+    <div class="ld" id="ld" role="progressbar" aria-label="Cargando" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="ldbar"></i></div>
+    <div class="ldp" id="ldp">CARGANDO 0 %</div>
     <button class="primary" id="s-live">Cámara y micrófono</button>
     <button id="s-file">Usar un vídeo del teléfono</button>
     <div id="err"></div>
@@ -1018,7 +1031,8 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
   <section class="nv" id="nv-index" aria-label="Índice">
     <header class="nvh"><span class="nvsp"></span><h2>Visuales 2</h2><button class="nvfwd" aria-label="Ir a los visuales">Visuales ▸</button></header>
     <div class="nvb">
-      <button id="ixadd" class="ixadd primary">＋ Añadir capa</button>
+      <button id="ixchg" class="ixadd primary">Cambiar preset</button>
+      <button id="ixadd" class="ixadd ixsec">＋ Añadir capa encima (mezclar dos presets)</button>
       <div id="ixlayers" class="ixlayers"></div>
       <p class="nvnote">Toca una capa para editarla. El ＋ entre capas añade una máscara a la de debajo. ⠿ arrastra para ordenar: lo de arriba se pinta encima.</p>
     </div>
@@ -1035,6 +1049,21 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
 </div>
 <dialog id="dlg"><form method="dialog"><h3 id="dlgt"></h3><p class="note" id="dlgm"></p><input id="dlgi" autocomplete="off" maxlength="60"><div class="btns"><button value="ok" class="primary" id="dlgo">Aceptar</button><button value="cancel" id="dlgc">Cancelar</button></div></form></dialog>
 <div id="rcover" hidden><b>Escanea para mandar tu cámara</b><canvas id="rcbigqr"></canvas><small id="rcbigurl"></small><small>Toca para cerrar</small></div>
+<script>
+// carga de la portada: la barra sigue lo que se descarga (módulos, imágenes, modelo) y las etapas que marca app.js;
+// al 100 % aparecen los botones y «pulsa para empezar»
+(() => { const W = window.__ld = { tgt: 0, n: 0, set(p) { W.tgt = Math.max(W.tgt, p); }, done() { W.tgt = 100; } };
+  try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (/\.(js|json|png|webp|woff2?|ttf)(\?|$)/.test(e.name)) W.n++; W.set(Math.min(58, W.n / 72 * 58)); }).observe({ type: 'resource', buffered: true }); } catch {}
+  let v = 0, last = performance.now();
+  const tick = now => { const st = document.getElementById('start'); if (!st) return; const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    // nunca parece parada: se acerca sola, despacio, a la etapa siguiente
+    if (W.tgt < 100) W.tgt = Math.min(W.tgt + dt * 2.5, Math.max(W.tgt, 96));
+    v += (W.tgt - v) * Math.min(1, dt * 7); if (W.tgt >= 100 && v > 99.4) v = 100;
+    const p = Math.floor(v), b = document.getElementById('ldbar'), t = document.getElementById('ldp'), bar = document.getElementById('ld');
+    if (b) b.style.width = v.toFixed(1) + '%'; if (t) t.textContent = 'CARGANDO ' + p + ' %'; if (bar) bar.setAttribute('aria-valuenow', p);
+    if (v >= 100) { st.classList.add('ok'); return; } requestAnimationFrame(tick); };
+  requestAnimationFrame(tick); })();
+</script>
 <script type="module" src="app.js"></script>
 </body>
 </html>
