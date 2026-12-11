@@ -9,6 +9,7 @@
 //  En «Manos de neón» un paso más dibuja unas manos procedurales (distancia con signo de palma, dedos y antebrazo) con su
 //  relieve en otro búfer; se mueven entre las poses de cada escena, abren los dedos con el bombo y tapan la cara.
 import { compile, FULLSCREEN_VS } from './depth.js';
+import { ProFX } from './fxpro.js';
 
 // ------------------------------------------------------------------ geometría
 const VS_G = `#version 300 es
@@ -181,7 +182,7 @@ vec4 net(vec2 f){
   float hf = fbm(c.xy * 4.5 + vec2(4.1, 1.3)) * 1.5 + fbm(c.xy * 13.0 - 2.0) * 0.3 + L * V1.z + V1.y;
   if (V3.y > 0.5) hf = floor(hf * V3.y) / V3.y;
   vec3 col = hue(fract(hf * V1.x));
-  col = mix(col, vec3(1.0), 0.4 + 0.3 * smoothstep(0.45, 0.9, L) + 0.22 * smoothstep(0.55, 0.85, fbm(c.xy * 9.0 + 9.0)));
+  col = mix(col, vec3(1.0), 0.26 + 0.26 * smoothstep(0.55, 0.95, L) + 0.2 * smoothstep(0.58, 0.85, fbm(c.xy * 9.0 + 9.0)));
   float br = smoothstep(0.18, 0.62, sh * (0.55 + 0.6 * L));
   col = mix(vec3(0.14, 0.12, 0.62), col, br) * (0.5 + 0.65 * min(sh, 1.2)) * V1.w;
   return vec4(col, ln); }
@@ -813,11 +814,11 @@ export const FX = {
     gest: { h1: 'fxScene', p3: 'fxLines', v2: 'fxGlitch', h2: 'fxAmt' } },
 };
 // RED DE COLORES (imagen de referencia): primer plano de frente, la cara llena el encuadre. Audio asignable (fmABass…)
-export const FM_AUD = ['Nada', 'Explosión de rayos', 'Densidad de la red', 'Grosor de línea', 'Girar el color', 'Ondular la red', 'Celdas irregulares', 'Acercar la red', 'Brillo', 'Relieve', 'Bandas de color', 'Rayos más largos'];
-FX.mesh = { n: 'Red de colores', mesh: 1, phZ: 0.42, scenes: [
-  E(14, 0, [0, 0, 0, 0], { yaw: 6, tilt: -4, roll: -6, zoom: 3.5, y: 0.34 }, { ease: 2.5 }),
-  E(12, 0, [0, 0, 0, 0], { yaw: -5, tilt: 0, roll: 4, zoom: 3.2, y: 0.3 }, { ease: 2.5 }),
-  E(12, 0, [0, 0, 0, 0], { yaw: 12, tilt: -7, roll: -3, zoom: 3.8, y: 0.4 }, { ease: 2.5 })],
+export const FM_AUD = ['Nada', 'Explosión de rayos', 'Densidad de la red', 'Grosor de línea', 'Girar el color', 'Ondular la red', 'Celdas irregulares', 'Acercar la red', 'Brillo', 'Relieve', 'Bandas de color', 'Rayos más largos', 'Fluido (soplo)', 'Partículas (ráfaga)', 'Glitch'];
+FX.mesh = { n: 'Red de colores', mesh: 1, phZ: 0.3, scenes: [
+  E(14, 0, [0, 0, 0, 0], { yaw: 6, tilt: -4, roll: -6, zoom: 2.5, y: 0.2 }, { ease: 2.5 }),
+  E(12, 0, [0, 0, 0, 0], { yaw: -5, tilt: 0, roll: 4, zoom: 2.3, y: 0.18 }, { ease: 2.5 }),
+  E(12, 0, [0, 0, 0, 0], { yaw: 12, tilt: -7, roll: -3, zoom: 2.75, y: 0.24 }, { ease: 2.5 })],
   gest: { h1: 'hdYaw', p3: 'fmCells', v2: 'fmRay', h2: 'fmHueOff' } };
 // TINTA PARTIDA (vídeo de referencia de 10 s, analizado fotograma a fotograma): busto de tinta blanca sobre negro con
 // grano pegado a la piel, goteo vertical y la cabeza cortada en losas. sl = [[derecha dx, dy], [izquierda dx, dy]]
@@ -1076,13 +1077,24 @@ export class FaceFX {
     gl.uniform2f(u.toff, this.toff[0], this.toff[1]);
     gl.bindVertexArray(this.qv); R.quad(pr, dst, W, H); gl.bindVertexArray(null);
     this.cur = 1 - this.cur; this.copy(dst, outT, W, H);
+    // efectos pro encima (fluido, partículas, glitch): con cualquier efecto de cara
+    const pa = this.proArgs(P, lv, dt);
+    if (pa) { try { if (!this.pro) this.pro = new ProFX(gl, R); this.pro.apply(dst.t, outT, W, H, pa, this.tt, dt, [c0[0], c0[1]]); } catch (e) { if (!this.proErr) { this.proErr = 1; console.warn('Efectos pro', e); } } }
   }
+  proArgs(P, lv, dt) {
+    const b = this.mb || {}; this.mb = null;
+    const a = { fluid: (P.fpFluid ?? 0) + (b.fluid || 0), flow: P.fpFlow ?? 1, swirl: P.fpSwirl ?? 1, fade: P.fpFade ?? 0.97, part: (P.fpPart ?? 0) + (b.part || 0), n: P.fpPartN ?? 20000,
+      size: P.fpPartSz ?? 1.5, life: P.fpPartLife ?? 1.5, spd: P.fpPartSp ?? 1, glitch: (P.fpGlitch ?? 0) + (b.glitch || 0), rgb: P.fpRGB ?? 1, blk: P.fpBlocks ?? 1, burst: b.burst || 0, splat: b.splat || 0 };
+    if (a.fluid <= 0.01 && a.part <= 0.01 && a.glitch <= 0.01) return null;
+    // sin asignación propia (otros efectos de cara): el bombo sopla el fluido y los agudos dan un poco de glitch
+    if (!b.own) { const k = lv[3] || 0, up = k > 0.5 && (this.pk || 0) <= 0.5; this.pk = k; if (up && a.fluid > 0.01) a.splat = 1; if (a.glitch > 0.01) a.glitch *= 1 + (lv[2] || 0) * 0.8; }
+    return a; }
   // RED DE COLORES: mandos + lo que hace cada banda de audio (graves, medios, agudos) según el preset
   meshU(P, u, lv, dt) {
     const gl = this.gl, e = this.menv || (this.menv = [0, 0, 0]), ed = this.medge || (this.medge = [0, 0, 0]);
     let cells = P.fmCells ?? 150, w = P.fmWidth ?? 1.5, irr = P.fmIrr ?? 0.8, shear = P.fmShear ?? 12, wave = P.fmWave ?? 0.08, hueN = P.fmHue ?? 0.62, bright = P.fmBright ?? 1.1;
     let ray = P.fmRay ?? 0.8, keep = P.fmRayLen ?? 1, rsp = P.fmRaySp ?? 1, rr = P.fmRayR ?? 0.32, bands = Math.round(P.fmBands ?? 0), zoomN = 1, light = P.fmLight ?? 0.7;
-    this.mhue = (this.mhue || 0) + (P.fmHueSp ?? 0.05) * dt;
+    this.mhue = (this.mhue || 0) + (P.fmHueSp ?? 0.05) * dt; const mb = this.mb = { own: 1, fluid: 0, part: 0, glitch: 0, burst: 0, splat: 0 };
     [[lv[0], P.fmABass ?? 1, P.fmABassK ?? 1], [lv[1], P.fmAMid ?? 5, P.fmAMidK ?? 1], [lv[2], P.fmAHigh ?? 4, P.fmAHighK ?? 1]].forEach(([v0, act, k], b) => {
       const v = Math.min(1.5, (v0 || 0) * k), x = e[b] = Math.max(v, e[b] * Math.exp(-dt * 6)), up = v > 0.55 && ed[b] <= 0.55; ed[b] = v;
       switch (Math.round(act)) {
@@ -1097,6 +1109,9 @@ export class FaceFX {
         case 9: shear *= 1 + 1.5 * x; break;
         case 10: bands = Math.max(bands, Math.round(2 + 4 * x)); break;
         case 11: keep *= 1 + 1.5 * x; break;
+        case 12: mb.fluid += 0.8 * x; if (up) mb.splat = 1 + v; break;
+        case 13: mb.part += 0.9 * x; mb.burst = Math.max(mb.burst, x); break;
+        case 14: mb.glitch += 0.5 * x * x; break;
       } });
     this.mkick = (this.mkick || 0) * Math.exp(-dt * 5); rr *= 1 - 0.45 * this.mkick; ray += this.mkick * 0.6;
     this.mrot = (this.mrot || 0) + dt * rsp * 0.15;

@@ -808,7 +808,7 @@ export const GROW_PARAMS = [
   { g: GRG.s, k: 'grCamSpeed', l: 'Vel. cámara', min: 0, max: 3, d: 1 },
 ];
 // CARA 3D: avatar 3D de la cabeza (foto de frente + perfil) que gira; también sirve de fuente para todos los efectos
-const HDG = { g: 'Giro', l: 'Luz', c: 'Color y malla', s: 'Escaneo', f: 'Forma', x: 'Efecto de vídeo', m: 'Música' };
+const HDG = { g: 'Giro', l: 'Luz', c: 'Color y malla', s: 'Escaneo', f: 'Forma', x: 'Efecto de vídeo', p: 'Fluido, partículas y glitch', m: 'Música' };
 // CARA · RED DE COLORES (facefx.js, look «mesh»): mandos propios (salen solo con ese efecto)
 const FMG = { r: 'Red', c: 'Color', x: 'Rayos de explosión', a: 'Audio (fuerza de cada banda)' };
 export const MESH_PARAMS = [
@@ -883,6 +883,19 @@ export const HEAD_PARAMS = [
   { g: HDG.x, k: 'fxAuto', l: 'Escenas solas', min: 0, max: 1, d: 1, step: 1 },
   { g: HDG.x, k: 'fxBeat', l: 'Cortes al bombo', min: 0, max: 1, d: 1, step: 1 },
   { g: HDG.x, k: 'fxText', l: 'Texto', min: 0, max: 1, d: 1, step: 1 },
+  // efectos pro encima de cualquier efecto de cara (fxpro.js)
+  { g: HDG.p, k: 'fpFluid', l: 'Fluido (humo de color)', min: 0, max: 1.5, d: 0 },
+  { g: HDG.p, k: 'fpFlow', l: 'Empuje del fluido', min: 0, max: 3, d: 1 },
+  { g: HDG.p, k: 'fpSwirl', l: 'Remolinos', min: 0, max: 3, d: 1 },
+  { g: HDG.p, k: 'fpFade', l: 'Persistencia del humo', min: 0.85, max: 0.995, d: 0.97 },
+  { g: HDG.p, k: 'fpPart', l: 'Partículas', min: 0, max: 1.5, d: 0 },
+  { g: HDG.p, k: 'fpPartN', l: 'Nº de partículas', min: 2000, max: 65000, d: 20000, step: 1000 },
+  { g: HDG.p, k: 'fpPartSz', l: 'Tamaño de partícula', min: 0.5, max: 4, d: 1.5 },
+  { g: HDG.p, k: 'fpPartLife', l: 'Vida de partícula', min: 0.3, max: 4, d: 1.5 },
+  { g: HDG.p, k: 'fpPartSp', l: 'Velocidad de partícula', min: 0, max: 3, d: 1 },
+  { g: HDG.p, k: 'fpGlitch', l: 'Glitch', min: 0, max: 1.5, d: 0 },
+  { g: HDG.p, k: 'fpRGB', l: 'Separación RGB', min: 0, max: 2.5, d: 1 },
+  { g: HDG.p, k: 'fpBlocks', l: 'Bloques del glitch', min: 0, max: 2.5, d: 1 },
   { g: HDG.m, k: 'hdBass', l: 'Graves→latido', min: 0, max: 3, d: 1 },
   { g: HDG.m, k: 'fxBass', l: 'Graves→relieve', min: 0, max: 3, d: 1 },
   { g: HDG.m, k: 'fxKick', l: 'Bombo→glitch', min: 0, max: 3, d: 1 },
@@ -1300,9 +1313,10 @@ export const FACTORY = [
   { name: 'Cara · Líneas de luz', ...FXB, hdFx: 'joy', fxVar: 0, hdSwing: 6, hdLAz: 0, hdLEl: 10, bloom: 0.45, vignette: 0.2, fxStr: 'LEA FAR VISUALS' },
   { name: 'Cara · Corte de luz', ...FXB, hdFx: 'cut', fxVar: 0.45, bloom: 0.7, vignette: 0.3 },
   { name: 'Cara · Sueño neón', ...FXB, hdFx: 'neon', hdLAz: 0, hdLEl: 15, bloom: 0.6, vignette: 0.3 },
-  { name: 'Cara · Red de colores', ...FXB, hdFx: 'mesh', fmABass: 1, fmAMid: 5, fmAHigh: 4, hdLAz: 8, hdLEl: 18, hdSway: 0.3, bloom: 0.18, vignette: 0.05 },
-  { name: 'Cara · Red de colores · Explosión', ...FXB, hdFx: 'mesh', fmABass: 1, fmAMid: 7, fmAHigh: 4, fmRay: 1.2, fmRayLen: 1.6, fmRayR: 0.22, fmIrr: 1.1, fmABassK: 1.5, hdLAz: 8, hdLEl: 18, hdSway: 0.3, bloom: 0.25, vignette: 0.05 },
-  { name: 'Cara · Red de colores · Bandas', ...FXB, hdFx: 'mesh', fmABass: 10, fmAMid: 2, fmAHigh: 4, fmBands: 5, fmCells: 190, fmWidth: 1.6, fmIrr: 1.2, fmHue: 1.8, fmRay: 0.5, hdLAz: -12, hdLEl: 24, hdSway: 0.3, bloom: 0.15, vignette: 0.05 },
+  { name: 'Cara · Red de colores', ...FXB, hdFx: 'mesh', fmABass: 1, fmAMid: 13, fmAHigh: 4, fpFluid: 0.3, fpPart: 0.45, fpPartN: 16000, hdLAz: 8, hdLEl: 18, hdSway: 0.3, bloom: 0.18, vignette: 0.05 },
+  { name: 'Cara · Red de colores · Explosión', ...FXB, hdFx: 'mesh', fmABass: 1, fmAMid: 13, fmAHigh: 14, fpFluid: 0.38, fpFlow: 1.4, fpPart: 0.9, fpPartN: 30000, fpPartSp: 1.6, fpGlitch: 0.05, fmRay: 1.2, fmRayLen: 1.6, fmRayR: 0.22, fmIrr: 1.1, fmABassK: 1.5, hdLAz: 8, hdLEl: 18, hdSway: 0.3, bloom: 0.25, vignette: 0.05 },
+  { name: 'Cara · Red de colores · Bandas', ...FXB, hdFx: 'mesh', fmABass: 10, fmAMid: 2, fmAHigh: 14, fpGlitch: 0.12, fpFluid: 0.15, fmBands: 5, fmCells: 190, fmWidth: 1.6, fmIrr: 1.2, fmHue: 1.8, fmRay: 0.5, hdLAz: -12, hdLEl: 24, hdSway: 0.3, bloom: 0.15, vignette: 0.05 },
+  { name: 'Cara · Red de colores · Fluido', ...FXB, hdFx: 'mesh', fmABass: 12, fmAMid: 4, fmAHigh: 13, fpFluid: 1.0, fpFlow: 1.2, fpSwirl: 1.8, fpFade: 0.985, fpPart: 0.6, fpPartN: 24000, fmRay: 0.35, fmIrr: 1.0, hdLAz: 8, hdLEl: 18, hdSway: 0.3, bloom: 0.2, vignette: 0.05 },
   { name: 'Cara · Tinta partida', ...FXB, hdFx: 'ink', hdLAz: 40, hdLEl: 34, hdSway: 0.4, bloom: 0.04, vignette: 0.12, grain: 0.03 },
   { name: 'Cara · Cebra VHS', ...FXB, hdFx: 'vhs', hdSwing: 25, hdLAz: -40, hdLEl: 30, bloom: 0.15, chroma: 0.25, vignette: 0.15 },
   { name: 'Cara · VHS azul', ...FXB, hdFx: 'vhs2', hdSwing: 6, hdLAz: 60, hdLEl: 20, bloom: 0.15, chroma: 0.2, vignette: 0.2 },
