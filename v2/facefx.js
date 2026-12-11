@@ -160,6 +160,49 @@ void main(){ o = vec4(max(fx(gl_FragCoord.xy), 0.0), 1.0); }
 `;
 
 const LOOK = {
+// RED DE COLORES (imagen de referencia): la cara cubierta por una rejilla de líneas de neón que se deforma con el relieve,
+// con zonas de celdas irregulares, colores en manchas (tie-dye pastel) que se oscurecen a azul en las sombras, y rayos de
+// explosión que salen desde la cara arrastrando la imagen anterior hacia fuera. V0 = red (celdas por unidad, deformación
+// por relieve, irregularidad, grosor en px), V1 = color (vueltas de tono, desfase, peso de la luz, brillo), V2 = rayos
+// (velocidad, persistencia, cantidad, radio donde empiezan), V3 = (ondulación, bandas de color, zoom de la red, -)
+mesh: `
+vec2 h22m(vec2 p){ return vec2(h21(p), h21(p + 19.19)); }
+vec4 net(vec2 f){
+  vec4 a = g0(f); if (a.a < 0.25) return vec4(0.0);
+  vec4 b = g1(f), c = g2(f);
+  float L = lum(a.rgb), sh = shd(a, b);
+  vec2 q = c.xy * V0.x * V3.z + vec2(c.z, c.z * 0.6) * V0.y + vec2(sin(c.y * 9.0 + t * 2.1), cos(c.x * 8.0 - t * 1.7)) * V3.x * 1.5;
+  vec2 qi = floor(q), qf = fract(q);
+  float irr = smoothstep(0.42, 0.7, fbm(c.xy * 1.4 + 3.0 + t * 0.02)) * V0.z;
+  vec2 jo = mix(mix(h22m(qi), h22m(qi + vec2(1.0, 0.0)), qf.x), mix(h22m(qi + vec2(0.0, 1.0)), h22m(qi + vec2(1.0, 1.0)), qf.x), qf.y) - 0.5;
+  q += jo * irr;
+  vec2 g = abs(fract(q + 0.5) - 0.5) / max(fwidth(q), vec2(1e-4));
+  float w = V0.w * px, ln = 1.0 - smoothstep(w * 0.5, w * 0.5 + 1.0, min(g.x, g.y));
+  float hf = fbm(c.xy * 4.5 + vec2(4.1, 1.3)) * 1.5 + fbm(c.xy * 13.0 - 2.0) * 0.3 + L * V1.z + V1.y;
+  if (V3.y > 0.5) hf = floor(hf * V3.y) / V3.y;
+  vec3 col = hue(fract(hf * V1.x));
+  col = mix(col, vec3(1.0), 0.4 + 0.3 * smoothstep(0.45, 0.9, L) + 0.22 * smoothstep(0.55, 0.85, fbm(c.xy * 9.0 + 9.0)));
+  float br = smoothstep(0.18, 0.62, sh * (0.55 + 0.6 * L));
+  col = mix(vec3(0.14, 0.12, 0.62), col, br) * (0.5 + 0.65 * min(sh, 1.2)) * V1.w;
+  return vec4(col, ln); }
+vec3 fx(vec2 f){
+  vec4 m = net(f); vec3 col = m.rgb * m.a;
+  // rayos de explosión: por sectores, a partir de un radio la imagen se estira hacia fuera en rayos finos (cada rayo
+  // toma el color de la red en su arranque); su largo y su brillo cambian de un rayo a otro
+  vec2 d = f - hc.xy; float rr = length(d), an = atan(d.y, d.x), fa = (an / 6.2832 + 0.5) * 900.0;
+  float bin = floor(fa), hb = h11(bin + floor(t * 0.45 + h11(bin) * 3.0) * 3.1);
+  float sec = smoothstep(0.42, 0.62, fbm(vec2(an * 1.7 + 10.0, t * 0.08)) + 0.1 * V2.z) * V2.z;
+  float R0 = V2.w * hc.z * (0.75 + 0.5 * hb);
+  if (rr > R0 && sec > 0.01) {
+    float src = R0 + (rr - R0) * (0.05 + 0.22 * hb) / V2.x;
+    vec3 sc = net(hc.xy + d / rr * src).rgb;
+    // rayos más oscuros y saturados que la red (azules, rojos, naranjas), unos más largos que otros y con huecos negros
+    sc = mix(vec3(lum(sc)), sc, 2.2); sc = mix(sc, hue(fract(hb * 3.7 + V1.y)) * 0.9, 0.35) * (0.25 + 0.8 * hb * hb);
+    float fr = fract(fa), stripe = smoothstep(0.0, 0.25, fr) * smoothstep(1.0, 0.75, fr);
+    float len = R0 + (0.25 + 1.6 * h11(bin + 5.0)) * hc.z * V2.x;
+    float k = sec * smoothstep(R0, R0 + 0.12 * hc.z, rr) * smoothstep(len + 0.3 * hc.z, len, rr) * stripe * step(0.3, hb) * (0.55 + 0.45 * step(0.35, vn(vec2(bin * 0.7, rr / hc.z * 6.0 - t * 1.5))));
+    col = mix(col, sc, clamp(k, 0.0, 1.0)); }
+  return col; }`,
 // TINTA PARTIDA: luz dura de lado, grano de tinta pegado a la superficie (manchas en blanco y negro, casi sin grises),
 // goteo vertical en columnas finas (unas arrastran el blanco hacia abajo y otras el negro), rayado horizontal fino en la
 // penumbra y el interior de los cortes en gris oscuro
@@ -769,6 +812,13 @@ export const FX = {
     E(6.0, 0, 0, { yaw: 10, tilt: 8, zoom: 0.8, y: -0.1 }, { win: [[0.0, -0.75, 0.3, 1, 0.05, 0.05, 0.5, 1.0]] })],
     gest: { h1: 'fxScene', p3: 'fxLines', v2: 'fxGlitch', h2: 'fxAmt' } },
 };
+// RED DE COLORES (imagen de referencia): primer plano de frente, la cara llena el encuadre. Audio asignable (fmABass…)
+export const FM_AUD = ['Nada', 'Explosión de rayos', 'Densidad de la red', 'Grosor de línea', 'Girar el color', 'Ondular la red', 'Celdas irregulares', 'Acercar la red', 'Brillo', 'Relieve', 'Bandas de color', 'Rayos más largos'];
+FX.mesh = { n: 'Red de colores', mesh: 1, phZ: 0.42, scenes: [
+  E(14, 0, [0, 0, 0, 0], { yaw: 6, tilt: -4, roll: -6, zoom: 3.5, y: 0.34 }, { ease: 2.5 }),
+  E(12, 0, [0, 0, 0, 0], { yaw: -5, tilt: 0, roll: 4, zoom: 3.2, y: 0.3 }, { ease: 2.5 }),
+  E(12, 0, [0, 0, 0, 0], { yaw: 12, tilt: -7, roll: -3, zoom: 3.8, y: 0.4 }, { ease: 2.5 })],
+  gest: { h1: 'hdYaw', p3: 'fmCells', v2: 'fmRay', h2: 'fmHueOff' } };
 // TINTA PARTIDA (vídeo de referencia de 10 s, analizado fotograma a fotograma): busto de tinta blanca sobre negro con
 // grano pegado a la piel, goteo vertical y la cabeza cortada en losas. sl = [[derecha dx, dy], [izquierda dx, dy]]
 // (unidades de la cabeza): reposo con una raya fina, la losa derecha (pelo y hombro) sube y se aparta, luego cae por
@@ -886,12 +936,12 @@ export class FaceFX {
     if (!this.cv || !S.ease) this.cv = { ...tgt }; else { const k = 1 - Math.exp(-dt / Math.max(0.05, S.ease * 0.4)); for (const q of CAMK) this.cv[q] += (tgt[q] - this.cv[q]) * k; }
     const v = this.cv; let yaw = v.yaw, tilt = v.tilt;
     if (ph) { yaw = Math.max(-26, Math.min(26, yaw * 0.3)); tilt = Math.max(-14, Math.min(14, tilt * 0.4)); }
-    const bounce = def.bounce ? this.kenv * 0.06 : 0, sc = v.zoom * (1 + lv[0] * (P.hdBass ?? 1) * 0.04 + this.kenv * 0.025 * (P.fxKick ?? 1));
+    const bounce = def.bounce ? this.kenv * 0.06 : 0, sc = v.zoom * (ph && def.phZ ? def.phZ : 1) * (1 + lv[0] * (P.hdBass ?? 1) * 0.04 + this.kenv * 0.025 * (P.fxKick ?? 1));
     const cy = Math.cos(yaw * D2R), sy = Math.sin(yaw * D2R), cx = Math.cos(tilt * D2R), sx = Math.sin(tilt * D2R), cr = Math.cos(v.roll * D2R), sr = Math.sin(v.roll * D2R);
     const Ry = [cy, 0, -sy, 0, 0, 1, 0, 0, sy, 0, cy, 0, 0, 0, 0, 1], Rx = [1, 0, 0, 0, 0, cx, sx, 0, 0, -sx, cx, 0, 0, 0, 0, 1], Rz = [cr, sr, 0, 0, -sr, cr, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
     const ph0 = this.photo, pv = ph ? [ph0.center[0], ph0.center[1] - 0.12 * ph0.unit, 0] : this.head.m.pivot;
     let M = mul4([sc, 0, 0, 0, 0, sc, 0, 0, 0, 0, sc, 0, 0, 0, 0, 1], mul4(Rz, mul4(Rx, Ry))); M = mul4(M, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -pv[0], -pv[1], -pv[2], 1]);
-    M[13] += v.y * 0.6 + bounce;
+    M[13] += v.y * 0.6 * (ph && def.phZ ? 0.25 : 1) + bounce;
     const fov = (P.hdFov ?? 30) * D2R, tn = Math.tan(fov / 2), asp = W / H;
     // foto fija: encuadre de cabeza y hombros alrededor de la cara (sin salirse de la foto)
     const hH = ph ? Math.min(1.06, Math.max(0.3, 1.45 * ph0.unit)) : 0, dist = ph ? hH / tn * Math.max(1, 0.62 * (H / W)) : 1.45 / tn * Math.max(1, 0.62 * (H / W)), eye = [0, ph ? 0 : 0.05, dist];
@@ -982,6 +1032,7 @@ export class FaceFX {
     if (def.txt) this.text(P, def, W, H);
     gl.useProgram(pr.p); const R = this.R;
     R.bind(0, this.G.t[0], u.G0); R.bind(1, this.G.t[1], u.G1); R.bind(2, this.G.t[2], u.G2); R.bind(3, src.t, u.FB); R.bind(4, this.TX, u.TX); if (def.hands) R.bind(5, this.HB.t, u.HT);
+    if (def.mesh) this.meshU(P, u, lv, dt);
     if (def.vec) { R.bind(6, this.LT.t, u.LN); const V = def.vec, dk = Math.pow(V.V0[2], dt * 60);
       const fr = Math.min(4, dt * 60);   // desplazamiento por fotograma a 60 fps: la estela mide lo mismo a cualquier velocidad de refresco
       gl.uniform4f(u.V0, V.V0[0] * (P.fxSpeed ?? 1) * fr, V.V0[1] * fr, V.V0[2] > 0 ? dk : 0, V.V0[3]); gl.uniform4fv(u.V1, V.V1); gl.uniform4fv(u.V2, V.V2); gl.uniform4fv(u.V3, V.V3); }
@@ -1025,6 +1076,32 @@ export class FaceFX {
     gl.uniform2f(u.toff, this.toff[0], this.toff[1]);
     gl.bindVertexArray(this.qv); R.quad(pr, dst, W, H); gl.bindVertexArray(null);
     this.cur = 1 - this.cur; this.copy(dst, outT, W, H);
+  }
+  // RED DE COLORES: mandos + lo que hace cada banda de audio (graves, medios, agudos) según el preset
+  meshU(P, u, lv, dt) {
+    const gl = this.gl, e = this.menv || (this.menv = [0, 0, 0]), ed = this.medge || (this.medge = [0, 0, 0]);
+    let cells = P.fmCells ?? 150, w = P.fmWidth ?? 1.5, irr = P.fmIrr ?? 0.8, shear = P.fmShear ?? 12, wave = P.fmWave ?? 0.08, hueN = P.fmHue ?? 0.62, bright = P.fmBright ?? 1.1;
+    let ray = P.fmRay ?? 0.8, keep = P.fmRayLen ?? 1, rsp = P.fmRaySp ?? 1, rr = P.fmRayR ?? 0.32, bands = Math.round(P.fmBands ?? 0), zoomN = 1, light = P.fmLight ?? 0.7;
+    this.mhue = (this.mhue || 0) + (P.fmHueSp ?? 0.05) * dt;
+    [[lv[0], P.fmABass ?? 1, P.fmABassK ?? 1], [lv[1], P.fmAMid ?? 5, P.fmAMidK ?? 1], [lv[2], P.fmAHigh ?? 4, P.fmAHighK ?? 1]].forEach(([v0, act, k], b) => {
+      const v = Math.min(1.5, (v0 || 0) * k), x = e[b] = Math.max(v, e[b] * Math.exp(-dt * 6)), up = v > 0.55 && ed[b] <= 0.55; ed[b] = v;
+      switch (Math.round(act)) {
+        case 1: ray += 0.9 * x; if (up) this.mkick = 1; break;
+        case 2: cells *= 1 + 0.45 * x; break;
+        case 3: w *= 1 + 1.3 * x; break;
+        case 4: this.mhue += x * dt * 0.9; break;
+        case 5: wave += 0.5 * x; break;
+        case 6: irr += 1.1 * x; break;
+        case 7: zoomN *= 1 - 0.3 * x; break;
+        case 8: bright *= 1 + 0.8 * x; break;
+        case 9: shear *= 1 + 1.5 * x; break;
+        case 10: bands = Math.max(bands, Math.round(2 + 4 * x)); break;
+        case 11: keep *= 1 + 1.5 * x; break;
+      } });
+    this.mkick = (this.mkick || 0) * Math.exp(-dt * 5); rr *= 1 - 0.45 * this.mkick; ray += this.mkick * 0.6;
+    this.mrot = (this.mrot || 0) + dt * rsp * 0.15;
+    gl.uniform4f(u.V0, cells, shear, irr, w); gl.uniform4f(u.V1, hueN, this.mhue + (P.fmHueOff ?? 0.88), light, bright);
+    gl.uniform4f(u.V2, Math.max(0.2, keep), 0, ray, rr); gl.uniform4f(u.V3, wave, bands, zoomN, 0);
   }
   // centro y escala de la cara en pantalla (1 = de la frente a la barbilla)
   faceScr(mt, W, H) { const ph = this.usePhoto, cen = ph ? this.photo.center : [0, (this.head.m.yTop + (this.head.m.yChin ?? this.head.m.yBot)) / 2, 0.05], un = ph ? this.photo.unit : 1;
