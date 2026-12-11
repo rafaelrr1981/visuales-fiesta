@@ -927,7 +927,7 @@ export const TRIGGERS = [['tear', 'Desgarro'], ['roll', 'Rodar'], ['freeze', 'Co
 export const SOURCES = [['', '—'], ['low', 'Graves'], ['mid', 'Medios'], ['high', 'Agudos'], ['kick', 'Golpe']];
 
 // PARTÍCULAS 3D (Visuales 2): simulación en la tarjeta gráfica con three.js (ver p3d.js)
-const P3G = { s: 'Simulación', f: 'Formas', a: 'Aspecto', c: 'Cámara y foco', p: 'Posprocesado', m: 'Música y dedo', b: 'Acabado de cine (con Babylon.js o PlayCanvas)' };
+const P3G = { s: 'Simulación', f: 'Formas', a: 'Aspecto', c: 'Cámara y foco', p: 'Posprocesado', m: 'Música y dedo', t: 'Acabado propio de three.js', b: 'Acabado propio de Babylon.js', pc: 'Acabado propio de PlayCanvas', w: 'Acabado propio de WebGPU directo', o: 'Acabado propio de OGL' };
 export const P3D_PARAMS = [
   { g: P3G.s, k: 'p3Count', l: 'Cantidad', min: 0, max: 6, d: 4, step: 1, opts: ['16 mil', '32 mil', '64 mil', '128 mil', '256 mil', '512 mil', '1 millón'] },
   { g: P3G.s, k: 'p3Speed', l: 'Velocidad', min: 0, max: 3, d: 1 },
@@ -957,12 +957,37 @@ export const P3D_PARAMS = [
   { g: P3G.m, k: 'p3Music', l: 'Reacción a la música', min: 0, max: 3, d: 1 },
   { g: P3G.m, k: 'p3Kick', l: 'Golpe del bombo', min: 0, max: 3, d: 1 },
   { g: P3G.m, k: 'p3Touch', l: 'Fuerza del dedo (− repele)', min: -3, max: 3, d: 1.2 },
-  { g: P3G.b, k: 'p3bCA', l: 'Aberración cromática', min: 0, max: 2, d: 0.6 },
-  { g: P3G.b, k: 'p3bGrain', l: 'Grano de película (Babylon)', min: 0, max: 2, d: 0.4 },
-  { g: P3G.b, k: 'p3bVign', l: 'Viñeta', min: 0, max: 1.5, d: 0.6 },
-  { g: P3G.b, k: 'p3bSharp', l: 'Nitidez', min: 0, max: 2, d: 0.3 },
-  { g: P3G.b, k: 'p3bContrast', l: 'Contraste', min: 0.5, max: 2, d: 1.15 },
-  { g: P3G.b, k: 'p3bSat', l: 'Saturación', min: 0, max: 2, d: 1.1 },
+  // mandos propios de cada motor (eng = id en P3_ENGINES): solo se ven con ese motor elegido, en cualquier preset
+  { g: P3G.t, eng: 'three', k: 'p3tFlare', l: 'Destellos de lente', min: 0, max: 2, d: 0 },
+  { g: P3G.t, eng: 'three', k: 'p3tRadial', l: 'Rayos de luz (desde el centro)', min: 0, max: 2, d: 0 },
+  { g: P3G.t, eng: 'three', k: 'p3tCA', l: 'Aberración cromática', min: 0, max: 2, d: 0 },
+  { g: P3G.t, eng: 'three', k: 'p3tFilm', l: 'Grano de película', min: 0, max: 1, d: 0 },
+  { g: P3G.b, eng: 'babylon', k: 'p3bCA', l: 'Aberración cromática', min: 0, max: 2, d: 0.6 },
+  { g: P3G.b, eng: 'babylon', k: 'p3bGrain', l: 'Grano de película', min: 0, max: 2, d: 0.4 },
+  { g: P3G.b, eng: 'babylon', k: 'p3bVign', l: 'Viñeta', min: 0, max: 1.5, d: 0.6 },
+  { g: P3G.b, eng: 'babylon', k: 'p3bSharp', l: 'Nitidez', min: 0, max: 2, d: 0.3 },
+  { g: P3G.b, eng: 'babylon', k: 'p3bContrast', l: 'Contraste', min: 0.5, max: 2, d: 1.15 },
+  { g: P3G.b, eng: 'babylon', k: 'p3bSat', l: 'Saturación', min: 0, max: 2, d: 1.1 },
+  { g: P3G.b, eng: 'babylon', k: 'p3bTemp', l: 'Temperatura (− azul, + ámbar)', min: -1, max: 1, d: 0 },
+  { g: P3G.pc, eng: 'playcanvas', k: 'p3pFringe', l: 'Franjas de color', min: 0, max: 2, d: 0.6 },
+  { g: P3G.pc, eng: 'playcanvas', k: 'p3pVib', l: 'Vivacidad del color', min: -1, max: 1, d: 0.25 },
+  { g: P3G.pc, eng: 'playcanvas', k: 'p3pDehaze', l: 'Quitar neblina (− añade)', min: -1, max: 1, d: 0 },
+  { g: P3G.pc, eng: 'playcanvas', k: 'p3pShadows', l: 'Sombras', min: -2, max: 2, d: 0 },
+  { g: P3G.pc, eng: 'playcanvas', k: 'p3pHighlights', l: 'Luces', min: -2, max: 2, d: 0 },
+  { g: P3G.pc, eng: 'playcanvas', k: 'p3pContrast', l: 'Contraste', min: 0.5, max: 2, d: 1.15 },
+  { g: P3G.pc, eng: 'playcanvas', k: 'p3pSat', l: 'Saturación', min: 0, max: 2, d: 1.1 },
+  { g: P3G.pc, eng: 'playcanvas', k: 'p3pVign', l: 'Viñeta', min: 0, max: 1.5, d: 0.6 },
+  { g: P3G.pc, eng: 'playcanvas', k: 'p3pSharp', l: 'Nitidez', min: 0, max: 2, d: 0.3 },
+  { g: P3G.w, eng: 'webgpu', k: 'p3wAna', l: 'Destello anamórfico', min: 0, max: 3, d: 0.8 },
+  { g: P3G.w, eng: 'webgpu', k: 'p3wHal', l: 'Halo de película (halación)', min: 0, max: 2, d: 0.5 },
+  { g: P3G.w, eng: 'webgpu', k: 'p3wDisp', l: 'Dispersión de la lente', min: 0, max: 2, d: 0.6 },
+  { g: P3G.w, eng: 'webgpu', k: 'p3wLeak', l: 'Fugas de luz', min: 0, max: 1.5, d: 0.2 },
+  { g: P3G.w, eng: 'webgpu', k: 'p3wGrain', l: 'Grano de película', min: 0, max: 1.5, d: 0.25 },
+  { g: P3G.w, eng: 'webgpu', k: 'p3wVign', l: 'Viñeta', min: 0, max: 1.5, d: 0.6 },
+  { g: P3G.o, eng: 'ogl', k: 'p3oFlow', l: 'Líquido (arrastra la imagen)', min: 0, max: 3, d: 0.6 },
+  { g: P3G.o, eng: 'ogl', k: 'p3oFlowR', l: 'Tamaño del pincel líquido', min: 0.1, max: 2, d: 0.5 },
+  { g: P3G.o, eng: 'ogl', k: 'p3oRGB', l: 'Separación de color en el líquido', min: 0, max: 3, d: 0.6 },
+  { g: P3G.o, eng: 'ogl', k: 'p3oPost', l: 'Posterizado', min: 0, max: 1, d: 0 },
 ];
 // Lugares: tus fotos en pixel art con relieve (diorama de videojuego)
 // MESA · ANILLOS (anillos.js): partículas vectoriales en anillos concéntricos
@@ -1515,9 +1540,20 @@ export const FACTORY = [
     ['Lorenz de cine', 'Magenta', { p3Engine: 1, p3Mode: 1, p3Count: 4, p3Render: 1, p3Stretch: 1.4, p3Size: 0.5, p3Bloom: 1.1, p3Dist: 6.2, p3Orbit: 0.12, p3ColorBy: 0, p3Turb: 0.6, p3Trail: 0.4, p3bCA: 1.2, p3bGrain: 0.6, p3bVign: 0.8 }],
     ['Humo de cine', 'Hielo', { p3Engine: 1, p3Mode: 0, p3Count: 5, p3Turb: 1.3, p3NScale: 0.5, p3Life: 8, p3Size: 0.8, p3Bloom: 1.1, p3Trail: 0.55, p3ColorBy: 0, p3Orbit: 0.08, p3bCA: 0.7, p3bGrain: 0.7, p3bVign: 1, p3bSharp: 0.5 }],
     // con PlayCanvas (tercer motor): su cadena de cámara (franjas de color, gradación, viñeta, nitidez)
-    ['Aizawa PlayCanvas', 'Aurora', { p3Engine: 2, p3Mode: 2, p3Count: 5, p3Size: 0.5, p3Bloom: 1.6, p3Dist: 5.8, p3Dof: 0.8, p3Focus: 6, p3Elev: 0.35, p3ColorBy: 2, p3bCA: 0.8, p3bSat: 1.3, p3bVign: 0.8 }],
-    ['Toro de cubos PlayCanvas', 'Ámbar', { p3Engine: 2, p3Mode: 6, p3Shape: 1, p3Render: 2, p3Count: 2, p3Elev: 0.6, p3Dist: 9, p3ColorBy: 2, p3Radius: 2.4, p3Turb: 0.3, p3Size: 1.6, p3Bloom: 1.2, p3Orbit: 0.2, p3bContrast: 1.3, p3bSat: 1.25, p3bSharp: 0.8 }],
-    ['Túnel PlayCanvas', 'Hielo', { p3Engine: 2, p3Mode: 8, p3Count: 5, p3Render: 1, p3Stretch: 4, p3Size: 0.35, p3Bright: 0.6, p3Bloom: 1.4, p3Spin: 1.2, p3ColorBy: 3, p3Fov: 70, p3bCA: 1.5, p3bVign: 1.1, p3bSat: 1.3 }],
+    ['Aizawa PlayCanvas', 'Aurora', { p3Engine: 2, p3Mode: 2, p3Count: 5, p3Size: 0.5, p3Bloom: 1.6, p3Dist: 5.8, p3Dof: 0.8, p3Focus: 6, p3Elev: 0.35, p3ColorBy: 2, p3pFringe: 0.8, p3pSat: 1.3, p3pVign: 0.8, p3pVib: 0.5, p3pDehaze: 0.3 }],
+    ['Toro de cubos PlayCanvas', 'Ámbar', { p3Engine: 2, p3Mode: 6, p3Shape: 1, p3Render: 2, p3Count: 2, p3Elev: 0.6, p3Dist: 9, p3ColorBy: 2, p3Radius: 2.4, p3Turb: 0.3, p3Size: 1.6, p3Bloom: 1.2, p3Orbit: 0.2, p3pContrast: 1.3, p3pSat: 1.25, p3pSharp: 0.8 }],
+    ['Túnel PlayCanvas', 'Hielo', { p3Engine: 2, p3Mode: 8, p3Count: 5, p3Render: 1, p3Stretch: 4, p3Size: 0.35, p3Bright: 0.6, p3Bloom: 1.4, p3Spin: 1.2, p3ColorBy: 3, p3Fov: 70, p3pFringe: 1.5, p3pVign: 1.1, p3pSat: 1.3 }],
+    // WebGPU directo (cuarto motor): sin librería, con su propia cadena de cine (destello anamórfico, halación, dispersión, fugas de luz)
+    ['Lorenz anamórfico', 'Magenta', { p3Engine: 3, p3Mode: 1, p3Count: 4, p3Render: 1, p3Stretch: 1.3, p3Size: 0.5, p3Bloom: 1.1, p3Dist: 6.2, p3Orbit: 0.12, p3ColorBy: 0, p3Trail: 0.35, p3wAna: 1.4, p3wHal: 0.7, p3wDisp: 0.8, p3wLeak: 0.25, p3wGrain: 0.3, p3wVign: 0.8 }],
+    ['Túnel anamórfico', 'Hielo', { p3Engine: 3, p3Mode: 8, p3Count: 5, p3Render: 1, p3Stretch: 4, p3Size: 0.35, p3Bright: 0.7, p3Bloom: 1.3, p3Spin: 1.2, p3ColorBy: 3, p3Fov: 70, p3wAna: 2, p3wHal: 0.4, p3wDisp: 1.2, p3wLeak: 0.15, p3wGrain: 0.2, p3wVign: 1 }],
+    ['Galaxia de película', 'Orquídea', { p3Engine: 3, p3Mode: 5, p3Count: 5, p3Size: 0.55, p3Bloom: 1.3, p3BloomR: 0.6, p3Dist: 7.5, p3Elev: 0.6, p3Orbit: 0.07, p3Spin: 1.1, p3Turb: 0.8, p3ColorBy: 2, p3wAna: 0.9, p3wHal: 1.2, p3wDisp: 0.6, p3wLeak: 0.45, p3wGrain: 0.45, p3wVign: 0.9 }],
+    // OGL (quinto motor, WebGL2: funciona aunque no haya WebGPU): la imagen se arrastra como un líquido con el dedo o con la música
+    ['Humo líquido', 'Neón', { p3Engine: 4, p3Mode: 0, p3Count: 4, p3Turb: 1.3, p3NScale: 0.5, p3Life: 7, p3Size: 0.75, p3Bright: 0.6, p3Bloom: 0.8, p3Trail: 0.3, p3ColorBy: 0, p3Orbit: 0.08, p3oFlow: 1.4, p3oFlowR: 0.7, p3oRGB: 1.2 }],
+    ['Aizawa líquido', 'Aurora', { p3Engine: 4, p3Mode: 2, p3Count: 4, p3Size: 0.6, p3Bloom: 1.1, p3Dist: 6, p3Elev: 0.35, p3ColorBy: 2, p3Trail: 0.3, p3oFlow: 1, p3oFlowR: 0.5, p3oRGB: 1.6 }],
+    ['Cubos pop', 'Ámbar', { p3Engine: 4, p3Mode: 6, p3Shape: 1, p3Render: 2, p3Count: 2, p3Elev: 0.6, p3Dist: 9, p3ColorBy: 2, p3Radius: 2.4, p3Turb: 0.3, p3Size: 1.6, p3Bloom: 0.9, p3Orbit: 0.2, p3oFlow: 0.8, p3oRGB: 0.8, p3oPost: 0.55 }],
+    // three.js con su acabado propio (destellos de lente, rayos, aberración, grano)
+    ['Túnel de rayos', 'Hielo', { p3Mode: 8, p3Count: 4, p3Render: 1, p3Stretch: 4, p3Size: 0.35, p3Bright: 0.6, p3Bloom: 0.8, p3Spin: 1.2, p3ColorBy: 3, p3Fov: 70, p3tRadial: 0.9, p3tCA: 0.6, p3tFilm: 0.25 }],
+    ['Galaxia con destellos', 'Orquídea', { p3Mode: 5, p3Count: 5, p3Size: 0.5, p3Bloom: 1.2, p3Dist: 8, p3Elev: 0.55, p3Orbit: 0.06, p3Spin: 1.1, p3Turb: 0.8, p3ColorBy: 2, p3tFlare: 1.2, p3tCA: 0.4, p3tFilm: 0.2 }],
     ['Tu cuerpo', 'Blanco', { p3Mode: 9, p3Count: 4, p3Size: 0.9, p3Life: 1.6, p3Turb: 0.7, p3Grav: 0.3, p3Bloom: 0.7, p3Dist: 4.2, p3Orbit: 0, p3Elev: 0.05, p3Trail: 0.35 }],
   ].map(([n, pal, o]) => ({ name: 'Partículas · ' + n, ...BASE, view: 'p3d', palette: PALETTES[pal], bloom: 0, vignette: 0.15, grain: 0, ...o })),
   ...[

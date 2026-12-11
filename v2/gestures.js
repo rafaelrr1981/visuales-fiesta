@@ -73,7 +73,7 @@ export const GESTURE_NAMES = { r2: 'Girar 2 dedos', xy1: '1 dedo (arrastrar)', v
 //   tap             n = dedos del toque          hold  un dedo quieto 0,55 s
 export class Gestures {
   constructor(el, on) {
-    this.el = el; this.on = on; this.pts = new Map(); this.g = null; this.wait = false; this.enabled = true; this.free1 = () => false;
+    this.el = el; this.on = on; this.pts = new Map(); this.g = null; this.wait = false; this.enabled = true; this.free1 = () => false; this.freeHold = () => false;
     this.t0 = 0; this.maxN = 0; this.travel = 0; this.held = false; this.holdT = 0;
     el.addEventListener('pointerdown', e => this.down(e));
     el.addEventListener('pointermove', e => this.move(e));
@@ -115,7 +115,7 @@ export class Gestures {
     const dx = s.cx - b.cx, dy = s.cy - b.cy, sc = s.d / b.d;
     if (!this.g) {
       let g = null;
-      if (s.n === 1 && Math.hypot(dx, dy) > 12) g = this.free1() ? 'xy1' : Math.abs(dy) > Math.abs(dx) ? 'v1' : 'h1';
+      if (s.n === 1 && Math.hypot(dx, dy) > 12) g = this.free1() || (this.held && this.freeHold()) ? 'xy1' : Math.abs(dy) > Math.abs(dx) ? 'v1' : 'h1';
       else if (s.n === 2) { if (Math.abs(this.rot) > 0.28 && Math.abs(Math.log(sc)) < 0.14) g = 'r2'; else if (Math.abs(Math.log(sc)) > 0.09) g = 'p2'; else if (Math.hypot(dx, dy) > 20) g = Math.abs(dy) > Math.abs(dx) ? 'v2' : 'h2'; }
       else if (s.n === 3) { if (Math.abs(this.rot) > 0.2) g = 'r3'; else if (Math.abs(Math.log(sc)) > 0.11) g = 'p3'; }
       if (!g) return;

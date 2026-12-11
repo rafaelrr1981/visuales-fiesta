@@ -112,3 +112,78 @@ fn look(ii: u32, wpos: vec3f, vz: f32) -> vec4f {   // rgb = color, a = tamaño
   let sz = U.g.x * (0.45 + pr * 0.9) * (1.0 + U.e.y * 0.6) * pow(max(lf, 0.0001), 0.3);
   return vec4f(base * lf / (bok * bok), sz * bok); }
 `;
+
+// ---------- lado JS común a los motores nuevos (WebGPU directo, OGL): tamaños, espacios de cada modo y parámetros por fotograma
+export const COUNTS = [16, 32, 64, 128, 256, 512, 1024].map(k => k * 1024);
+export const SPACE = [
+  { c: [0, 0, 0], s: 1, dt: 1 }, { c: [0, 0, 25], s: 0.07, dt: 0.005 }, { c: [0, 0, 0.6], s: 1.2, dt: 0.008 }, { c: [0, 0, 0], s: 0.42, dt: 0.06 },
+  { c: [-2.2, -2.2, -2.2], s: 0.16, dt: 0.0045 }, { c: [0, 0, 0], s: 1, dt: 1 }, { c: [0, 0, 0], s: 1, dt: 1 }, { c: [0, 0, 0], s: 1, dt: 1 },
+  { c: [0, 0, 0], s: 1, dt: 1 }, { c: [0, 0, 0], s: 1, dt: 1 },
+];
+export const hexRGB = h => { const s = String(h || '#ffffff').replace('#', ''), n = parseInt(s.length === 3 ? s.split('').map(c => c + c).join('') : s, 16) || 0; return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+export const srgb2lin = c => c.map(v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+// cuántas partículas y de qué tipo pide el preset
+export function p3Config(P) {
+  const N = COUNTS[Math.max(0, Math.min(COUNTS.length - 1, Math.round(P.p3Count ?? 4)))], rk = Math.round(P.p3Render || 0);
+  return { N: rk >= 2 ? Math.min(N, 65536) : N, rk, mode: Math.round(P.p3Mode || 0) };
+}
+// estado del fotograma (golpe, figuras, cámara, dedo) y búfer de parámetros en el orden de Params. st guarda lo que dura
+// entre fotogramas; devuelve la cámara (posición, objetivo, fov en grados)
+export function p3Params(st, P, W, H, t, dt, ext, U, V) {
+  const { rk, mode } = p3Config(P), S = SPACE[mode] || SPACE[0];
+  if (mode !== st.modeNow) { st.modeNow = mode; st.needInit = true; }
+  const lv = P.lv || [0, 0, 0, 0], mu = P.p3Music ?? 1; st.frameN = ((st.frameN || 0) + 1) >>> 0;
+  const kick = lv[3] || 0, edge = kick > 0.5 && (st.kickPrev || 0) <= 0.5; st.kickPrev = kick;
+  const auto = mode === 7 && t - (st.lastBurst || 0) > 1.4, kickNow = (edge && (P.p3Kick ?? 1) > 0) || auto ? 1 : 0;
+  if (kickNow) { st.lastBurst = t; st.bseed = ((st.bseed || 0) + 1) % 997; st.bpos = [(Math.random() - 0.5) * 3.2, Math.random() * 1.4 - 0.1, (Math.random() - 0.5) * 2]; }
+  st.sA ??= 0; st.sB ??= 1; st.morphT ??= 0; st.shapeIdx ??= 0;
+  if (mode === 6) { const per = P.p3MorphT ?? 8; st.morphT += dt / Math.max(0.5, per);
+    if ((edge && P.p3MorphKick) || st.morphT >= 1.6) { st.morphT = 0; st.sA = st.sB; st.shapeIdx = (st.shapeIdx + 1 + Math.floor(Math.random() * 3)) % 5; st.sB = P.p3Auto ? st.shapeIdx : Math.round(P.p3Shape || 0); }
+    if (!P.p3Auto) { st.sA = st.sB = Math.round(P.p3Shape || 0); st.morphT = 0; } }
+  st.yaw = (st.yaw || 0) + dt * (P.p3Orbit ?? 0.15); const dist = P.p3Dist ?? 7, el = P.p3Elev ?? 0.15;
+  let cp, tg; if (mode === 8) { cp = [Math.sin(t * 0.3) * 0.3, Math.cos(t * 0.23) * 0.3, 8]; tg = [0, 0, -20]; }
+  else { const yw = st.yaw + (P.p3Yaw || 0) * Math.PI / 180; cp = [Math.sin(yw) * Math.cos(el) * dist, Math.sin(el) * dist, Math.cos(yw) * Math.cos(el) * dist]; tg = [0, mode === 7 ? 0.6 : 0, 0]; }
+  const fov = P.p3Fov ?? 45;
+  // dedo: punto del plano que pasa por el centro de la escena mirando a la cámara
+  const T = ext && ext.touch; let touch = [0, 0, 0, 0];
+  if (T && T.on) { const sub = (a, b) => a.map((v, i) => v - b[i]), nrm = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); }, crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const fw = nrm(sub(tg, cp)), rt = nrm(crs(fw, [0, 1, 0])), up = crs(rt, fw), th = Math.tan(fov * Math.PI / 360);
+    const dir = nrm(fw.map((v, i) => v + rt[i] * (T.x * 2 - 1) * th * W / H + up[i] * (1 - T.y * 2) * th)), k = -dot(cp, fw) / Math.max(1e-4, dot(dir, fw)), w = cp.map((v, i) => v + dir[i] * k);
+    touch = [w[0] / S.s + S.c[0], w[1] / S.s + S.c[1], w[2] / S.s + S.c[2], 1]; }
+  const pal = P.palette || ['#00f0ff', '#2f74ff', '#ff3df0', '#ffffff'], top = hexRGB(pal[3 % pal.length]).map(v => v + (1 - v) * 0.35);
+  const rp = [hexRGB(pal[1 % pal.length]), hexRGB(pal[2 % pal.length]), hexRGB(pal[3 % pal.length]), top].map(srgb2lin);
+  const li = 14 * (1 + lv[0] * mu) * 0.08, c1 = srgb2lin(hexRGB(pal[1 % pal.length])), c2 = srgb2lin(hexRGB(pal[2 % pal.length]));
+  const bright = (P.p3Bright ?? 1) * (rk >= 2 ? 1 : Math.min(1.6, Math.max(0.22, Math.sqrt(32768 / Math.max(1, st.N || 1)))));
+  U.set([
+    ...S.c, S.s, ...touch, ...(st.bpos || [0, 0, 0]), st.bseed || 0, ...rp[0], 0, ...rp[1], 0, ...rp[2], 0, ...rp[3], 0,
+    t, Math.min(1 / 20, Math.max(1 / 240, dt)), mode, P.p3Speed ?? 1,
+    P.p3Turb ?? 1, P.p3NScale ?? 0.6, P.p3Life ?? 6, P.p3Damp ?? 0.08,
+    P.p3Grav ?? 0, P.p3Spin ?? 1, st.sA, st.sB,
+    Math.min(1, st.morphT), P.p3Radius ?? 2, P.p3Emit ?? 1.5, lv[0] * mu,
+    rk, lv[2] * mu, kickNow, 0.12,
+    (P.p3Kick ?? 1) * (mode === 7 ? 1.6 : 0.6), P.p3Touch ?? 1, st.frameN % 16777216, S.dt,
+    (P.p3Size ?? 1) * 0.02, bright, P.p3Stretch ?? 2, Math.round(P.p3ColorBy || 0),
+    P.p3Focus ?? 6, P.p3Dof ?? 0, 1.4, st.camOn || 0,
+    st.camAsp || 16 / 9, P.master ?? 1, st.N || 0, 0,
+    Math.cos(t * 0.7) * 4, 2, Math.sin(t * 0.7) * 4, li, Math.cos(t * 0.5 + 3) * 4, -1.5, Math.sin(t * 0.5 + 3) * 4, li, ...c1, V || 4, ...c2, 0,
+  ]);
+  return { pos: cp, target: tg, fov, lv, mu, bg: srgb2lin(hexRGB(P.p3Bg || '#000000')) };
+}
+// figuras para cubos y esferas: posición y normal por vértice (cubo de 36 vértices, icosaedro de 60)
+export function shapeData(rk) {
+  if (rk === 2) { const f = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [0, 1, 0], [1, 0, 0]]], out = [];
+    for (const [n, u, v] of f) { const Pt = (a, b) => [0, 1, 2].map(k => n[k] * 0.5 + u[k] * a * 0.5 + v[k] * b * 0.5); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) out.push(...Pt(a, b), 0, ...n, 0); }
+    return new Float32Array(out); }
+  const t = (1 + Math.sqrt(5)) / 2, Vv = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(v => { const l = Math.hypot(...v); return v.map(x => x / l * 0.6); });
+  const F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+  const out = []; for (const f of F) for (const i of f) { const p = Vv[i], l = Math.hypot(...p); out.push(...p, 0, ...p.map(x => x / l), 0); } return new Float32Array(out);
+}
+// matrices (columnas, como WGSL/GLSL): cámara mirando a un punto y perspectiva con profundidad 0..1 (WebGPU) o -1..1 (WebGL)
+export function lookAt(e, c) { const z = [e[0] - c[0], e[1] - c[1], e[2] - c[2]], lz = Math.hypot(...z) || 1; z.forEach((v, i) => z[i] = v / lz);
+  let x = [z[2], 0, -z[0]];   // (0,1,0) × z
+  const lx = Math.hypot(...x) || 1; x = x.map(v => v / lx); const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+  const d = v => -(v[0] * e[0] + v[1] * e[1] + v[2] * e[2]);
+  return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, d(x), d(y), d(z), 1]); }
+export function perspective(fovDeg, asp, n, f, zeroToOne) { const t = 1 / Math.tan(fovDeg * Math.PI / 360);
+  return zeroToOne ? new Float32Array([t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, f / (n - f), -1, 0, 0, n * f / (n - f), 0])
+    : new Float32Array([t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]); }

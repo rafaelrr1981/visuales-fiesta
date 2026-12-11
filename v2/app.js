@@ -424,7 +424,7 @@ function mkSlider(o) {
 function buildKnobs(boxId = 'knobs', list = MESA_PARAMS) {
   const box = $(boxId); unreg(box); box.innerHTML = ''; box.classList.add('kbox'); let g, body = null, n = 0;
   for (const p of list) {
-    if (!body || p.g !== g) { g = p.g; const sc = mkSec(g || 'Ajustes', boxId + '/' + (g || ''), n++ < 2); box.appendChild(sc.s); body = sc.b; }
+    if (!body || p.g !== g) { g = p.g; const sc = mkSec(g || 'Ajustes', boxId + '/' + (g || ''), n++ < 2); if (p.eng) sc.s.dataset.eng = p.eng; box.appendChild(sc.s); body = sc.b; }
     const sl = mkSlider({ label: p.l, min: p.min, max: p.max, step: p.step, def: p.d, get: () => cur[p.k] ?? p.d, set: v => { cur[p.k] = v; drawKnob(p.k); dirty(); }, fmt: v => kfmt(p, v) });
     body.appendChild(sl.el); knobUI[p.k] = { p, draw: sl.draw, box, next: knobUI[p.k] };
   }
@@ -1045,6 +1045,7 @@ function markP3D() { if (!isP3D(cur)) return;
   for (const [id, k] of [['p3engines', 'p3Engine'], ['p3modes', 'p3Mode'], ['p3renders', 'p3Render'], ['p3shapes', 'p3Shape'], ['p3cby', 'p3ColorBy']]) [...$(id).children].forEach(b => b.classList.toggle('on', +b.dataset.v === Math.round(cur[k] || 0)));
   [...$('p3pals').children].forEach(b => b.classList.toggle('on', JSON.stringify(PALETTES[b.dataset.p]) === JSON.stringify(cur.palette)));
   $('p3auto').checked = !!cur.p3Auto; $('p3mkick').checked = !!cur.p3MorphKick;
+  const eng = (P3_ENGINES[Math.round(cur.p3Engine || 0)] || P3_ENGINES[0]).id; $('p3knobs').querySelectorAll('[data-eng]').forEach(s => { s.hidden = s.dataset.eng !== eng; });   // solo el acabado del motor elegido
   const forms = Math.round(cur.p3Mode || 0) === 6; for (const el of [$('p3shapes').closest('.dd') || $('p3shapes'), $('p3auto').closest('label'), $('p3mkick').closest('label')]) if (el) el.hidden = !forms;
   p3Status(); }
 setInterval(() => { if (isP3D(cur) && !$('sheet').classList.contains('closed')) p3Status(); }, 1500);
@@ -1457,7 +1458,9 @@ function resetGestures() {
 // leyenda: qué hace cada gesto en el preset abierto (panel y al mantener pulsado)
 function gestRows() {
   const sp = curSpec(), N = GESTURE_NAMES, lab = s => s.act === 'scrub' ? 'Rebobinar / avanzar' : ALLP[s.k]?.l || s.k;
-  const rows = ['xy1', 'v1', 'h1', 'p2', 'p3', 'v2', 'h2', 'r2', 'r3'].filter(g => sp[g]).map(g => [N[g], sp[g].act === 'mix' ? 'Mezclador de las 4 esquinas (A·B·C·D)' : lab(sp[g])]);
+  let rows = ['xy1', 'v1', 'h1', 'p2', 'p3', 'v2', 'h2', 'r2', 'r3'].filter(g => sp[g]).map(g => [N[g], sp[g].act === 'mix' ? 'Mezclador de las 4 esquinas (A·B·C·D)' : sp[g].act === 'p3' ? 'Atraer o repeler las partículas' : lab(sp[g])]);
+  if (typeof snapOn !== 'undefined' && snapOn) { const sel = snapList().find(q => q.k === snapSel[snapFam()]), free = rows.find(r => r[0] === N.xy1);
+    rows = [['1 dedo ↕', 'Menú: elegir el ajuste'], ['1 dedo ↔', 'Cambiar ' + (sel ? '«' + sel.l + '»' : 'el ajuste elegido')]].concat(free ? [['Mantener y arrastrar', free[1]]] : [], rows.filter(r => r[0] !== N.xy1 && r[0] !== N.v1 && r[0] !== N.h1)); }
   rows.push([N.t2, sp.t2 === 'play' ? 'Reproducir / pausa' : 'Volver a los valores del preset'], [N.t1, 'Mostrar u ocultar los controles']);
   return rows;
 }
@@ -1496,9 +1499,10 @@ const gest = new Gestures(canvas, ev => {
   if (ev.type === 'start') gs.live = true;
   if (ev.type === 'end') { gs.live = false; clearTimeout(hudT); hudT = setTimeout(() => $('ghud').classList.remove('on'), 900); }
   if (!gestOn) return;
-  if (ev.type === 'start' && R && R.world && R.world.drag) { gs.slot = null; return; }   // arrastrando algo en un mundo
+  if (ev.type === 'start' && R && R.world && R.world.drag) { gs.slot = null; gs.snap = null; return; }   // arrastrando algo en un mundo
   if (ev.type === 'start') {
-    $('glegend').classList.remove('on');
+    $('glegend').classList.remove('on'); gs.snap = null;
+    if (snapOn && (g === 'v1' || g === 'h1') && !(cur.view === 'cflow' && cur.cfFinger)) { gs.slot = null; snapStart(g); return; }   // menú de deslizar
     const s = curSpec()[g]; gs.slot = s || null; if (!s) return;
     if ((g === 'v1' || g === 'h1') && cur.view === 'cflow' && cur.cfFinger) { gs.slot = null; return; }   // pintando con el dedo
     if (s.act === 'scrub') { const vm = vidMode(); gs.base = vm === 'montage' ? lm.player.lastTau : video.currentTime; scrub(0); return; }
@@ -1507,6 +1511,7 @@ const gest = new Gestures(canvas, ev => {
     if (s.k === 'fxScene' && cur.hdFx && R && R.head && R.head.fx) { cur.fxScene = R.head.fx.lastSP = R.head.fx.sc; }   // las escenas siguen desde la que se ve
     gs.base = gval(s.k); showParam(s.k); return;
   }
+  if (gs.snap) { snapMove(ev); return; }
   const s = gs.slot; if (!s) return;
   if (s.act === 'scrub') { scrub(ev.d, ev.type === 'end'); return; }
   if (s.act === 'p3') { if (ev.type === 'end') { gs.slot = null; p3T.on = false; return; } p3T.x = gs.base.x + ev.d[0]; p3T.y = gs.base.y + ev.d[1]; return; }
@@ -1514,7 +1519,74 @@ const gest = new Gestures(canvas, ev => {
   gApply(s, g, ev.d);
   if (ev.type === 'end') { gs.slot = null; dirty(); }
 });
-gest.free1 = () => gestOn && !!curSpec().xy1;
+gest.free1 = () => gestOn && !snapOn && !!curSpec().xy1;
+gest.freeHold = () => gestOn && snapOn && !!curSpec().xy1;   // con el menú de deslizar, el dedo libre del preset es «mantener y arrastrar»
+
+// ---------- menú de deslizar (como Snapseed) ----------
+// Un dedo arriba y abajo: junto al dedo aparece la columna con los ajustes del preset (los mismos del panel, solo los del motor 3D
+// elegido, y al final los de imagen) y se elige uno; a los lados: cambia el valor del elegido, con su nombre y valor arriba.
+// Se recuerda el último ajuste elegido en cada familia. Con los menús ocultos no sale nada en pantalla (los dedos siguen mandando).
+var snapOn = store.get('snapMenu', true);
+var snapSel = store.get('snapSel', {}) || {};
+const SNAP_IMG = ['black', 'contrast', 'saturation', 'hue', 'temp', 'bloom', 'vignette', 'chroma'];
+const PIMG = Object.fromEntries(PARAMS.filter(q => SNAP_IMG.includes(q.k)).map(q => [q.k, q]));
+const SNAP_STEP = 40;
+const snapFam = () => isSkel(cur) ? 'Esqueletos' : famOf(cur);
+const snapL = l => ((String(l).match(/[\p{L}\d]/u) || ['·'])[0]).toUpperCase();
+const snapEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function snapList() {
+  const out = [], seen = new Set(), sp = curSpec(), eng = isP3D(cur) ? (P3_ENGINES[Math.round(cur.p3Engine || 0)] || P3_ENGINES[0]).id : null;
+  const add = q => { if (!q || seen.has(q.k)) return; seen.add(q.k); out.push(q); };
+  if (sp.h1 && sp.h1.act === 'scrub') add({ k: '@scrub', l: 'Rebobinar / avanzar' });
+  for (const q of famParams()) if (!q.eng || q.eng === eng) add(q);
+  for (const k of SNAP_IMG) add(PIMG[k]);
+  return out;
+}
+function snapStart(g) {
+  const L = snapList(); if (!L.length) return;
+  let i = L.findIndex(q => q.k === snapSel[snapFam()]); if (i < 0) i = 0;
+  const S = gs.snap = { g, L, i0: i, i, selF: i, fx0: gest.b.cx, fy0: gest.b.cy, fx: gest.b.cx, fy: gest.b.cy, off: 0 };
+  if (g === 'v1') { snapHud(); snapDraw(); cancelAnimationFrame(snapRaf); snapRaf = requestAnimationFrame(snapTick); return; }
+  const q = L[i];
+  if (q.k === '@scrub') { gs.snap = null; gs.slot = { act: 'scrub' }; const vm = vidMode(); gs.base = vm === 'montage' ? lm.player.lastTau : video.currentTime; scrub(0); return; }
+  S.slot = { k: q.k }; gs.base = gval(q.k); showParam(q.k); snapDraw();
+}
+function snapHud() { const q = gs.snap.L[gs.snap.i]; if (q.k[0] === '@') ghud(q.l, '↔'); else showParam(q.k); }
+function snapPick() {
+  const S = gs.snap, n = S.L.length; S.selF = Math.max(0, Math.min(n - 1, S.i0 + (S.fy - S.fy0 + S.off) / SNAP_STEP));
+  const i = Math.round(S.selF); if (i !== S.i) { S.i = i; snapHud(); try { navigator.vibrate && navigator.vibrate(4); } catch {} }
+}
+// cerca del borde de arriba o de abajo la columna sigue corriendo sola (para listas largas)
+let snapRaf = 0, snapHideT = 0;
+function snapTick() {
+  const S = gs.snap; if (!S || S.g !== 'v1') return;
+  const r = canvas.getBoundingClientRect(), m = 72; let v = 0;
+  if (S.fy < r.top + m) v = -(r.top + m - S.fy) / m; else if (S.fy > r.bottom - m) v = (S.fy - r.bottom + m) / m;
+  if (v) { const a = S.selF; S.off += Math.max(-1, Math.min(1, v)) * 7; snapPick(); if (S.selF === a) S.off -= Math.max(-1, Math.min(1, v)) * 7; snapDraw(); }
+  snapRaf = requestAnimationFrame(snapTick);
+}
+function snapDraw() {
+  const S = gs.snap, el = $('snap'); if (!S) return;
+  // la columna va al lado del dedo que deja más sitio; el nombre, hacia fuera (sin quedar debajo del dedo) y, si es largo, en dos líneas
+  const v1 = S.g === 'v1', gap = v1 ? 46 : -15, rev = S.fx > innerWidth * 0.5, X = rev ? innerWidth - S.fx + gap : S.fx + gap;
+  const room = Math.max(60, (rev ? S.fx - gap : innerWidth - S.fx - gap) - 30 - 9 - 10);
+  const item = (q, sel, y, a) => `<div class="it${sel ? ' sel' : ''}" style="${rev ? 'right' : 'left'}:${Math.round(X)}px;top:${Math.round(y)}px;opacity:${a.toFixed(2)};flex-direction:${rev ? 'row-reverse' : 'row'};text-align:${rev ? 'right' : 'left'}"><span class="bd">${snapL(q.l)}</span><span class="lb" style="max-width:${Math.round(room)}px">${snapEsc(q.l)}</span></div>`;
+  let h = '';
+  if (v1) { const n = S.L.length; for (let i = Math.max(0, S.i - 6); i <= Math.min(n - 1, S.i + 6); i++) h += item(S.L[i], i === S.i, S.fy + (i - S.selF) * SNAP_STEP, Math.max(0, 1 - Math.abs(i - S.selF) / 6.5)); }
+  else h = item(S.L[S.i], true, S.fy0 - 64, 1);   // ajustando: el elegido, encima del dedo; su valor, arriba
+  el.innerHTML = h; el.classList.add('on'); clearTimeout(snapHideT);
+}
+function snapMove(ev) {
+  const S = gs.snap, [W, H] = gest.size();
+  if (S.g === 'v1') { S.fy = S.fy0 - ev.d * H; snapPick(); }
+  else { S.fx = S.fx0 + ev.d * W; gApply(S.slot, 'h1', ev.d); }
+  if (ev.type !== 'end') { snapDraw(); return; }
+  cancelAnimationFrame(snapRaf);
+  if (S.g === 'v1') { snapSel[snapFam()] = S.L[S.i].k; store.set('snapSel', snapSel); } else dirty();
+  snapDraw(); gs.snap = null; snapHideT = setTimeout(() => $('snap').classList.remove('on'), 700);
+}
+$('snapchk').checked = snapOn;
+$('snapchk').onchange = () => { snapOn = $('snapchk').checked; store.set('snapMenu', snapOn); renderGestList(); };
 addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '') || $('dlg').open) return; if (e.key === 'ArrowRight') selectPreset(curIdx + 1); if (e.key === 'ArrowLeft') selectPreset(curIdx - 1); if (e.key === 'h') document.body.classList.toggle('hidden'); });
 
 // ---------- capas (como en Photoshop) ----------

@@ -243,11 +243,15 @@ export class P3DP {
       Math.cos(t * 0.7) * 4, 2, Math.sin(t * 0.7) * 4, li, Math.cos(t * 0.5 + 3) * 4, -1.5, Math.sin(t * 0.5 + 3) * 4, li, ...c1, this.V || 4, ...c2, 0,
     ]);
     // acabado (cadena de cámara)
-    const cf = this.cf, ca = (P.p3bCA ?? 0.6);
+    // mandos propios de PlayCanvas (p3p*); los primeros ajustes guardados usaban los de Babylon (p3b*) y se siguen leyendo
+    const g = (k, b, d) => P[k] ?? P[b] ?? d, cf = this.cf, ca = g('p3pFringe', 'p3bCA', 0.6);
     cf.bloom.intensity = Math.min(0.12, (P.p3Bloom ?? 0.8) * 0.03); cf.bloom.blurLevel = 6 + (P.p3BloomR ?? 0.4) * 14;
-    cf.fringing.intensity = ca * 12 * (1 + lv[0] * mu * 1.2); cf.vignette.intensity = Math.min(1, (P.p3bVign ?? 0.6) * 0.7); cf.vignette.inner = 0.45; cf.vignette.outer = 1.1;
-    cf.grading.contrast = P.p3bContrast ?? 1.15; cf.grading.saturation = P.p3bSat ?? 1.1; cf.grading.brightness = P.p3Exp ?? 1;
-    cf.rendering.sharpness = Math.min(1, (P.p3bSharp ?? 0.3) * 0.5); cf.update();
+    cf.fringing.intensity = ca * 12 * (1 + lv[0] * mu * 1.2); cf.vignette.intensity = Math.min(1, g('p3pVign', 'p3bVign', 0.6) * 0.7); cf.vignette.inner = 0.45; cf.vignette.outer = 1.1;
+    cf.grading.contrast = g('p3pContrast', 'p3bContrast', 1.15); cf.grading.saturation = g('p3pSat', 'p3bSat', 1.1); cf.grading.brightness = P.p3Exp ?? 1;
+    cf.rendering.sharpness = Math.min(1, g('p3pSharp', 'p3bSharp', 0.3) * 0.5);
+    const ce = cf.colorEnhance, vib = P.p3pVib ?? 0.25, dh = P.p3pDehaze ?? 0, sh = P.p3pShadows ?? 0, hi = P.p3pHighlights ?? 0;
+    ce.enabled = Math.abs(vib) + Math.abs(dh) + Math.abs(sh) + Math.abs(hi) > 0.01; ce.vibrance = vib; ce.dehaze = dh; ce.shadows = sh; ce.highlights = hi; ce.midtones = 0;
+    cf.update();
     const bg = srgb2lin(hexRGB(P.p3Bg || '#000000')), tr = Math.min(0.985, P.p3Trail ?? 0), trail = tr > 0.01 && !this.needInit;
     cam.camera.clearColor = new Color(bg[0], bg[1], bg[2], 1); cam.camera.clearColorBuffer = !trail;
     if (trail !== this.fadeOn) { this.fadeOn = trail; if (trail) this.world.addMeshInstances([this.fadeMI]); else this.world.removeMeshInstances([this.fadeMI]); }

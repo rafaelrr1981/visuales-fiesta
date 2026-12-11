@@ -279,11 +279,14 @@ void main(){
   o = vec4(col, 1.0);
 }`;
 
-// motores 3D para Partículas 3D (se elige en el panel). Para añadir otro (PlayCanvas…): un módulo con la misma interfaz y una línea aquí
+// motores 3D para Partículas 3D (se elige en el panel). Para añadir otro: un módulo con la misma interfaz y una línea aquí.
+// Cada motor tiene además su grupo de mandos propios en P3D_PARAMS (presets.js, campo eng = id), que solo se ve con ese motor
 export const P3_ENGINES = [
   { id: 'three', label: 'three.js', mod: './p3d.js', cls: 'P3D' },
   { id: 'babylon', label: 'Babylon.js', mod: './p3db.js', cls: 'P3DB' },
   { id: 'playcanvas', label: 'PlayCanvas', mod: './p3dp.js', cls: 'P3DP' },
+  { id: 'webgpu', label: 'WebGPU directo', mod: './p3dw.js', cls: 'P3DW' },
+  { id: 'ogl', label: 'OGL', mod: './p3do.js', cls: 'P3DO' },
 ];
 export class Renderer {
   // Pixel FX: un único motor para toda la app (todas las capas comparten el mismo contexto WebGL)
@@ -485,7 +488,8 @@ export class Renderer {
       import(eng.mod).then(async m => { const C = m[eng.cls]; let p = await C.create().catch(e => { if (eng.id !== 'three') throw e; return null; });
         if (!p || !this.p3dCopyOK(p.probe(64, 32))) { if (p) p.dispose();
           // three.js vuelve a WebGL2; los otros motores siguen en WebGPU pero entregan la imagen leída de la GPU (un fotograma de retraso)
-          p = eng.id === 'three' ? await C.create({ webgl: true }) : await C.create({ readback: true }); }
+          p = eng.id === 'three' ? await C.create({ webgl: true }) : eng.id === 'ogl' ? null : await C.create({ readback: true });
+          if (!p) throw new Error('no se puede copiar su imagen'); }
         if (tok !== this.p3dTok) { p.dispose(); return; }
         p.engineLabel = eng.label; this.p3d = p; }).catch(e => { if (tok !== this.p3dTok) return; console.warn('Partículas 3D · ' + eng.label, e);
         if (eng.id !== 'three') { Renderer.p3Fail[eng.id] = (e && e.message) || String(e); this.p3d = null; this.p3dKind = null; } else { this.p3d = 'error'; this.p3dErr = e; } }); }

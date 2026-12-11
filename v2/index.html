@@ -23,7 +23,7 @@ body.pixelart #gl{image-rendering:pixelated}
 .ui{transition:opacity .35s}
 body.hidden .ui{opacity:0;pointer-events:none}
 /* con los menús ocultos no sale ningún texto encima de la imagen (avisos, valores de los gestos ni leyenda) */
-body.hidden .toast,body.hidden #ghud,body.hidden #glegend{display:none!important}
+body.hidden .toast,body.hidden #ghud,body.hidden #glegend,body.hidden #snap{display:none!important}
 button,select,input{font:inherit;color:inherit}
 button{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -158,6 +158,14 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 .knob:focus-visible{outline:2px solid var(--acc);border-radius:8px}
 #ghud{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 96px);transform:translateX(-50%);z-index:8;pointer-events:none;opacity:0;transition:opacity .4s;background:rgba(0,0,0,.72);box-shadow:var(--pxb);padding:6px 16px 10px;min-width:200px;max-width:80vw;text-align:center;color:var(--acc);text-shadow:var(--glow)}
 #ghud.on{opacity:1;transition:opacity .06s}
+/* menú de deslizar (como Snapseed): columna de ajustes junto al dedo */
+#snap{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;transition:opacity .35s}
+#snap.on{opacity:1;transition:opacity .05s}
+#snap .it{position:absolute;display:flex;align-items:center;gap:9px;height:30px;margin-top:-15px;white-space:nowrap;will-change:transform}
+#snap .bd{flex:0 0 30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.78);color:var(--ink);border:1px solid var(--line);font:400 15px var(--px);box-shadow:0 1px 6px rgba(0,0,0,.7)}
+#snap .lb{font:20px/1 var(--tx);color:var(--ink);text-shadow:0 0 3px #000,0 1px 4px #000;opacity:.55;overflow:hidden;text-overflow:ellipsis}
+#snap .it.sel .bd{background:var(--acc);color:#000;border-color:var(--acc);box-shadow:var(--glow),0 1px 6px rgba(0,0,0,.7);transform:scale(1.12)}
+#snap .it.sel .lb{opacity:1;color:var(--acc);font-size:24px;line-height:.95;white-space:normal;text-shadow:var(--glow),0 1px 4px #000}
 #ghud b{display:block;font:400 11px var(--px);letter-spacing:.1em;text-transform:uppercase;color:var(--ink);text-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ghud i{display:block;font:32px/1.05 var(--tx);font-style:normal;white-space:nowrap}
 #ghud span{display:block;position:relative;height:1px;background:var(--line);margin-top:6px}
@@ -994,6 +1002,7 @@ body.innav .nlayers{display:none}
       <p class="note" id="projnote"></p>
       <h3>Gestos sobre la imagen</h3>
       <label class="chk"><input type="checkbox" id="gestchk" checked> Controlar el efecto con los dedos</label>
+      <label class="chk"><input type="checkbox" id="snapchk" checked> Menú de deslizar (como Snapseed): un dedo arriba y abajo elige el ajuste, a los lados cambia su valor</label>
       <div class="glist" id="gestlist"></div>
       <p class="note">Mantén un dedo quieto sobre la imagen para ver esta lista en pantalla.</p>
       <h3>Profundidad</h3>
@@ -1032,6 +1041,7 @@ body.innav .nlayers{display:none}
 <div id="projbadge" aria-live="polite"></div>
 <div id="ghud" aria-live="polite"><b></b><i></i><span><em></em></span></div>
 <div id="glegend" class="glist"></div>
+<div id="snap"></div>
 <div class="fahud ui" id="fahud"></div>
 <div class="arhint ui" id="arhint"></div>
 </div>

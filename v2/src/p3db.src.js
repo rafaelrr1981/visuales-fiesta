@@ -239,6 +239,7 @@ export class P3DB {
     pp.grain.intensity = (P.p3bGrain ?? 0.4) * 9; pp.grain.animated = true; ip.vignetteWeight = (P.p3bVign ?? 0.6) * 3; ip.vignetteStretch = 0.2;
     pp.sharpen.edgeAmount = P.p3bSharp ?? 0.3; pp.sharpen.colorAmount = 1;
     if (!ip.colorCurves) ip.colorCurves = new ColorCurves(); ip.colorCurvesEnabled = true; ip.colorCurves.globalSaturation = ((P.p3bSat ?? 1.1) - 1) * 100;
+    const tp = P.p3bTemp ?? 0; ip.colorCurves.globalHue = tp >= 0 ? 35 : 215; ip.colorCurves.globalDensity = Math.min(100, Math.abs(tp) * 70);   // temperatura: ámbar o azul
     const bg = srgb2lin(hexRGB(P.p3Bg || '#000000')); this.scene.clearColor.set(...bg, 1);
     // estela: sin borrar, con velo; sin estela, borrado normal
     const tr = Math.min(0.985, P.p3Trail ?? 0), trail = tr > 0.01 && !this.needInit;

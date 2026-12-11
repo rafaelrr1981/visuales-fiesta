@@ -11,6 +11,11 @@ import {
 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { afterImage } from 'three/addons/tsl/display/AfterImageNode.js';
+import { lensflare } from 'three/addons/tsl/display/LensflareNode.js';
+import { gaussianBlur } from 'three/addons/tsl/display/GaussianBlurNode.js';
+import { radialBlur } from 'three/addons/tsl/display/radialBlur.js';
+import { chromaticAberration } from 'three/addons/tsl/display/ChromaticAberrationNode.js';
+import { film } from 'three/addons/tsl/display/FilmNode.js';
 
 export const P3_MODES = ['Flujo', 'Lorenz', 'Aizawa', 'Thomas', 'Halvorsen', 'Galaxia', 'Formas', 'Fuegos', 'Túnel', 'Cuerpo'];
 export const P3_RENDERS = ['Puntos', 'Estelas', 'Cubos', 'Esferas'];
@@ -51,15 +56,24 @@ export class P3D {
     const c1 = document.createElement('canvas'); c1.width = c1.height = 2; c1.getContext('2d').fillRect(0, 0, 2, 2); this.camTex = new THREE.Texture(c1); this.camTex.colorSpace = THREE.SRGBColorSpace; this.camTex.needsUpdate = true;
     this.depTex = new THREE.DataTexture(new Uint8Array(96 * 96 * 4), 96, 96); this.depTex.needsUpdate = true;   // tamaño fijo: la app manda la profundidad a 96×96
     this.camSrc = null; this.kickPrev = 0; this.lastBurst = 0; this.morphT = 0; this.shapeIdx = 0; this.N = 0; this.rkind = -1; this.modeNow = -1;
-    this.buildPost();
+    this.fxU = { flare: uniform(0), rad: uniform(0), radC: uniform(new THREE.Vector2(0.5, 0.5)), ca: uniform(0), film: uniform(0) };
+    this.buildPost('');
   }
-  buildPost() {
+  // acabado propio de three.js (nodos TSL): destellos de lente, rayos (desenfoque radial), aberración cromática y grano de película.
+  // Cada efecto solo se monta si está encendido: la cadena se rehace cuando cambia qué efectos hay.
+  buildPost(key) {
+    if (this.pipe) { try { this.pipe.dispose(); } catch {} }
+    this.postKey = key; const F = this.fxU;
     const sp = this.scenePass = pass(this.scene, this.camera), col = sp.getTextureNode('output');
     this.bl = bloom(col, 0.8, 0.4, 0.05);
-    this.trail = uniform(0);
-    const glow = col.add(this.bl);
-    this.ai = afterImage(glow, this.trail);
-    this.pipe = new THREE.RenderPipeline(this.renderer); this.pipe.outputNode = this.ai;
+    this.trail = this.trail || uniform(0);
+    let o = col.add(this.bl);
+    if (key.includes('f')) o = o.add(gaussianBlur(lensflare(this.bl, { ghostTint: vec3(0.7, 0.85, 1.0), threshold: float(0.55), ghostSamples: float(4), ghostSpacing: float(0.3), ghostAttenuationFactor: float(28) }), null, 2).mul(F.flare.mul(0.45)));
+    this.ai = afterImage(o, this.trail); o = this.ai;
+    if (key.includes('r')) o = o.add(radialBlur(o, { center: F.radC, weight: float(0.9), decay: float(0.94), count: 32, exposure: F.rad.mul(1.2) }).sub(o).mul(F.rad.min(1)).max(0));
+    if (key.includes('c')) o = chromaticAberration(o, F.ca.mul(1.5), vec2(0.5, 0.5), float(1.1));
+    if (key.includes('g')) o = film(o, F.film);
+    this.pipe = new THREE.RenderPipeline(this.renderer); this.pipe.outputNode = o;
   }
   // ---------- simulación ----------
   build(N, rkind) {
@@ -258,6 +272,10 @@ export class P3D {
     // posprocesado
     this.bl.strength.value = P.p3Bloom ?? 0.8; this.bl.radius.value = P.p3BloomR ?? 0.4; this.bl.threshold.value = 0.18;
     this.trail.value = Math.min(0.985, P.p3Trail ?? 0); r.toneMappingExposure = P.p3Exp ?? 1;
+    const F = this.fxU, fl = P.p3tFlare ?? 0, rd = P.p3tRadial ?? 0, ca = P.p3tCA ?? 0, fm = P.p3tFilm ?? 0;
+    const key = (fl > 0.01 ? 'f' : '') + (rd > 0.01 ? 'r' : '') + (ca > 0.01 ? 'c' : '') + (fm > 0.01 ? 'g' : '');
+    if (key !== this.postKey) this.buildPost(key);
+    F.flare.value = fl; F.rad.value = rd * (1 + lv[0] * mu * 0.5); F.ca.value = ca * (1 + lv[3] * mu * 2); F.film.value = fm;
     const bg = P.p3Bg || '#000000'; r.setClearColor(bg, 1);
     r.compute(this.cUpd); this.pipe.render();
     return this.canvas;
