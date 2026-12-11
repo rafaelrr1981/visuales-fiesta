@@ -52,9 +52,24 @@ function avgColor(cv, x0, y0, w, h, mask) {
     const o = (j * Wd + i) * 4; r += d[o]; g += d[o + 1]; b += d[o + 2]; n++; }
   if (n < 4) return null; const h2 = v => Math.round(v / n).toString(16).padStart(2, '0'); return '#' + h2(r) + h2(g) + h2(b);
 }
+// perro: se queda con la mancha más grande del recorte (fuera bicis, sillas o manos sueltas) y se ajusta el lienzo
+function keepMain(cv) {
+  const W = cv.width, H = cv.height; if (W < 4 || H < 4) return cv; const x = cv.getContext('2d', { willReadFrequently: true }), img = x.getImageData(0, 0, W, H), d = img.data;
+  const lab = new Int32Array(W * H).fill(-1), sizes = []; let best = -1, bs = 0;
+  for (let p = 0; p < W * H; p++) { if (lab[p] >= 0 || d[p * 4 + 3] < 128) continue; const id = sizes.length; let n = 0; const st = [p]; lab[p] = id;
+    while (st.length) { const q = st.pop(); n++; const qx = q % W, qy = (q / W) | 0;
+      for (const [nx, ny] of [[qx + 1, qy], [qx - 1, qy], [qx, qy + 1], [qx, qy - 1]]) { if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const r = ny * W + nx; if (lab[r] < 0 && d[r * 4 + 3] >= 128) { lab[r] = id; st.push(r); } } }
+    sizes.push(n); if (n > bs) { bs = n; best = id; } }
+  if (best < 0 || sizes.length < 2) return cv;
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let p = 0; p < W * H; p++) { const keep = lab[p] === best || (lab[p] >= 0 && sizes[lab[p]] > bs * 0.35); if (!keep) d[p * 4 + 3] = 0; else if (d[p * 4 + 3] >= 128) { const px = p % W, py = (p / W) | 0; x0 = Math.min(x0, px); y0 = Math.min(y0, py); x1 = Math.max(x1, px); y1 = Math.max(y1, py); } }
+  x.putImageData(img, 0, 0); if (x1 < 0) return cv;
+  const out = document.createElement('canvas'); out.width = x1 - x0 + 1; out.height = y1 - y0 + 1; out.getContext('2d').drawImage(cv, x0, y0, out.width, out.height, 0, 0, out.width, out.height); return out;
+}
 async function mask(cv) { try { return await saliency(cv); } catch (e) { console.warn('U²-Net no disponible, recorte por color de fondo', e); return borderMask(cv); } }
 // ---------- personaje (cara sobre cuerpo estándar) o perro completo ----------
 export async function makeCharacter(cv, prefer) {
+  const src = canvasOf(cv, 640);   // la foto (pequeña) para poder rehacerlo como persona o como perro
   let det = null; if (prefer !== 'dog' && faceFn) try { det = await faceFn(cv); } catch {}
   if (det && prefer !== 'dog') {
     const b = det.boundingBox, W = cv.width, H = cv.height, fw = b.width * W, fh = b.height * H, cx = b.xCenter * W, cy = b.yCenter * H;
@@ -68,10 +83,10 @@ export async function makeCharacter(cv, prefer) {
     const skin = avgColor(cv, cx - fw * 0.18, cy - fh * 0.05, fw * 0.36, fh * 0.3) || '#e0a77e', hair = avgColor(cv, cx - fw * 0.3, cy - fh * 0.95, fw * 0.6, fh * 0.25, full) || '#3a2a1a';
     const shirt = avgColor(cv, cx - fw * 0.6, cy + fh * 0.95, fw * 1.2, fh * 0.7, full) || ['#d0453a', '#3a7bd5', '#3fae6a', '#8e5ad6', '#f2b33d'][(Math.random() * 5) | 0];
     const pants = avgColor(cv, cx - fw * 0.5, cy + fh * 2.6, fw, fh * 0.8, full) || '#2b3a67';
-    return { type: 'char', sub: 'person', head: sq, colors: { skin, hair, shirt, pants }, thumb: sq, mouth };
+    return { type: 'char', sub: 'person', head: sq, colors: { skin, hair, shirt, pants }, thumb: sq, mouth, src };
   }
   const m = await mask(cv), sprite = cutout(cv, m);
-  return { type: 'char', sub: 'dog', sprite, thumb: sprite };
+  const sp = keepMain(sprite); return { type: 'char', sub: 'dog', sprite: sp, thumb: sp, src };
 }
 // personajes guardados antes de que se midiera la boca: se busca la cara en la propia cabeza recortada
 export async function findMouth(it) {
@@ -86,7 +101,7 @@ let dbP = null;
 const db = () => dbP ||= new Promise((res, rej) => { const q = indexedDB.open('leafar2-mundos', 1); q.onupgradeneeded = () => q.result.createObjectStore('items', { keyPath: 'id' }); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
 const toBlob = cv => new Promise(r => cv.toBlob(r, 'image/png'));
 async function toCanvas(blob) { const b = await createImageBitmap(blob); const cv = document.createElement('canvas'); cv.width = b.width; cv.height = b.height; cv.getContext('2d').drawImage(b, 0, 0); b.close && b.close(); return cv; }
-const CV_KEYS = ['head', 'sprite', 'image', 'thumb'];
+const CV_KEYS = ['head', 'sprite', 'image', 'thumb', 'src'];
 export async function saveItem(it) { const rec = { ...it }; for (const k of CV_KEYS) if (rec[k]) rec[k] = await toBlob(rec[k]); const d = await db(); await new Promise((res, rej) => { const t = d.transaction('items', 'readwrite'); t.objectStore('items').put(rec); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
 export async function deleteItem(id) { const d = await db(); await new Promise(res => { const t = d.transaction('items', 'readwrite'); t.objectStore('items').delete(id); t.oncomplete = res; t.onerror = res; }); }
 export async function loadItems() {

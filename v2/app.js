@@ -820,7 +820,17 @@ async function fullFace(cv) {
   wfd ||= (async () => { await loadFD(); const fd = new window.FaceDetection({ locateFile: f => 'third_party/mediapipe-fd/' + f });
     fd.setOptions({ model: 'full', minDetectionConfidence: 0.6 }); const o = { fd, r: null }; fd.onResults(r => { o.r = r; }); if (fd.initialize) await fd.initialize(); return o; })().catch(e => { wfd = null; throw e; });
   const o = await wfd; o.r = null; await o.fd.send({ image: cv }); const d = o.r && o.r.detections && o.r.detections[0];
-  if (!d) return null; const b = d.boundingBox; return b.width > 0.02 && b.height > 0.02 ? d : null;
+  if (!d) return null; const b = d.boundingBox; if (!(b.width > 0.02 && b.height > 0.02)) return null;
+  // los perros de frente a veces pasan por cara: se confirma con la malla de cara humana (468 puntos) en un recorte de la cara
+  try { const W = cv.width, H = cv.height, s = Math.max(b.width * W, b.height * H) * 2.2, c = document.createElement('canvas'); c.width = c.height = 256;
+    c.getContext('2d').drawImage(cv, b.xCenter * W - s / 2, b.yCenter * H - s / 2, s, s, 0, 0, 256, 256);
+    const { faceMeshPoints } = await import('./head3d.js'), lm = await faceMeshPoints(c);
+    if (!lm || lm.length < 400) return null;
+    // proporciones humanas: ojos (33, 263) a la altura de arriba, boca (13) bastante por debajo de la nariz (1), barbilla (152) debajo
+    const p = i => lm[i], eye = Math.hypot(p(33).x - p(263).x, p(33).y - p(263).y), face = Math.hypot(p(10).x - p(152).x, p(10).y - p(152).y);
+    if (!(eye > 0.05 && face > eye * 1.4 && face < eye * 3.6 && p(13).y > p(1).y && p(152).y > p(13).y)) return null;
+  } catch (e) { console.warn('Mundos: sin comprobación de malla', e); }
+  return d;
 }
 setFaceDetector(fullFace);
 loadItems().then(async it => { wItems = it; syncWorld(); renderWItems();
@@ -832,7 +842,7 @@ function wName(it) { const n = wItems.filter(i => i.type === it.type && i.sub ==
 async function addWorldItem(kind, cv, opt = {}) {
   if (wBusy) return; wBusy = true; wStatus('Procesando la foto… (la primera vez carga el recorte, unos segundos)');
   try {
-    const it = kind === 'char' ? await makeCharacter(cv) : kind === 'obj' || kind === 'part' ? await makeObject(cv) : kind === 'scene' ? { type: 'scene', image: canvasOf(cv, 1600), thumb: cv } : makeLandscape(cv);
+    const it = kind === 'char' || kind === 'dog' ? await makeCharacter(cv, kind === 'dog' ? 'dog' : undefined) : kind === 'obj' || kind === 'part' ? await makeObject(cv) : kind === 'scene' ? { type: 'scene', image: canvasOf(cv, 1600), thumb: cv } : makeLandscape(cv);
     if (kind === 'part') { it.type = 'part'; it.slot = opt.slot || 'suelo'; it.size = 1; delete it.cat; }
     if (it.type === 'char' && cur.wWorld === 'create' && $('cconly').checked) it.cstyle = cur.wCStyle || '';
     it.id = 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); it.created = Date.now(); it.name = wName(it); it.seed = (Math.random() * 1e9) | 0;
@@ -841,8 +851,20 @@ async function addWorldItem(kind, cv, opt = {}) {
     if ((it.type === 'scene' || it.type === 'part') && !isCreate(cur)) { const i = all().findIndex(isCreate); if (i >= 0) selectPreset(i); }
     else if (!isWorld(cur)) { const i = all().findIndex(p => p.view === 'world'); if (i >= 0) selectPreset(i); }
     if (it.type === 'scene' || it.type === 'part') toast(it.type === 'scene' ? 'Escena convertida en pixel art' : 'Pieza recortada: arrástrala para colocarla');
-    wStatus(it.type === 'char' ? (it.sub === 'dog' ? 'Sin cara: entra como perro (o animal) completo.' : 'Cara detectada: ya pasea con su cuerpo estándar.') : it.type === 'obj' ? 'Objeto recortado. Elige qué es para que lo usen con lógica.' : 'Paisaje aplicado al mundo.');
+    wStatus(it.type === 'char' ? (it.sub === 'dog' ? 'Entra como perro (o animal) completo, a cuatro patas. Si era una persona, toca «⇄ Persona».' : 'Cara detectada: ya pasea con su cuerpo estándar. Si era un perro, toca «⇄ Perro».') : it.type === 'obj' ? 'Objeto recortado. Elige qué es para que lo usen con lógica.' : 'Paisaje aplicado al mundo.');
   } catch (e) { console.error(e); wStatus('No se pudo procesar la foto: ' + (e.message || e)); }
+  wBusy = false;
+}
+// un personaje que salió como persona y es un perro (o al revés): se vuelve a recortar desde su foto
+async function convertChar(it) {
+  if (wBusy || !it.src) return; wBusy = true; wStatus('Rehaciendo «' + it.name + '»…');
+  try { const nw = await makeCharacter(it.src, it.sub === 'dog' ? 'person' : 'dog');
+    if (it.sub === 'dog' && nw.sub !== 'person') { wStatus('No encuentro una cara de persona en esa foto: se queda como perro.'); wBusy = false; return; }
+    for (const k of ['head', 'sprite', 'colors', 'mouth', 'thumb']) delete it[k]; Object.assign(it, nw, { id: it.id, created: it.created, seed: it.seed });
+    it.name = it.sub === 'dog' ? it.name.replace(/^Invitado/, 'Perro') : it.name.replace(/^Perro/, 'Invitado');
+    if (R && R.world) { R.world.chars = R.world.chars.filter(c => c.item.id !== it.id); R.world.itemsKey = ''; }
+    syncWorld(); renderWItems(); saveItem(it).catch(() => {}); wStatus(it.sub === 'dog' ? 'Ahora es un perro (entero, a cuatro patas).' : 'Ahora es una persona con cuerpo estándar.');
+  } catch (e) { console.error(e); wStatus('No se pudo cambiar: ' + (e.message || e)); }
   wBusy = false;
 }
 function removeWorldItem(id) { wItems = wItems.filter(i => i.id !== id); deleteItem(id); syncWorld(); renderWItems(); renderCItems(); }
@@ -855,17 +877,19 @@ function renderWItems() {
     d.append(th, nm);
     if (it.type === 'obj') { const sel = document.createElement('select'); for (const [k, l] of OBJ_CATS) { const o = document.createElement('option'); o.value = k; o.textContent = l; sel.appendChild(o); } sel.value = it.cat || 'sorpresa';
       sel.onchange = () => { it.cat = sel.value; syncWorld(); if (R && R.world) R.world.itemsKey = ''; saveItem(it).catch(() => {}); }; d.appendChild(sel); }
+    if (it.type === 'char' && it.src) { const sw = document.createElement('button'); sw.className = 'wsw'; sw.textContent = it.sub === 'dog' ? '⇄ Persona' : '⇄ Perro'; sw.title = 'Cambiar entre persona y perro';
+      sw.onclick = () => convertChar(it); d.appendChild(sw); }
     const x = document.createElement('button'); x.className = 'wx'; x.textContent = '✕'; x.title = 'Quitar'; x.onclick = () => removeWorldItem(it.id); d.appendChild(x);
     box.appendChild(d);
   }
   $('wempty').style.display = wItems.length ? 'none' : '';
   renderCItems();
 }
-for (const [btn, inp, kind] of [['waddchar', 'wfchar', 'char'], ['waddobj', 'wfobj', 'obj'], ['waddland', 'wfland', 'land']]) {
+for (const [btn, inp, kind] of [['waddchar', 'wfchar', 'char'], ['wadddog', 'wfdog', 'dog'], ['waddobj', 'wfobj', 'obj'], ['waddland', 'wfland', 'land']]) {
   $(btn).onclick = () => $(inp).click();
   $(inp).onchange = async e => { for (const f of [...e.target.files]) await addWorldItem(kind, await fileCanvas(f, kind === 'land' ? 2048 : 1280)); e.target.value = ''; };
 }
-for (const [btn, kind] of [['wcapchar', 'char'], ['wcapobj', 'obj'], ['wcapland', 'land']]) $(btn).onclick = () => {
+for (const [btn, kind] of [['wcapchar', 'char'], ['wcapdog', 'dog'], ['wcapobj', 'obj'], ['wcapland', 'land']]) $(btn).onclick = () => {
   const el = image || video; if (!hasSource || !el || (!image && !video.videoWidth)) { toast('Abre la cámara (o un vídeo) para capturar desde ella'); return; }
   addWorldItem(kind, canvasOf(el, kind === 'land' ? 2048 : 1280)); };
 // 🎲 otro diseño: semilla nueva → el mundo se vuelve a generar con otra composición (posiciones, formas, colores)

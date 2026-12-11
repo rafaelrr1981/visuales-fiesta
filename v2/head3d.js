@@ -178,6 +178,8 @@ function detector(kind) {
     let cb = null; ss.onResults(r => cb && cb(r)); if (ss.initialize) await ss.initialize();
     return img => withTimeout(new Promise((res, rej) => { cb = r => res(r.segmentationMask); Promise.resolve(ss.send({ image: img })).catch(rej); }), 25000, 'El recorte de silueta no responde'); })().catch(e => { ssP = null; throw e; });
 }
+// malla de cara (468 puntos) de una imagen, o undefined si no hay una cara humana (Mundos la usa para no tomar perros por personas)
+export async function faceMeshPoints(img) { const f = await detector('fm'); return f(img); }
 // al terminar se liberan los dos modelos: dejan de ocupar memoria y contextos gráficos del móvil (se recargan si hace falta)
 export async function releaseDetectors() { for (const i of [fmI, ssI]) { try { if (i && i.close) await withTimeout(Promise.resolve(i.close()), 4000, ''); } catch {} } fmI = ssI = null; fmP = ssP = null; }
 function scaleCanvas(src, max) { const k = Math.min(1, max / Math.max(src.width, src.height)); if (k === 1) return src; const c = document.createElement('canvas');

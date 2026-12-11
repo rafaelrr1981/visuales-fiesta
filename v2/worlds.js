@@ -134,7 +134,7 @@ export class World {
     const spot = this.randomWalk(r); c.x = spot[0]; c.y = spot[1];
     const k = this.k, q = this.q;
     if (dog) { const h = Math.round(20 * sc * k); let pb = it.sprite ? pixelate(it.sprite, Math.max(6, Math.round(h * it.sprite.width / it.sprite.height)), h, 1, k > 1 ? 16 : 12) : scaleArt(makeFace(it.seed || 3, Math.round(20 * sc)), k);
-      for (let i = 0; i < pb.d.length; i++) if (pb.d[i] >>> 24) pb.d[i] = this.tintC(pb.d[i]); c.sprite = pb; c.fwA = pb.w + 2 * q; c.fhA = pb.h + 6 * q; c.fh = Math.round(pb.h / k) + 6; }
+      for (let i = 0; i < pb.d.length; i++) if (pb.d[i] >>> 24) pb.d[i] = this.tintC(pb.d[i]); c.sprite = pb; c.dogRig = dogRig(pb, q); c.fwA = pb.w + 8 * q; c.fhA = pb.h + 6 * q; c.fh = Math.round(pb.h / k) + 6; }
     // cabeza algo mayor que el estándar chibi: se reconoce mejor la cara. En la silueta 8 bits el cuerpo es mínimo y la
     // cara se lleva los píxeles (12 de diseño); los extras sin foto llevan una cabecita blanca como en el vídeo
     else if (this.def.figure === 'silhouette') { const hs = it.head ? Math.max(9, Math.round(14 * sc)) : Math.max(4, Math.round(5 * sc)); c.hs = hs; c.fig = 1;
@@ -190,11 +190,20 @@ export class World {
     const key = anim + f + (ex || ''); if (c.frames[key]) return c.frames[key];
     let pb;
     const k = this.k, q = this.q;
-    if (c.kind === 'dog') { const s = c.sprite; pb = new PixBuf(c.fwA, c.fhA); const lb = Math.round(s.h * 0.68);
-      const bob = ((anim === 'walk' && (f & 1)) ? -1 : anim === 'jump' ? -3 : 0) * q, sit = anim === 'sit';
-      for (let j = 0; j < s.h; j++) for (let i = 0; i < s.w; i++) { const cc = s.d[j * s.w + i]; if (!(cc >>> 24)) continue; let x = i + q, y = j + 4 * q + bob;
-        if (j >= lb && anim === 'walk') x += ((i < s.w / 2) === ((f & 2) === 0)) ? q : -q;
-        if (sit && j >= lb) { if ((j - lb) % 2) continue; y = lb + 5 * q + Math.floor((j - lb) / 2); } pb.px(x, y, cc); }
+    if (c.kind === 'dog') { // perro a cuatro patas: cada pata se balancea desde la cadera (trote: las diagonales a la vez), el cuerpo
+      // sube y baja, la cabeza cabecea y la cola se mueve; sentado, las patas se recogen
+      const s = c.sprite, R = c.dogRig || (c.dogRig = dogRig(s, q)), lb = R.lb, sit = anim === 'sit', walk = anim === 'walk';
+      pb = new PixBuf(c.fwA, c.fhA); const th = f / 8 * Math.PI * 2, ox = 4 * q;
+      const bob = (anim === 'jump' ? -3 : walk ? -Math.round(Math.abs(Math.cos(th))) : 0) * q, wag = (walk ? Math.round(Math.sin(th * 2)) : (f & 1 ? 1 : -1)) * q;
+      for (let j = 0; j < s.h; j++) for (let i = 0; i < s.w; i++) { const cc = s.d[j * s.w + i]; if (!(cc >>> 24)) continue; const r = R.reg[j * s.w + i];
+        let x = i + ox, y = j + 4 * q + bob;
+        if (r >= 3 && walk) { const g = R.legs[r - 3], sw = Math.sin(th + g.ph), t = (j - g.hip + 1) / Math.max(1, s.h - g.hip);
+          x += Math.round(R.A * sw * t) * q * (R.headRight ? 1 : -1); if (sw > 0.35 && j >= s.h - R.foot) y -= q; }   // la pata que va hacia delante se levanta
+        else if (r === 1) { const pr = R.headRight ? (i - (R.x1 - R.hw)) / R.hw : (R.x0 + R.hw - i) / R.hw;   // la cabeza cabecea más cuanto más lejos del cuello
+          if (walk) y += Math.round(Math.max(0, Math.sin(th * 2)) * pr * 1.6) * q; else if (anim === 'idle') y += (f & 2) ? Math.round(pr) * q : 0; }
+        else if (r === 2) { const pr = R.headRight ? (R.x0 + R.tw - i) / R.tw : (i - (R.x1 - R.tw)) / R.tw; y += Math.round(wag / q * pr) * q; }   // la cola, más en la punta
+        if (sit && j >= lb) { if ((j - lb) % 2) continue; y = lb + 4 * q + bob + Math.floor((j - lb) / 2); }
+        pb.px(x, y, cc); }
       for (let i = 0; i < lineW(q); i++) pb.outline(rgb('#0a0a10')); }
     else if (c.cs) { // estilos de Create: mismo esqueleto con las medidas, el sombreado y el movimiento de cada estilo
       const Rg = c.R, pose = anim === 'dance' ? ((CHOREOS[Math.floor(f / 100)] || CHOREOS[0]).p[f % 100] || CHOREOS[0].p[0]) : poseOf(Rg, anim, f, c), [hLo, hHi] = this.exHead(c, ex);
@@ -460,14 +469,15 @@ export class World {
     let ex = (P.wFaces ?? 1) > 0 && c.ex ? c.ex.k : null;
     // baile: dos poses por pulso; los que bailan juntos (o todos al entrar la música) llevan la misma coreografía
     if (anim === 'dance' && c.kind === 'person') { const pa = c.act?.with, ci = this.mob ? this.mob.c : pa && pa.id < c.id && pa.chor !== undefined ? pa.chor : c.chor ?? 0, ch = CHOREOS[ci] || CHOREOS[0], pi = this.groove.pose % ch.p.length; f = ci * 100 + pi; if (!ex && (P.wFaces ?? 1) > 0) ex = ch.p[pi].ex || null; }
-    const cv = this.frame(c, anim, c.kind === 'dog' ? (anim === 'walk' ? Math.floor(this.t * 10 + c.id) % 4 : 0) : f, c.kind === 'dog' ? null : ex);
+    const cv = this.frame(c, anim, c.kind === 'dog' ? (anim === 'walk' ? Math.floor(this.t * (c.chase ? 18 : 12) + c.id) % 8 : anim === 'idle' ? Math.floor(this.t * 4 + c.id) % 4 : 0) : f, c.kind === 'dog' ? null : ex);
     const q = this.q; x.fillStyle = 'rgba(0,0,0,0.35)'; const shw = Math.round(cv.width * 0.45); x.fillRect(Math.round(sx - shw / 2), Math.round(sy + c.z * this.k - q), shw, 2 * q);
     const dx = Math.round(sx - cv.width / 2), dy = Math.round(sy - cv.height + (c.kind === 'dog' ? 2 * q : 2 * this.k));
     // estela fantasma (Neón VHS): las poses anteriores, medio transparentes, debajo de la actual
     if (c.R && c.R.ghost) { if (c.lastCv && c.lastCv !== cv) { (c.gh ||= []).unshift({ cv: c.lastCv, dx: c.lastDx, dy: c.lastDy, dir: c.dir, t: this.t }); c.gh.length = Math.min(c.gh.length, 3); }
       c.lastCv = cv; c.lastDx = dx; c.lastDy = dy; if (c.gh) for (let i = c.gh.length - 1; i >= 0; i--) { const g = c.gh[i], age = this.t - g.t; if (age > 0.6) continue; x.globalAlpha = 0.4 * (1 - age / 0.6) / (i + 1);
         if (g.dir < 0) { x.save(); x.translate(g.dx + g.cv.width, g.dy); x.scale(-1, 1); x.drawImage(g.cv, 0, 0); x.restore(); } else x.drawImage(g.cv, g.dx, g.dy); } x.globalAlpha = 1; }
-    if (c.dir < 0) { x.save(); x.translate(dx + cv.width, dy); x.scale(-1, 1); x.drawImage(cv, 0, 0); x.restore(); } else x.drawImage(cv, dx, dy);
+    const flip = c.kind === 'dog' && c.dogRig && !c.dogRig.headRight ? c.dir > 0 : c.dir < 0;   // el perro anda con la cabeza por delante
+    if (flip) { x.save(); x.translate(dx + cv.width, dy); x.scale(-1, 1); x.drawImage(cv, 0, 0); x.restore(); } else x.drawImage(cv, dx, dy);
     if (this.def.arcade && c === this.player() && this.input?.used) { const my = dy - 5 * q + Math.round(Math.sin(this.t * 6)) * q; x.fillStyle = '#ffd75e'; x.fillRect(Math.round(sx) - q, my, 3 * q, 2 * q); x.fillRect(Math.round(sx), my + 2 * q, q, q); }
     c.box = [dx, dy, cv.width, cv.height];
   }
@@ -567,6 +577,41 @@ export class World {
 }
 function flame(x, fx, fy, t, q = 1) { const f = Math.floor(t * 12) % 3, H = ['#fff4b0', '#ffc23a', '#ff6a1a', '#b8230e'];
   for (let j = 0; j < 6; j++) { const w = Math.max(0, Math.round(2.2 - j * 0.38 + ((f + j) % 2 ? 0.4 : -0.2))); for (let i = -w; i <= w; i++) { x.fillStyle = H[Math.min(3, Math.floor(Math.abs(i) / Math.max(1, w) * 2 + j / 2.5))]; x.fillRect(fx + (i + (j > 2 && f === 1 ? 1 : 0)) * q, fy - j * q, q, q); } } }
+// perro de foto: dónde está la cabeza (el extremo más alto), dónde empiezan las patas (filas con huecos entre ellas) y qué
+// columnas son cada pata; la cola es el otro extremo, por encima de las patas. Las patas de delante y las de detrás van en
+// contrafase y, si se ven dos de cada, alternadas entre sí (trote)
+function dogRig(s, q) {
+  const w = s.w, h = s.h, op = (i, j) => (s.d[j * w + i] >>> 24) > 127, reg = new Uint8Array(w * h);
+  const top = new Int32Array(w).fill(h); let x0 = w, x1 = -1;
+  for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) if (op(i, j)) { top[i] = j; x0 = Math.min(x0, i); x1 = Math.max(x1, i); break; }
+  if (x1 < 0) return { lb: h, legs: [], reg, A: 1, foot: 1, headRight: true };
+  const Wb = x1 - x0 + 1, side = Math.max(1, Math.round(Wb * 0.3)); let tl = h, tr = h;
+  for (let i = x0; i < x0 + side; i++) tl = Math.min(tl, top[i]); for (let i = x1 - side + 1; i <= x1; i++) tr = Math.min(tr, top[i]);
+  const segs = j => { const r = []; let a = -1; for (let i = 0; i <= w; i++) { const o = i < w && op(i, j); if (o && a < 0) a = i; if (!o && a >= 0) { r.push([a, i - 1]); a = -1; } } return r; };
+  let maxW = 0; for (let j = 0; j < h; j++) { let n = 0; for (const [a, b] of segs(j)) n += b - a + 1; maxW = Math.max(maxW, n); }
+  // patas: desde abajo, mientras la fila tenga huecos o sea bastante más estrecha que el cuerpo
+  let lb = h; for (let j = h - 1; j >= Math.floor(h * 0.4); j--) { const sg = segs(j); let n = 0; for (const [a, b] of sg) n += b - a + 1; if (sg.length >= 2 || n < maxW * 0.5) lb = j; else break; }
+  if (h - lb < Math.max(2, h * 0.12)) lb = Math.round(h * 0.72);
+  // grupos de columnas (una pata o dos pegadas) en la zona de las patas
+  let groups = [];
+  for (let j = h - 1; j >= lb; j--) for (const [a, b] of segs(j)) { const g = groups.find(g => a <= g.b + 1 && b >= g.a - 1); if (g) { g.a = Math.min(g.a, a); g.b = Math.max(g.b, b); } else groups.push({ a, b }); }
+  groups.sort((p, r) => p.a - r.a); const mg = []; for (const g of groups) { const l = mg[mg.length - 1]; if (l && g.a <= l.b + 1) l.b = Math.max(l.b, g.b); else mg.push({ ...g }); } groups = mg.filter(g => g.b - g.a >= 0);
+  // cabeza: el extremo más alto; si empatan, donde las patas de delante están más cerca del borde
+  let headRight = tr < tl - Math.max(1, h * 0.04) ? true : tl < tr - Math.max(1, h * 0.04) ? false : null;
+  if (headRight === null) headRight = groups.length ? (x1 - groups[groups.length - 1].b) <= (groups[0].a - x0) : true;
+  // fases: delante contra detrás; dentro de cada lado, alternadas
+  const mid = (x0 + x1) / 2, front = groups.filter(g => ((g.a + g.b) / 2 > mid) === headRight), back = groups.filter(g => !front.includes(g));
+  front.forEach((g, i) => g.ph = i % 2 ? Math.PI : 0); back.forEach((g, i) => g.ph = i % 2 ? 0 : Math.PI);
+  for (const g of groups) { let hip = h; for (let j = lb; j < h; j++) { let any = false; for (let i = g.a; i <= g.b; i++) if (op(i, j)) { any = true; break; } if (any) { hip = j; break; } } g.hip = Math.max(lb - 1, hip - 1); }
+  // regiones: 3+n patas, 1 cabeza (el 28 % del lado de la cabeza, por encima de las patas), 2 cola (el 16 % del otro lado)
+  const hw = Math.round(Wb * 0.28), tw = Math.round(Wb * 0.16);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { if (!op(i, j)) continue; let r = 0;
+    if (j >= lb) { const gi = groups.findIndex(g => i >= g.a && i <= g.b); if (gi >= 0) r = 3 + gi; }
+    else if (headRight ? i > x1 - hw : i < x0 + hw) r = 1;
+    else if ((headRight ? i < x0 + tw : i > x1 - tw) && j < lb - 1) r = 2;
+    reg[j * w + i] = r; }
+  return { x0, x1, hw: Math.max(1, hw), tw: Math.max(1, tw), lb, legs: groups, reg, A: Math.max(1, Math.round((h - lb) * 0.4 / q)), foot: Math.max(1, Math.round((h - lb) * 0.25)), headRight };
+}
 // grosor del contorno de los sprites que vienen de foto (perros y objetos), proporcional a la escala
 const lineW = k => Math.max(1, Math.round(k / 2));
 export { WORLDS };

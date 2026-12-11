@@ -174,6 +174,7 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 .witem span{flex:1;font-size:16px;color:var(--ink)}
 .witem select{max-width:120px}
 .witem .wx{min-width:30px;padding:2px 6px}
+.witem .wsw{flex:0 0 auto;min-height:32px;padding:0 8px;font-size:10px}
 #tpad{position:fixed;inset:auto 0 0 0;height:0;z-index:7;display:none}
 #tpad.on{display:block}
 #tpad .tp-stick{position:fixed;left:24px;bottom:28px;width:112px;height:112px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.25);touch-action:none}
@@ -811,9 +812,9 @@ body.innav .nlayers{display:none}
       <div class="tgrid" id="wplist"></div>
       <div class="btns"><button id="wseed" class="primary">🎲 Otro diseño</button><button id="wseed1">↺ Diseño original</button></div>
       <p class="note" style="margin:6px 0 4px">Añadir desde una foto (galería o cámara del móvil)</p>
-      <div class="btns"><button id="waddchar" class="primary">＋ Personaje</button><button id="waddobj">＋ Objeto</button><button id="waddland">＋ Paisaje</button>
-        <input type="file" id="wfchar" accept="image/*" multiple hidden><input type="file" id="wfobj" accept="image/*" multiple hidden><input type="file" id="wfland" accept="image/*" hidden></div>
-      <div class="btns"><button id="wcapchar">📷 Personaje</button><button id="wcapobj">📷 Objeto</button><button id="wcapland">📷 Paisaje</button></div>
+      <div class="btns"><button id="waddchar" class="primary">＋ Personaje</button><button id="wadddog">＋ Perro / animal</button><button id="waddobj">＋ Objeto</button><button id="waddland">＋ Paisaje</button>
+        <input type="file" id="wfchar" accept="image/*" multiple hidden><input type="file" id="wfdog" accept="image/*" multiple hidden><input type="file" id="wfobj" accept="image/*" multiple hidden><input type="file" id="wfland" accept="image/*" hidden></div>
+      <div class="btns"><button id="wcapchar">📷 Personaje</button><button id="wcapdog">📷 Perro</button><button id="wcapobj">📷 Objeto</button><button id="wcapland">📷 Paisaje</button></div>
       <p class="note" id="wstatus"></p>
       <p class="note" id="wempty">Personaje: una foto con la cara (se le pone un cuerpo estándar) o un perro entero. Objeto: algo para que lo usen; pesa más que los objetos de serie. Paisaje: edificios, el local de la fiesta o un horizonte; cada mundo lo pasa a su paleta.</p>
       <div id="witems" class="witems"></div>
