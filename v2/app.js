@@ -2,6 +2,7 @@ import './v2data.js';
 import { RemoteCams } from './remote.js';
 import { Places, makePlace, STYLES, styleOpts, learnStyle, thumb } from './lugares.js';
 import { CLIMAS } from './diorama.js';
+import { RG_PALS, RG_PAL_NAMES, RG_PATS, RG_WMODES, RG_AUD } from './anillos.js';
 import { CLIMA, RAFAGAS, TRANSICIONES } from './pfx.js';
 import { PFX_CATS } from './pfxcat.js';
 import { DepthNet } from './depth.js';
@@ -9,7 +10,7 @@ import { DetailDepth } from './detail.js';
 import { ARMode } from './ar.js';
 import { Renderer } from './render.js';
 import { AudioEngine, SpectrumEditor, BAND_COLORS } from './audio.js';
-import { MOD_INFO, PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, CIRC_PARAMS, WORLD_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, SY_PALS, CREATE_PARAMS, P3D_PARAMS, DIO_PARAMS, SKEL_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
+import { MOD_INFO, PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, CIRC_PARAMS, WORLD_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, SY_PALS, CREATE_PARAMS, P3D_PARAMS, DIO_PARAMS, SKEL_PARAMS, RING_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
 import { SY_SRC } from './synth.js';
 import { CR_STYLES } from './create.js';
 import { CH_STYLES } from './charstyle.js';
@@ -232,7 +233,7 @@ function selectPreset(i) {
   requestAnimationFrame(() => { const c = document.querySelector('.pane.on .tcard.on'); if (c && !$('sheet').classList.contains('closed')) c.scrollIntoView({ block: 'nearest' }); });
   if (cur.view.startsWith('ar-') && !inAR && typeof inAR !== 'undefined') toast('Efecto AR: pulsa «AR» y mueve el móvil por la sala'); store.set('last', curIdx);
 }
-function refreshUI() { thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; try { renderGestList(); } catch {} try { markSynth(); } catch {} try { syncFxPane(); } catch {} try { renderLayers(); navSync(); } catch {} try { markP3D(); } catch {} try { markSkel(); } catch {} try { markDio(); } catch {} }
+function refreshUI() { thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; try { renderGestList(); } catch {} try { markSynth(); } catch {} try { syncFxPane(); } catch {} try { markRings(); } catch {} try { renderLayers(); navSync(); } catch {} try { markP3D(); } catch {} try { markSkel(); } catch {} try { markDio(); } catch {} }
 // miniaturas: las de fábrica vienen hechas (thumbs/); las tuyas se capturan solas de la pantalla al usarlas
 const slug = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 let liveThumbs = store.get('thumbs', {});
@@ -1182,9 +1183,9 @@ const MOD_SKIP = new Set(['sxPeaks', 'sxSeed', 'sxWidth', 'wSeed', 'wGrid', 'wCh
 const MOD_IMG = ['bright', 'black', 'hue', 'saturation', 'contrast', 'bloom', 'chroma', 'strobe', 'vignette', 'master'];
 function famParams(p = cur) { const f = famOf(p); let L = { 'Nube 3D': CLOUD_PARAMS, 'Mesa': MESA_PARAMS, 'Mesa 2': MESA2_PARAMS, 'Vectors': VEC_PARAMS, 'Cuerpo': BODY_PARAMS, 'Flor 3D': FLOWER_PARAMS,
     'Estratos': STRATA_PARAMS, 'Long Movie': LONG_PARAMS, 'Cara 3D': HEAD_PARAMS, 'Crecer': GROW_PARAMS, 'Rostro 3D': FACE_PARAMS, 'Física': PHYS_PARAMS.filter(q => !q.m || q.m === (p.phMode || 'memb')),
-    'Mosaico LED': MOSAIC_PARAMS, 'Flujo de color': CFLOW_PARAMS, 'Circuito': CIRC_PARAMS, 'Mundos': WORLD_PARAMS, 'Create': CREATE_PARAMS.concat(WORLD_PARAMS), 'Espectro': SPECTRO_PARAMS, 'Sintetizador': SYN_PARAMS, 'Partículas 3D': P3D_PARAMS, 'Lugares': DIO_PARAMS }[f] || PARAMS; if (isSkel(p)) L = SKEL_PARAMS;
+    'Mosaico LED': MOSAIC_PARAMS, 'Flujo de color': CFLOW_PARAMS, 'Circuito': CIRC_PARAMS, 'Mundos': WORLD_PARAMS, 'Create': CREATE_PARAMS.concat(WORLD_PARAMS), 'Espectro': SPECTRO_PARAMS, 'Sintetizador': SYN_PARAMS, 'Partículas 3D': P3D_PARAMS, 'Lugares': DIO_PARAMS }[f] || PARAMS; if (isSkel(p)) L = SKEL_PARAMS; if (p.view === 'rings') L = RING_PARAMS.concat(MESA_PARAMS);
   return L.filter(q => q && q.min != null && q.max != null && !MOD_SKIP.has(q.k)); }
-for (const L of [DIO_PARAMS, PARAMS, CLOUD_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, LONG_PARAMS, HEAD_PARAMS, GROW_PARAMS, FACE_PARAMS, PHYS_PARAMS, MOSAIC_PARAMS, CFLOW_PARAMS, CIRC_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, P3D_PARAMS, SKEL_PARAMS])
+for (const L of [RING_PARAMS, DIO_PARAMS, PARAMS, CLOUD_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, LONG_PARAMS, HEAD_PARAMS, GROW_PARAMS, FACE_PARAMS, PHYS_PARAMS, MOSAIC_PARAMS, CFLOW_PARAMS, CIRC_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, P3D_PARAMS, SKEL_PARAMS])
   for (const q of L || []) if (q && q.min != null && q.max != null && !MOD_INFO.has(q.k)) MOD_INFO.set(q.k, { r: (q.max - q.min) * 0.5, min: q.min, max: q.max, d: q.d, l: q.l });
 function modTargets() { const own = famParams(), ownK = new Set(own.map(q => q.k));
   const img = MOD_IMG.filter(k => !ownK.has(k)).map(k => { const T = TARGETS.find(t => t.k === k); const I = MOD_INFO.get(k); return { k, l: (T || I || { l: k }).l }; });
@@ -1291,18 +1292,18 @@ lrify($('p-presets'), 'Presets'); lrify($('p-projects'), 'Proyectos'); lrify($('
 const MODS = { lib: ['p-presets', 'p-projects'], scene: ['p-layers', 'p-source', 'p-audio'] };
 const famPane = () => 'p-' + (FXTAB[famOf(cur)] || 'cloud');
 let curSec = null, lastFamPane = null; const secScroll = {};
-function paneIds(sec) { return sec === 'fx' ? [famPane(), 'p-params', 'p-music', 'p-pfx'] : MODS[sec] || []; }
+function paneIds(sec) { return sec === 'fx' ? [famPane(), ...(cur.view === 'rings' ? ['p-rings'] : []), 'p-params', 'p-music', 'p-pfx'] : MODS[sec] || []; }
 function showSec(sec) {
   if (curSec) secScroll[curSec] = sheetBody.scrollTop;
   curSec = sec; store.set('lrSec', sec); closeDD();
   document.querySelectorAll('.secs button').forEach(x => { x.classList.toggle('on', x.dataset.sec === sec); x.setAttribute('aria-selected', x.dataset.sec === sec); });
   const ids = paneIds(sec); document.querySelectorAll('#sheet .pane').forEach(p => p.classList.toggle('on', ids.includes(p.id)));
   if (sec === 'lib') renderProjects();
-  if (sec === 'fx') { buildMods(); lastFamPane = ids[0]; if (cur.view === 'synth') setTimeout(() => { try { drawPad(); } catch {} }, 60); }
+  if (sec === 'fx') { buildMods(); lastFamPane = ids[0] + (cur.view === 'rings' ? '+r' : ''); if (cur.view === 'synth') setTimeout(() => { try { drawPad(); } catch {} }, 60); }
   sheetBody.scrollTop = secScroll[sec] || 0;
 }
 // al cambiar de preset (desde arriba o con gestos) el módulo Efecto enseña el efecto nuevo
-function syncFxPane() { if (curSec !== 'fx') return; const id = famPane(); if (id === lastFamPane) return; lastFamPane = id; closeDD();
+function syncFxPane() { if (curSec !== 'fx') return; const id = famPane() + (cur.view === 'rings' ? '+r' : ''); if (id === lastFamPane) return; lastFamPane = id; closeDD();
   const ids = paneIds('fx'); document.querySelectorAll('#sheet .pane').forEach(p => p.classList.toggle('on', ids.includes(p.id))); sheetBody.scrollTop = 0;
   if (cur.view === 'synth') setTimeout(() => { try { drawPad(); } catch {} }, 60); }
 function openTab(tab) { const b = document.querySelector(`.tabs button[data-tab="${tab}"]`); if (!b) return; showSec(b.dataset.sec);
@@ -1359,7 +1360,7 @@ let idleT; function poke() { document.body.classList.remove('hidden'); clearTime
 
 // ---------- gestos táctiles sobre la imagen ----------
 const ALLP = {};
-for (const L of [DIO_PARAMS, P3D_PARAMS, SKEL_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, CIRC_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
+for (const L of [RING_PARAMS, DIO_PARAMS, P3D_PARAMS, SKEL_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, CIRC_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
   for (const p of L) if (!ALLP[p.k]) ALLP[p.k] = { ...p, d: p.d ?? DEFAULTS[p.k] };
 ALLP.tbar = { k: 'tbar', l: 'T-BAR', min: 0, max: 1, d: 1 }; ALLP.m2t = { k: 'm2t', l: 'T-BAR', min: 0, max: 1, d: 0 };
 let gestOn = store.get('gestures', true);
@@ -1537,7 +1538,7 @@ function drawFx(L, P, W, H, now, lmEl) {
   else if (i.type !== 'head') { const el = inputEl(c);
     if (el) { const w = el.videoWidth || el.naturalWidth || el.width, h = el.videoHeight || el.naturalHeight || el.height, sh = el === video || i.type === 'remote';
       if (w && h && (c.fresh || sh || !('requestVideoFrameCallback' in el) && el.tagName === 'VIDEO' || i.type === 'photo' && c.n++ % 3 === 0)) { c.fresh = false; Rl.uploadVideo(el, w, h); Rl.updateDepth(P); c.has = true; } }
-    P.srcEl = el; if (!c.has && view !== 'head' && view !== 'world' && view !== 'synth' && view !== 'spectro' && view !== 'p3d' && view !== 'dio') return Rl.clearLayer(W, H); }
+    P.srcEl = el; if (!c.has && view !== 'head' && view !== 'world' && view !== 'synth' && view !== 'spectro' && view !== 'p3d' && view !== 'dio' && view !== 'rings') return Rl.clearLayer(W, H); }
   return Rl.drawLayer(P, W, H, now / 1000);
 }
 function addLayerFromFile(f, quiet) {
@@ -2034,7 +2035,7 @@ function frame(now) {
     }
   }
   const hasLayers = layers.some(L => L.kind === 'video'), fxL = layers.filter(L => L.kind === 'fx');
-  const mainLive = hasSource || headOn || lmOn || mc.view === 'head' || mc.view === 'world' || mc.view === 'p3d' || mc.view === 'dio';
+  const mainLive = hasSource || headOn || lmOn || mc.view === 'head' || mc.view === 'world' || mc.view === 'p3d' || mc.view === 'dio' || mc.view === 'rings';
   if (!fxL.length) {
     if (mL) mL.outTex = null;
     if (!mainLive && !hasLayers) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
@@ -2419,3 +2420,14 @@ async function autoResume() {
   } catch (e) { console.warn('Reanudar', e); }
 }
 ready.then(autoResume);
+
+// ---------- Mesa · Anillos: paleta, patrón, comportamiento de las blancas y qué hace cada banda de audio ----------
+function rgBtns(id, list, key, num = true) { const box = $(id); box.innerHTML = ''; list.forEach((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.dataset.v = num ? i : n;
+  b.onclick = () => { cur[key] = num ? i : n; if (key === 'rgPal') { cur.palette = RG_PALS[n].slice(0, 5); renderPresetList(); } dirty(); markRings(); }; box.appendChild(b); }); }
+rgBtns('rgpals', RG_PAL_NAMES, 'rgPal', false); rgBtns('rgpats', RG_PATS, 'rgPat'); rgBtns('rgwmodes', RG_WMODES, 'rgWMode');
+rgBtns('rgabass', RG_AUD, 'rgABass'); rgBtns('rgamid', RG_AUD, 'rgAMid'); rgBtns('rgahigh', RG_AUD, 'rgAHigh');
+buildKnobs('rgknobs', RING_PARAMS);
+function markRings() { if (cur.view !== 'rings') return;
+  for (const [id, k, d] of [['rgpals', 'rgPal', 'Medusa'], ['rgpats', 'rgPat', 0], ['rgwmodes', 'rgWMode', 1], ['rgabass', 'rgABass', 1], ['rgamid', 'rgAMid', 2], ['rgahigh', 'rgAHigh', 12]])
+    [...$(id).children].forEach(b => b.classList.toggle('on', String(b.dataset.v) === String(cur[k] ?? d))); }
+lrify($('p-rings'), 'Anillos', 'p-rings', 1);

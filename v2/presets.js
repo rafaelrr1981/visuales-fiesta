@@ -925,6 +925,45 @@ export const P3D_PARAMS = [
   { g: P3G.m, k: 'p3Touch', l: 'Fuerza del dedo (− repele)', min: -3, max: 3, d: 1.2 },
 ];
 // Lugares: tus fotos en pixel art con relieve (diorama de videojuego)
+// MESA · ANILLOS (anillos.js): partículas vectoriales en anillos concéntricos
+import { RG_PALS as RG_PAL_LIST } from './anillos.js';
+const RGG = { l: 'Líneas concéntricas', c: 'Color', w: 'Partículas blancas', f: 'Forma y movimiento', a: 'Audio (fuerza de cada banda)' };
+export const RING_PARAMS = [
+  { g: RGG.l, k: 'rgRings', l: 'Nº de anillos', min: 3, max: 60, d: 26, step: 1 },
+  { g: RGG.l, k: 'rgSpace', l: 'Reparto (dentro ↔ fuera)', min: 0.4, max: 3, d: 1 },
+  { g: RGG.l, k: 'rgCore', l: 'Disco central', min: 0.05, max: 0.6, d: 0.16 },
+  { g: RGG.l, k: 'rgCoreN', l: 'Partículas del disco', min: 0, max: 0.5, d: 0.12 },
+  { g: RGG.l, k: 'rgThick', l: 'Grosor de cada anillo', min: 0, max: 1.5, d: 0.35 },
+  { g: RGG.l, k: 'rgNetA', l: 'Líneas a lo largo del anillo', min: 0, max: 1, d: 0.4 },
+  { g: RGG.l, k: 'rgNetB', l: 'Líneas entre anillos', min: 0, max: 1, d: 0.3 },
+  { g: RGG.l, k: 'rgNetL', l: 'Cuánto se estira la red', min: 0.5, max: 4, d: 1.6 },
+  { g: RGG.l, k: 'rgScale', l: 'Tamaño', min: 0.3, max: 1.5, d: 0.78 },
+  { g: RGG.c, k: 'rgCount', l: 'Nº de partículas de color', min: 1000, max: 24000, d: 9000, step: 500 },
+  { g: RGG.c, k: 'rgDot', l: 'Tamaño de punto', min: 0.4, max: 4, d: 1.6 },
+  { g: RGG.c, k: 'rgGlow', l: 'Brillo', min: 0.2, max: 2.5, d: 1 },
+  { g: RGG.c, k: 'rgCycle', l: 'Deriva del color', min: -0.5, max: 0.5, d: 0.03 },
+  { g: RGG.w, k: 'rgWhite', l: 'Nº de partículas blancas', min: 0, max: 600, d: 220, step: 1 },
+  { g: RGG.w, k: 'rgWSize', l: 'Tamaño de las cruces', min: 0.3, max: 3, d: 1 },
+  { g: RGG.w, k: 'rgWSpeed', l: 'Velocidad de las blancas', min: 0, max: 3, d: 1 },
+  { g: RGG.w, k: 'rgWRate', l: 'Ritmo de ondas y espirales', min: 0.1, max: 4, d: 1 },
+  { g: RGG.w, k: 'rgWRep', l: 'Empuje (huecos)', min: 0, max: 3, d: 1 },
+  { g: RGG.w, k: 'rgHole', l: 'Tamaño de los huecos', min: 0.2, max: 3, d: 1 },
+  { g: RGG.f, k: 'rgWob', l: 'Ondulación del borde', min: 0, max: 1.5, d: 0.35 },
+  { g: RGG.f, k: 'rgLobes', l: 'Lóbulos (0 = libre)', min: 0, max: 9, d: 0, step: 1 },
+  { g: RGG.f, k: 'rgLobA', l: 'Fuerza de los lóbulos', min: 0, max: 0.6, d: 0.18 },
+  { g: RGG.f, k: 'rgTwist', l: 'Torsión (giro diferencial)', min: -3, max: 3, d: 0.4 },
+  { g: RGG.f, k: 'rgSpin', l: 'Giro', min: -2, max: 2, d: 0.15 },
+  { g: RGG.f, k: 'rgTurb', l: 'Turbulencia', min: 0, max: 3, d: 0.4 },
+  { g: RGG.f, k: 'rgTension', l: 'Tensión de la membrana', min: 0.1, max: 3, d: 1 },
+  { g: RGG.f, k: 'rgEcc', l: 'Excentricidad (medias lunas)', min: 0, max: 1.5, d: 0.3 },
+  { g: RGG.f, k: 'rgSplit', l: 'Mitosis (se parte en dos)', min: 0, max: 1, d: 0 },
+  { g: RGG.f, k: 'rgTrail', l: 'Estelas', min: 0, max: 0.97, d: 0.25 },
+  { g: RGG.f, k: 'rgStreak', l: 'Trazos de velocidad', min: 0, max: 1.5, d: 0.12 },
+  { g: RGG.f, k: 'rgSeed', l: 'Semilla', min: 1, max: 99, d: 1, step: 1 },
+  { g: RGG.a, k: 'rgABassK', l: 'Graves', min: 0, max: 3, d: 1 },
+  { g: RGG.a, k: 'rgAMidK', l: 'Medios', min: 0, max: 3, d: 1 },
+  { g: RGG.a, k: 'rgAHighK', l: 'Agudos', min: 0, max: 3, d: 1 },
+];
 const DG = { c: 'Cámara y ritmo', v: 'Vida', i: 'Imagen' };
 export const DIO_PARAMS = [
   { g: DG.c, k: 'dioMove', l: 'Movimiento de cámara', min: 0, max: 1.5, d: 0.6 },
@@ -1034,6 +1073,7 @@ for (const p of P3D_PARAMS) BASE[p.k] = p.d;
 for (const p of SKEL_PARAMS) BASE[p.k] = p.d;
 for (const p of DIO_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { dioCam: 0, dioTrans: 0, dioAuto: 1, dioClima: 0 });
+Object.assign(BASE, { rgPal: 'Medusa', rgPat: 0, rgWMode: 1, rgABass: 1, rgAMid: 2, rgAHigh: 12 });
 Object.assign(BASE, { skStyle: 0, skBg: 1, skAcc: 0, skHands: true, skLabels: true, skGame: false, skAuto: true, skMode: 0, skAura: 1, skCoolFx: 0, skCoolPfx: 1 });
 Object.assign(BASE, { p3Mode: 0, p3Render: 0, p3Shape: 0, p3ColorBy: 0, p3Auto: false, p3MorphKick: false, p3Bg: '#000000' });
 export const DEFAULTS = BASE;
@@ -1171,6 +1211,14 @@ export const FACTORY = [
     colorize: 0.85, edges: 0.8, edgeColor: '#5dffc0', vsmear: 0.3, melt: 0.3, warp: 0.1, conv: 0.4, bgFlat: 0.5, bgColor: '#5a10a0', bgTex: 0.6,
     scanl: 0.2, halo: 0.35, evo: 0.5, evoPer: 10, auto: { mosh: true },
     mods: [{ t: 'warp', s: 'low', a: 0.2 }, { t: 'edges', s: 'kick', a: 0.5 }] },
+  // MESA · ANILLOS (dos vídeos de referencia): sin cámara, la mesa en limpio (sin barrido ni máscara de CRT)
+  ...[['Anillos medusa', { rgPal: 'Medusa', rgWMode: 1, rgRings: 30, rgSpace: 1.9, rgCore: 0.17, rgCoreN: 0.18, rgScale: 0.74, rgThick: 0.5, rgNetA: 0.08, rgNetB: 0.0, rgWhite: 230, rgWob: 0.45, rgTwist: 0.2, rgTurb: 0.55, rgEcc: 0.15, rgStreak: 0.45, rgABass: 1, rgAMid: 2, rgAHigh: 5 }],
+    ['Anillos pavo real', { rgPal: 'Pavo real', rgWMode: 0, rgRings: 34, rgSpace: 1.0, rgCore: 0.3, rgCoreN: 0.22, rgThick: 0.3, rgNetA: 0.6, rgNetB: 0.22, rgWhite: 170, rgWob: 0.3, rgEcc: 0.6, rgTurb: 0.3, rgStreak: 0.05, rgABass: 1, rgAMid: 2, rgAHigh: 6 }],
+    ['Anillos red medusa', { rgPal: 'Medusa', rgWMode: 0, rgRings: 34, rgSpace: 1.3, rgCore: 0.2, rgCoreN: 0.16, rgThick: 0.3, rgNetA: 0.6, rgNetB: 0.22, rgWhite: 190, rgWob: 0.35, rgEcc: 0.5, rgTurb: 0.35, rgStreak: 0.05, rgABass: 7, rgAMid: 2, rgAHigh: 12 }],
+    ['Anillos en espiral', { rgPal: 'Coral', rgPat: 3, rgWMode: 3, rgRings: 28, rgSpace: 1.2, rgTwist: 1.6, rgSpin: 0.35, rgNetA: 0.25, rgNetB: 0.15, rgWhite: 260, rgWRate: 1.4, rgTrail: 0.4, rgStreak: 0.5, rgABass: 4, rgAMid: 3, rgAHigh: 9 }],
+    ['Anillos mitosis', { rgPal: 'Ácido', rgPat: 1, rgWMode: 4, rgRings: 22, rgSplit: 0.8, rgLobes: 0, rgLobA: 0.2, rgNetA: 0.35, rgNetB: 0.3, rgWhite: 160, rgTurb: 0.35, rgTension: 0.9, rgScale: 0.62, rgABass: 1, rgAMid: 11, rgAHigh: 6 }],
+  ].map(([n, o]) => ({ name: 'Mesa · ' + n, ...BASE, view: 'rings', mesa: true, palette: (RG_PAL_LIST[o.rgPal] || RG_PAL_LIST.Medusa).slice(0, 5), bloom: 0.22, vignette: 0.08, grain: 0,
+    scanl: 0, mask: 0, curve: 0, conv: 0, flicker: 0, bleed: 0, ring: 0, halo: 0.12, bgTex: 0, beam: 0.3, keyOn: false, ...o })),
   // LONG MOVIE (montaje automático de un vídeo largo con el guion de efectos del vídeo de referencia)
   { name: 'Long · Noche magenta', ...BASE, view: 'long', lmPal: 'Noche magenta', bloom: 0.15, vignette: 0.15 },
   { name: 'Long · Ácido', ...BASE, view: 'long', lmPal: 'Ácido', lmMosh: 1.8, lmDrop: 1.6, lmBlock: 16, lmPaint: 2, bloom: 0.2, vignette: 0.15 },
