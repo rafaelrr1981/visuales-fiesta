@@ -178,5 +178,5 @@ export async function genericHead() {
   const g = new Float32Array(nv * 3); for (let k = 0; k < nv; k++) g.set([Math.atan2(P[k * 3], P[k * 3 + 2]) / 6.2832 + 0.5, (yTop - P[k * 3 + 1]) / (yTop - yBot), 1], k * 3);
   const c = document.createElement('canvas'); c.width = T.sw; c.height = T.sh; c.getContext('2d').putImageData(T.skin, 0, 0);
   const avg = (i, j) => [(face[i][0] + face[j][0]) / 2, (face[i][1] + face[j][1]) / 2, (face[i][2] + face[j][2]) / 2];
-  return { mesh: { pos: P, nrm, uvF: new Float32Array(T.uv), uvS: new Float32Array(nv * 2), g, idx, yTop, yBot, yChin, eyes: [avg(33, 133), avg(362, 263)], pivot: [0, (yTop + yChin) / 2, -0.4], gAsp: 2.2, template: true }, tex: c };
+  return { mesh: { pos: P, nrm, uvF: new Float32Array(T.uv), uvS: new Float32Array(nv * 2), g, idx, yTop, yBot, yChin, eyes: [avg(33, 133), avg(362, 263)], pivot: [0, (yTop + yChin) / 2, -0.4], gAsp: 2.2, template: true }, tex: c, face };
 }

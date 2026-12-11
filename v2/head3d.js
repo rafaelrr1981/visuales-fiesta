@@ -9,6 +9,7 @@ import { fitHead, genericHead } from './headfit.js';
 import { compile, FULLSCREEN_VS } from './depth.js';
 import { CANON_V, CANON_T } from './facemodel.js';
 import { FaceFX } from './facefx.js';
+import { analyzeHair, hairChoice, withHair, HAIR_DEF } from './hair.js';
 
 const VS = `#version 300 es
 precision highp float;
@@ -540,9 +541,9 @@ export class Head3D {
     this.gl = gl; this.R = R; this.pC = compile(gl, VS, FS); this.pD = compile(gl, VS, FS_DEPTH); this.pK = compile(gl, FULLSCREEN_VS, FS_COPY); this.pG = compile(gl, FULLSCREEN_VS, FS_GLASS); this.qv = gl.createVertexArray();
     this.ang = 0; this.lt = 0; this.kick = 0; this.kickV = 0; this.ready = false; this.hasF = false; this.hasS = false;
     this.sideGain = [1, 1, 1]; this.backCol = [0.12, 0.08, 0.06]; this.skin = [0.82, 0.66, 0.56];
-    this.TF = this.tex(); this.TS = this.tex(); this.setMesh(buildMesh(faceFromCanon(), null, null, {})); this.generic = true;
+    this.TF = this.tex(); this.TS = this.tex(); this.setMesh(buildMesh(faceFromCanon(), null, null, {})); this.generic = true; this.hairCfg = { ...HAIR_DEF, ...(window.__hairCfg || {}) }; this.base = null;
     // la cabeza genérica (sin foto) también sale de la plantilla real, en cuanto carga
-    genericHead().then(r => { if (this.generic && r) { this.upTex(this.TF, r.tex); this.hasF = true; this.setMesh(r.mesh); } }).catch(() => {});
+    genericHead().then(r => { if (this.generic && r) this.setBase(r.mesh, r.tex, r.face, null); }).catch(() => {});
   }
   tex() { const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([200, 170, 150, 255]));
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; }
@@ -561,8 +562,14 @@ export class Head3D {
       for (const k of [2, 3, 4, 5]) gl.disableVertexAttribArray(k);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.xb[2]); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, e.idx, gl.STATIC_DRAW); gl.bindVertexArray(null); this.extra = e.idx.length; } catch (er) { console.warn(er); } }
   }
-  resetGeneric() { this.setMesh(buildMesh(faceFromCanon(), null, null, {})); this.hasF = this.hasS = false; this.generic = true;
-    genericHead().then(r => { if (this.generic && r) { this.upTex(this.TF, r.tex); this.hasF = true; this.setMesh(r.mesh); } }).catch(() => {}); }
+  resetGeneric() { this.base = null; this.setMesh(buildMesh(faceFromCanon(), null, null, {})); this.hasF = this.hasS = false; this.generic = true;
+    genericHead().then(r => { if (this.generic && r) this.setBase(r.mesh, r.tex, r.face, null); }).catch(() => {}); }
+  // pelo 3D (hair.js): la cabeza sin pelo se guarda y se le añade la melena según el ajuste (Auto / Hombre / Mujer, peinado)
+  setBase(mesh, tex, face, info) { this.base = { mesh, tex, face, info }; this.applyHair(); }
+  applyHair() { const b = this.base; if (!b) return; const hc = hairChoice(this.hairCfg, b.info); this.hairNow = hc; let r;
+    try { r = withHair(b, hc); } catch (e) { console.warn('Pelo 3D', e); r = { mesh: b.mesh, tex: b.tex }; }
+    this.upTex(this.TF, r.tex); this.hasF = true; this.setMesh(r.mesh); }
+  setHair(cfg) { this.hairCfg = { ...HAIR_DEF, ...(cfg || {}) }; if (this.base) this.applyHair(); }
   // fotos → modelo. status(texto) informa del progreso
   async build(frontBlob, sideBlob, opt = {}, status = () => {}) {
     try { return await this.build0(frontBlob, sideBlob, opt, status); } finally { releaseDetectors(); }
@@ -582,7 +589,8 @@ export class Head3D {
     status('Construyendo la cabeza…');
     // cabeza real: la plantilla escaneada se deforma a esta cara (si no carga, el método anterior)
     let fit = null; try { fit = await fitHead(F.face, F, S, fcv, opt, status); } catch (e) { console.warn('Cabeza 3D: plantilla no disponible', e); }
-    if (fit) { this.bakeCv = fit.tex; this.upTex(this.TF, fit.tex); this.hasF = true; this.hasS = false; this.sideGain = [1, 1, 1]; this.setMesh(fit.mesh); this.generic = false;
+    const hinfo = analyzeHair(F, fcv, F.face);
+    if (fit) { this.bakeCv = fit.tex; this.hasS = false; this.sideGain = [1, 1, 1]; this.generic = false; this.setBase(fit.mesh, fit.tex, F.face, hinfo);
       status(S ? 'Cabeza creada con la foto de frente y la de perfil.' : 'Cabeza creada con la foto de frente (con la de perfil afina la nuca y la nariz).');
       return { side: !!S, dir: S ? S.dir : 0 }; }
     const m = buildMesh(F.face, F, S, opt);
@@ -598,7 +606,7 @@ export class Head3D {
       for (const i of [205, 425, 50]) { const Y = F.face[i][1], r = S.top + (Y - S.yTop) / S.s, c = S.fc(r) - S.dir * 0.16 / S.sAbs; pts.push([c * kx, r * ky]); }
       const sc = meanColor(spx, scv.width, pts, 3); this.sideGain = sc ? skin.map((v, i) => Math.max(0.7, Math.min(1.4, v / Math.max(0.05, sc[i])))) : [1, 1, 1];
       this.upTex(this.TS, scv); this.hasS = true; } else this.hasS = false;
-    this.upTex(this.TF, fcv); this.hasF = true; this.setMesh(m); this.generic = false;
+    this.generic = false; this.setBase(m, fcv, F.face, hinfo);
     status(S ? 'Modelo creado con la foto de frente y la de perfil.' : sideBlob ? 'Modelo creado con la foto de frente. El perfil no se pudo leer: prueba otra foto de perfil, de lado, con la cabeza entera y fondo liso.' : 'Modelo creado con la foto de frente (añade el perfil para afinar la nuca y la nariz).');
     return { side: !!S, dir: S ? S.dir : 0 };
   }
@@ -707,7 +715,7 @@ export class Head3D {
     const m = { pos, nrm, uvF: uv || new Float32Array(nv * 2), uvS: new Float32Array(nv * 2), g: gA, col, idx, yTop, yBot, pivot: [0, 0, 0], gAsp: Math.PI * Math.max(mx[0] - mn[0], mx[2] - mn[2]) / Math.max(1e-6, mx[1] - mn[1]) * 0.8 };
     if (g.image) { const bm = await createImageBitmap(g.image); const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; c.getContext('2d').drawImage(bm, 0, 0); this.upTex(this.TF, c); this.hasF = true; }
     else this.hasF = false;
-    this.hasS = false; this.sideGain = [1, 1, 1]; this.setMesh(m); this.generic = false;
+    this.hasS = false; this.sideGain = [1, 1, 1]; this.base = null; this.setMesh(m); this.generic = false;
     return { verts: nv, tris: idx.length / 3, tex: !!g.image, vc: !!col };
   }
   step(P, t) { const dt = Math.min(0.1, Math.max(0, t - (this.lt || t))); this.lt = t; return dt; }

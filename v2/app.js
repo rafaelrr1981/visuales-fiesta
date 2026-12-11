@@ -1,4 +1,5 @@
 import './v2data.js';
+import { HAIR_SEX, HAIR_STYLES, HAIR_DEF } from './hair.js';
 import { RemoteCams } from './remote.js';
 import { Places, makePlace, STYLES, styleOpts, learnStyle, thumb } from './lugares.js';
 import { CLIMAS } from './diorama.js';
@@ -501,13 +502,29 @@ const kv = { db: null, open() { return this.db ||= new Promise((res, rej) => { c
   async get(k) { try { const db = await this.open(); return await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); } catch { return null; } },
   async set(k, v) { try { const db = await this.open(); await new Promise(res => { const tx = db.transaction('kv', 'readwrite'); v == null ? tx.objectStore('kv').delete(k) : tx.objectStore('kv').put(v, k); tx.oncomplete = res; tx.onerror = res; }); } catch {} } };
 let headFailed = false, headSrc = false, headFront = null, headSide = null, headFlip = false, headBusy = false, headQueued = false, headGLB = null, headKind = 'photo', headRot = 0;
-function headR() { if (!R) return null; if (!R.head) R.head = new Head3D(gl, R); return R.head; }
+function headR() { if (!R) return null; if (!R.head) { R.head = new Head3D(gl, R); R.head.setHair(hairCfg); } return R.head; }
+// ---------- pelo 3D (hair.js): Auto / Hombre / Mujer, peinado, largo y volumen; vale para la cabeza de todas las capas
+let hairCfg = window.__hairCfg = { ...HAIR_DEF, ...store.get('hair', {}) };
+function hairApply() { store.set('hair', hairCfg); window.__hairCfg = hairCfg; for (const r of [RM, ...layers.filter(L => L.kind === 'fx' && L.ctx && L.ctx.R).map(L => L.ctx.R)]) if (r && r.head) r.head.setHair(hairCfg); markHair(); }
+function markHair() {
+  const h = R && R.head, hc = h && h.hairNow, info = hc && hc.info;
+  [...$('hairsex').children].forEach(b => b.classList.toggle('on', hairCfg.sex === b.dataset.v));
+  [...$('hairsty').children].forEach(b => b.classList.toggle('on', (hc ? hc.style : hairCfg.style) === b.dataset.v));
+  const len = hairCfg.len ?? (hc ? hc.len : 0.85); $('hairlen').value = len; $('hairlenv').textContent = hairCfg.len == null ? 'auto' : len.toFixed(2);
+  $('hairvol').value = hairCfg.vol ?? 1; $('hairvolv').textContent = (hairCfg.vol ?? 1).toFixed(2);
+  $('hairst').textContent = !hc ? '' : (hc.auto ? (info && info.has ? (hc.sex === 'm' ? 'Auto: en la foto el pelo baja ' + (info.cut ? 'más allá de la foto' : 'hasta ' + (info.len > 0 ? 'por debajo de la barbilla' : 'la barbilla')) + ' → pelo 3D de mujer.' : 'Auto: pelo corto en la foto → pelo pintado (hombre). Toca «Mujer» para ponerle melena.') : 'Auto: sin foto o sin pelo a la vista → pelo pintado (hombre). Toca «Mujer» para ponerle melena.') : hc.sex === 'm' ? 'Pelo 3D de mujer: ' + (HAIR_STYLES.find(s => s[0] === hc.style) || [, ''])[1].toLowerCase() + '. Color sacado de la foto.' : 'Hombre: el pelo va pintado en el cráneo.');
+}
+for (const [v, t] of HAIR_SEX) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.v = v; b.onclick = () => { hairCfg.sex = v; if (v === 'auto') hairCfg.len = null; headR(); hairApply(); }; $('hairsex').appendChild(b); }
+for (const [v, t] of HAIR_STYLES) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.v = v; b.onclick = () => { hairCfg.style = v; if (hairCfg.sex === 'h') hairCfg.sex = 'm'; headR(); hairApply(); }; $('hairsty').appendChild(b); }
+let hairT = 0; const hairLater = () => { clearTimeout(hairT); hairT = setTimeout(hairApply, 120); };
+$('hairlen').oninput = e => { hairCfg.len = +e.target.value; if (hairCfg.sex === 'h') hairCfg.sex = 'm'; $('hairlenv').textContent = hairCfg.len.toFixed(2); hairLater(); };
+$('hairvol').oninput = e => { hairCfg.vol = +e.target.value; $('hairvolv').textContent = hairCfg.vol.toFixed(2); hairLater(); };
 function headStatus(t) { $('hdstatus').textContent = t; }
 function headThumbs() { for (const [id, b] of [['hdfront', headFront], ['hdside', headSide]]) { const im = $(id).querySelector('img'); if (im.dataset.url) URL.revokeObjectURL(im.dataset.url); if (b) { im.dataset.url = URL.createObjectURL(b); im.src = im.dataset.url; } else { im.removeAttribute('src'); im.dataset.url = ''; } } }
 function markHead() {
   [...$('hdmodes').children].forEach(b => b.classList.toggle('on', (cur.hdMode || 'foto') === b.dataset.m));
   [...$('hdpals').children].forEach(b => b.classList.toggle('on', (cur.hdMode || 'foto') !== 'foto' && (cur.hdPal || 'Mármol') === b.dataset.p));
-  $('hdsrc').classList.toggle('on', headSrc); $('hdflip').classList.toggle('on', headFlip); markFx();
+  $('hdsrc').classList.toggle('on', headSrc); $('hdflip').classList.toggle('on', headFlip); markFx(); try { markHair(); } catch {}
   if (cur.view === 'head' && (headFront || headGLB) && R && (!R.head || R.head.generic) && !headBusy && !headFailed) buildHead();   // tras un fallo no reintenta en bucle (tapaba el mensaje)
 }
 async function buildHead() {
@@ -519,7 +536,7 @@ async function buildHead() {
       new Promise((_, rej) => { tm = setTimeout(() => rej(new Error('Ha tardado demasiado (el móvil va justo de memoria). Cierra otras apps, recarga y vuelve a probar.')), 150000); })]).finally(() => clearTimeout(tm));
     if (!headSrc) setHeadSrc(true, true);
     if (cur.view !== 'head') { const i = all().findIndex(isHead); if (i >= 0) selectPreset(i); }
-    toast(r.side ? 'Cabeza 3D lista (frente y perfil)' : 'Cabeza 3D lista');
+    const hn = headR().hairNow; toast((r.side ? 'Cabeza 3D lista (frente y perfil)' : 'Cabeza 3D lista') + (hn && hn.sex === 'm' ? ' · con pelo 3D' : ''));
     headFailed = false;
   } catch (e) { const m = e.message || String(e); headFailed = true; headStatus(m); toast(m); console.warn(e); }
   headBusy = false; markHead(); if (headQueued) { headQueued = false; buildHead(); }
