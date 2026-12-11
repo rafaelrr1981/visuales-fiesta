@@ -1605,9 +1605,11 @@ function renderLayersInto(box, big) {
     nm.setAttribute('aria-label', (fxk ? 'Editar ' : '') + layerTitle(L));
     nm.onclick = () => { if (fxk) activateLayer(L); if (big) { navGo(0); openFxPanel(fxk ? 'fx' : 'layers'); } };
     head.append(grip, eye);
+    // la miniatura va en su propia columna, a toda la altura de la capa
+    const lc = document.createElement('div'); lc.className = 'lc';
     if (big) { const th = document.createElement('button'); th.type = 'button'; th.className = 'lthumb'; th.setAttribute('aria-label', 'Abrir ' + layerTitle(L)); th.onclick = nm.onclick;
       const u = fxk ? thumbOf(curOf(L)) : ''; if (u) { const im = new Image(); im.alt = ''; im.src = u; im.onerror = () => im.remove(); th.appendChild(im); } else th.textContent = fxk ? '✦' : '▶';
-      head.append(th); }
+      row.append(th); }
     head.append(nm);
     if (L.kind !== 'main') { const del = document.createElement('button'); del.textContent = '×'; del.setAttribute('aria-label', 'Quitar capa');
       del.onclick = () => { const i = layers.indexOf(L); if (i > 0 && layers[i - 1].kind === 'mask') layers.splice(i - 1, 1); layers = layers.filter(x => x !== L);
@@ -1616,12 +1618,12 @@ function renderLayersInto(box, big) {
     const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Modo de fusión');
     BLENDS.forEach((b, i) => { const o = document.createElement('option'); o.value = i; o.textContent = b; sel.appendChild(o); }); sel.value = L.mode;
     sel.onchange = () => { L.mode = +sel.value; };
-    const op = document.createElement('div');
-    const opl = document.createElement('label'); opl.textContent = 'Opacidad ' + Math.round(L.opacity * 100) + '%';
+    const op = document.createElement('div'); op.className = 'op';
+    const opl = document.createElement('output'); opl.textContent = Math.round(L.opacity * 100) + '%';
     const opr = document.createElement('input'); opr.type = 'range'; opr.min = 0; opr.max = 1; opr.step = 0.01; opr.value = L.opacity; opr.setAttribute('aria-label', 'Opacidad');
-    opr.oninput = () => { L.opacity = +opr.value; opl.textContent = 'Opacidad ' + Math.round(L.opacity * 100) + '%'; };
-    op.append(opl, opr); r1.append(sel, op);
-    row.append(head, r1);
+    opr.oninput = () => { L.opacity = +opr.value; opl.textContent = Math.round(L.opacity * 100) + '%'; };
+    op.append(opr, opl); r1.append(sel, op);
+    lc.append(head, r1); row.append(lc);
     if (L.kind === 'video') {
       const r2 = document.createElement('div'); r2.className = 'lrow';
       const fit = document.createElement('select'); fit.setAttribute('aria-label', 'Encaje');
@@ -1630,7 +1632,7 @@ function renderLayersInto(box, big) {
       r2.append(fit);
       if (!L.img) { const lab = document.createElement('label'); lab.className = 'chk'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = L.sound;
         cb.onchange = () => { L.sound = cb.checked; L.el.muted = !cb.checked; L.el.play().catch(() => {}); }; lab.append(cb, document.createTextNode(' Sonido')); r2.append(lab); }
-      row.append(r2);
+      lc.append(r2);
     }
     dragRow(row, grip, box);
     box.appendChild(row);
