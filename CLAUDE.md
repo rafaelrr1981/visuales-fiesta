@@ -13,6 +13,7 @@
 - Antes de trabajar y antes de subir: `git fetch` y avanzar en rápido (hay más de una sesión subiendo a este repositorio).
 - Partículas 3D (`v2/p3d.js`) es un paquete generado: el código está en `v2/src/p3d.src.js` y se empaqueta con three.js
   (0.187, WebGPU) con `cd v2 && sh tools/build-p3d.sh`. No edites `p3d.js` a mano.
-- Partículas 3D tiene motor seleccionable (`P3_ENGINES` en `v2/render.js`, mando «Motor 3D»): three.js (`p3d.js`) o Babylon.js
-  (`v2/p3db.js`, paquete generado desde `v2/src/p3db.src.js` con `cd v2 && sh tools/build-p3db.sh`; no lo edites a mano). Otro motor
-  = un módulo con la misma interfaz (create, frame, probe, dispose) y una línea en `P3_ENGINES`.
+- Partículas 3D tiene motor seleccionable (`P3_ENGINES` en `v2/render.js`, mando «Motor 3D»): three.js (`p3d.js`), Babylon.js
+  (`v2/p3db.js`, desde `v2/src/p3db.src.js`, `sh tools/build-p3db.sh`) y PlayCanvas (`v2/p3dp.js`, desde `v2/src/p3dp.src.js`,
+  `sh tools/build-p3dp.sh`). Babylon y PlayCanvas comparten la simulación WGSL de `v2/src/p3wgsl.js`. Son paquetes generados: no los
+  edites a mano. Otro motor = un módulo con la misma interfaz (create, frame, probe, dispose) y una línea en `P3_ENGINES`.

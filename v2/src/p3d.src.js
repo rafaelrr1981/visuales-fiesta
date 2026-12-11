@@ -190,7 +190,8 @@ export class P3D {
     if (rkind < 2) {
       mat = new THREE.SpriteNodeMaterial({ blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
       mat.positionNode = wpos;
-      const vv = cameraViewMatrix.mul(vec4(velA.xyz, 0)).xy, st = rkind === 1 ? float(1).add(velA.xyz.length().mul(U.S).mul(U.stretch).mul(0.6)) : float(1);
+      // dirección de la estela en pantalla (también cuando van hacia la cámara, como en el túnel)
+      const vp4 = cameraViewMatrix.mul(vec4(wpos, 1)), v3 = cameraViewMatrix.mul(vec4(velA.xyz, 0)).xyz, vv = vec2(vp4.x.mul(v3.z).sub(v3.x.mul(vp4.z)), vp4.y.mul(v3.z).sub(v3.y.mul(vp4.z))), st = rkind === 1 ? float(1).add(velA.xyz.length().mul(U.S).mul(U.stretch).mul(0.6)) : float(1);
       if (rkind === 1) mat.rotationNode = atan(vv.y, vv.x);
       mat.scaleNode = vec2(sz.mul(bok).mul(st), sz.mul(bok));
       const d = uv().sub(0.5).length().mul(2), soft = float(1).sub(d).clamp(0, 1).pow(rkind === 1 ? 1.2 : 1.8);

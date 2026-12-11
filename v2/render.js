@@ -283,6 +283,7 @@ void main(){
 export const P3_ENGINES = [
   { id: 'three', label: 'three.js', mod: './p3d.js', cls: 'P3D' },
   { id: 'babylon', label: 'Babylon.js', mod: './p3db.js', cls: 'P3DB' },
+  { id: 'playcanvas', label: 'PlayCanvas', mod: './p3dp.js', cls: 'P3DP' },
 ];
 export class Renderer {
   // Pixel FX: un único motor para toda la app (todas las capas comparten el mismo contexto WebGL)
