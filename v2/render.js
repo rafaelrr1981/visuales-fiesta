@@ -279,8 +279,14 @@ void main(){
   o = vec4(col, 1.0);
 }`;
 
+// motores 3D para Partículas 3D (se elige en el panel). Para añadir otro (PlayCanvas…): un módulo con la misma interfaz y una línea aquí
+export const P3_ENGINES = [
+  { id: 'three', label: 'three.js', mod: './p3d.js', cls: 'P3D' },
+  { id: 'babylon', label: 'Babylon.js', mod: './p3db.js', cls: 'P3DB' },
+];
 export class Renderer {
   // Pixel FX: un único motor para toda la app (todas las capas comparten el mismo contexto WebGL)
+  static p3Fail = {};   // motores 3D que no arrancan en este aparato (y por qué)
   get pfx() { return Renderer._pfx || (Renderer._pfx = new PixelFX(this.gl)); }
   constructor(gl, net) {
     this.gl = gl; this.net = net;
@@ -465,18 +471,28 @@ export class Renderer {
     if (P.mesa2) this.mesa2.run(P, W, H, t, aT);
     if (P.mesa) this.analog.run(P, W, H, t);
   }
-  // Visuales 2 · Partículas 3D: three.js (WebGPU) dibuja en su propio lienzo y aquí se copia a la textura del efecto
+  // Visuales 2 · Partículas 3D: el motor elegido (three.js, Babylon.js…) dibuja en su propio lienzo y aquí se copia a la
+  // textura del efecto, así capas, posprocesado, proyector y grabación siguen igual con cualquier motor.
+  // Cada motor es un módulo aparte que se descarga solo al elegirlo y tiene la misma interfaz: create(), frame(), probe(), dispose()
   drawP3D(P, W, H, t) {
     const gl = this.gl;
-    if (!this.p3d) { this.p3d = 'cargando';
-      // primero WebGPU; si este navegador no deja copiar su lienzo a la app, se repite con WebGL2 (siempre se puede copiar)
-      import('./p3d.js').then(async m => { let p = await m.P3D.create().catch(() => null);
-        if (!p || !this.p3dCopyOK(p.probe(64, 32))) { if (p) p.dispose(); p = await m.P3D.create({ webgl: true }); }
-        this.p3d = p; }).catch(e => { this.p3d = 'error'; this.p3dErr = e; console.warn('Partículas 3D', e); }); }
+    let want = P3_ENGINES[Math.round(P.p3Engine || 0)] || P3_ENGINES[0]; if (Renderer.p3Fail[want.id]) want = P3_ENGINES[0];
+    if (this.p3dKind !== want.id) { if (this.p3d && typeof this.p3d === 'object') this.p3d.dispose(); this.p3d = null; this.p3dKind = want.id; this.p3dT = 0; }
+    if (!this.p3d) { this.p3d = 'cargando'; this.p3dErr = null; const tok = this.p3dTok = (this.p3dTok || 0) + 1, eng = want;
+      // three.js: primero WebGPU; si este navegador no deja copiar su lienzo a la app, se repite con WebGL2 (siempre se puede copiar).
+      // Los demás motores van con WebGPU; si no hay o no se puede copiar, se vuelve a three.js y se avisa en el panel
+      import(eng.mod).then(async m => { const C = m[eng.cls]; let p = await C.create().catch(e => { if (eng.id !== 'three') throw e; return null; });
+        if (!p || !this.p3dCopyOK(p.probe(64, 32))) { if (p) p.dispose();
+          // three.js vuelve a WebGL2; los otros motores siguen en WebGPU pero entregan la imagen leída de la GPU (un fotograma de retraso)
+          p = eng.id === 'three' ? await C.create({ webgl: true }) : await C.create({ readback: true }); }
+        if (tok !== this.p3dTok) { p.dispose(); return; }
+        p.engineLabel = eng.label; this.p3d = p; }).catch(e => { if (tok !== this.p3dTok) return; console.warn('Partículas 3D · ' + eng.label, e);
+        if (eng.id !== 'three') { Renderer.p3Fail[eng.id] = (e && e.message) || String(e); this.p3d = null; this.p3dKind = null; } else { this.p3d = 'error'; this.p3dErr = e; } }); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb);
     if (typeof this.p3d !== 'object') { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
     const now = performance.now(), dt = this.p3dT ? Math.min(0.1, (now - this.p3dT) / 1000) : 1 / 60; this.p3dT = now; this.p3dN = (this.p3dN || 0) + 1;
     const cv = this.p3d.frame(P, W, H, t, dt, { touch: P.p3T, srcEl: P.srcEl, depth: () => (this.p3dN % 2 && this.p3dDep) ? this.p3dDep : (this.p3dDep = this.readProx()) });
+    if (!cv) return;   // todavía sin imagen (lectura de la GPU en curso): se queda la anterior
     gl.bindTexture(gl.TEXTURE_2D, this.outT.t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     try { gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, cv); } catch (e) { console.warn(e); }
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);

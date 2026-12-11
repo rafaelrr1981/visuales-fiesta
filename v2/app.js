@@ -10,7 +10,7 @@ import { PFX_CATS } from './pfxcat.js';
 import { DepthNet } from './depth.js';
 import { DetailDepth } from './detail.js';
 import { ARMode } from './ar.js';
-import { Renderer } from './render.js';
+import { Renderer, P3_ENGINES } from './render.js';
 import { AudioEngine, SpectrumEditor, BAND_COLORS } from './audio.js';
 import { MOD_INFO, PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, CIRC_PARAMS, WORLD_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, SY_PALS, CREATE_PARAMS, P3D_PARAMS, DIO_PARAMS, SKEL_PARAMS, RING_PARAMS, MESH_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
 import { SY_SRC } from './synth.js';
@@ -1007,17 +1007,18 @@ const P3_MODES = ['Flujo', 'Lorenz', 'Aizawa', 'Thomas', 'Halvorsen', 'Galaxia',
 const p3T = { on: false, x: 0.5, y: 0.5 };   // el dedo sobre la imagen (atrae o repele)
 buildKnobs('p3knobs', P3D_PARAMS);
 function p3Btns(id, list, key) { list.forEach((n, i) => { const b = document.createElement('button'); b.textContent = n; b.dataset.v = i; b.onclick = () => { cur[key] = i; markP3D(); dirty(); }; $(id).appendChild(b); }); }
-p3Btns('p3modes', P3_MODES, 'p3Mode'); p3Btns('p3renders', P3_RENDERS, 'p3Render'); p3Btns('p3shapes', P3_SHAPES, 'p3Shape'); p3Btns('p3cby', P3_CBY, 'p3ColorBy');
+p3Btns('p3engines', P3_ENGINES.map(e => e.label), 'p3Engine'); p3Btns('p3modes', P3_MODES, 'p3Mode'); p3Btns('p3renders', P3_RENDERS, 'p3Render'); p3Btns('p3shapes', P3_SHAPES, 'p3Shape'); p3Btns('p3cby', P3_CBY, 'p3ColorBy');
 Object.entries(PALETTES).forEach(([name, cols]) => { const b = document.createElement('button'); b.dataset.p = name;
   b.innerHTML = cols.map(c => `<i style="display:inline-block;width:7px;height:12px;background:${c}"></i>`).join('') + ' ' + name;
   b.onclick = () => { cur.palette = [...cols]; markP3D(); try { markPal(); } catch {} dirty(); }; $('p3pals').appendChild(b); });
 $('p3auto').onchange = () => { cur.p3Auto = $('p3auto').checked; dirty(); };
 $('p3mkick').onchange = () => { cur.p3MorphKick = $('p3mkick').checked; dirty(); };
 $('p3reset').onclick = () => { if (R && R.p3d && typeof R.p3d === 'object') { R.p3d.modeNow = -1; toast('Partículas reiniciadas'); } };
-function p3Status() { const st = R && R.p3d; $('p3status').textContent = st === 'error' ? 'No se pudo arrancar el motor 3D: ' + ((R.p3dErr && R.p3dErr.message) || '') :
-  st && typeof st === 'object' ? 'Motor: ' + (st.gpu ? 'WebGPU' : 'WebGL2') + ' · ' + Math.round(st.N / 1024) + ' mil partículas' : 'Cargando el motor 3D…'; }
+function p3Status() { const st = R && R.p3d, want = P3_ENGINES[Math.round(cur.p3Engine || 0)] || P3_ENGINES[0], fail = Renderer.p3Fail[want.id];
+  $('p3status').textContent = (fail ? want.label + ' no arranca en este aparato (' + fail + '): se usa three.js. ' : '') + (st === 'error' ? 'No se pudo arrancar el motor 3D: ' + ((R.p3dErr && R.p3dErr.message) || '') :
+  st && typeof st === 'object' ? 'Motor: ' + (st.engineLabel || 'three.js') + ' sobre ' + (st.gpu ? 'WebGPU' : 'WebGL2') + (st.readback ? ' (imagen leída de la GPU)' : '') + ' · ' + Math.round(st.N / 1024) + ' mil partículas' : 'Cargando ' + (fail ? 'three.js' : want.label) + '…'); }
 function markP3D() { if (!isP3D(cur)) return;
-  for (const [id, k] of [['p3modes', 'p3Mode'], ['p3renders', 'p3Render'], ['p3shapes', 'p3Shape'], ['p3cby', 'p3ColorBy']]) [...$(id).children].forEach(b => b.classList.toggle('on', +b.dataset.v === Math.round(cur[k] || 0)));
+  for (const [id, k] of [['p3engines', 'p3Engine'], ['p3modes', 'p3Mode'], ['p3renders', 'p3Render'], ['p3shapes', 'p3Shape'], ['p3cby', 'p3ColorBy']]) [...$(id).children].forEach(b => b.classList.toggle('on', +b.dataset.v === Math.round(cur[k] || 0)));
   [...$('p3pals').children].forEach(b => b.classList.toggle('on', JSON.stringify(PALETTES[b.dataset.p]) === JSON.stringify(cur.palette)));
   $('p3auto').checked = !!cur.p3Auto; $('p3mkick').checked = !!cur.p3MorphKick;
   const forms = Math.round(cur.p3Mode || 0) === 6; for (const el of [$('p3shapes').closest('.dd') || $('p3shapes'), $('p3auto').closest('label'), $('p3mkick').closest('label')]) if (el) el.hidden = !forms;
