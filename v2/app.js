@@ -231,6 +231,7 @@ function toggleFav() { if (!cur || !cur.name) return; const on = !isFav(cur.name
 $('fav2').onclick = toggleFav;
 addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) toggleFav(); });
 function selectPreset(i) {
+  if (activeL && activeL.removed) unremoveMain();
   const list = all(); curIdx = (i + list.length) % list.length; cur = { ...clone(DEFAULTS), ...clone(list[curIdx]) };
   refreshUI(); if (cur.view === 'head' && cur.hdFx) setTimeout(() => { try { applyFxSrc(); if (!headFront && !headGLB && !fxStill) toast('Sin foto: cabeza genérica. Sube la tuya en Efectos → Cara 3D (de frente o foto fija)'); } catch {} }, 300);
   if (cur.view === 'head' && cur.hdMode === 'busto') setTimeout(() => { try { if (!headFront && !headGLB) toast('Sube la foto de una cara: Efectos → Cara 3D → Foto de frente'); } catch {} }, 300);
@@ -1704,9 +1705,27 @@ function renderLayers() {
   if (b) { b.hidden = n < 2; b.textContent = n + ' CAPAS'; }
 }
 $('nlayers').onclick = () => { renderLayers(); navGo(3); };
+// quitar la capa principal: si hay otra capa de efecto, esa ocupa su sitio (su preset, su entrada, su fusión, opacidad, posición y
+// máscara); si no queda ninguna, la principal se esconde y vuelve en cuanto se añade una capa o se elige un preset
+async function removeMain(M) {
+  const iM = layers.indexOf(M); if (iM > 0 && layers[iM - 1].kind === 'mask') layers.splice(iM - 1, 1);   // su máscara se va con ella
+  const F = layers.find(x => x.kind === 'fx');
+  if (!F) { M.removed = true; M.visible = false; if (LT.sel === M) ltSelect(null); renderLayers(); dirty();
+    toast(layers.some(x => x.kind === 'video') ? 'Capa principal quitada' : 'Sin capas: añade una con ← ← ← y ＋ capa, o elige un preset'); return; }
+  const fc = clone(curOf(F)), fi = F.ctx.curIdx || 0, inp = F.ctx.input || { type: 'cam-back' }, file = inp.file || (inp.type === 'remote' ? inp.sel : null);
+  activateLayer(M, true);
+  Object.assign(M, { mode: F.mode, opacity: F.opacity, visible: F.visible, xf: F.xf, removed: false });
+  layers = layers.filter(x => x !== M); layers[layers.indexOf(F)] = M;   // en el sitio de la otra (con la máscara que tuviera)
+  disposeFx(F); if (LT.sel === F || LT.sel === M) ltSelect(null);
+  cur = fc; curIdx = fi; M.ctx.cur = cur; refreshUI();
+  if (inp.type === 'long' || inp.type === 'head') mainInput = inp.type; else if (inp.type !== mainInput || file) await applyInput(M, inp.type, file);
+  renderLayers(); dirty(); toast('Capa quitada: «' + layerTitle(M) + '» es ahora la principal');
+}
+function unremoveMain() { const M = layers.find(x => x.kind === 'main'); if (M && M.removed) { M.removed = false; M.visible = true; renderLayers(); } }
 function renderLayersInto(box, big) {
   box.innerHTML = '';
   layers.forEach((L, li) => {
+    if (L.removed) return;   // la capa principal quitada no sale (vuelve al añadir una capa o elegir un preset)
     // ＋ entre capa y capa: inserta una máscara de nodos para la capa de debajo
     if (L.kind !== 'mask' && !(li > 0 && layers[li - 1].kind === 'mask')) {
       const plus = document.createElement('button'); plus.className = 'mkplus'; plus.textContent = '＋'; plus.title = 'Máscara para «' + L.name + '»';
@@ -1730,8 +1749,8 @@ function renderLayersInto(box, big) {
       const u = fxk ? thumbOf(curOf(L)) : ''; if (u) { const im = new Image(); im.alt = ''; im.src = u; im.onerror = () => im.remove(); th.appendChild(im); } else th.textContent = fxk ? '✦' : '▶';
       row.append(th); }
     head.append(nm);
-    if (L.kind !== 'main') { const del = document.createElement('button'); del.textContent = '×'; del.setAttribute('aria-label', 'Quitar capa');
-      del.onclick = () => { const i = layers.indexOf(L); if (i > 0 && layers[i - 1].kind === 'mask') layers.splice(i - 1, 1); layers = layers.filter(x => x !== L);
+    { const del = document.createElement('button'); del.textContent = '×'; del.setAttribute('aria-label', 'Quitar capa');
+      del.onclick = () => { if (L.kind === 'main') return removeMain(L); const i = layers.indexOf(L); if (i > 0 && layers[i - 1].kind === 'mask') layers.splice(i - 1, 1); layers = layers.filter(x => x !== L);
         if (L.kind === 'fx') { if (activeL === L) activateLayer(layers.find(x => x.kind === 'main'), true); disposeFx(L); renderLayers(); return; } try { L.el.pause?.(); URL.revokeObjectURL(L.el.src); gl.deleteTexture(L.tex); if (L.maskTex) gl.deleteTexture(L.maskTex); } catch {} renderLayers(); }; head.append(del); }
     const r1 = document.createElement('div'); r1.className = 'lrow';
     const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Modo de fusión');
@@ -1917,7 +1936,7 @@ async function captureState() {
     source: srcKind === 'camera' ? { kind: 'camera', id: $('cams').value, label: opt ? opt.textContent : '' } : srcKind === 'file' && srcFile ? { kind: 'file', media: await put(srcFile) } : { kind: 'none' },
     layers: [] };
   for (const L of layers) {
-    if (L.kind === 'main') st.layers.push({ kind: 'main', mode: L.mode, opacity: L.opacity, visible: L.visible, xf: L.xf });
+    if (L.kind === 'main') st.layers.push({ kind: 'main', mode: L.mode, opacity: L.opacity, visible: L.visible, xf: L.xf, removed: !!L.removed });
     else if (L.kind === 'video') st.layers.push({ kind: 'video', name: L.name, mode: L.mode, opacity: L.opacity, visible: L.visible, fit: L.fit, sound: L.sound, xf: L.xf, media: await put(L.file) });
     else if (L.kind === 'mask') st.layers.push({ kind: 'mask', nodes: L.nodes, closed: L.closed, invert: L.invert, width: L.width, feather: L.feather, visible: L.visible });
     else if (L.kind === 'fx') { const fc = clone(curOf(L)); delete fc.dirty; st.layers.push({ kind: 'fx', mode: L.mode, opacity: L.opacity, visible: L.visible, xf: L.xf, cur: fc, input: { type: L.ctx.input.type, media: L.ctx.input.file ? await put(L.ctx.input.file) : null } }); }
@@ -1952,7 +1971,7 @@ async function openProject(id) {
     // 2) capas y máscaras
     layers.forEach(L => L.kind === 'video' && disposeLayer(L)); layers.forEach(disposeFx); layers = [];
     for (const d of st.layers || []) {
-      if (d.kind === 'main') layers.push(activeL = { id: 'main', kind: 'main', name: 'Efecto principal', mode: d.mode, opacity: d.opacity, visible: d.visible, xf: d.xf, ctx: {} });
+      if (d.kind === 'main') layers.push(activeL = { id: 'main', kind: 'main', name: 'Efecto principal', mode: d.mode, opacity: d.opacity, visible: d.visible, xf: d.xf, removed: !!d.removed, ctx: {} });
       else if (d.kind === 'fx') { const f = d.input && d.input.media ? await media.get(d.input.media) : null; const L = await makeFxLayer(d.input.type, f, all().findIndex(p => p.name === d.cur.name), { ...clone(DEFAULTS), ...d.cur });
         Object.assign(L, { mode: d.mode, opacity: d.opacity, visible: d.visible, xf: d.xf }); layers.push(L); }
       else if (d.kind === 'video') { const f = await media.get(d.media); if (!f) continue; const L = addLayerFromFile(f, true); Object.assign(L, { name: d.name, mode: d.mode, opacity: d.opacity, visible: d.visible, fit: d.fit, sound: d.sound, xf: d.xf }); if (!L.img) { L.el.muted = !d.sound; } layers.push(L); }
@@ -2313,7 +2332,7 @@ const ltUp = e => {
 canvas.addEventListener('pointerup', ltUp, { capture: true }); canvas.addEventListener('pointercancel', ltUp, { capture: true });
 addEventListener('resize', () => { if (LT.sel) ltDraw(); });
 function syncLayerOp(L) { document.querySelectorAll(`[data-id="${L.id}"] .op input[type=range]`).forEach(i => { i.value = L.opacity; const o = i.parentNode.querySelector('output'); if (o) o.textContent = Math.round(L.opacity * 100) + '%'; }); }
-window.__g.layers = () => layers; window.__g.addLayer = f => addLayerFromFile(f); window.__g.lt = () => LT;
+window.__g.layers = () => layers; window.__g.addLayer = f => addLayerFromFile(f); window.__g.lt = () => LT; window.__g.addFx = (i, f) => makeFxLayer(f ? 'photo' : 'cam-back', f, i).then(L => { layers.unshift(L); renderLayers(); return L.id; }); window.__g.act = () => activeL && activeL.id;
 $('ltchk').checked = ltOn;
 $('ltchk').onchange = () => { ltOn = $('ltchk').checked; store.set('layerTouch', ltOn); if (!ltOn) ltSelect(null); };
 
@@ -2361,7 +2380,7 @@ $('navback').onclick = () => {
 };
 document.querySelectorAll('.nvfwd').forEach(b => b.onclick = () => navGo(0));
 const mainEmpty = () => !hasSource && !headSrc && !layers.some(L => L.kind === 'fx' || L.kind === 'video');
-$('ixadd').onclick = () => { NV.target = mainEmpty() ? layers.find(L => L.kind === 'main') : 'new'; NV.input = null; NV.file = null; renderInputScreen(); navGo(2); };
+$('ixadd').onclick = () => { const M = layers.find(L => L.kind === 'main'); NV.target = mainEmpty() || (M && M.removed) ? M : 'new'; NV.input = null; NV.file = null; renderInputScreen(); navGo(2); };
 $('ixchg').onclick = () => { const L = activeL && (activeL.kind === 'main' || activeL.kind === 'fx') ? activeL : layers.find(x => x.kind === 'main'); NV.target = L; NV.input = inputOf(L); NV.file = null; renderPresetsScreen(); navGo(1); };
 function renderInputScreen() {
   $('nvin-t').textContent = 'Entrada · ' + tgtName();
@@ -2424,7 +2443,7 @@ function pickPreset(i) {
     makeFxLayer(type, NV.file, i).then(L => { layers.unshift(L); activateLayer(L, true); renderLayers(); NV.target = L; const n = layers.filter(x => x.kind === 'fx' || x.kind === 'main').length;
       toast('Capa nueva ENCIMA: ' + layerTitle(L) + ' · ' + n + ' presets a la vez. Para quitarla: ← ← ← y papelera'); })
       .catch(e => toast('No se pudo crear la capa: ' + (e.message || e)));
-  } else if (NV.target) { activateLayer(NV.target, true); selectPreset(i); }
+  } else if (NV.target) { activateLayer(NV.target, true); if (NV.target.removed) unremoveMain(); selectPreset(i); }
   if (type === 'head' && !headFront && !headGLB) setTimeout(() => toast('Cabeza genérica: sube tu foto en el panel → Cabeza 3D → Tus fotos'), 900);
   hideStart(); NV.file = null; navGo(0); openPanelAt('fx'); if (type === 'remote' && !RC.count) setTimeout(showRemotePanel, 450);
 }
@@ -2620,7 +2639,7 @@ function openSrcMenu() {
   m.hidden = false; $('addsrc').classList.add('on'); $('addsrc').setAttribute('aria-expanded', 'true');
 }
 function srcPick(type) {
-  const L = srcTarget(), name = curOf(L).name.replace(/^[^·]+ · /, '');
+  unremoveMain(); const L = srcTarget(), name = curOf(L).name.replace(/^[^·]+ · /, '');
   const done = async f => { await applyInput(L, type, f); toast(IN_LABEL[type] + ' en «' + name + '»'); };
   if (type === 'cam-front') return done(null);
   const f = $('nvfile'); f.accept = type === 'video' ? 'video/*' : 'image/*'; f.value = '';
