@@ -1346,7 +1346,7 @@ lrify($('p-presets'), 'Presets'); lrify($('p-projects'), 'Proyectos'); lrify($('
 const MODS = { lib: ['p-presets', 'p-projects'], scene: ['p-layers', 'p-source', 'p-audio'] };
 const famPane = () => 'p-' + (FXTAB[famOf(cur)] || 'cloud');
 let curSec = null, lastFamPane = null; const secScroll = {};
-function paneIds(sec) { return sec === 'fx' ? [famPane(), ...(cur.view === 'rings' ? ['p-rings'] : []), 'p-params', 'p-music', 'p-pfx'] : MODS[sec] || []; }
+function paneIds(sec) { return sec === 'fx' ? [famPane(), ...(cur.view === 'rings' ? ['p-rings'] : []), 'p-params', 'p-music', 'p-pfx', 'p-bake'] : MODS[sec] || []; }
 function showSec(sec) {
   if (curSec) secScroll[curSec] = sheetBody.scrollTop;
   curSec = sec; store.set('lrSec', sec); closeDD();
@@ -2195,6 +2195,7 @@ function frame(now) {
   }
   try { pfxFrame(W, H, P0.lv); } catch (e) { if (!window.__pfxErr) { window.__pfxErr = 1; console.warn('Pixel FX', e); } }
   if (proj.on) proj.afterDraw();
+  if (bakeShot) { const f = bakeShot; bakeShot = null; canvas.toBlob(f, 'image/png'); }   // foto de lo que se ve (Guardar con una imagen)
   cpuAcc += performance.now() - c0; perfAcc += dt; perfN++;
   if (now - perfT > 2000) { // calidad automática: baja o sube la resolución para mantener la fluidez
     const fpsNow = perfN / perfAcc, target = Math.min(fpsCap || 60, 60);
@@ -2603,6 +2604,50 @@ function markPfx() { const on = !!pfxCfg.on; $('pfxon').classList.toggle('on', o
   $('pfxtint').checked = !!pfxCfg.tint; $('pfxtap').checked = !!pfxCfg.tap; if (pfxS.evDraw) pfxS.evDraw(); }
 pfxList(); lrify($('p-pfx'), 'Pixel FX', 'p-pfx', 0);
 if (new URLSearchParams(location.search).has('test')) window.__pfx = { cfg: () => pfxCfg, set: o => { Object.assign(pfxCfg, o); pfxS.key = ''; pfxSave(); }, fire: pfxFire, eng: pfxEng };
+
+// ---------- Guardar: lo que se ve pasa a ser tu vídeo, para poner otros efectos encima ----------
+// Abajo del todo del panel del efecto. Con un vídeo: lo graba entero desde el principio con todos los efectos y capas (dura lo
+// que el vídeo); con una foto: guarda la imagen al momento; con la cámara: graba hasta volver a tocar. Lo guardado se descarga
+// y además se pone como fuente, así se puede elegir otro efecto encima, y otro, y otro.
+var bake = null, bakeShot = null;
+(() => { const pane = document.createElement('section'); pane.className = 'pane'; pane.id = 'p-bake';
+  pane.innerHTML = `<div class="topact"><div class="btns"><button id="bake" class="primary">💾 Guardar</button></div><div id="bakeprog" hidden><i></i></div>
+    <p class="note" id="bakenote">Guarda lo que ves, con todos sus efectos y capas, y lo pone como tu vídeo: luego eliges otro efecto y se aplica encima. Con un vídeo, lo graba entero (tarda lo que dura); con una foto, al momento; con la cámara, graba hasta que vuelvas a tocar.</p></div>`;
+  sheetBody.appendChild(pane); })();
+const bakeName = ext => 'visuales-guardado-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.' + ext;
+async function bakeKeep(blob, ext) {   // descarga una copia y la pone como fuente
+  const f = new File([blob], bakeName(ext), { type: blob.type });
+  try { if (downloads) await downloads.save({ filename: f.name, data: blob }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); } } catch (e) { console.warn(e); }
+  await openFile(f); toast('Guardado y puesto como tu vídeo: elige otro efecto para aplicarlo encima');
+}
+function bakeUI() { const b = $('bake'), on = !!bake; b.classList.toggle('live', on); b.textContent = !on ? '💾 Guardar' : bake.kind === 'video' ? '✕ Cancelar' : '■ Parar y usar'; $('bakeprog').hidden = !on || bake.kind !== 'video'; }
+$('bake').onclick = async () => {
+  if (bake) { if (bake.kind === 'video') { bake.cancel = true; } bake.rec.stop(); return; }
+  if (rec) return toast('Para antes la grabación (● REC)');
+  if (inAR) return toast('En modo AR no se puede guardar desde la app');
+  if (srcKind === 'file' && image) { bakeShot = blob => { if (blob) bakeKeep(blob, 'png'); else toast('No se pudo guardar la imagen'); }; toast('Guardando la imagen…'); return; }
+  const fileVid = srcKind === 'file' && !image && video.src && isFinite(video.duration) && video.duration > 0;
+  try {
+    const vs = canvas.captureStream(30), tracks = [...vs.getVideoTracks()];
+    if (audio.dest && audio.src) tracks.push(...audio.dest.stream.getAudioTracks());
+    const mime = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+    const r = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: 12e6 }), parts = [];
+    bake = { rec: r, kind: fileVid ? 'video' : 'live', cancel: false };
+    r.ondataavailable = e => e.data.size && parts.push(e.data);
+    r.onstop = async () => { const B = bake; bake = null; clearInterval(B.t); video.loop = true; video.onended = null; bakeUI();
+      if (B.cancel) return toast('Guardado cancelado');
+      const blob = new Blob(parts, { type: r.mimeType }); if (!blob.size) return toast('No se grabó nada');
+      await bakeKeep(blob, blob.type.includes('mp4') ? 'mp4' : 'webm'); };
+    if (fileVid) {   // el vídeo entero, desde el principio y una sola vez
+      video.loop = false; video.currentTime = 0; await video.play().catch(() => {});
+      video.onended = () => { if (bake && bake.rec === r) r.stop(); };
+      bake.t = setInterval(() => { const p = Math.min(1, video.currentTime / video.duration); $('bakeprog').firstChild.style.width = (p * 100).toFixed(1) + '%'; $('bake').textContent = `✕ Cancelar · ${Math.round(p * 100)} %`; }, 250);
+      toast('Guardando el vídeo con todos los efectos (' + fmtT(video.duration) + ')…');
+    } else toast('Grabando lo que ves: vuelve a tocar «Parar y usar» cuando quieras');
+    r.start(1000); bakeUI();
+  } catch (e) { bake = null; bakeUI(); toast('No se puede guardar aquí: ' + e.message); }
+};
+
 // ---------- volver a la app al instante: gráficos, cámara, micrófono y la sesión ----------
 // 1) gráficos perdidos (Android los libera al minimizar): se rehace el motor con el mismo preset, capas y fuentes
 function rebuildGL() {
