@@ -381,7 +381,11 @@ export class SkelFX {
     this.parts = []; this.events = [];
     this.lastPose = 0; this.lastHand = 0; this.lastSrcT = -1; this.fps = 0; this.dtc = 0; this.tone = null; this.wasGame = false; }
   get people() { return this.tr.people; }
-  errText() { const e = this.det.err; return String((e && e.message) || e || 'error').replace(/\s+/g, ' ').slice(0, 70); }
+  errText() { const e = this.det.err, m = String((e && e.message) || e || 'error').replace(/\s+/g, ' ');   // el motivo, en cristiano
+    if (/fetch|network|HTTP|conexi/i.test(m)) return 'no se pudo descargar: sin conexión o la red falla';
+    if (/memory|Aborted|OOM|allocation/i.test(m)) return 'el móvil se quedó sin memoria: cierra otras apps';
+    if (/WebGL|GPU|tarjeta|context/i.test(m)) return 'la tarjeta gráfica no responde: prueba «Usar el procesador»';
+    return m.slice(0, 70); }
   status() { const d = this.det; return d.state === 'error' ? 'No arranca el detector (' + this.errText() + ')' + ((d.tries || 0) < 4 ? ' · reintentando…' : ' · toca «Reiniciar detector»') : d.state !== 'ready' ? 'Cargando el detector de cuerpos y manos… ' + Math.round((d.prog || 0) * 100) + ' % (la primera vez descarga unos 30 MB; luego funciona sin internet)' :
     `Detector: ${d.dlg === 'GPU' ? 'tarjeta gráfica' : 'procesador'} · ${this.tr.people.filter(p => !p.lost).length} personas · ${Math.round(this.fps)} detecciones/s`; }
   frame(P, W, H, t, dt, src) {
