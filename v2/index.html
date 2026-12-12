@@ -165,6 +165,11 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 #lsell{position:fixed;z-index:7;pointer-events:none;padding:2px 8px;font:400 16px var(--tx);color:#000;background:var(--acc);white-space:nowrap;max-width:80vw;overflow:hidden;text-overflow:ellipsis}
 #bakeprog{height:6px;margin:8px 0 2px;background:rgba(255,255,255,.15)}#bakeprog i{display:block;height:100%;width:0;background:var(--acc);box-shadow:var(--glow);transition:width .25s}
 #bake.live{background:#ff2d55;border-color:#ff2d55;color:#fff}
+#addsrc{min-width:40px;color:var(--acc)}#addsrc.on{background:var(--acc);color:#000}
+.srcmenu{position:fixed;z-index:30;top:40px;left:50%;transform:translateX(-50%);display:flex;gap:8px;padding:8px;background:#000;box-shadow:var(--pxb),0 0 18px rgba(0,240,255,.25)}
+.srcmenu button{display:flex;flex-direction:column;align-items:center;gap:6px;width:96px;padding:10px 6px;font:400 15px/1.1 var(--tx);text-transform:none}
+.srcmenu button svg{width:40px;height:32px;color:var(--acc)}
+.srcmenu button.on{background:var(--acc);color:#000}.srcmenu button.on svg{color:#000}
 .topact{margin:0 0 10px;padding:8px 10px 10px;background:rgba(0,0,0,.35);box-shadow:var(--pxb)}
 .topact .note{margin:0 0 6px}
 #snap .panel{position:absolute;border-radius:20px;background:rgba(0,0,0,.5);-webkit-mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent)}
@@ -394,8 +399,13 @@ input[type=range]:not(.tbar input):focus-visible::-webkit-slider-thumb{box-shado
 input[type=range]:disabled{opacity:.35;cursor:default}
 /* barra de arriba compacta: desplegable de presets de ancho fijo, cámara y botones a media altura */
 .top{gap:6px}
-.top .name{flex:0 0 auto;width:min(230px,46vw);height:24px;padding:0}
-.top .tsp{flex:1}
+.top .name{flex:0 1 min(230px,46vw);min-width:84px;height:24px;padding:0}
+.top .tsp{flex:1 1 0;min-width:0}
+.top>button{flex-shrink:0}
+/* el ＋ de entrada, en el centro exacto de la pantalla cuando hay sitio */
+@media (min-width:600px){#addsrc{position:absolute;left:50%;transform:translateX(-50%)}}
+/* móvil en vertical: que quepa todo (el menú ☰ siempre a la vista) */
+@media (max-width:480px){.top{gap:4px}.top>button{min-width:28px;padding:0 4px}#fs{display:none}#rec{font-size:0;min-width:28px}#rec::before{content:'●';font-size:11px}#rec.live::before{content:'■'}}
 #pbtn{width:100%;height:24px;min-height:24px;padding:0 8px;border:0;background:transparent;box-shadow:none;display:flex;align-items:center;gap:6px;justify-content:space-between}
 #pbtn span{flex:1;text-align:left;font:700 10px/1 var(--px);text-transform:uppercase;color:var(--acc);text-shadow:var(--glow);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pbtn i{font-style:normal;color:var(--acc);font-size:11px}
@@ -586,12 +596,15 @@ body.innav .nlayers{display:none}
   <div class="name"><button id="pbtn" aria-haspopup="listbox" aria-expanded="false" aria-label="Elegir preset"><span id="pname">—</span><i aria-hidden="true">▾</i></button></div>
   <button id="camb" aria-label="Parámetros de la cámara" aria-expanded="false"><svg viewBox="0 0 16 12" width="18" height="14" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M5 0h6v2h5v10H0V2h5zM2 4v6h12V4zM6 5h4v4H6z"/></svg></button>
   <span class="tsp"></span>
+  <button id="addsrc" aria-label="Entrada del preset: foto, vídeo o cámara frontal" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 9 9" width="14" height="14" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M3 0h3v3h3v3H6v3H3V6H0V3h3z"/></svg></button>
+  <span class="tsp"></span>
   <button id="ar" aria-label="Modo AR">AR</button>
   <button id="rec" aria-label="Grabar clip">● REC</button>
   <button id="fs" aria-label="Pantalla completa">⛶</button>
   <button id="menu" aria-label="Panel">☰</button>
 </div>
 <div class="pdrop ui" id="pdrop" role="listbox" aria-label="Presets" hidden></div>
+<div class="srcmenu ui" id="srcmenu" role="menu" aria-label="Entrada del preset" hidden></div>
 <div class="camhud ui" id="camhud">
   <div class="lens"><button id="lens1" class="on" aria-label="Objetivo principal 1x">1×</button><button id="lens3" aria-label="Teleobjetivo 3x">3×</button></div>
   <div class="hs hs-f"><button id="afbtn" class="on" aria-label="Enfoque automático">AF</button>
@@ -993,7 +1006,7 @@ body.innav .nlayers{display:none}
       <button id="addmod">Añadir modulación</button>
     </section>
     <section class="pane" id="p-layers">
-      <div class="btns"><button id="addvid" class="primary">Añadir vídeo</button></div>
+      <div class="btns" hidden><button id="addvid" class="primary">Añadir vídeo</button></div>
       <input type="file" id="vidfile" accept="video/*,image/*" multiple hidden>
       <div id="layers"></div>
       <p class="note">Arrastra ⠿ para cambiar el orden: lo de arriba se pinta encima. Los vídeos se repiten en bucle sin fin. Los efectos tienen fondo negro: para ver lo de debajo usa Trama, Aclarar o Sobreexposición lineal. Las capas se pierden al cerrar la app porque los vídeos están en tu teléfono.</p>
@@ -1002,7 +1015,7 @@ body.innav .nlayers{display:none}
     <section class="pane" id="p-source">
       <h3>Cámara</h3>
       <select id="cams"><option value="">Cámara trasera (automática)</option></select>
-      <div class="btns"><button id="camgo" class="primary">Usar cámara</button><button id="filego">Abrir vídeo o imagen</button></div>
+      <div class="btns"><button id="camgo" class="primary">Usar cámara</button><button id="filego" hidden>Abrir vídeo o imagen</button></div>
       <input type="file" id="file" accept="video/*,image/*" hidden>
       <label class="chk"><input type="checkbox" id="mirror"> Espejo horizontal</label>
       <label class="chk"><input type="checkbox" id="tv"> Modo TV: ocultar controles a los 3 s</label>
@@ -1050,7 +1063,7 @@ body.innav .nlayers{display:none}
     <div class="ld" id="ld" role="progressbar" aria-label="Cargando" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="ldbar"></i></div>
     <div class="ldp" id="ldp">CARGANDO 0 %</div>
     <button class="primary" id="s-live">Cámara y micrófono</button>
-    <button id="s-file">Usar un vídeo del teléfono</button>
+    <button id="s-file" hidden>Usar un vídeo del teléfono</button>
     <div id="err"></div>
   </div>
 </div>

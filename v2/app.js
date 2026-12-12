@@ -2331,8 +2331,9 @@ Object.assign(ICONS, {
   head: ['....####....', '...######...', '..########..', '..##.##.##..', '..########..', '...######...', '....####....', '...######...', '.##########.', '############'],
   remote: ['.##......##.', '#..#....#..#', '.#..#..#..#.', '..#......#..', '....####....', '....#..#....', '....#..#....', '....#..#....', '....#..#....', '....####....'],
 });
-const IN_INFO = [['cam-back', 'Cámara trasera', 'La pista y la gente'], ['cam-front', 'Cámara frontal', 'Tú, de cara al móvil'], ['remote', 'Cámaras de amigos', 'Sus móviles, por la wifi'], ['video', 'Vídeo corto', 'Del teléfono, en bucle'],
+const IN_INFO_ALL = [['cam-back', 'Cámara trasera', 'La pista y la gente'], ['cam-front', 'Cámara frontal', 'Tú, de cara al móvil'], ['remote', 'Cámaras de amigos', 'Sus móviles, por la wifi'], ['video', 'Vídeo corto', 'Del teléfono, en bucle'],
   ['long', 'Long Movie', 'Vídeo largo con montaje'], ['photo', 'Foto fija', 'Una imagen del teléfono'], ['head', 'Cabeza 3D', 'Tu cara en 3D']];
+const IN_INFO = IN_INFO_ALL.filter(x => x[0] !== 'video' && x[0] !== 'photo');   // fotos y vídeos se adjuntan solo con el ＋ de arriba
 const NV = { L: 0, target: null, input: null, file: null };   // target: 'new' (capa nueva) o la capa que se está cambiando
 const NVK = { 'nv-index': 3, 'nv-input': 2, 'nv-presets': 1 };
 $('navback').innerHTML = icoSVG('back');
@@ -2604,6 +2605,29 @@ function markPfx() { const on = !!pfxCfg.on; $('pfxon').classList.toggle('on', o
   $('pfxtint').checked = !!pfxCfg.tint; $('pfxtap').checked = !!pfxCfg.tap; if (pfxS.evDraw) pfxS.evDraw(); }
 pfxList(); lrify($('p-pfx'), 'Pixel FX', 'p-pfx', 0);
 if (new URLSearchParams(location.search).has('test')) window.__pfx = { cfg: () => pfxCfg, set: o => { Object.assign(pfxCfg, o); pfxS.key = ''; pfxSave(); }, fire: pfxFire, eng: pfxEng };
+
+
+// ---------- ＋ arriba en el centro: entrada del preset en el que estás ----------
+// Foto fija, vídeo o cámara frontal, y se aplica a la capa que se está viendo y editando. Es el único sitio para adjuntar fotos
+// y vídeos.
+const SRC_OPTS = [['photo', 'Foto fija'], ['video', 'Vídeo'], ['cam-front', 'Cámara frontal']];
+function srcTarget() { return activeL && (activeL.kind === 'main' || activeL.kind === 'fx') ? activeL : layers.find(L => L.kind === 'main'); }
+function closeSrcMenu() { $('srcmenu').hidden = true; $('addsrc').classList.remove('on'); $('addsrc').setAttribute('aria-expanded', 'false'); }
+function openSrcMenu() {
+  const m = $('srcmenu'), L = srcTarget(), now = inputOf(L); m.innerHTML = '';
+  for (const [k, t] of SRC_OPTS) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.className = k === now ? 'on' : '';
+    b.innerHTML = icoSVG(k) + '<span></span>'; b.querySelector('span').textContent = t; b.onclick = () => { closeSrcMenu(); srcPick(k); }; m.appendChild(b); }
+  m.hidden = false; $('addsrc').classList.add('on'); $('addsrc').setAttribute('aria-expanded', 'true');
+}
+function srcPick(type) {
+  const L = srcTarget(), name = curOf(L).name.replace(/^[^·]+ · /, '');
+  const done = async f => { await applyInput(L, type, f); toast(IN_LABEL[type] + ' en «' + name + '»'); };
+  if (type === 'cam-front') return done(null);
+  const f = $('nvfile'); f.accept = type === 'video' ? 'video/*' : 'image/*'; f.value = '';
+  f.onchange = () => { const x = f.files[0]; if (x) done(x); }; f.click();
+}
+$('addsrc').onclick = e => { e.stopPropagation(); if ($('srcmenu').hidden) openSrcMenu(); else closeSrcMenu(); };
+addEventListener('pointerdown', e => { if (!$('srcmenu').hidden && !e.target.closest('#srcmenu,#addsrc')) closeSrcMenu(); }, true);
 
 // ---------- Guardar: lo que se ve pasa a ser tu vídeo, para poner otros efectos encima ----------
 // Abajo del todo del panel del efecto. Con un vídeo: lo graba entero desde el principio con todos los efectos y capas (dura lo
