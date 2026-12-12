@@ -17,6 +17,26 @@ export { drawCrown };
 
 const MPT = 'lib/mpt/';
 const abs = p => new URL(p, location.href).href;
+// si los archivos de la app no llegan (red mala, caché estropeada), los mismos desde sus sitios oficiales
+const MPT_CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/';
+const MODEL_CDN = { 'pose_landmarker_lite.task': 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task',
+  'hand_landmarker.task': 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task',
+  'face_landmarker.task': 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task' };
+// descarga entera con progreso (así el tiempo límite de la tarjeta gráfica no cuenta la descarga) y con sitio de reserva
+async function getBytes(urls, onp) {
+  let last = null;
+  for (const u of urls) {
+    try {
+      const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status + ' en ' + u.split('/').pop());
+      const n = +r.headers.get('content-length') || 0;
+      if (!r.body || !r.body.getReader) { const b = new Uint8Array(await r.arrayBuffer()); onp(b.length, b.length); return b; }
+      const rd = r.body.getReader(), parts = []; let got = 0;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onp(got, Math.max(n, got)); }
+      const out = new Uint8Array(got); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out;
+    } catch (e) { last = e; console.warn('Esqueletos: no llega', u, e); }
+  }
+  throw last || new Error('sin conexión');
+}
 // BlazePose (33 puntos): 0 nariz, 2/5 ojos, 7/8 orejas, 9/10 boca, 11/12 hombros, 13/14 codos, 15/16 muñecas, 17–22 manos,
 // 23/24 caderas, 25/26 rodillas, 27/28 tobillos, 29/30 talones, 31/32 puntas de los pies (impares = lado izquierdo de la persona)
 export const POSE_BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 29], [29, 31], [27, 31], [28, 30], [30, 32], [28, 32]];
@@ -51,25 +71,43 @@ const DLG_KEY = 'vf2.mpDlg', lsGet = k => { try { return localStorage.getItem(k)
 const tmo = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what + ': tiempo agotado')), ms))]);
 class Detector {
   constructor() { this.state = 'off'; this.err = null; this.dlg = ''; this.ts = 0; this.np = 0; this.fails = 0; this.gen = 0; }
+  // 1) descarga (con progreso) el programa de MediaPipe y los modelos, de la app o de sus sitios oficiales; 2) arranca con la
+  // tarjeta gráfica (20 s como mucho, ya sin descargas) y si no, con el procesador. Si todo falla, lo vuelve a intentar solo.
   async init(maxP, masks = false, force = null) {
-    this.state = 'loading'; const gen = ++this.gen;
+    this.state = 'loading'; this.prog = 0; const gen = ++this.gen;
     try {
-      const V = this.V || await import(abs(MPT + 'vision_bundle.mjs'));
-      const fs = this.fs || await V.FilesetResolver.forVisionTasks(abs(MPT + 'wasm')); this.V = V; this.fs = fs;
-      const mk = this.mk = (Cls, model, o, delegate) => Cls.createFromOptions(fs, { baseOptions: { modelAssetPath: abs(MPT + model), delegate }, runningMode: 'VIDEO', ...o });
+      // en los reintentos impares, todo desde los sitios oficiales (por si lo que falla son los archivos de la app)
+      const cdn = (this.tries || 0) % 2 === 1; let V = null, base = MPT_CDN;
+      if (!cdn) { try { V = this.Vl || (this.Vl = await import(abs(MPT + 'vision_bundle.mjs'))); base = abs(MPT); } catch (e) { console.warn('Esqueletos: uso MediaPipe de su web', e); } }
+      if (!V) { V = this.Vc || (this.Vc = await import(MPT_CDN + 'vision_bundle.mjs')); base = MPT_CDN; }
+      this.V = V; this.base = base;
+      const want = [['wasm/vision_wasm_internal.wasm', 15], ['pose_landmarker_lite.task', 6], ['hand_landmarker.task', 8]], tot = want.reduce((a, w) => a + w[1], 0), got = {};
+      const bytes = this.bytes || (this.bytes = {});
+      await Promise.all(want.map(async ([name, wt]) => { if (bytes[name]) { got[name] = wt; return; }
+        const off = name.endsWith('.wasm') ? MPT_CDN + name : MODEL_CDN[name], urls = cdn ? [off, abs(MPT + name)] : [abs(MPT + name), off];
+        bytes[name] = await getBytes(urls, (g, n) => { got[name] = wt * g / n; if (gen === this.gen) this.prog = Object.values(got).reduce((a, v) => a + v, 0) / tot; }); }));
+      if (gen !== this.gen) return;
+      this.prog = 1;
+      if (!this.wasmUrl) this.wasmUrl = URL.createObjectURL(new Blob([bytes['wasm/vision_wasm_internal.wasm']], { type: 'application/wasm' }));
+      const fs = this.fs = { wasmLoaderPath: base + 'wasm/vision_wasm_internal.js', wasmBinaryPath: this.wasmUrl };
+      const mk = this.mk = (Cls, model, o, delegate) => Cls.createFromOptions(fs, { baseOptions: { modelAssetBuffer: (bytes[model] || null), modelAssetPath: bytes[model] ? undefined : abs(MPT + model), delegate }, runningMode: 'VIDEO', ...o });
       const po = { numPoses: maxP, minPoseDetectionConfidence: 0.45, minPosePresenceConfidence: 0.45, minTrackingConfidence: 0.45, outputSegmentationMasks: masks };
       const ho = { numHands: Math.min(8, maxP * 2), minHandDetectionConfidence: 0.45, minHandPresenceConfidence: 0.45, minTrackingConfidence: 0.45 };
       let dlg = force || lsGet(DLG_KEY) || (navigator.webdriver ? 'CPU' : 'GPU');
       // la tarjeta gráfica, con tiempo límite (en algunos móviles nunca termina de arrancar); si no, el procesador
-      const mkT = (Cls, m, o, d) => { const p = mk(Cls, m, o, d); return d === 'GPU' ? tmo(p, 20000, 'GPU').catch(e => { p.then(x => x.close()).catch(() => {}); throw e; }) : p; };
+      const mkT = (Cls, m, o, d) => { const p = mk(Cls, m, o, d); return d === 'GPU' ? tmo(p, 20000, 'tarjeta gráfica').catch(e => { p.then(x => x.close()).catch(() => {}); throw e; }) : p; };
       if (dlg === 'GPU') globalThis.__mpGpuAt = performance.now();
       let pose; try { pose = await mkT(V.PoseLandmarker, 'pose_landmarker_lite.task', po, dlg); }
-      catch (e) { if (dlg === 'CPU') throw e; console.warn('Esqueletos: la tarjeta gráfica no arranca, uso el procesador', e); dlg = 'CPU'; lsSet(DLG_KEY, 'CPU'); pose = await mk(V.PoseLandmarker, 'pose_landmarker_lite.task', po, dlg); }
+      catch (e) { const other = dlg === 'CPU' ? 'GPU' : 'CPU'; console.warn('Esqueletos: no arranca con', dlg, '→', other, e); this.firstErr = e; pose = await mkT(V.PoseLandmarker, 'pose_landmarker_lite.task', po, other); dlg = other; lsSet(DLG_KEY, dlg); }
       let hands = null; try { hands = await mkT(V.HandLandmarker, 'hand_landmarker.task', ho, dlg); } catch (e) { console.warn('Esqueletos: manos no disponibles', e); }
       if (gen !== this.gen) { try { pose.close(); hands && hands.close(); } catch {} return; }   // otro arranque más nuevo ganó
-      this.pose = pose; this.hands = hands; this.dlg = dlg; this.np = maxP; this.masks = masks; this.fails = 0; this.readyAt = performance.now(); this.state = 'ready';
-    } catch (e) { if (gen === this.gen) { this.state = 'error'; this.err = e; console.warn('Esqueletos', e); } }
+      this.pose = pose; this.hands = hands; this.dlg = dlg; this.np = maxP; this.masks = masks; this.fails = 0; this.readyAt = performance.now(); this.state = 'ready'; this.tries = 0; this.err = null;
+    } catch (e) { if (gen === this.gen) { this.state = 'error'; this.err = e; this.errAt = performance.now(); this.tries = (this.tries || 0) + 1; console.warn('Esqueletos', e);
+      this.bytes = null; if (this.wasmUrl) { URL.revokeObjectURL(this.wasmUrl); this.wasmUrl = null; } } }   // el siguiente intento descarga de nuevo
   }
+  // vuelve a empezar de cero (botón «Reiniciar detector» o reintento automático); `dlg` fuerza tarjeta gráfica o procesador
+  restart(dlg = null) { const old = [this.pose, this.hands, this.face]; this.pose = this.hands = this.face = null; this.faceState = null; for (const o of old) try { o && o.close(); } catch {}
+    if (dlg) lsSet(DLG_KEY, dlg); this.state = 'off'; this.force = dlg; }
   // cambia de tarjeta gráfica a procesador (o al revés) sin parar la app
   switchTo(dlg) { if (this.state === 'loading') return; console.warn('Esqueletos: cambio a', dlg === 'CPU' ? 'procesador' : 'tarjeta gráfica');
     const old = [this.pose, this.hands, this.face]; this.pose = this.hands = this.face = null; this.faceState = null; for (const o of old) try { o && o.close(); } catch {}
@@ -82,7 +120,8 @@ class Detector {
   detectPose(src) { if (!this.pose) return null; try { const r = this.pose.detectForVideo(src, this.stamp()); this.ok(); return r; } catch (e) { this.bad(e); return null; } }
   // caras (solo para «Caras locas»): se carga la primera vez que hace falta, con los 52 gestos de la cara
   async initFace(n) { if (this.faceState) return; this.faceState = 'loading';
-    try { this.face = await this.mk(this.V.FaceLandmarker, 'face_landmarker.task', { numFaces: Math.max(1, Math.min(6, n)), outputFaceBlendshapes: true, minFaceDetectionConfidence: 0.45, minFacePresenceConfidence: 0.45, minTrackingConfidence: 0.45 }, this.dlg); this.faceState = 'ready'; }
+    try { const fn = 'face_landmarker.task'; if (this.bytes && !this.bytes[fn]) this.bytes[fn] = await getBytes([abs(MPT + fn), MODEL_CDN[fn]], () => {});
+      this.face = await this.mk(this.V.FaceLandmarker, 'face_landmarker.task', { numFaces: Math.max(1, Math.min(6, n)), outputFaceBlendshapes: true, minFaceDetectionConfidence: 0.45, minFacePresenceConfidence: 0.45, minTrackingConfidence: 0.45 }, this.dlg); this.faceState = 'ready'; }
     catch (e) { console.warn('Esqueletos: caras no disponibles', e); this.faceState = 'error'; } }
   detectFace(src) { if (!this.face) return null; try { return this.face.detectForVideo(src, this.stamp()); } catch (e) { console.warn(e); return null; } }
   detectHands(src) { if (!this.hands) return null; try { const r = this.hands.detectForVideo(src, this.stamp()); this.ok(); return r; } catch (e) { this.bad(e); return null; } }
@@ -342,13 +381,17 @@ export class SkelFX {
     this.parts = []; this.events = [];
     this.lastPose = 0; this.lastHand = 0; this.lastSrcT = -1; this.fps = 0; this.dtc = 0; this.tone = null; this.wasGame = false; }
   get people() { return this.tr.people; }
-  status() { const d = this.det; return d.state === 'error' ? 'No se pudo arrancar el detector: ' + ((d.err && d.err.message) || d.err) : d.state !== 'ready' ? 'Cargando el detector de cuerpos y manos… (la primera vez descarga unos 30 MB)' :
+  errText() { const e = this.det.err; return String((e && e.message) || e || 'error').replace(/\s+/g, ' ').slice(0, 70); }
+  status() { const d = this.det; return d.state === 'error' ? 'No arranca el detector (' + this.errText() + ')' + ((d.tries || 0) < 4 ? ' · reintentando…' : ' · toca «Reiniciar detector»') : d.state !== 'ready' ? 'Cargando el detector de cuerpos y manos… ' + Math.round((d.prog || 0) * 100) + ' % (la primera vez descarga unos 30 MB; luego funciona sin internet)' :
     `Detector: ${d.dlg === 'GPU' ? 'tarjeta gráfica' : 'procesador'} · ${this.tr.people.filter(p => !p.lost).length} personas · ${Math.round(this.fps)} detecciones/s`; }
   frame(P, W, H, t, dt, src) {
     const cv = this.cv, x = this.x, k = Math.min(W, H) / 720, maxP = Math.max(1, Math.min(6, Math.round(P.skMax ?? 4)));
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     const game = !!P.skGame, auraMode = Math.round(P.skAura ?? 1), coolOn = (P.skCool ?? 0.8) > 0.01, masksOn = auraMode >= 2 || (auraMode >= 1 && (game || coolOn));
-    if (this.det.state === 'off') this.det.init(maxP, masksOn); else { this.det.setMax(maxP); this.det.setMasks(masksOn); }
+    const D = this.det;
+    if (D.state === 'off') D.init(maxP, masksOn, D.force || null);
+    else if (D.state === 'error' && (D.tries || 0) < 4 && performance.now() - D.errAt > 4000) D.init(maxP, masksOn);   // reintento automático
+    else { D.setMax(maxP); D.setMasks(masksOn); }
     const sw = src ? (src.videoWidth || src.naturalWidth || src.width || 0) : 0, shh = src ? (src.videoHeight || src.naturalHeight || src.height || 0) : 0, has = sw > 0 && shh > 0 && !(src.readyState < 2);
     // detección (cuerpos hasta 30 veces por segundo; manos —o caras en «Caras locas»— en los fotogramas siguientes)
     const faceMode = game && !!this.battle.M.faces;
@@ -420,7 +463,7 @@ export class SkelFX {
     this.drawCool(x, ppl.filter(p => !p.faceOnly), P, dt, k);
     if (o.hands) for (const h of this.tr.free) { x.save(); x.strokeStyle = '#fff'; x.lineWidth = 2 * k * o.th; x.lineCap = 'round'; handPath(x, h); x.stroke(); x.restore(); }
     if (game) this.battle.draw(x, ppl, As, W, H, k, t, P, cv);
-    else if (has && this.det.state !== 'ready') this.banner(x, W, H, k, this.det.state === 'error' ? 'Detector no disponible' : 'Cargando detector de cuerpos…');
+    else if (has && this.det.state !== 'ready') this.banner(x, W, H, k, this.det.state === 'error' ? 'Detector sin arrancar: ' + this.errText() + ((this.det.tries || 0) < 4 ? ' · reintentando' : '') : 'Cargando detector de cuerpos · ' + Math.round((this.det.prog || 0) * 100) + ' %');
     else if (has && !ppl.length && (this.nobody || 0) > 2.5) this.banner(x, W, H, k, 'Buscando personas · que se vea el cuerpo');
     else if (!has && (this.noSrc = (this.noSrc || 0) + dt) > 1.5) this.banner(x, W, H, k, 'Sin imagen: elige una cámara o un vídeo');
     if (has) this.noSrc = 0;

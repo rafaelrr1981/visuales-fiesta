@@ -65,6 +65,7 @@ void main(){
 const FS_BLEND = `#version 300 es
 precision highp float;
 uniform sampler2D B; uniform sampler2D T; uniform sampler2D M; uniform vec2 res; uniform vec4 fit; uniform float flipY, opacity, first, hasM; uniform int mode;
+uniform vec4 xf; uniform float asp;   // capa movida con los dedos: desplazamiento (x, y), giro y tamaño
 out vec4 o;
 float ov(float b, float s){ return b < 0.5 ? 2.0 * b * s : 1.0 - 2.0 * (1.0 - b) * (1.0 - s); }
 float sl(float b, float s){ return s < 0.5 ? b - (1.0 - 2.0 * s) * b * (1.0 - b) : b + (2.0 * s - 1.0) * ((b < 0.25 ? ((16.0 * b - 12.0) * b + 4.0) * b : sqrt(b)) - b); }
@@ -87,7 +88,8 @@ vec3 blend(vec3 b, vec3 s){
 void main(){
   vec2 uv = gl_FragCoord.xy / res;
   vec3 b = first > 0.5 ? vec3(0.0) : texture(B, uv).rgb;
-  vec2 q = (uv - fit.xy) / fit.zw; if (flipY > 0.5) q.y = 1.0 - q.y;
+  vec2 p = uv - 0.5 - xf.xy; p.x *= asp; float cr = cos(-xf.z), sr = sin(-xf.z); p = vec2(cr * p.x - sr * p.y, sr * p.x + cr * p.y) / max(xf.w, 1e-3); p.x /= asp;
+  vec2 q = (p + 0.5 - fit.xy) / fit.zw; if (flipY > 0.5) q.y = 1.0 - q.y;
   float inside = step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0);
   vec3 s = texture(T, clamp(q, 0.0, 1.0)).rgb;
   float mk = hasM > 0.5 ? texture(M, vec2(uv.x, 1.0 - uv.y)).r : 1.0;   // máscara de nodos de la capa
@@ -332,6 +334,15 @@ export class Renderer {
     return { t, fb, w: W, h: H };
   }
   // compone las capas (de abajo arriba) y devuelve el destino final
+  // color de un píxel de una textura (0..1), para tocar capas: si bajo el dedo hay algo visible de esa capa
+  samplePix(tex, px, py) {
+    const gl = this.gl, fb = this.pickFb || (this.pickFb = gl.createFramebuffer()); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); let out = null;
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) {
+      while (gl.getError()) {} const a = new Uint8Array(4); gl.readPixels(px | 0, py | 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, a);
+      if (!gl.getError()) out = [...a].map(v => v / 255); else { const f = new Float32Array(4); gl.readPixels(px | 0, py | 0, 1, 1, gl.RGBA, gl.FLOAT, f); if (!gl.getError()) out = [...f]; } }
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return out;
+  }
   composite(layers, W, H) {
     const gl = this.gl;
     if (!this.comp || this.comp[0].w !== W || this.comp[0].h !== H) {
@@ -355,6 +366,7 @@ export class Renderer {
       const dst = this.comp[i % 2], src = this.comp[(i + 1) % 2];
       this.bind(0, src.t, u.B); this.bind(1, tex, u.T);
       gl.uniform2f(u.res, W, H); gl.uniform4fv(u.fit, fit); gl.uniform1f(u.flipY, flip); gl.uniform1f(u.opacity, L.opacity);
+      const X = L.xf; gl.uniform4f(u.xf, X ? X.x : 0, X ? X.y : 0, X ? X.r : 0, X ? X.s : 1); gl.uniform1f(u.asp, W / H);
       gl.uniform1f(u.first, first ? 1 : 0); gl.uniform1i(u.mode, L.mode || 0);
       this.bind(2, L.maskTex || tex, u.M); gl.uniform1f(u.hasM, L.maskTex ? 1 : 0);
       this.quad(this.pBlend, dst, W, H); first = false; i++;
@@ -465,7 +477,7 @@ export class Renderer {
     this.ensureOut(W, H);
     if (this.grid || P.view === 'head' || P.view === 'world' || P.view === 'spectro' || P.view === 'synth' || P.view === 'p3d' || P.view === 'skel' || P.view === 'dio' || P.view === 'rings') this.drawScene(P, W, H, t);
     else { gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
-    const useLayers = layers && layers.some(L => (L.kind === 'video' && L.visible) || (L.maskTex && L.visible)) || (layers && layers.some(L => L.kind === 'main' && (!L.visible || L.opacity < 1 || L.mode)));
+    const useLayers = layers && layers.some(L => (L.kind === 'video' && L.visible) || (L.maskTex && L.visible)) || (layers && layers.some(L => L.kind === 'main' && (!L.visible || L.opacity < 1 || L.mode || (L.xf && (L.xf.x || L.xf.y || L.xf.r || L.xf.s !== 1)))));
     const src = useLayers ? this.composite([...layers].reverse(), W, H) : this.outT;
     // cadena: posprocesado → Mesa 2 (mezclador, realimentación, señal NTSC) → Mesa (CRT y glitch) → pantalla
     if (P.mesa && !this.analog) this.analog = new Analog(this.gl, this);

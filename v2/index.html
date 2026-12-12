@@ -23,7 +23,7 @@ body.pixelart #gl{image-rendering:pixelated}
 .ui{transition:opacity .35s}
 body.hidden .ui{opacity:0;pointer-events:none}
 /* con los menús ocultos no sale ningún texto encima de la imagen (avisos, valores de los gestos ni leyenda) */
-body.hidden .toast,body.hidden #ghud,body.hidden #glegend,body.hidden #snap{display:none!important}
+body.hidden .toast,body.hidden #ghud,body.hidden #glegend,body.hidden #snap,body.hidden #lsel,body.hidden #lsell{display:none!important}
 button,select,input{font:inherit;color:inherit}
 button{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -161,11 +161,28 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 /* menú de deslizar (como Snapseed): columna de ajustes junto al dedo */
 #snap{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;transition:opacity .35s}
 #snap.on{opacity:1;transition:opacity .05s}
-#snap .it{position:absolute;display:flex;align-items:center;gap:9px;height:30px;margin-top:-15px;white-space:nowrap;will-change:transform}
+#lsel{position:fixed;z-index:7;pointer-events:none;box-shadow:0 0 0 2px var(--acc),0 0 0 4px rgba(0,0,0,.55),var(--glow);transform-origin:50% 50%}
+#lsell{position:fixed;z-index:7;pointer-events:none;padding:2px 8px;font:400 16px var(--tx);color:#000;background:var(--acc);white-space:nowrap;max-width:80vw;overflow:hidden;text-overflow:ellipsis}
+.topact{margin:0 0 10px;padding:8px 10px 10px;background:rgba(0,0,0,.35);box-shadow:var(--pxb)}
+.topact .note{margin:0 0 6px}
+#snap .panel{position:absolute;border-radius:20px;background:rgba(0,0,0,.5);-webkit-mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent)}
+#snap .band{position:absolute;height:46px;margin-top:-23px;border-radius:23px;background:rgba(0,0,0,.5);box-shadow:inset 0 0 0 2px var(--acc),var(--glow)}
+#snap .it{position:absolute;display:flex;align-items:center;gap:10px;height:30px;margin-top:-15px;white-space:nowrap;will-change:transform}
 #snap .bd{flex:0 0 30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.78);color:var(--ink);border:1px solid var(--line);font:400 15px var(--px);box-shadow:0 1px 6px rgba(0,0,0,.7)}
-#snap .lb{font:20px/1 var(--tx);color:var(--ink);text-shadow:0 0 3px #000,0 1px 4px #000;opacity:.55;overflow:hidden;text-overflow:ellipsis}
-#snap .it.sel .bd{background:var(--acc);color:#000;border-color:var(--acc);box-shadow:var(--glow),0 1px 6px rgba(0,0,0,.7);transform:scale(1.12)}
-#snap .it.sel .lb{opacity:1;color:var(--acc);font-size:24px;line-height:.95;white-space:normal;text-shadow:var(--glow),0 1px 4px #000}
+#snap .lb{font:20px/1 var(--tx);color:var(--ink);text-shadow:0 0 3px #000,0 1px 4px #000;opacity:.6;overflow:hidden;text-overflow:ellipsis}
+#snap .it.sel .bd,#snap .vrow .bd{background:var(--acc);color:#000;border-color:var(--acc);box-shadow:var(--glow),0 1px 6px rgba(0,0,0,.7)}
+#snap .it.sel .lb,#snap .vrow .lb{opacity:1;color:var(--acc);font-size:24px;text-shadow:var(--glow),0 1px 4px #000}
+#snap .val{position:absolute;display:none;flex-direction:column;align-items:center;gap:12px;transform:translate(-50%,-50%);padding:14px 20px 16px;background:rgba(0,0,0,.62);border-radius:16px;box-shadow:inset 0 0 0 1px var(--line)}
+#snap.mh1 .val{display:flex}#snap.mh1 .band,#snap.mh1 .list,#snap.mh1 .panel{display:none}
+#snap .vrow{display:flex;align-items:center;gap:10px;max-width:min(80vw,400px);white-space:nowrap}
+#snap .vtrack{position:relative;width:min(70vw,340px);height:8px;background:rgba(255,255,255,.18);border-radius:4px}
+#snap .vfill{position:absolute;top:0;bottom:0;background:var(--acc);border-radius:4px;box-shadow:var(--glow);transition:left .12s ease-out,width .12s ease-out}
+#snap .vknob{position:absolute;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#fff;box-shadow:var(--glow),0 1px 5px rgba(0,0,0,.6);transition:left .12s ease-out}
+#snap .vnum{font:38px/1 var(--px);color:var(--ink);text-shadow:var(--glow)}
+#snap .vnum i{font-style:normal;font-size:24px;margin-left:10px;display:inline-block;color:var(--acc);animation:snapP .3s ease-out}
+#snap .vnum i.dn{animation-name:snapD}
+@keyframes snapP{from{transform:translateY(10px);opacity:.1}to{transform:none;opacity:1}}
+@keyframes snapD{from{transform:translateY(-10px);opacity:.1}to{transform:none;opacity:1}}
 #ghud b{display:block;font:400 11px var(--px);letter-spacing:.1em;text-transform:uppercase;color:var(--ink);text-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ghud i{display:block;font:32px/1.05 var(--tx);font-style:normal;white-space:nowrap}
 #ghud span{display:block;position:relative;height:1px;background:var(--line);margin-top:6px}
@@ -681,6 +698,10 @@ body.innav .nlayers{display:none}
       <p class="note">Cada vuelta del guion (14,4 s, ajustada al compás de la música) tiene 6 planos que entran como en el vídeo de referencia: una cara que aparece por sus oscuros, una textura que asoma bajo los oscuros de la anterior, el plano principal que crece desde el sujeto con el fondo quitado y teñido de azul, un datamosh que arrastra lo anterior con el movimiento, un detalle que entra por las sombras y un corte a bloques. El plano anterior nunca desaparece de golpe: se queda congelado detrás y se arrastra. El sujeto se separa del fondo con el modelo de profundidad de la app. Sin vídeo subido, el guion se aplica a la cámara o a la fuente actual. «Exportar montaje» lo reproduce desde el principio y lo graba entero con su música.</p>
     </section>
     <section class="pane" id="p-head">
+      <div id="sktop" class="topact" hidden>
+        <p class="note" id="skstat2"></p>
+        <div class="btns"><button id="skretry" class="primary">Reiniciar detector</button><button id="skdlg">Usar el procesador</button><button id="skplay">▶ Jugar</button><button id="skstart2">Empezar ronda</button></div>
+      </div>
       <h3>Presets de Cara 3D</h3>
       <div class="tgrid" id="hdplist"></div>
       <div id="fmbox" hidden>
@@ -1002,6 +1023,7 @@ body.innav .nlayers{display:none}
       <p class="note" id="projnote"></p>
       <h3>Gestos sobre la imagen</h3>
       <label class="chk"><input type="checkbox" id="gestchk" checked> Controlar el efecto con los dedos</label>
+      <label class="chk"><input type="checkbox" id="ltchk" checked> Tocar las capas sobre la imagen: moverlas, girarlas, cambiar su tamaño y su opacidad</label>
       <label class="chk"><input type="checkbox" id="snapchk" checked> Menú de deslizar (como Snapseed): un dedo arriba y abajo elige el ajuste, a los lados cambia su valor</label>
       <div class="glist" id="gestlist"></div>
       <p class="note">Mantén un dedo quieto sobre la imagen para ver esta lista en pantalla.</p>
@@ -1042,6 +1064,7 @@ body.innav .nlayers{display:none}
 <div id="ghud" aria-live="polite"><b></b><i></i><span><em></em></span></div>
 <div id="glegend" class="glist"></div>
 <div id="snap"></div>
+<div id="lsel" hidden></div><div id="lsell" hidden></div>
 <div class="fahud ui" id="fahud"></div>
 <div class="arhint ui" id="arhint"></div>
 </div>

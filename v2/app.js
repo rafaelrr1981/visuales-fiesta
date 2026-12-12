@@ -1063,8 +1063,16 @@ $('skstart').onclick = () => { if (!cur.skGame) { cur.skGame = true; markSkel();
 $('skreset').onclick = () => { const s = skFx(); if (s) s.resetGame(); toast('Puntos a cero'); };
 $('skfame').onclick = async () => { const s = skFx(); if (!s) return toast('Abre primero un preset de Esqueletos'); toast('Preparando la imagen…'); try { toast(await s.exportFame()); } catch (e) { toast('No se pudo exportar: ' + e.message); } };
 $('skfameclr').onclick = async () => { const s = skFx(); if (!s) return; if (!confirm('¿Vaciar el Salón de la fama? Se borran todas las cartas.')) return; await s.clearFame(); toast('Salón de la fama vacío'); };
-function skStatus() { const s = R && R.skel; $('skstatus').textContent = s === 'error' ? 'No se pudo cargar: ' + ((R.skelErr && R.skelErr.message) || '') : s && typeof s === 'object' ? s.status() : 'Cargando…'; }
-function markSkel() { const on = isSkel(cur); $('skbox').hidden = !on; $('hdbox').hidden = on; if (!on) return;
+function skStatus() { const s = R && R.skel, t = s === 'error' ? 'No se pudo cargar: ' + ((R.skelErr && R.skelErr.message) || '') : s && typeof s === 'object' ? s.status() : 'Cargando…';
+  $('skstatus').textContent = t; $('skstat2').textContent = t;
+  const d = s && typeof s === 'object' ? s.det : null; $('skdlg').textContent = d && d.dlg === 'CPU' ? 'Usar la tarjeta gráfica' : 'Usar el procesador';
+  $('skplay').textContent = cur.skGame ? '■ Dejar de jugar' : '▶ Jugar'; $('skstart2').hidden = !cur.skGame; }
+// arriba del todo al entrar en Esqueletos: estado del detector y los botones de arrancar, sin tener que bajar
+$('skretry').onclick = () => { const s = skFx(); if (!s) { if (R && R.skel === 'error') { R.skel = null; toast('Cargando Esqueletos…'); } return; } s.det.tries = 0; s.det.restart(); toast('Reiniciando el detector…'); skStatus(); };
+$('skdlg').onclick = () => { const s = skFx(); if (!s) return; const to = s.det.dlg === 'CPU' ? 'GPU' : 'CPU'; s.det.tries = 0; s.det.restart(to); toast(to === 'CPU' ? 'Detector con el procesador' : 'Detector con la tarjeta gráfica'); skStatus(); };
+$('skplay').onclick = () => { cur.skGame = !cur.skGame; markSkel(); dirty(); };
+$('skstart2').onclick = () => $('skstart').click();
+function markSkel() { const on = isSkel(cur); $('skbox').hidden = !on; $('sktop').hidden = !on; $('hdbox').hidden = on; if (!on) return;
   $('skcoolpfx').checked = (cur.skCoolPfx ?? 1) > 0.5;
   for (const [id, k] of [['skstyles', 'skStyle'], ['skbgs', 'skBg'], ['skaccs', 'skAcc'], ['skmodes', 'skMode'], ['skauras', 'skAura'], ['skcools', 'skCoolFx']]) [...$(id).children].forEach(b => b.classList.toggle('on', +b.dataset.v === Math.round(cur[k] ?? DEFAULTS[k] ?? 0)));
   $('skhands').checked = cur.skHands !== false; $('sklabels').checked = cur.skLabels !== false; $('skgame').checked = !!cur.skGame; $('skauto').checked = cur.skAuto !== false; skStatus(); }
@@ -1461,6 +1469,7 @@ function gestRows() {
   let rows = ['xy1', 'v1', 'h1', 'p2', 'p3', 'v2', 'h2', 'r2', 'r3'].filter(g => sp[g]).map(g => [N[g], sp[g].act === 'mix' ? 'Mezclador de las 4 esquinas (A·B·C·D)' : sp[g].act === 'p3' ? 'Atraer o repeler las partículas' : lab(sp[g])]);
   if (typeof snapOn !== 'undefined' && snapOn) { const sel = snapList().find(q => q.k === snapSel[snapFam()]), free = rows.find(r => r[0] === N.xy1);
     rows = [['1 dedo ↕', 'Menú: elegir el ajuste'], ['1 dedo ↔', 'Cambiar ' + (sel ? '«' + sel.l + '»' : 'el ajuste elegido')]].concat(free ? [['Mantener y arrastrar', free[1]]] : [], rows.filter(r => r[0] !== N.xy1 && r[0] !== N.v1 && r[0] !== N.h1)); }
+  if (typeof ltOn !== 'undefined' && ltOn && ltList().length >= 2) rows.unshift(['Tocar una capa', 'Elegirla · arrastrar: moverla · dos dedos: girarla y cambiar su tamaño'], ['Capa elegida', 'Arriba y abajo en el fondo: opacidad · doble toque: a su sitio · mantener: modo de fusión · tocar el fondo: soltarla']);
   rows.push([N.t2, sp.t2 === 'play' ? 'Reproducir / pausa' : 'Volver a los valores del preset'], [N.t1, 'Mostrar u ocultar los controles']);
   return rows;
 }
@@ -1542,49 +1551,63 @@ function snapList() {
   for (const k of SNAP_IMG) add(PIMG[k]);
   return out;
 }
+// El menú sale en un sitio fijo (el centro de la imagen) y ahí se queda: al mover el dedo arriba y abajo la lista se desliza
+// por debajo de la franja fija del centro, y el ajuste que queda en la franja es el elegido; a los lados, el panel del ajuste
+// muestra cómo sube o baja su valor.
 function snapStart(g) {
   const L = snapList(); if (!L.length) return;
   let i = L.findIndex(q => q.k === snapSel[snapFam()]); if (i < 0) i = 0;
-  const S = gs.snap = { g, L, i0: i, i, selF: i, fx0: gest.b.cx, fy0: gest.b.cy, fx: gest.b.cx, fy: gest.b.cy, off: 0 };
-  if (g === 'v1') { snapHud(); snapDraw(); cancelAnimationFrame(snapRaf); snapRaf = requestAnimationFrame(snapTick); return; }
+  const r = canvas.getBoundingClientRect(), S = gs.snap = { g, L, i0: i, i, selF: i, fy0: gest.b.cy, fy: gest.b.cy, ax: r.left + r.width / 2, ay: r.top + r.height / 2 };
+  clearTimeout(snapHideT); snapDom(); $('snap').className = 'on ' + (g === 'v1' ? 'mv1' : 'mh1');
+  if (g === 'v1') { snapHud(); snapDraw(); return; }
   const q = L[i];
-  if (q.k === '@scrub') { gs.snap = null; gs.slot = { act: 'scrub' }; const vm = vidMode(); gs.base = vm === 'montage' ? lm.player.lastTau : video.currentTime; scrub(0); return; }
-  S.slot = { k: q.k }; gs.base = gval(q.k); showParam(q.k); snapDraw();
+  if (q.k === '@scrub') { gs.snap = null; $('snap').className = ''; gs.slot = { act: 'scrub' }; const vm = vidMode(); gs.base = vm === 'montage' ? lm.player.lastTau : video.currentTime; scrub(0); return; }
+  S.slot = { k: q.k }; gs.base = gval(q.k); S.last = gs.base; showParam(q.k); snapDraw();
 }
 function snapHud() { const q = gs.snap.L[gs.snap.i]; if (q.k[0] === '@') ghud(q.l, '↔'); else showParam(q.k); }
-function snapPick() {
-  const S = gs.snap, n = S.L.length; S.selF = Math.max(0, Math.min(n - 1, S.i0 + (S.fy - S.fy0 + S.off) / SNAP_STEP));
+function snapPick() {   // la lista va con el dedo: bajar el dedo trae los ajustes de arriba a la franja
+  const S = gs.snap, n = S.L.length; S.selF = Math.max(0, Math.min(n - 1, S.i0 - (S.fy - S.fy0) / SNAP_STEP));
   const i = Math.round(S.selF); if (i !== S.i) { S.i = i; snapHud(); try { navigator.vibrate && navigator.vibrate(4); } catch {} }
 }
-// cerca del borde de arriba o de abajo la columna sigue corriendo sola (para listas largas)
-let snapRaf = 0, snapHideT = 0;
-function snapTick() {
-  const S = gs.snap; if (!S || S.g !== 'v1') return;
-  const r = canvas.getBoundingClientRect(), m = 72; let v = 0;
-  if (S.fy < r.top + m) v = -(r.top + m - S.fy) / m; else if (S.fy > r.bottom - m) v = (S.fy - r.bottom + m) / m;
-  if (v) { const a = S.selF; S.off += Math.max(-1, Math.min(1, v)) * 7; snapPick(); if (S.selF === a) S.off -= Math.max(-1, Math.min(1, v)) * 7; snapDraw(); }
-  snapRaf = requestAnimationFrame(snapTick);
+let snapHideT = 0;
+function snapDom() {
+  const el = $('snap'); if (el.firstChild) return;
+  el.innerHTML = '<div class="panel"></div><div class="band"></div><div class="list"></div><div class="val"><div class="vrow"></div><div class="vtrack"><i class="vfill"></i><b class="vknob"></b></div><span class="vnum"></span></div>';
 }
 function snapDraw() {
   const S = gs.snap, el = $('snap'); if (!S) return;
-  // la columna va al lado del dedo que deja más sitio; el nombre, hacia fuera (sin quedar debajo del dedo) y, si es largo, en dos líneas
-  const v1 = S.g === 'v1', gap = v1 ? 46 : -15, rev = S.fx > innerWidth * 0.5, X = rev ? innerWidth - S.fx + gap : S.fx + gap;
-  const room = Math.max(60, (rev ? S.fx - gap : innerWidth - S.fx - gap) - 30 - 9 - 10);
-  const item = (q, sel, y, a) => `<div class="it${sel ? ' sel' : ''}" style="${rev ? 'right' : 'left'}:${Math.round(X)}px;top:${Math.round(y)}px;opacity:${a.toFixed(2)};flex-direction:${rev ? 'row-reverse' : 'row'};text-align:${rev ? 'right' : 'left'}"><span class="bd">${snapL(q.l)}</span><span class="lb" style="max-width:${Math.round(room)}px">${snapEsc(q.l)}</span></div>`;
-  let h = '';
-  if (v1) { const n = S.L.length; for (let i = Math.max(0, S.i - 6); i <= Math.min(n - 1, S.i + 6); i++) h += item(S.L[i], i === S.i, S.fy + (i - S.selF) * SNAP_STEP, Math.max(0, 1 - Math.abs(i - S.selF) / 6.5)); }
-  else h = item(S.L[S.i], true, S.fy0 - 64, 1);   // ajustando: el elegido, encima del dedo; su valor, arriba
-  el.innerHTML = h; el.classList.add('on'); clearTimeout(snapHideT);
+  const w = Math.round(Math.min(innerWidth * 0.86, 440)), X = Math.round(S.ax - w / 2), Y = Math.round(S.ay);
+  const item = (q, sel, y, a) => `<div class="it${sel ? ' sel' : ''}" style="left:${X + 14}px;top:${Math.round(y)}px;opacity:${a.toFixed(2)}"><span class="bd">${snapL(q.l)}</span><span class="lb" style="max-width:${w - 70}px">${snapEsc(q.l)}</span></div>`;
+  if (S.g === 'v1') {
+    el.querySelector('.band').style.cssText = `left:${X}px;top:${Y}px;width:${w}px`; el.querySelector('.panel').style.cssText = `left:${X}px;top:${Y - 4.5 * SNAP_STEP}px;width:${w}px;height:${9 * SNAP_STEP}px`;
+    let h = ''; const n = S.L.length; for (let i = Math.max(0, S.i - 5); i <= Math.min(n - 1, S.i + 5); i++) h += item(S.L[i], i === S.i, Y + (i - S.selF) * SNAP_STEP, Math.max(0, 1 - Math.abs(i - S.selF) / 4.6));
+    el.querySelector('.list').innerHTML = h; return;
+  }
+  // ajustando el valor: el panel fijo con el nombre, la barra (desde el cero si el ajuste va de negativo a positivo) y el número
+  const q = S.L[S.i], p = ALLP[q.k] || q, v = gval(q.k), mn = p.min ?? 0, mx = p.max ?? 1, sp = (mx - mn) || 1;
+  const f = Math.max(0, Math.min(1, (v - mn) / sp)), z = mn < 0 && mx > 0 ? -mn / sp : 0, V = el.querySelector('.val');
+  V.style.left = S.ax + 'px'; V.style.top = Y + 'px';
+  const row = V.querySelector('.vrow'); if (row.dataset.k !== q.k) { row.dataset.k = q.k; row.innerHTML = `<span class="bd">${snapL(q.l)}</span><span class="lb">${snapEsc(q.l)}</span>`; }
+  V.querySelector('.vfill').style.cssText = `left:${(Math.min(f, z) * 100).toFixed(1)}%;width:${(Math.abs(f - z) * 100).toFixed(1)}%`;
+  V.querySelector('.vknob').style.left = (f * 100).toFixed(1) + '%';
+  const dir = v > S.last + 1e-9 ? '▲' : v < S.last - 1e-9 ? '▼' : '', num = V.querySelector('.vnum');
+  num.innerHTML = snapEsc(kfmt(p, v)) + (dir ? `<i class="${dir === '▲' ? 'up' : 'dn'}">${dir}</i>` : ''); S.last = v;
 }
 function snapMove(ev) {
-  const S = gs.snap, [W, H] = gest.size();
+  const S = gs.snap, [, H] = gest.size();
   if (S.g === 'v1') { S.fy = S.fy0 - ev.d * H; snapPick(); }
-  else { S.fx = S.fx0 + ev.d * W; gApply(S.slot, 'h1', ev.d); }
+  else gApply(S.slot, 'h1', ev.d);
   if (ev.type !== 'end') { snapDraw(); return; }
-  cancelAnimationFrame(snapRaf);
-  if (S.g === 'v1') { snapSel[snapFam()] = S.L[S.i].k; store.set('snapSel', snapSel); } else dirty();
+  if (S.g === 'v1') { snapSel[snapFam()] = S.L[S.i].k; store.set('snapSel', snapSel); S.selF = S.i; } else dirty();
   snapDraw(); gs.snap = null; snapHideT = setTimeout(() => $('snap').classList.remove('on'), 700);
 }
+// los botones de arrancar de cada efecto (los principales), arriba del todo de su panel: se ven al entrar sin bajar
+document.querySelectorAll('.pane').forEach(p => { if (p.id === 'p-head' || p.id === 'p-favs') return;
+  const g = [...p.children].find(c => c.classList.contains('tgrid')); if (!g) return;
+  let c = g.nextElementSibling, hd = null;
+  for (let k = 0; c && k < 3; k++, c = c.nextElementSibling) { if (c.tagName === 'H3') { hd = c; continue; } if (c.classList.contains('btns') && c.querySelector('button.primary')) break; if (c.tagName !== 'P') { c = null; break; } }
+  if (!c || !c.classList.contains('btns')) return;
+  const box = document.createElement('div'); box.className = 'topact'; if (hd && hd.nextElementSibling === c) box.append(hd); box.append(c); p.prepend(box); });
 $('snapchk').checked = snapOn;
 $('snapchk').onchange = () => { snapOn = $('snapchk').checked; store.set('snapMenu', snapOn); renderGestList(); };
 addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '') || $('dlg').open) return; if (e.key === 'ArrowRight') selectPreset(curIdx + 1); if (e.key === 'ArrowLeft') selectPreset(curIdx - 1); if (e.key === 'h') document.body.classList.toggle('hidden'); });
@@ -1875,7 +1898,7 @@ const asFile = (b, name) => b ? (b instanceof File ? b : new File([b], b.name ||
 // lo que define la escena (para saber si hay cambios sin guardar)
 function sceneSig() {
   try { const c = { ...mainCur() }; delete c.dirty;
-    return JSON.stringify([c, layers.map(L => L.kind === 'fx' ? [L.kind, curOf(L).name, L.mode, L.opacity, L.visible, L.ctx.input.type] : L.kind === 'video' ? [L.kind, L.file && L.file.size, L.file && L.file.name, L.mode, L.opacity, L.visible, L.fit, L.sound] : L.kind === 'mask' ? [L.kind, L.nodes, L.closed, L.invert, L.width, L.feather, L.visible] : [L.kind, L.mode, L.opacity, L.visible]),
+    return JSON.stringify([c, layers.map(L => L.kind === 'fx' ? [L.kind, curOf(L).name, L.mode, L.opacity, L.visible, L.ctx.input.type, L.xf] : L.kind === 'video' ? [L.kind, L.file && L.file.size, L.file && L.file.name, L.mode, L.opacity, L.visible, L.fit, L.sound, L.xf] : L.kind === 'mask' ? [L.kind, L.nodes, L.closed, L.invert, L.width, L.feather, L.visible] : [L.kind, L.mode, L.opacity, L.visible, L.xf]),
       srcKind, srcKind === 'camera' ? $('cams').value : srcFile && [srcFile.name, srcFile.size], lm.file && [lm.file.size, lm.seed, lm.order, lm.sync, lm.src], [headFront && headFront.size, headSide && headSide.size, headGLB && headGLB.size, headKind, headRot, headFlip, headSrc]]); } catch { return ''; }
 }
 function markSave() { const d = !!curProject && sceneSig() !== savedSig; for (const id of ['save2']) { $(id).classList.toggle('dirty', d); $(id).title = curProject ? 'Guardar «' + curProject.name + '»' + (d ? ' (cambios sin guardar)' : '') : 'Guardar como proyecto'; }
@@ -1894,10 +1917,10 @@ async function captureState() {
     source: srcKind === 'camera' ? { kind: 'camera', id: $('cams').value, label: opt ? opt.textContent : '' } : srcKind === 'file' && srcFile ? { kind: 'file', media: await put(srcFile) } : { kind: 'none' },
     layers: [] };
   for (const L of layers) {
-    if (L.kind === 'main') st.layers.push({ kind: 'main', mode: L.mode, opacity: L.opacity, visible: L.visible });
-    else if (L.kind === 'video') st.layers.push({ kind: 'video', name: L.name, mode: L.mode, opacity: L.opacity, visible: L.visible, fit: L.fit, sound: L.sound, media: await put(L.file) });
+    if (L.kind === 'main') st.layers.push({ kind: 'main', mode: L.mode, opacity: L.opacity, visible: L.visible, xf: L.xf });
+    else if (L.kind === 'video') st.layers.push({ kind: 'video', name: L.name, mode: L.mode, opacity: L.opacity, visible: L.visible, fit: L.fit, sound: L.sound, xf: L.xf, media: await put(L.file) });
     else if (L.kind === 'mask') st.layers.push({ kind: 'mask', nodes: L.nodes, closed: L.closed, invert: L.invert, width: L.width, feather: L.feather, visible: L.visible });
-    else if (L.kind === 'fx') { const fc = clone(curOf(L)); delete fc.dirty; st.layers.push({ kind: 'fx', mode: L.mode, opacity: L.opacity, visible: L.visible, cur: fc, input: { type: L.ctx.input.type, media: L.ctx.input.file ? await put(L.ctx.input.file) : null } }); }
+    else if (L.kind === 'fx') { const fc = clone(curOf(L)); delete fc.dirty; st.layers.push({ kind: 'fx', mode: L.mode, opacity: L.opacity, visible: L.visible, xf: L.xf, cur: fc, input: { type: L.ctx.input.type, media: L.ctx.input.file ? await put(L.ctx.input.file) : null } }); }
   }
   if (lm.file && lm.A) st.long = { media: await put(lm.file), thumbs: await put(await bitmapBlob(lm.A.thumbs), 'tira.webp'), A: { ...lm.A, thumbs: null }, seed: lm.seed, order: lm.order, sync: lm.sync, src: lm.src };
   if (headFront || headGLB) st.head = { front: await put(headFront, 'frente.jpg'), side: await put(headSide, 'perfil.jpg'), glb: await put(headGLB, 'cabeza.glb'), kind: headKind, rot: headRot, flip: headFlip, src: headSrc };
@@ -1929,10 +1952,10 @@ async function openProject(id) {
     // 2) capas y máscaras
     layers.forEach(L => L.kind === 'video' && disposeLayer(L)); layers.forEach(disposeFx); layers = [];
     for (const d of st.layers || []) {
-      if (d.kind === 'main') layers.push(activeL = { id: 'main', kind: 'main', name: 'Efecto principal', mode: d.mode, opacity: d.opacity, visible: d.visible, ctx: {} });
+      if (d.kind === 'main') layers.push(activeL = { id: 'main', kind: 'main', name: 'Efecto principal', mode: d.mode, opacity: d.opacity, visible: d.visible, xf: d.xf, ctx: {} });
       else if (d.kind === 'fx') { const f = d.input && d.input.media ? await media.get(d.input.media) : null; const L = await makeFxLayer(d.input.type, f, all().findIndex(p => p.name === d.cur.name), { ...clone(DEFAULTS), ...d.cur });
-        Object.assign(L, { mode: d.mode, opacity: d.opacity, visible: d.visible }); layers.push(L); }
-      else if (d.kind === 'video') { const f = await media.get(d.media); if (!f) continue; const L = addLayerFromFile(f, true); Object.assign(L, { name: d.name, mode: d.mode, opacity: d.opacity, visible: d.visible, fit: d.fit, sound: d.sound }); if (!L.img) { L.el.muted = !d.sound; } layers.push(L); }
+        Object.assign(L, { mode: d.mode, opacity: d.opacity, visible: d.visible, xf: d.xf }); layers.push(L); }
+      else if (d.kind === 'video') { const f = await media.get(d.media); if (!f) continue; const L = addLayerFromFile(f, true); Object.assign(L, { name: d.name, mode: d.mode, opacity: d.opacity, visible: d.visible, fit: d.fit, sound: d.sound, xf: d.xf }); if (!L.img) { L.el.muted = !d.sound; } layers.push(L); }
       else if (d.kind === 'mask') layers.push({ id: 'M' + (++maskSeq), kind: 'mask', name: 'Máscara', visible: d.visible, nodes: d.nodes, closed: d.closed, invert: d.invert, width: d.width, feather: d.feather });
     }
     if (!layers.some(L => L.kind === 'main')) layers.push(activeL = { id: 'main', kind: 'main', name: 'Efecto principal', mode: 0, opacity: 1, visible: true, ctx: {} });
@@ -2196,6 +2219,102 @@ const q = new URLSearchParams(location.search).get('test');
 const lq = new URLSearchParams(location.search).get('lm');
 if (lq) ready.then(async () => { const pv = new URLSearchParams(location.search).get('p'); if (pv) selectPreset(+pv); hideStart(); const b = await (await fetch(lq)).blob(); await lmLoad(new File([b], lq.split('/').pop(), { type: 'video/mp4' })); });
 if (q) ready.then(async () => { const pv = new URLSearchParams(location.search).get('p'); if (pv) selectPreset(+pv); const b = await (await fetch(q)).blob(); await openFile(new File([b], q, { type: b.type || (q.endsWith('.png') ? 'image/png' : 'video/mp4') })); hideStart(); const pi = new URLSearchParams(location.search).get('p'); if (pi) selectPreset(+pi); });
+
+
+// ---------- capas con los dedos, sobre la imagen ----------
+// Con dos capas o más: tocar algo visible de una capa la elige (se ve su marco). Un dedo la mueve; dos dedos la giran, la
+// agrandan o la achican y la mueven a la vez. Con una capa elegida, arrastrar arriba o abajo sobre el fondo sube o baja su
+// opacidad. Doble toque en la capa: vuelve a su sitio. Mantenerla pulsada: siguiente modo de fusión. Tocar el fondo (o 6 s
+// sin tocar): se suelta y los dedos vuelven a mandar en el efecto.
+var ltOn = store.get('layerTouch', true);
+const LT = { sel: null, ptr: new Map(), mode: null, base: null, moved: 0, t0: 0, lastTap: 0, lastL: null, holdT: 0, idleT: 0 };
+const ltXf = L => L.xf || (L.xf = { x: 0, y: 0, r: 0, s: 1 });
+function ltList() { return layers.filter(L => L.visible && L.kind !== 'mask' && (L.kind !== 'video' || L.w) && (L.kind !== 'fx' || L.outTex)); }
+const ltActive = () => ltOn && gestOn && ltList().length >= 2 && !(cur.view === 'cflow' && cur.cfFinger) && cur.view !== 'world';
+function ltFit(L) { if (L.kind !== 'video') return [0, 0, 1, 1]; const a = L.w / L.h, c = canvas.width / canvas.height; let fw = 1, fh = 1;
+  if (L.fit === 'contain') { if (a > c) fh = c / a; else fw = a / c; } else { if (a > c) fw = a / c; else fh = c / a; } return [(1 - fw) / 2, (1 - fh) / 2, fw, fh]; }
+const ltCv = document.createElement('canvas'); ltCv.width = ltCv.height = 1; const ltX = ltCv.getContext('2d', { willReadFrequently: true });
+function ltPix(L, qx, qy) {
+  try {
+    if (L.kind === 'video') { ltX.clearRect(0, 0, 1, 1); ltX.drawImage(L.el, Math.min(L.w - 1, qx * L.w), Math.min(L.h - 1, (1 - qy) * L.h), 1, 1, 0, 0, 1, 1); const d = ltX.getImageData(0, 0, 1, 1).data; return [d[0] / 255, d[1] / 255, d[2] / 255, d[3] / 255]; }
+    const RA = RM || R, tex = L.outTex || (L.kind === 'main' && RA.outT ? RA.outT.t : null); return tex ? RA.samplePix(tex, qx * canvas.width, qy * canvas.height) : null;
+  } catch (e) { return null; }
+}
+// ¿se ve esa capa en ese punto? Depende del modo de fusión: en los que aclaran, el negro no se ve; en los que oscurecen, el blanco
+function ltShows(L, c) { if (c[3] !== undefined && c[3] < 0.15) return false; const l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11, m = L.mode || 0;
+  if (m >= 1 && m <= 3) return l < 0.9; if ((m >= 4 && m <= 7) || m >= 11) return l > 0.08; if (m >= 8 && m <= 10) return Math.abs(l - 0.5) > 0.08; return true; }
+function ltHit(cx, cy) {
+  const r = canvas.getBoundingClientRect(), ux = (cx - r.left) / r.width, uy = 1 - (cy - r.top) / r.height, asp = canvas.width / canvas.height, vis = ltList();
+  for (const L of vis.slice(0, -1)) {   // la de más abajo es el fondo
+    if (L.opacity < 0.03) continue;
+    const t = L.xf || { x: 0, y: 0, r: 0, s: 1 }, px = (ux - 0.5 - t.x) * asp, py = uy - 0.5 - t.y, c = Math.cos(-t.r), s = Math.sin(-t.r);
+    const f = ltFit(L), qx = ((c * px - s * py) / t.s / asp + 0.5 - f[0]) / f[2], qy = ((s * px + c * py) / t.s + 0.5 - f[1]) / f[3];
+    if (qx < 0 || qx > 1 || qy < 0 || qy > 1) continue;
+    const p = ltPix(L, qx, qy); if (!p || ltShows(L, p)) return L;
+  }
+  return null;
+}
+// marco de la capa elegida (con su nombre, opacidad y modo)
+function ltDraw() {
+  const el = $('lsel'), lb = $('lsell'), L = LT.sel; if (!L || !layers.includes(L)) { el.hidden = lb.hidden = true; LT.sel = null; return; }
+  const r = canvas.getBoundingClientRect(), t = ltXf(L), f = ltFit(L), w = f[2] * r.width * t.s, h = f[3] * r.height * t.s;
+  const cx = r.left + (f[0] + f[2] / 2 + t.x) * r.width, cy = r.top + (1 - (f[1] + f[3] / 2) - t.y) * r.height;
+  el.hidden = false; el.style.cssText = `left:${cx - w / 2}px;top:${cy - h / 2}px;width:${w}px;height:${h}px;transform:rotate(${-t.r}rad)`;
+  // la etiqueta, recta, encima de la caja que ocupa la capa girada
+  const ex = Math.abs(w / 2 * Math.cos(t.r)) + Math.abs(h / 2 * Math.sin(t.r)), ey = Math.abs(w / 2 * Math.sin(t.r)) + Math.abs(h / 2 * Math.cos(t.r));
+  lb.hidden = false; lb.textContent = `${L.name} · ${Math.round(L.opacity * 100)} % · ${BLENDS[L.mode || 0]}`;
+  lb.style.left = Math.max(4, Math.min(innerWidth - 120, cx - ex)) + 'px'; lb.style.top = Math.max(r.top + 4, cy - ey - 30) + 'px';
+}
+function ltSelect(L) { LT.sel = L; ltDraw(); ltIdle();
+  if (L && !store.get('ltHint', false)) { store.set('ltHint', true); toast('Capa elegida: un dedo la mueve, dos dedos la giran y cambian su tamaño; arriba y abajo sobre el fondo, su opacidad. Doble toque: a su sitio. Mantener: modo de fusión. Toca el fondo para soltarla'); } }
+function ltIdle() { clearTimeout(LT.idleT); LT.idleT = setTimeout(() => { if (!LT.ptr.size) ltSelect(null); }, 6000); }
+function ltBase() {   // punto de partida del gesto con los dedos que hay ahora
+  const a = [...LT.ptr.values()], L = LT.sel; LT.base = { xf: L ? { ...ltXf(L) } : null, op: L ? L.opacity : 1, mx: a.reduce((s, p) => s + p.x, 0) / a.length, my: a.reduce((s, p) => s + p.y, 0) / a.length,
+    d: a.length > 1 ? Math.hypot(a[1].x - a[0].x, a[1].y - a[0].y) : 0, ang: a.length > 1 ? Math.atan2(a[1].y - a[0].y, a[1].x - a[0].x) : 0 };
+}
+canvas.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  if (!LT.ptr.size) {
+    if (!ltActive()) { if (LT.sel) ltSelect(null); return; }
+    const L = ltHit(e.clientX, e.clientY);
+    if (L) { if (L !== LT.sel) ltSelect(L); LT.mode = 'move'; }
+    else if (LT.sel) LT.mode = 'opacity';
+    else return;   // nada que tocar: los dedos son para el efecto
+    LT.t0 = performance.now(); LT.moved = 0; LT.downL = L;
+    clearTimeout(LT.holdT); if (L) LT.holdT = setTimeout(() => { if (LT.ptr.size === 1 && LT.moved < 10 && LT.mode === 'move') { L.mode = ((L.mode || 0) + 1) % BLENDS.length; LT.held = true; ltDraw(); renderLayers(); dirty(); toast('Modo de fusión: ' + BLENDS[L.mode]); } }, 600);
+    LT.held = false;
+  } else if (LT.mode === 'opacity' || !LT.sel) return;
+  else LT.mode = 'move';
+  e.stopImmediatePropagation(); try { canvas.setPointerCapture(e.pointerId); } catch {}
+  LT.ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); ltBase(); clearTimeout(LT.idleT);
+}, { capture: true });
+canvas.addEventListener('pointermove', e => {
+  const p = LT.ptr.get(e.pointerId); if (!p) return; e.stopImmediatePropagation();
+  LT.moved += Math.hypot(e.clientX - p.x, e.clientY - p.y); p.x = e.clientX; p.y = e.clientY;
+  const L = LT.sel, B = LT.base, r = canvas.getBoundingClientRect(), a = [...LT.ptr.values()]; if (!L || !B) return;
+  const mx = a.reduce((s, q) => s + q.x, 0) / a.length, my = a.reduce((s, q) => s + q.y, 0) / a.length;
+  if (LT.mode === 'opacity') { L.opacity = Math.max(0, Math.min(1, B.op - (my - B.my) / (r.height * 0.6))); ltDraw(); syncLayerOp(L); return; }
+  const t = ltXf(L); t.x = B.xf.x + (mx - B.mx) / r.width; t.y = B.xf.y - (my - B.my) / r.height;
+  if (a.length > 1 && B.d > 0) { const d = Math.hypot(a[1].x - a[0].x, a[1].y - a[0].y), ang = Math.atan2(a[1].y - a[0].y, a[1].x - a[0].x);
+    t.s = Math.max(0.05, Math.min(8, B.xf.s * d / B.d)); let da = ang - B.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); t.r = B.xf.r - da;
+    if (Math.abs(((t.r % (Math.PI / 2)) + Math.PI / 2) % (Math.PI / 2)) < 0.035) t.r = Math.round(t.r / (Math.PI / 2)) * (Math.PI / 2); }   // se queda recto cerca de 0°, 90°…
+  ltDraw();
+}, { capture: true });
+const ltUp = e => {
+  if (!LT.ptr.has(e.pointerId)) return; e.stopImmediatePropagation(); LT.ptr.delete(e.pointerId); clearTimeout(LT.holdT);
+  if (LT.ptr.size) { ltBase(); return; }
+  const tap = LT.moved < 10 && performance.now() - LT.t0 < 600, L = LT.downL;
+  if (tap && LT.mode === 'opacity') ltSelect(null);   // tocar el fondo: se suelta
+  else if (tap && L && !LT.held) { const now = performance.now();
+    if (LT.lastL === L && now - LT.lastTap < 350) { L.xf = { x: 0, y: 0, r: 0, s: 1 }; toast('Capa a su sitio'); LT.lastTap = 0; } else { LT.lastTap = now; LT.lastL = L; } }
+  LT.mode = null; LT.base = null; ltDraw(); ltIdle(); dirty();
+};
+canvas.addEventListener('pointerup', ltUp, { capture: true }); canvas.addEventListener('pointercancel', ltUp, { capture: true });
+addEventListener('resize', () => { if (LT.sel) ltDraw(); });
+function syncLayerOp(L) { document.querySelectorAll(`[data-id="${L.id}"] .op input[type=range]`).forEach(i => { i.value = L.opacity; const o = i.parentNode.querySelector('output'); if (o) o.textContent = Math.round(L.opacity * 100) + '%'; }); }
+window.__g.layers = () => layers; window.__g.addLayer = f => addLayerFromFile(f); window.__g.lt = () => LT;
+$('ltchk').checked = ltOn;
+$('ltchk').onchange = () => { ltOn = $('ltchk').checked; store.set('layerTouch', ltOn); if (!ltOn) ltSelect(null); };
 
 // ---------- Visuales 2 · índice táctil ----------
 // Cuatro pantallas en fila, de izquierda a derecha: Índice → Entrada → Presets → Visuales. La flecha fija de arriba a la
