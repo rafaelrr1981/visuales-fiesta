@@ -341,6 +341,15 @@ export class Renderer {
   }
   // compone las capas (de abajo arriba) y devuelve el destino final
   // color de un píxel de una textura (0..1), para tocar capas: si bajo el dedo hay algo visible de esa capa
+  // copia reducida (n × n, RGBA de 8 bits, de abajo arriba) de una textura del tamaño de la pantalla
+  sampleGrid(tex, W, H, n) {
+    const gl = this.gl; if (!this.gridFb) { this.gridFb = [gl.createFramebuffer(), gl.createFramebuffer()]; this.gridT = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.gridT); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, n, n); }
+    const [a, b] = this.gridFb; gl.bindFramebuffer(gl.READ_FRAMEBUFFER, a); gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, b); gl.framebufferTexture2D(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.gridT, 0);
+    while (gl.getError()) {} gl.disable(gl.SCISSOR_TEST); gl.blitFramebuffer(0, 0, W, H, 0, 0, n, n, gl.COLOR_BUFFER_BIT, gl.LINEAR); const ok = !gl.getError();
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, b); const o = new Uint8Array(n * n * 4); if (ok) gl.readPixels(0, 0, n, n, gl.RGBA, gl.UNSIGNED_BYTE, o);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, a); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return ok ? o : null;
+  }
   samplePix(tex, px, py) {
     const gl = this.gl, fb = this.pickFb || (this.pickFb = gl.createFramebuffer()); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); let out = null;

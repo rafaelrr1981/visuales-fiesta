@@ -23,7 +23,7 @@ body.pixelart #gl{image-rendering:pixelated}
 .ui{transition:opacity .35s}
 body.hidden .ui{opacity:0;pointer-events:none}
 /* con los menús ocultos no sale ningún texto encima de la imagen (avisos, valores de los gestos ni leyenda) */
-body.hidden .toast,body.hidden #ghud,body.hidden #glegend,body.hidden #snap,body.hidden #lsel,body.hidden #lsell{display:none!important}
+body.hidden .toast,body.hidden #ghud,body.hidden #glegend,body.hidden #snap{display:none!important}
 button,select,input{font:inherit;color:inherit}
 button{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -163,6 +163,13 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 #snap.on{opacity:1;transition:opacity .05s}
 #lsel{position:fixed;z-index:7;pointer-events:none;box-shadow:0 0 0 2px var(--acc),0 0 0 4px rgba(0,0,0,.55),var(--glow);transform-origin:50% 50%}
 #lsell{position:fixed;z-index:7;pointer-events:none;padding:2px 8px;font:400 16px var(--tx);color:#000;background:var(--acc);white-space:nowrap;max-width:80vw;overflow:hidden;text-overflow:ellipsis}
+#lseldel,#lselok{position:fixed;z-index:9;width:48px;height:48px;padding:0;border:0;border-radius:50%;font:700 30px/48px system-ui,sans-serif;text-align:center;color:#fff;background:#e5143c;box-shadow:0 0 0 2px #fff,0 4px 18px rgba(0,0,0,.7);touch-action:manipulation}
+#lselok{background:#0a7d4f;font-size:24px}#lseldel[hidden],#lselok[hidden]{display:none}
+#lring{position:fixed;z-index:8;pointer-events:none;width:120px;height:120px;margin:-60px 0 0 -60px}
+#lring i{position:absolute;inset:0;border-radius:50%;--p:0%;background:conic-gradient(var(--acc) var(--p),rgba(255,255,255,.18) 0);-webkit-mask:radial-gradient(closest-side,transparent 84%,#000 86%);mask:radial-gradient(closest-side,transparent 84%,#000 86%);animation:lring 1.58s linear forwards}
+@property --p{syntax:'<percentage>';inherits:false;initial-value:0%}@keyframes lring{to{--p:100%}}#lring[hidden] i{animation:none}
+#lundo{position:fixed;z-index:9;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 84px);transform:translateX(-50%);display:flex;gap:12px;align-items:center;padding:8px 8px 8px 14px;background:rgba(0,0,0,.88);box-shadow:var(--pxb);color:var(--ink);font:16px var(--tx);max-width:92vw}#lundo[hidden]{display:none}
+#lundo span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lundo button{font:16px var(--tx);padding:8px 14px;border:0;color:#000;background:var(--acc)}
 #bakeprog{height:6px;margin:8px 0 2px;background:rgba(255,255,255,.15)}#bakeprog i{display:block;height:100%;width:0;background:var(--acc);box-shadow:var(--glow);transition:width .25s}
 #bake.live{background:#ff2d55;border-color:#ff2d55;color:#fff}
 #addsrc{min-width:40px;color:var(--acc)}#addsrc.on{background:var(--acc);color:#000}
@@ -1103,10 +1110,10 @@ body.innav .nlayers{display:none}
       <p class="note" id="projnote"></p>
       <h3>Gestos sobre la imagen</h3>
       <label class="chk"><input type="checkbox" id="gestchk" checked> Controlar el efecto con los dedos</label>
-      <label class="chk"><input type="checkbox" id="ltchk" checked> Tocar las capas sobre la imagen: moverlas, girarlas, cambiar su tamaño y su opacidad</label>
+      <label class="chk"><input type="checkbox" id="ltchk" checked> Editar las capas sobre la imagen: mantén el dedo 2 segundos sobre una para elegirla</label>
       <label class="chk"><input type="checkbox" id="snapchk" checked> Menú de deslizar (como Snapseed): un dedo arriba y abajo elige el ajuste, a los lados cambia su valor</label>
       <div class="glist" id="gestlist"></div>
-      <p class="note">Mantén un dedo quieto sobre la imagen para ver esta lista en pantalla.</p>
+      <p class="note">Con una capa elegida: un dedo la mueve, el pellizco cambia su tamaño, tres dedos la giran, dos dedos a los lados cambian su transparencia, la × la elimina y el ✓ la suelta. Doble toque: vuelve a su sitio. Si mantienes el dedo solo un segundo y sueltas, sale en pantalla la lista de gestos del efecto.</p>
       <h3>Profundidad</h3>
       <div class="btns" id="engines"><button data-m="detail">Detalle (Depth Anything)</button><button data-m="fast">Rápido (FastDepth)</button></div>
       <p class="note" id="engine">El modo detalle descarga unos 50 MB la primera vez y luego funciona sin conexión.</p>
@@ -1145,6 +1152,8 @@ body.innav .nlayers{display:none}
 <div id="glegend" class="glist"></div>
 <div id="snap"></div>
 <div id="lsel" hidden></div><div id="lsell" hidden></div>
+<button id="lseldel" type="button" aria-label="Eliminar esta capa" hidden>×</button><button id="lselok" type="button" aria-label="Soltar la capa" hidden>✓</button>
+<div id="lring" hidden><i></i></div><div id="lundo" role="status" hidden><span id="lundot"></span><button id="lundob" type="button">Deshacer</button></div>
 <div class="fahud ui" id="fahud"></div>
 <div class="arhint ui" id="arhint"></div>
 </div>
