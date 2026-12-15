@@ -1149,6 +1149,40 @@ export const V3_LOOKS = [
   ['Pelo', { ...V3L, v3Dir: 1, v3Rows: 150, v3Duty: 0.5, v3Depth: 0, v3Half: 0.8, v3Tip: 0.25, v3Warp: 0.15, v3ColH: 1.9, v3ColN: 0.5, v3ColF: 0.6 }],
   ['Rejilla', { ...V3L, v3Dir: 2, v3Rows: 64, v3Duty: 0.55, v3Depth: 0.05, v3Tip: 1.3, v3Refl: 0.7, v3ColH: 1.7, v3ColN: 0.5 }],
 ];
+// FILAMENTOS (filamentos.js): hilos vectoriales vivos (reacción-difusión + corriente)
+const FLG = { m: 'Materia', c: 'Corriente', l: 'Línea y color', v: 'Cámara', a: 'Música' };
+export const FL_PARAMS = [
+  { g: FLG.m, k: 'flGrow', l: 'Velocidad de crecimiento', min: 1, max: 24, d: 12 },
+  { g: FLG.m, k: 'flFill', l: 'Cuánto se llena', min: 0.2, max: 1, d: 0.7 },
+  { g: FLG.m, k: 'flVoid', l: 'Huecos negros', min: 0, max: 1, d: 0.8 },
+  { g: FLG.m, k: 'flThin', l: 'Adelgazar los hilos', min: -1, max: 1, d: 0 },
+  { g: FLG.m, k: 'flPens', l: 'Trazos que dibujan', min: 0, max: 36, d: 14, step: 1 },
+  { g: FLG.m, k: 'flCam', l: 'Dibujar sobre la cámara', min: 0, max: 1, d: 0 },
+  { g: FLG.m, k: 'flRes', l: 'Finura (filas de cálculo)', min: 320, max: 1280, d: 640, step: 16 },
+  { g: FLG.c, k: 'flFlow', l: 'Velocidad', min: 0, max: 4, d: 1 },
+  { g: FLG.c, k: 'flSwirl', l: 'Remolinos grandes', min: 0, max: 4, d: 1.2 },
+  { g: FLG.c, k: 'flCurl', l: 'Turbulencia', min: 0, max: 4, d: 1 },
+  { g: FLG.c, k: 'flGal', l: 'Giro de galaxia', min: -4, max: 4, d: 0 },
+  { g: FLG.c, k: 'flPull', l: 'Caer al centro', min: -2, max: 2, d: 0 },
+  { g: FLG.c, k: 'flScale', l: 'Tamaño de la turbulencia', min: 0.3, max: 3, d: 1 },
+  { g: FLG.l, k: 'flLine', l: 'Grosor de línea', min: 0.5, max: 6, d: 1.5 },
+  { g: FLG.l, k: 'flNest', l: 'Líneas paralelas', min: 1, max: 4, d: 2 },
+  { g: FLG.l, k: 'flBright', l: 'Brillo de línea', min: 0.2, max: 3, d: 1.15 },
+  { g: FLG.l, k: 'flInner', l: 'Relleno de los hilos', min: 0, max: 1.5, d: 0.1 },
+  { g: FLG.l, k: 'flGlow', l: 'Halo', min: 0, max: 3, d: 0.5 },
+  { g: FLG.l, k: 'flHue', l: 'Desplazar el color', min: 0, max: 1, d: 0 },
+  { g: FLG.l, k: 'flHueSpd', l: 'Cambio de color con el tiempo', min: 0, max: 1, d: 0.08 },
+  { g: FLG.l, k: 'flHueIdx', l: 'Color entre líneas', min: 0, max: 0.5, d: 0.14 },
+  { g: FLG.l, k: 'flMix', l: 'Mezcla de colores', min: 0, max: 2, d: 1 },
+  { g: FLG.l, k: 'flSat', l: 'Saturación de los hilos', min: 0, max: 1, d: 0.85 },
+  { g: FLG.v, k: 'flZoom', l: 'Zoom', min: 0.4, max: 4, d: 1 },
+  { g: FLG.v, k: 'flSpin', l: 'Giro', min: -2, max: 2, d: 0 },
+  { g: FLG.v, k: 'flSym', l: 'Puntas del mandala', min: 2, max: 24, d: 10, step: 1 },
+  { g: FLG.v, k: 'flTilt', l: 'Inclinar el planeta', min: -90, max: 90, d: 18, u: '°' },
+  { g: FLG.a, k: 'flBass', l: 'Graves → corriente', min: 0, max: 3, d: 1 },
+  { g: FLG.a, k: 'flHigh', l: 'Agudos → destello', min: 0, max: 3, d: 1 },
+  { g: FLG.a, k: 'flKick', l: 'Bombo → trazos nuevos', min: 0, max: 3, d: 1 },
+];
 export const PALETTES = {
   Hielo: ['#020611', '#0b3d91', '#18c6c9', '#b9ffcf'],
   Magenta: ['#08001a', '#3a0ca3', '#b5179e', '#ff4d8d'],
@@ -1220,6 +1254,8 @@ for (const p of SKEL_PARAMS) BASE[p.k] = p.d;
 for (const p of DIO_PARAMS) BASE[p.k] = p.d;
 for (const p of V3_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { v3Style: 0, v3Dir: 0, v3Src: 'auto', v3Model: 'casa', v3Pal: 'Neón', v3Full: false });
+for (const p of FL_PARAMS) BASE[p.k] = p.d;
+Object.assign(BASE, { flKind: 0, flView: 0, flPal: 'Arcoíris' });
 Object.assign(BASE, { dioCam: 0, dioTrans: 0, dioAuto: 1, dioClima: 0 });
 Object.assign(BASE, { rgPal: 'Medusa', rgPat: 0, rgWMode: 1, rgABass: 1, rgAMid: 2, rgAHigh: 12 });
 Object.assign(BASE, { skStyle: 0, skBg: 1, skAcc: 0, skHands: true, skLabels: true, skGame: false, skAuto: true, skMode: 0, skAura: 1, skCoolFx: 0, skCoolPfx: 1 });
@@ -1654,6 +1690,14 @@ export const FACTORY = [
     ['Nieve', { dioClima: 3, dioTrans: 7, dioMove: 0.45, dioNight: 0.15 }],
     ['Aurora', { dioClima: 10, dioNight: 1, dioTrans: 5, dioMove: 0.4, bloom: 0.3 }],
   ].map(([n, o]) => ({ name: 'Lugares · ' + n, ...BASE, view: 'dio', bloom: 0.12, vignette: 0.12, grain: 0, chroma: 0, ...o })),
+  // FILAMENTOS: el del vídeo y cinco variaciones que cambian la materia, la forma, la corriente y el color
+  ...[['Hilos vivos', { flSwirl: 1.4, flFill: 0.68, flLine: 1.4, mods: [{ t: 'flSwirl', s: 'low', a: 0.5 }, { t: 'flCurl', s: 'mid', a: 0.35 }, { t: 'flLine', s: 'high', a: 0.2 }] }],
+    ['Mandala de coral', { flKind: 1, flView: 1, flSym: 10, flPal: 'Neón', flNest: 3, flSwirl: 0.5, flSpin: 0.2, flInner: 0.25, mods: [{ t: 'flZoom', s: 'low', a: 0.1 }, { t: 'flSpin', s: 'mid', a: 0.3 }, { t: 'flGlow', s: 'high', a: 0.5 }] }],
+    ['Mitosis', { flKind: 2, flPal: 'Frío', flPens: 30, flNest: 4, flLine: 1.8, flInner: 0.6, flSwirl: 0.25, flCurl: 0.5, flVoid: 0.3, flGlow: 1, mods: [{ t: 'flInner', s: 'low', a: 0.6 }, { t: 'flGrow', s: 'mid', a: 0.4 }, { t: 'flLine', s: 'high', a: 0.2 }] }],
+    ['Planeta de oro', { flKind: 4, flView: 2, flPal: 'Oro', flSpin: 0.4, flSwirl: 0.4, flInner: 0.2, flGlow: 0.8, flVoid: 0.6, flBright: 1.3, mods: [{ t: 'flZoom', s: 'low', a: 0.08 }, { t: 'flGlow', s: 'mid', a: 0.4 }, { t: 'flBright', s: 'high', a: 0.4 }] }],
+    ['Galaxia de fuego', { flPal: 'Fuego', flGal: 2.4, flPull: 0.25, flSwirl: 0.15, flCurl: 0.35, flNest: 1, flLine: 1.3, flBright: 1.3, flPens: 26, mods: [{ t: 'flGal', s: 'low', a: 0.25 }, { t: 'flBright', s: 'mid', a: 0.3 }, { t: 'flLine', s: 'high', a: 0.2 }] }],
+    ['Túnel ácido', { flKind: 3, flView: 3, flPal: 'Ácido', flNest: 3, flSpin: 0.5, flSwirl: 0.6, flGlow: 0.9, flBright: 1.3, mods: [{ t: 'flZoom', s: 'low', a: 0.12 }, { t: 'flSpin', s: 'mid', a: 0.35 }, { t: 'flBright', s: 'high', a: 0.4 }] }],
+  ].map(([n, o]) => ({ name: 'Filamentos · ' + n, ...BASE, view: 'fil', bloom: 0.12, vignette: 0, grain: 0, chroma: 0, palette: n === 'Hilos vivos' ? ['#20e060', '#2a60f0', '#b020e0', '#e02060'] : PALETTES.Hielo, ...o })),
   // LONG MOVIE: cuatro acabados de vídeos de referencia, cada uno con partículas de un motor 3D distinto (se cambia en «Motor 3D»)
   ...[['Goteo tigre', { lmFx: 1, p3Engine: 4, lmPart: 0.22, p3Render: 1, p3Grav: 1.1, p3Turb: 0.35, p3Life: 1.4, p3Size: 0.8, p3Stretch: 3, p3oFlow: 0.9, p3oPost: 0.35, palette: ['#0b2a6e', '#a8007c', '#ff5a08', '#5aea20'],
       mods: [{ t: 'lmDrip', s: 'low', a: 0.6 }, { t: 'lmBands', s: 'mid', a: 0.35 }, { t: 'lmGrain', s: 'high', a: 0.4 }, { t: 'lmPart', s: 'kick', a: 0.5 }] }],
