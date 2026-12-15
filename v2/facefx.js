@@ -685,6 +685,38 @@ vec3 fx(vec2 f){
   float tear = step(0.86, h21(vec2(floor(f.y / (9.0 * px)), floor(t * 14.0)))) * kenv * 14.0 * px * glitch; f.x += tear;
   return sh3(f) + vec3(0.01, 0.012, 0.03) * h21(floor(f / (2.0 * px)) + floor(t * 20.0)); }`,   // la aberración cromática la pone el acabado general (preset: chroma)
 
+// 22 · GAFAS DE ATARDECER (vídeo de referencia): cara negra con los cantos en azul, gorro y camiseta de líneas blancas que
+// suben con el relieve, cuello y chaqueta en arcoíris, y unas gafas con una puesta de sol reflejada. Todo va pegado a la
+// cabeza en 3D (posición en el modelo, G2): al girar, el gorro, la montura y la ropa giran con ella.
+// em = punto medio entre los ojos y tamaño de la cara en el modelo
+shades: `
+uniform vec4 em;
+vec3 hsv(float h, float s, float v){ vec3 p = abs(fract(vec3(h) + vec3(1.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0); return v * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), s); }
+float bx(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+// líneas horizontales que suben con el relieve y se quiebran en pliegues; y = cuánto mide un paso en píxeles
+float zeb(vec2 f, vec4 b, vec3 q, float P, float w, out float ph){ float fold = abs(fract(q.x * 3.1 + 0.35 * vn(vec2(q.y * 2.6, 3.0))) - 0.5) * 0.9 + (vn(vec2(q.x * 7.0, q.y * 2.0 + 5.0)) - 0.5) * 0.9; ph = f.y / P + b.r * hc.z * 0.42 / P * amt + fold * 1.5 * amt + sin(q.x * 14.0 + t * 1.3) * 0.12 * (1.0 + lo * 2.0) - t * 0.35 * spd; float g = min(fwidth(ph), 0.8); return clamp((w - abs(fract(ph) - 0.5)) / max(g, 1e-3) + 0.5, 0.0, 1.0); }
+vec3 sunset(vec2 q, float side){ float H = 0.1 + 0.16 * sin(t * 0.21 + side * 1.4) + 0.1 * vari; float y = q.y - H, sx = q.x - 0.25 * sin(t * 0.17 + side * 2.0), n = vn(vec2(q.x * 3.0 + t * 0.1, q.y * 9.0)); vec3 c;
+  if (y > 0.0) { c = mix(vec3(1.0, 0.72, 0.16), vec3(0.75, 0.1, 0.02), smoothstep(0.0, 0.95, y + (n - 0.5) * 0.25)); c = mix(c, vec3(0.35, 0.02, 0.02), smoothstep(0.55, 1.2, y)); c += vec3(1.0, 0.85, 0.45) * exp(-(sx * sx * 5.0 + y * y * 22.0)) * (1.3 + 0.7 * lo + kenv); c += vec3(1.0, 0.5, 0.1) * 0.35 * smoothstep(0.5, 0.8, n) * smoothstep(0.8, 0.1, y); }
+  else { float rp = vn(vec2(q.x * 6.0, y * 42.0 / (0.35 - y) + t * 1.6)); c = mix(vec3(0.95, 0.3, 0.03), vec3(0.3, 0.03, 0.01), smoothstep(0.0, -0.95, y)); c *= 0.55 + 0.6 * rp; c += vec3(1.0, 0.75, 0.25) * exp(-sx * sx * 14.0) * smoothstep(0.52, 0.8, rp) * smoothstep(-1.0, -0.02, y); }
+  return c; }
+vec3 fx(vec2 f){
+  vec4 a = g0(f), b = g1(f), c = g2(f); if (msk(a) < 0.5) return vec3(0.0);
+  vec3 q = (c.xyz - em.xyz) / em.w, n = nrm(b), col = vec3(0.0); float P = 13.0 * px / lines, ph, back = smoothstep(-0.12, -0.75, q.z), L = lum(a.rgb);
+  float brim = mix(0.335 - 0.32 * q.x * q.x, -0.02, back) + 0.012 * sin(q.x * 9.0), jaw = mix(-0.74, -0.3, smoothstep(-0.12, -0.62, q.z)), fr = pow(1.0 - n.z, 3.0);
+  bool hat = q.y > brim, neck = q.y < jaw && !(q.y < -1.02 + 0.3 * q.x * q.x - 0.12 * max(0.0, -q.z) || abs(q.x) > 0.46);
+  if (hat) { float ln = zeb(f, b, q, P, 0.2 + 0.05 * hi, ph); col = vec3(0.94, 0.95, 1.0) * ln * (0.6 + 0.5 * n.z); float e = abs(q.y - brim); col += vec3(0.25, 0.35, 1.0) * smoothstep(0.022, 0.0, e) * 0.8; }
+  else if (q.y >= jaw) { // cara: negra; la luz azul entra desde abajo y dibuja nariz, labios y barbilla
+    vec2 d = vec2(1.6 * px, 0.0); float lx = lum(g0(f + d.xy).rgb) - lum(g0(f - d.xy).rgb), ly = lum(g0(f + d.yx).rgb) - lum(g0(f - d.yx).rgb), ft = smoothstep(0.1, 0.3, length(vec2(lx, ly)));
+    float und = smoothstep(0.28, 0.85, -n.y) * smoothstep(0.1, -0.16, q.y); vec3 nb = mix(vec3(0.2, 0.26, 1.0), vec3(0.62, 0.45, 1.0), vn(q.xy * 6.0 + t * 0.2)); col = nb * (und * 0.85 + ft * 0.4 * smoothstep(0.1, -0.15, q.y) + fr * 0.55) * (0.8 + 0.5 * mi); col += vec3(0.008, 0.01, 0.03) * (0.5 + L);
+    // gafas: dos cristales de aviador sobre la posición en el modelo, con montura fina y puente
+    float fz = smoothstep(-0.34, -0.2, q.z); vec2 g = vec2(abs(q.x), q.y); vec2 lc = vec2(0.205, -0.035), lp = g - lc; lp.x += 0.1 * lp.y * step(lp.y, 0.0); float dl = bx(lp, vec2(0.158, 0.128), 0.085), w = fwidth(g.x) + fwidth(g.y); float lens = smoothstep(w, -w, dl) * fz, rim = smoothstep(0.016 + w, 0.008, abs(dl - 0.004)) * fz, brd = smoothstep(0.012 + w, 0.004, abs(g.y - 0.035 + g.x * 0.3)) * step(g.x, 0.06) * fz, arm = smoothstep(0.016 + w, 0.006, abs(q.y - 0.02)) * step(0.36, g.x) * step(-0.62, q.z) * (1.0 - fz * step(dl, 0.0));
+    vec3 sun = sunset(vec2((q.x - sign(q.x) * 0.205) / 0.16 * 1.1, (q.y + 0.035) / 0.128), sign(q.x)); sun *= (sign(q.x) > 0.0 ? 1.0 : 0.72) * (0.85 + 0.35 * lo); sun += vec3(1.0, 0.8, 0.6) * smoothstep(0.02, 0.0, abs(lp.x * 0.8 + lp.y - 0.06)) * 0.12; col = mix(col, sun, lens); col = mix(col, vec3(0.3, 0.36, 0.75) * (0.4 + 0.9 * max(n.y, 0.0)), max(rim * 0.9, max(brd, arm * 0.8)) * (1.0 - lens * 0.85)); }
+  else if (neck) { // cuello: arcoíris suave con la sombra de la barbilla en el centro
+    float h = q.x * 1.15 + vn(q.xy * 2.6 + t * 0.13) * 0.75 + t * 0.07 * spd; col = hsv(h, 0.82, 1.0) * (0.35 + 0.75 * n.z); col *= smoothstep(0.02, 0.16, abs(q.x) + 0.1 * vn(vec2(q.y * 9.0, t * 0.2)) - 0.03) ; col *= smoothstep(0.0, 0.07, jaw - q.y); }
+  else { // ropa: camiseta blanca y chaqueta arcoíris con solapas
+    float lap = abs(q.x) - 0.3 - 0.1 * (q.y + 1.2), jk = smoothstep(0.0, 0.012, lap); float ln = zeb(f, b, q, P * 0.8, 0.22 + 0.05 * hi, ph); vec3 wh = vec3(0.86, 0.87, 0.95) * ln * (0.55 + 0.4 * n.z); float h = q.x * 1.5 + vn(vec2(q.x * 4.0, q.y * 1.2 + t * 0.1)) * 0.45 + t * 0.09 * spd; vec3 rb = hsv(h, 0.8, 1.0) * (ln * 0.95 + (1.0 - ln) * 0.3) * (0.5 + 0.6 * n.z); col = mix(wh, rb, jk); col *= 1.0 - 0.85 * smoothstep(0.02, 0.0, abs(lap)); }
+  return col; }`,
+
 // 17 · SYNTHWAVE: la cabeza roja hecha de capas apiladas sobre una rejilla de neón que avanza, columna de partículas
 // y un rótulo de neón que aparece de vez en cuando
 synthwave: `
@@ -835,6 +867,9 @@ FX.ink = { n: 'Tinta partida', slabs: 1, cuts: [-0.37, 0.29], scenes: [
 // manos de neón: cada escena trae dos poses de mano [x, y (en caras, desde el centro de la cara), giro, tamaño, abrir dedos,
 // doblar dedos] y una tercera que cruza por debajo cuando «Variación» pasa de 0,75
 const HAND3 = [0.05, -1.05, 0.15, 1.05, 0.9, 0.2];
+FX.shades = { n: 'Gafas de atardecer', em: 1, scenes: [
+  E(5.0, 0, [1, 0, 0, 0], { yaw: -15, tilt: 2, zoom: 1.2, y: 0.12 }, { ease: 2.6 }), E(4.0, 0, [1, 0, 0, 0], { yaw: 12, tilt: 4, zoom: 1.3, y: 0.08 }, { ease: 2.4 }), E(4.5, 0, [1, 0, 0, 0], { yaw: 24, tilt: -2, zoom: 1.2, y: 0.12 }, { ease: 2.6 }), E(4.0, 0, [1, 0, 0, 0], { yaw: 0, tilt: 7, zoom: 1.5, y: 0.02 }, { ease: 2.4 })],
+  gest: { h1: 'hdYaw', p3: 'fxLines', v2: 'fxAmt', h2: 'fxVar' } };
 FX.hands = { n: 'Manos de neón', hands: 1, scenes: [
   E(5.5, 0, [1, 0, 0, 0], { yaw: -10, tilt: 4, zoom: 1.15 }, { ease: 1.6, hands: [[0.62, 0.12, 0.45, 1.0, 0.85, 0.15], [-0.95, 0.05, -0.35, 0.95, 0.9, 0.1]] }),
   E(5.0, 0, [1, 0, 0, 0], { yaw: 6, tilt: 2, zoom: 1.2 }, { ease: 1.6, hands: [[0.42, 0.98, 1.7, 1.05, 0.95, 0.35], [-0.92, -0.05, -0.25, 0.95, 0.95, 0.15]] }),
@@ -1050,6 +1085,7 @@ export class FaceFX {
     const hs = Math.max(20, Math.hypot(c1[0] - c0[0], c1[1] - c0[1])); gl.uniform3f(u.hc, c0[0], c0[1], hs);
     this.dbg = { hc: [Math.round(c0[0]), Math.round(c0[1]), Math.round(hs)], sc: this.sc, photo: ph, cam: { ...this.cv } };
     const eyes = ph ? this.photo.eyes : (this.head.m.eyes || [[-0.17, -0.03, -0.08], [0.17, -0.03, -0.08]]);
+    if (def.em) gl.uniform4f(u.em, (eyes[0][0] + eyes[1][0]) / 2, (eyes[0][1] + eyes[1][1]) / 2, ph ? (eyes[0][2] + eyes[1][2]) / 2 : 0, un);
     const e0 = this.scr(mt, eyes[0], W, H), e1 = this.scr(mt, eyes[1], W, H), [eL, eR] = e0[0] < e1[0] ? [e0, e1] : [e1, e0];
     gl.uniform4f(u.ex, eL[0], eL[1], eR[0], eR[1]);
     let vc = c0; if (S.vc !== undefined) vc = Array.isArray(S.vc) ? this.scr(mt, ph ? [cen[0] + S.vc[0] * un, cen[1] + S.vc[1] * un, cen[2]] : S.vc, W, H) : S.vc === 0 ? eL : eR;

@@ -32,6 +32,7 @@ const FAM = {
   // un dedo, libre: atrae (o repele) las partículas en 3D; pellizco = distancia de la cámara
   'Esqueletos': { p2: { k: 'skThick', mul: 1 }, p3: { k: 'skNode' }, v2: { k: 'skGlow' }, h2: { k: 'skTrail' } },
   'Partículas 3D': { xy1: { act: 'p3' }, p2: { k: 'p3Dist', mul: 1, inv: 1 }, p3: { k: 'p3Size' }, v2: { k: 'p3Turb' }, h2: { k: 'p3Yaw' } },
+  'Manos': { h1: { k: 'mnHue' }, p2: { k: 'mnCube', mul: 1 }, p3: { k: 'mnThick', mul: 1 }, v2: { k: 'mnRel' }, h2: { k: 'mnLines' } },
   'Filamentos': { h1: { k: 'flHue' }, p2: { k: 'flZoom', mul: 1 }, p3: { k: 'flLine', mul: 1 }, v2: { k: 'flSwirl' }, h2: { k: 'flSpin' } },
   'Vector 3D': { v1: { k: 'v3Elev' }, h1: { k: 'v3Yaw' }, p2: { k: 'v3Zoom', mul: 1 }, p3: { k: 'v3Expl' }, v2: { k: 'v3Elev' }, h2: { k: 'v3Yaw' } },
   'Circuito': { v1: { k: 'crLo', inv: 1 }, h1: { k: 'crDiag' }, p2: { k: 'crCells', mul: 1, inv: 1 }, p3: { k: 'crGlow' }, v2: { k: 'crTrail' }, h2: { k: 'crBoil' } },
@@ -48,7 +49,7 @@ const PHYS = {
 const FLAT_VIEWS = ['camera', 'depth', 'skel'];
 // velocidad principal de cada familia (girar dos dedos)
 const SPEED = { 'Nube 3D': 'orbitSpeed', 'Mesa': 'foldSpeed', 'Mesa 2': 'm2oSync', 'Vectors': 'vSpeed', 'Cuerpo': 'bDrift', 'Flor 3D': 'fNSpeed', 'Estratos': 'sEvo', 'Long Movie': 'lmSpeed',
-  'Cara 3D': 'hdSpin', 'Crecer': 'grSpeed', 'Rostro 3D': 'faSpeed', 'Mosaico LED': 'mzFlow', 'Flujo de color': 'cfFlow', 'Circuito': 'crBoil', 'Create': 'wSpeed', 'Mundos': 'wSpeed', 'Espectro': 'sxRise', 'Sintetizador': 'sySpeed', 'Partículas 3D': 'p3Speed', 'Vector 3D': 'v3Spin', 'Filamentos': 'flFlow' };
+  'Cara 3D': 'hdSpin', 'Crecer': 'grSpeed', 'Rostro 3D': 'faSpeed', 'Mosaico LED': 'mzFlow', 'Flujo de color': 'cfFlow', 'Circuito': 'crBoil', 'Create': 'wSpeed', 'Mundos': 'wSpeed', 'Espectro': 'sxRise', 'Sintetizador': 'sySpeed', 'Partículas 3D': 'p3Speed', 'Vector 3D': 'v3Spin', 'Filamentos': 'flFlow', 'Manos': 'mnSpin' };
 const PHYS_SPEED = { memb: 'meSpeed', pits: 'piSpeed', coral: 'coSpeed', springs: 'spWander', fur: 'fuSpeed', cloth: 'clSpeed' };
 
 // fam: familia del preset; P: el preset; video: 'montage' | 'file' | null según lo que se está reproduciendo

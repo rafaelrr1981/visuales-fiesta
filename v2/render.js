@@ -23,6 +23,7 @@ import { PixelFX } from './pfx.js';
 import { Anillos } from './anillos.js';
 import { Vector3D } from './vec3d.js';
 import { Filamentos } from './filamentos.js';
+import { Manos } from './manos.js';
 import { FS_FX, VS_LINES, FS_LINES, VS_VOX, FS_VOX, FS_SCAN, makeGlyphAtlas } from './fx.js';
 const FS_POST = `#version 300 es
 precision highp float;
@@ -487,7 +488,7 @@ export class Renderer {
   draw(P, W, H, t, layers) {
     const gl = this.gl;
     this.ensureOut(W, H);
-    if (this.grid || P.view === 'head' || P.view === 'world' || P.view === 'spectro' || P.view === 'synth' || P.view === 'p3d' || P.view === 'skel' || P.view === 'dio' || P.view === 'rings' || P.view === 'v3d' || P.view === 'fil') this.drawScene(P, W, H, t);
+    if (this.grid || P.view === 'head' || P.view === 'world' || P.view === 'spectro' || P.view === 'synth' || P.view === 'p3d' || P.view === 'skel' || P.view === 'dio' || P.view === 'rings' || P.view === 'v3d' || P.view === 'fil' || P.view === 'manos') this.drawScene(P, W, H, t);
     else { gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
     const useLayers = layers && layers.some(L => (L.kind === 'video' && L.visible) || (L.maskTex && L.visible)) || (layers && layers.some(L => L.kind === 'main' && (!L.visible || L.opacity < 1 || L.mode || (L.xf && (L.xf.x || L.xf.y || L.xf.r || L.xf.s !== 1)))));
     const src = useLayers ? this.composite([...layers].reverse(), W, H) : this.outT;
@@ -587,6 +588,7 @@ export class Renderer {
     if (P.view === 'p3d') { this.drawP3D(P, W, H, t); return; }
     if (P.view === 'skel') { this.drawSkel(P, W, H, t); return; }
     if (P.view === 'rings') { if (!this.rings) this.rings = new Anillos(this.gl, this); this.rings.draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'manos') { if (!this.manos) this.manos = new Manos(this.gl, this); this.manos.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'fil') { if (!this.fil) this.fil = new Filamentos(this.gl, this); this.fil.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'v3d') { if (!this.v3d) this.v3d = new Vector3D(this.gl, this); this.v3d.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'dio') { if (!this.dio) this.dio = new Diorama(this.gl, this); this.dio.places = this.places || Renderer.places || []; this.dio.draw(P, W, H, t, this.outT); return; }

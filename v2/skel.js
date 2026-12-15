@@ -69,7 +69,7 @@ const fireCol = (t, a) => { const f = Math.min(0.999, Math.max(0, t)) * (FIRE_ST
 // detector lo nota y pasa solo al procesador, y lo recuerda para la próxima vez («vf2.mpDlg»).
 const DLG_KEY = 'vf2.mpDlg', lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const tmo = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what + ': tiempo agotado')), ms))]);
-class Detector {
+export class Detector {
   constructor() { this.state = 'off'; this.err = null; this.dlg = ''; this.ts = 0; this.np = 0; this.fails = 0; this.gen = 0; }
   // 1) descarga (con progreso) el programa de MediaPipe y los modelos, de la app o de sus sitios oficiales; 2) arranca con la
   // tarjeta gráfica (20 s como mucho, ya sin descargas) y si no, con el procesador. Si todo falla, lo vuelve a intentar solo.
@@ -81,7 +81,7 @@ class Detector {
       if (!cdn) { try { V = this.Vl || (this.Vl = await import(abs(MPT + 'vision_bundle.mjs'))); base = abs(MPT); } catch (e) { console.warn('Esqueletos: uso MediaPipe de su web', e); } }
       if (!V) { V = this.Vc || (this.Vc = await import(MPT_CDN + 'vision_bundle.mjs')); base = MPT_CDN; }
       this.V = V; this.base = base;
-      const want = [['wasm/vision_wasm_internal.wasm', 15], ['pose_landmarker_lite.task', 6], ['hand_landmarker.task', 8]], tot = want.reduce((a, w) => a + w[1], 0), got = {};
+      const want = [['wasm/vision_wasm_internal.wasm', 15], ['pose_landmarker_lite.task', 6], ['hand_landmarker.task', 8]].filter(w => !this.onlyHands || !w[0].startsWith('pose')), tot = want.reduce((a, w) => a + w[1], 0), got = {};
       const bytes = this.bytes || (this.bytes = {});
       await Promise.all(want.map(async ([name, wt]) => { if (bytes[name]) { got[name] = wt; return; }
         const off = name.endsWith('.wasm') ? MPT_CDN + name : MODEL_CDN[name], urls = cdn ? [off, abs(MPT + name)] : [abs(MPT + name), off];
@@ -97,7 +97,9 @@ class Detector {
       // la tarjeta gráfica, con tiempo límite (en algunos móviles nunca termina de arrancar); si no, el procesador
       const mkT = (Cls, m, o, d) => { const p = mk(Cls, m, o, d); return d === 'GPU' ? tmo(p, 20000, 'tarjeta gráfica').catch(e => { p.then(x => x.close()).catch(() => {}); throw e; }) : p; };
       if (dlg === 'GPU') globalThis.__mpGpuAt = performance.now();
-      let pose; try { pose = await mkT(V.PoseLandmarker, 'pose_landmarker_lite.task', po, dlg); }
+      // solo manos (preset «Manos»): sin el modelo de cuerpo, así va más rápido
+      let pose = null; if (this.onlyHands) { try { const h = await mkT(V.HandLandmarker, 'hand_landmarker.task', ho, dlg); if (gen !== this.gen) { h.close(); return; } this.hands = h; } catch (e) { const other = dlg === 'CPU' ? 'GPU' : 'CPU'; this.hands = await mkT(V.HandLandmarker, 'hand_landmarker.task', ho, other); dlg = other; lsSet(DLG_KEY, dlg); } this.pose = null; this.dlg = dlg; this.np = maxP; this.fails = 0; this.readyAt = performance.now(); this.state = 'ready'; this.tries = 0; this.err = null; return; }
+      try { pose = await mkT(V.PoseLandmarker, 'pose_landmarker_lite.task', po, dlg); }
       catch (e) { const other = dlg === 'CPU' ? 'GPU' : 'CPU'; console.warn('Esqueletos: no arranca con', dlg, '→', other, e); this.firstErr = e; pose = await mkT(V.PoseLandmarker, 'pose_landmarker_lite.task', po, other); dlg = other; lsSet(DLG_KEY, dlg); }
       let hands = null; try { hands = await mkT(V.HandLandmarker, 'hand_landmarker.task', ho, dlg); } catch (e) { console.warn('Esqueletos: manos no disponibles', e); }
       if (gen !== this.gen) { try { pose.close(); hands && hands.close(); } catch {} return; }   // otro arranque más nuevo ganó
@@ -128,7 +130,7 @@ class Detector {
 }
 
 // ---------- filtro One Euro (quita el temblor sin retrasar los movimientos rápidos) ----------
-class Euro {
+export class Euro {
   constructor(n, minCut = 1.2, beta = 0.6) { this.x = new Float32Array(n); this.dx = new Float32Array(n); this.ok = false; this.minCut = minCut; this.beta = beta; }
   f(src, dt, smooth = 0.5) {
     if (!this.ok) { this.x.set(src); this.dx.fill(0); this.ok = true; return this.x; }

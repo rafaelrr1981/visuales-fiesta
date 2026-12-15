@@ -1183,6 +1183,21 @@ export const FL_PARAMS = [
   { g: FLG.a, k: 'flHigh', l: 'Agudos → destello', min: 0, max: 3, d: 1 },
   { g: FLG.a, k: 'flKick', l: 'Bombo → trazos nuevos', min: 0, max: 3, d: 1 },
 ];
+// MANOS (manos.js): las manos que ve la cámara, en rayos X o en líneas arcoíris
+const MNG = { m: 'Manos', l: 'Líneas y huesos', c: 'Poliedro', i: 'Imagen' };
+export const MN_PARAMS = [
+  { g: MNG.m, k: 'mnThick', l: 'Grosor de la mano', min: 0.6, max: 1.8, d: 1 },
+  { g: MNG.m, k: 'mnArm', l: 'Antebrazo', min: 0.3, max: 5, d: 2.4 },
+  { g: MNG.m, k: 'mnSmooth', l: 'Suavizado del movimiento', min: 0, max: 1, d: 0.4 },
+  { g: MNG.l, k: 'mnLines', l: 'Cantidad de líneas', min: 0.4, max: 3, d: 1 },
+  { g: MNG.l, k: 'mnLw', l: 'Grosor de línea', min: 0.2, max: 2, d: 1 },
+  { g: MNG.l, k: 'mnRel', l: 'Relieve', min: 0, max: 3, d: 1 },
+  { g: MNG.l, k: 'mnHue', l: 'Velocidad del arcoíris', min: -1, max: 1, d: 0.12 },
+  { g: MNG.c, k: 'mnCube', l: 'Tamaño del poliedro', min: 0, max: 2, d: 1 },
+  { g: MNG.c, k: 'mnSpin', l: 'Giro del poliedro', min: -4, max: 4, d: 1 },
+  { g: MNG.i, k: 'mnCam', l: 'Ver la cámara detrás', min: 0, max: 1, d: 0 },
+  { g: MNG.i, k: 'mnLed', l: 'Pantalla de LED', min: 0, max: 1, d: 0 },
+];
 export const PALETTES = {
   Hielo: ['#020611', '#0b3d91', '#18c6c9', '#b9ffcf'],
   Magenta: ['#08001a', '#3a0ca3', '#b5179e', '#ff4d8d'],
@@ -1256,6 +1271,8 @@ for (const p of V3_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { v3Style: 0, v3Dir: 0, v3Src: 'auto', v3Model: 'casa', v3Pal: 'Neón', v3Full: false });
 for (const p of FL_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { flKind: 0, flView: 0, flPal: 'Arcoíris' });
+for (const p of MN_PARAMS) BASE[p.k] = p.d;
+Object.assign(BASE, { mnStyle: 0 });
 Object.assign(BASE, { dioCam: 0, dioTrans: 0, dioAuto: 1, dioClima: 0 });
 Object.assign(BASE, { rgPal: 'Medusa', rgPat: 0, rgWMode: 1, rgABass: 1, rgAMid: 2, rgAHigh: 12 });
 Object.assign(BASE, { skStyle: 0, skBg: 1, skAcc: 0, skHands: true, skLabels: true, skGame: false, skAuto: true, skMode: 0, skAura: 1, skCoolFx: 0, skCoolPfx: 1 });
@@ -1477,6 +1494,7 @@ export const FACTORY = [
   { name: 'Cara · Calavera digital', ...FXB, hdFx: 'skull', hdSwing: 8, hdLAz: -10, hdLEl: 20, bloom: 0.3, chroma: 0.2, vignette: 0.2 },
   { name: 'Cara · Synthwave', ...FXB, hdFx: 'synthwave', hdSpin: 14, bloom: 0.75, vignette: 0.2, fxStr: 'LEA-FAR' },
   { name: 'Cara · Cebra de mármol', ...FXB, hdFx: 'zebra', hdLAz: -40, hdLEl: 35, bloom: 0.1, vignette: 0.35, grain: 0.05 },
+  { name: 'Cara · Gafas de atardecer', ...FXB, hdFx: 'shades', hdLAz: -20, hdLEl: 40, bloom: 0.22, vignette: 0, mods: [{ t: 'fxAmt', s: 'low', a: 0.25 }, { t: 'fxVar', s: 'mid', a: 0.4 }, { t: 'bloom', s: 'high', a: 0.2 }] },
   { name: 'Cara · Manos de neón', ...FXB, hdFx: 'hands', fxVar: 0.5, hdLAz: -25, hdLEl: 25, bloom: 0.5, chroma: 0.35, vignette: 0.15 },
   // CRECIMIENTO (organismos que crecen con la música)
   { name: 'Crecer · Raíces', ...BASE, view: 'grow', grPat: 0, grPal: 'Hueso', bloom: 0.35, vignette: 0.25 },
@@ -1690,6 +1708,11 @@ export const FACTORY = [
     ['Nieve', { dioClima: 3, dioTrans: 7, dioMove: 0.45, dioNight: 0.15 }],
     ['Aurora', { dioClima: 10, dioNight: 1, dioTrans: 5, dioMove: 0.4, bloom: 0.3 }],
   ].map(([n, o]) => ({ name: 'Lugares · ' + n, ...BASE, view: 'dio', bloom: 0.12, vignette: 0.12, grain: 0, chroma: 0, ...o })),
+  // MANOS en directo: las de la cámara, una en rayos X y otra de líneas, con el poliedro de luz en medio
+  ...[['Rayos X y arcoíris', { mods: [{ t: 'mnCube', s: 'low', a: 0.25 }, { t: 'mnRel', s: 'mid', a: 0.4 }, { t: 'mnLw', s: 'high', a: 0.35 }] }],
+    ['Rayos X', { mnStyle: 1, mnCube: 0, mnCam: 0.12, mods: [{ t: 'bloom', s: 'low', a: 0.2 }, { t: 'mnThick', s: 'kick', a: 0.12 }] }],
+    ['Arcoíris', { mnStyle: 2, mnCube: 0.9, mnLines: 1.3, mods: [{ t: 'mnRel', s: 'low', a: 0.5 }, { t: 'mnHue', s: 'mid', a: 0.3 }, { t: 'mnLw', s: 'high', a: 0.35 }] }],
+  ].map(([n, o]) => ({ name: 'Manos · ' + n, ...BASE, view: 'manos', bloom: 0.16, vignette: 0, grain: 0, chroma: 0, palette: ['#000000', '#8a80ff', '#20e0a0', '#ff30c0'], ...o })),
   // FILAMENTOS: el del vídeo y cinco variaciones que cambian la materia, la forma, la corriente y el color
   ...[['Hilos vivos', { flSwirl: 1.4, flFill: 0.68, flLine: 1.4, mods: [{ t: 'flSwirl', s: 'low', a: 0.5 }, { t: 'flCurl', s: 'mid', a: 0.35 }, { t: 'flLine', s: 'high', a: 0.2 }] }],
     ['Mandala de coral', { flKind: 1, flView: 1, flSym: 10, flPal: 'Neón', flNest: 3, flSwirl: 0.5, flSpin: 0.2, flInner: 0.25, mods: [{ t: 'flZoom', s: 'low', a: 0.1 }, { t: 'flSpin', s: 'mid', a: 0.3 }, { t: 'flGlow', s: 'high', a: 0.5 }] }],
