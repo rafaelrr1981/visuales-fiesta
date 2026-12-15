@@ -27,6 +27,8 @@ import { Techotree } from './techotree.js';
 import { Manos } from './manos.js';
 import { Part3 } from './part3.js';
 import { FS_FX, VS_LINES, FS_LINES, VS_VOX, FS_VOX, FS_SCAN, makeGlyphAtlas } from './fx.js';
+// efectos que se dibujan solos, sin cámara ni vídeo: la única lista (aquí, en el bucle de app.js y en el director)
+export const SOLOS = new Set(['head', 'world', 'spectro', 'synth', 'p3d', 'dio', 'rings', 'v3d', 'fil', 'techo', 'manos', 'part3']);
 const FS_POST = `#version 300 es
 precision highp float;
 uniform sampler2D O; uniform sampler2D V; uniform vec2 res; uniform float t; uniform vec4 fit; uniform float mirror, bgReal;
@@ -499,7 +501,7 @@ export class Renderer {
   draw(P, W, H, t, layers) { if (this.part3 && P.view !== 'part3') this.part3.sleep(t);
     const gl = this.gl;
     this.ensureOut(W, H);
-    if (this.grid || P.view === 'head' || P.view === 'world' || P.view === 'spectro' || P.view === 'synth' || P.view === 'p3d' || P.view === 'skel' || P.view === 'dio' || P.view === 'rings' || P.view === 'v3d' || P.view === 'fil' || P.view === 'manos' || P.view === 'part3') this.drawScene(P, W, H, t);
+    if (this.grid || P.view === 'skel' || SOLOS.has(P.view)) this.drawScene(P, W, H, t);
     else { gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
     const useLayers = layers && layers.some(L => (L.kind === 'video' && L.visible) || (L.maskTex && L.visible)) || (layers && layers.some(L => L.kind === 'main' && (!L.visible || L.opacity < 1 || L.mode || (L.xf && (L.xf.x || L.xf.y || L.xf.r || L.xf.s !== 1)))));
     const src = useLayers ? this.composite([...layers].reverse(), W, H) : this.outT;
