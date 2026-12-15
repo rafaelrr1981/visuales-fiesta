@@ -21,11 +21,12 @@ import { World } from './worlds.js';
 import { Diorama } from './diorama.js';
 import { PixelFX } from './pfx.js';
 import { Anillos } from './anillos.js';
+import { Vector3D } from './vec3d.js';
 import { FS_FX, VS_LINES, FS_LINES, VS_VOX, FS_VOX, FS_SCAN, makeGlyphAtlas } from './fx.js';
 const FS_POST = `#version 300 es
 precision highp float;
 uniform sampler2D O; uniform sampler2D V; uniform vec2 res; uniform float t; uniform vec4 fit; uniform float mirror, bgReal;
-uniform float contrast, sat, hue, temp, gammaOut, bloom, chroma, vignette, grain, strobe, invert, kaleido, master, black;
+uniform vec4 cam, cam2; uniform float contrast, sat, hue, temp, gammaOut, bloom, chroma, vignette, grain, strobe, invert, kaleido, master, black;
 out vec4 o;
 float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 vec3 samp(vec2 uv){
@@ -34,6 +35,9 @@ vec3 samp(vec2 uv){
 }
 void main(){
   vec2 uv = gl_FragCoord.xy / res;
+  if (cam.w > 1.0) { // cámara con los graves: zoom, desplazamiento, giro y perspectiva (como mover una cámara delante de la imagen)
+    vec2 q = uv - 0.5; q.x *= res.x / res.y; float w = 1.0 + q.x * cam2.x + q.y * cam2.y, cs = cos(cam.z), sn = sin(cam.z);
+    q = mat2(cs, -sn, sn, cs) * (q / w / cam.w) + cam.xy; q.x *= res.y / res.x; uv = clamp(q + 0.5, 0.001, 0.999); }
   if (kaleido >= 2.0) { // simetría caleidoscópica
     vec2 c = uv - 0.5; c.x *= res.x / res.y; float r = length(c), a = atan(c.y, c.x);
     float seg = 6.2831853 / kaleido; a = mod(a, seg); a = abs(a - seg * 0.5);
@@ -382,9 +386,15 @@ export class Renderer {
     gl.uniform1f(u.contrast, P.contrast); gl.uniform1f(u.sat, P.saturation); gl.uniform1f(u.hue, P.hue * Math.PI / 180); gl.uniform1f(u.temp, P.temp);
     gl.uniform1f(u.gammaOut, P.gammaOut); gl.uniform1f(u.black, P.mesa || P.mesa2 ? 0 : P.black || 0); gl.uniform1f(u.bloom, P.bloom); gl.uniform1f(u.chroma, P.chroma); gl.uniform1f(u.vignette, P.vignette);
     gl.uniform1f(u.grain, P.grain); gl.uniform1f(u.strobe, P.strobe * (P.lv ? P.lv[3] : 0)); gl.uniform1f(u.invert, P.invert);
+    { const c = P.view === 'v3d' ? null : this.camFx(P, t); gl.uniform4f(u.cam, c ? c.x : 0, c ? c.y : 0, c ? c.r : 0, c ? c.z : 1); gl.uniform4f(u.cam2, c ? c.yaw : 0, c ? c.pit : 0, 0, 0); }
     gl.uniform1f(u.kaleido, Math.round(P.kaleido)); gl.uniform1f(u.master, P.master);
     this.quad(this.pPost, dst, W, H);
   }
+  // temblor y zoom de cámara con los graves: sube rápido con el golpe y vuelve solo a su sitio. Con silencio no hace nada
+  camFx(P, t) { const sh = P.camShake || 0, zm = P.camZoom || 0, lv = P.lv; const C = this.camS ||= { e: 0, k: 0, t }; const dt = Math.min(0.1, Math.max(0, t - C.t)); C.t = t; if (!lv || (sh < 0.002 && zm < 0.002)) { C.e = C.k = 0; return null; }
+    const b = Math.pow(Math.min(1, lv[0] || 0), 1.4); C.e += (b - C.e) * Math.min(1, dt * (b > C.e ? 22 : 5)); C.k += ((lv[3] || 0) - C.k) * Math.min(1, dt * ((lv[3] || 0) > C.k ? 30 : 7)); const e = C.e * 0.7 + C.k * 0.5; if (e < 0.004) return null;
+    const n = (a, s) => Math.sin(t * a + s) * 0.6 + Math.sin(t * a * 1.73 + s * 2.1) * 0.4, A = sh * e, x = n(41, 0.3) * A * 0.011, y = n(47, 1.9) * A * 0.011, r = n(31, 4.2) * A * 0.009, yaw = n(13, 2.2) * A * 0.09, pit = n(11, 5.1) * A * 0.09;
+    return { x, y, r, yaw, pit, e, z: 1.0005 + zm * e * 0.13 + A * 0.075 }; }
   uploadVideo(el, w, h) {
     const gl = this.gl; this.video = this.vidRaw; gl.bindTexture(gl.TEXTURE_2D, this.vidRaw);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
@@ -471,11 +481,12 @@ export class Renderer {
     if (P.view === 'fluid' || P.view === 'particles') this.sim.onFrame(P);
   }
 
+  ensureHead() { if (!this.head) this.head = new Head3D(this.gl, this); return this.head; }
   coverFit(W, H) { const vAsp = this.vw / this.vh, cAsp = W / H; let fw = 1, fh = 1; if (vAsp > cAsp) fw = vAsp / cAsp; else fh = cAsp / vAsp; return [(1 - fw) / 2, (1 - fh) / 2, fw, fh]; }
   draw(P, W, H, t, layers) {
     const gl = this.gl;
     this.ensureOut(W, H);
-    if (this.grid || P.view === 'head' || P.view === 'world' || P.view === 'spectro' || P.view === 'synth' || P.view === 'p3d' || P.view === 'skel' || P.view === 'dio' || P.view === 'rings') this.drawScene(P, W, H, t);
+    if (this.grid || P.view === 'head' || P.view === 'world' || P.view === 'spectro' || P.view === 'synth' || P.view === 'p3d' || P.view === 'skel' || P.view === 'dio' || P.view === 'rings' || P.view === 'v3d') this.drawScene(P, W, H, t);
     else { gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
     const useLayers = layers && layers.some(L => (L.kind === 'video' && L.visible) || (L.maskTex && L.visible)) || (layers && layers.some(L => L.kind === 'main' && (!L.visible || L.opacity < 1 || L.mode || (L.xf && (L.xf.x || L.xf.y || L.xf.r || L.xf.s !== 1)))));
     const src = useLayers ? this.composite([...layers].reverse(), W, H) : this.outT;
@@ -575,6 +586,7 @@ export class Renderer {
     if (P.view === 'p3d') { this.drawP3D(P, W, H, t); return; }
     if (P.view === 'skel') { this.drawSkel(P, W, H, t); return; }
     if (P.view === 'rings') { if (!this.rings) this.rings = new Anillos(this.gl, this); this.rings.draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'v3d') { if (!this.v3d) this.v3d = new Vector3D(this.gl, this); this.v3d.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'dio') { if (!this.dio) this.dio = new Diorama(this.gl, this); this.dio.places = this.places || Renderer.places || []; this.dio.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'long') { if (!this.long) this.long = new LongMovie(gl, this); this.long.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'grow') { if (!this.grow) this.grow = new Growth(gl, this); this.grow.draw(P, W, H, t, this.outT); return; }

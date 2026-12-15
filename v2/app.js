@@ -3,6 +3,9 @@ import { HAIR_SEX, HAIR_STYLES, HAIR_DEF } from './hair.js';
 import { RemoteCams } from './remote.js';
 import { Places, makePlace, STYLES, styleOpts, learnStyle, thumb } from './lugares.js';
 import { CLIMAS } from './diorama.js';
+import { Bandas } from './bandas.js';
+import { V3, V3_STYLES, V3_DIRS, V3_SRCS, V3_PALS, V3_PAL_NAMES, v3SetPhoto, v3SetGLB } from './vec3d.js';
+import { V3_PARAMS, V3_LOOKS } from './presets.js';
 import { RG_PALS, RG_PAL_NAMES, RG_PATS, RG_WMODES, RG_AUD } from './anillos.js';
 import { FM_AUD } from './facefx.js';
 import { CLIMA, RAFAGAS, TRANSICIONES } from './pfx.js';
@@ -214,7 +217,7 @@ function icoSVG(n) { const R = ICONS[n]; if (!R) return ''; let d = '';
 function iconize(root = document) { root.querySelectorAll('[data-ico]').forEach(b => { if (b.dataset.icoDone === b.dataset.ico) return; b.innerHTML = icoSVG(b.dataset.ico); b.dataset.icoDone = b.dataset.ico; if (!b.title && b.getAttribute('aria-label')) b.title = b.getAttribute('aria-label'); }); }
 iconize();
 function rememberTab() { try { for (const b of document.querySelectorAll('.tabs button[data-sec=fx]')) { const pane = $('p-' + b.dataset.tab), el = plistOf(cur); if (pane && el && pane.contains(el)) { tabPre[b.dataset.tab] = cur.name; store.set('tabPre', tabPre); break; } } } catch {} }
-function presetName() { $('pname').textContent = cur.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas) · /, '') + (cur.dirty ? ' •' : ''); markFav(); rememberTab(); }
+function presetName() { $('pname').textContent = cur.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas|Vector 3D) · /, '') + (cur.dirty ? ' •' : ''); markFav(); rememberTab(); }
 // ---------- favoritos: corazón junto al nombre del efecto abierto ----------
 let favs = store.get('favs', []);
 const HEART_ON = 'M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z';
@@ -238,7 +241,7 @@ function selectPreset(i) {
   requestAnimationFrame(() => { const c = document.querySelector('.pane.on .tcard.on'); if (c && !$('sheet').classList.contains('closed')) c.scrollIntoView({ block: 'nearest' }); });
   if (cur.view.startsWith('ar-') && !inAR && typeof inAR !== 'undefined') toast('Efecto AR: pulsa «AR» y mueve el móvil por la sala'); store.set('last', curIdx);
 }
-function refreshUI() { thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; try { renderGestList(); } catch {} try { markSynth(); } catch {} try { syncFxPane(); } catch {} try { markRings(); } catch {} try { markMesh(); } catch {} try { renderLayers(); navSync(); } catch {} try { markP3D(); } catch {} try { markSkel(); } catch {} try { markDio(); } catch {} }
+function refreshUI() { thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; try { renderGestList(); } catch {} try { markSynth(); } catch {} try { syncFxPane(); } catch {} try { markRings(); } catch {} try { markMesh(); } catch {} try { renderLayers(); navSync(); } catch {} try { markP3D(); } catch {} try { markV3(); if (isV3(cur)) v3Restore(); } catch {} try { markSkel(); } catch {} try { markDio(); } catch {} }
 // miniaturas: las de fábrica vienen hechas (thumbs/); las tuyas se capturan solas de la pantalla al usarlas
 const slug = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 let liveThumbs = store.get('thumbs', {});
@@ -262,19 +265,20 @@ const isSpectro = p => p.view === 'spectro';
 const isSynth = p => p.view === 'synth';
 const isP3D = p => p.view === 'p3d';
 const isDio = p => p.view === 'dio';
+const isV3 = p => p.view === 'v3d';
 const isMesa = p => !!p.mesa && !(p.view || '').startsWith('ar-') && !isVec(p);
-const FAMS = ['Nube 3D', 'Mesa', 'Mesa 2', 'Vectors', 'Cuerpo', 'Flor 3D', 'Estratos', 'Long Movie', 'Cara 3D', 'Crecer', 'Rostro 3D', 'Física', 'Mosaico LED', 'Flujo de color', 'Circuito', 'Create', 'Mundos', 'Espectro', 'Sintetizador', 'Partículas 3D', 'Lugares'];
-function famOf(p) { return isDio(p) ? 'Lugares' : isP3D(p) ? 'Partículas 3D' : isSynth(p) ? 'Sintetizador' : isSpectro(p) ? 'Espectro' : isCreate(p) ? 'Create' : isWorld(p) ? 'Mundos' : isCirc(p) ? 'Circuito' : isLong(p) ? 'Long Movie' : isHead(p) ? 'Cara 3D' : isGrow(p) ? 'Crecer' : isFace(p) ? 'Rostro 3D' : isPhys(p) ? 'Física' : isMosaic(p) ? 'Mosaico LED' : isCflow(p) ? 'Flujo de color' : isStrata(p) ? 'Estratos' : isFlor(p) ? 'Flor 3D' : isBody(p) ? 'Cuerpo' : isM2(p) ? 'Mesa 2' : isVec(p) ? 'Vectors' : isMesa(p) ? 'Mesa' : 'Nube 3D'; }
+const FAMS = ['Nube 3D', 'Mesa', 'Mesa 2', 'Vectors', 'Cuerpo', 'Flor 3D', 'Estratos', 'Long Movie', 'Cara 3D', 'Crecer', 'Rostro 3D', 'Física', 'Mosaico LED', 'Flujo de color', 'Circuito', 'Create', 'Mundos', 'Espectro', 'Sintetizador', 'Partículas 3D', 'Vector 3D', 'Lugares'];
+function famOf(p) { return isV3(p) ? 'Vector 3D' : isDio(p) ? 'Lugares' : isP3D(p) ? 'Partículas 3D' : isSynth(p) ? 'Sintetizador' : isSpectro(p) ? 'Espectro' : isCreate(p) ? 'Create' : isWorld(p) ? 'Mundos' : isCirc(p) ? 'Circuito' : isLong(p) ? 'Long Movie' : isHead(p) ? 'Cara 3D' : isGrow(p) ? 'Crecer' : isFace(p) ? 'Rostro 3D' : isPhys(p) ? 'Física' : isMosaic(p) ? 'Mosaico LED' : isCflow(p) ? 'Flujo de color' : isStrata(p) ? 'Estratos' : isFlor(p) ? 'Flor 3D' : isBody(p) ? 'Cuerpo' : isM2(p) ? 'Mesa 2' : isVec(p) ? 'Vectors' : isMesa(p) ? 'Mesa' : 'Nube 3D'; }
 function thumbOf(p) { return liveThumbs[p.name] || (p.factory && !(p.view || '').startsWith('ar-') ? 'thumbs/' + slug(p.name) + '.webp' : ''); }
-function plistOf(p) { return isDio(p) ? $('dioplist') : isP3D(p) ? $('p3plist') : isSynth(p) ? $('syplist') : isSpectro(p) ? $('sxplist') : isCreate(p) ? $('cplist') : isWorld(p) ? $('wplist') : isCirc(p) ? $('crplist') : isLong(p) ? $('lmplist') : isHead(p) ? $('hdplist') : isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist'); }
+function plistOf(p) { return isV3(p) ? $('v3plist') : isDio(p) ? $('dioplist') : isP3D(p) ? $('p3plist') : isSynth(p) ? $('syplist') : isSpectro(p) ? $('sxplist') : isCreate(p) ? $('cplist') : isWorld(p) ? $('wplist') : isCirc(p) ? $('crplist') : isLong(p) ? $('lmplist') : isHead(p) ? $('hdplist') : isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist'); }
 function renderPresetList() {
-  const list = all(), favCards = [], lib = {}; $('favlist').innerHTML = ''; $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = ''; $('grplist').innerHTML = ''; $('hdplist').innerHTML = ''; $('lmplist').innerHTML = ''; $('crplist').innerHTML = ''; $('wplist').innerHTML = ''; $('sxplist').innerHTML = ''; $('dioplist').innerHTML = '';
+  const list = all(), favCards = [], lib = {}; $('favlist').innerHTML = ''; $('v3plist').innerHTML = ''; $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = ''; $('grplist').innerHTML = ''; $('hdplist').innerHTML = ''; $('lmplist').innerHTML = ''; $('crplist').innerHTML = ''; $('wplist').innerHTML = ''; $('sxplist').innerHTML = ''; $('dioplist').innerHTML = '';
   list.forEach((p, i) => {
     const b = document.createElement('button'); b.className = 'tcard' + (i === curIdx ? ' on' : ''); b.setAttribute('aria-label', p.name);
     const th = thumbOf(p);
     if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.onerror = () => im.remove(); b.appendChild(im); }
     else { const s = document.createElement('div'); s.className = 'tsw'; p.palette.forEach(c => { const x = document.createElement('b'); x.style.background = c; s.appendChild(x); }); b.appendChild(s); }
-    const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
+    const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas|Vector 3D) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
     if (isFav(p.name)) b.classList.add('isfav');
     b.onclick = () => selectPreset(i);
     if (isFav(p.name)) { const f = b.cloneNode(true); f.onclick = () => selectPreset(i); favCards[favs.indexOf(p.name)] = f; }
@@ -307,7 +311,7 @@ function renderDrop() {
   for (const [g, items] of groups) { const h = document.createElement('h4'); h.textContent = g; box.appendChild(h);
     for (const [p, i] of items) { const b = document.createElement('button'); b.setAttribute('role', 'option'); b.setAttribute('aria-selected', i === curIdx ? 'true' : 'false'); if (i === curIdx && !onEl) { b.classList.add('on'); onEl = b; }
       const th = thumbOf(p); if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; b.appendChild(im); } else { const x = document.createElement('i'); x.style.background = `linear-gradient(90deg,${(p.palette || ['#222', '#444']).join(',')})`; b.appendChild(x); }
-      const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
+      const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas|Vector 3D) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
       b.onclick = () => { closeDrop(); selectPreset(i); }; box.appendChild(b); } }
   return onEl;
 }
@@ -427,6 +431,7 @@ function buildKnobs(boxId = 'knobs', list = MESA_PARAMS) {
   for (const p of list) {
     if (!body || p.g !== g) { g = p.g; const sc = mkSec(g || 'Ajustes', boxId + '/' + (g || ''), n++ < 2); if (p.eng) sc.s.dataset.eng = p.eng; box.appendChild(sc.s); body = sc.b; }
     const sl = mkSlider({ label: p.l, min: p.min, max: p.max, step: p.step, def: p.d, get: () => cur[p.k] ?? p.d, set: v => { cur[p.k] = v; drawKnob(p.k); dirty(); }, fmt: v => kfmt(p, v) });
+    if (p.st) sl.el.dataset.st = p.st.join(' ');
     body.appendChild(sl.el); knobUI[p.k] = { p, draw: sl.draw, box, next: knobUI[p.k] };
   }
 }
@@ -1050,6 +1055,28 @@ function markP3D() { if (!isP3D(cur)) return;
   const forms = Math.round(cur.p3Mode || 0) === 6; for (const el of [$('p3shapes').closest('.dd') || $('p3shapes'), $('p3auto').closest('label'), $('p3mkick').closest('label')]) if (el) el.hidden = !forms;
   p3Status(); }
 setInterval(() => { if (isP3D(cur) && !$('sheet').classList.contains('closed')) p3Status(); }, 1500);
+// ---------- Vector 3D: modelo o foto recortada, tipo de partícula, aspecto y paleta ----------
+buildKnobs('v3knobs', V3_PARAMS);
+{ const mk = (id, list, set) => list.forEach(([v, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.v = v; b.onclick = () => { set(v); markV3(); dirty(); }; $(id).appendChild(b); });
+  mk('v3srcs', V3_SRCS, v => { cur.v3Src = v; if (v === 'foto' && !V3.photo) $('v3foto').click(); if (v === 'glb' && !V3.glb) $('v3glb').click(); if (v === 'cabeza' && !headFront && !headGLB) toast('Cabeza genérica: sube tu foto en Cara 3D para que sea la tuya'); });
+  mk('v3styles', V3_STYLES.map((n, i) => [i, n]), v => { cur.v3Style = +v; if (+v === 2 && (cur.v3Body ?? 0) < 0.3) cur.v3Body = 0.95; if (+v !== 2 && cur.v3Body > 0.5) cur.v3Body = 0.1; refreshUI(); });
+  mk('v3looks', V3_LOOKS.map(([n], i) => [i, n]), v => { Object.assign(cur, clone(V3_LOOKS[v][1]), { v3Look: +v }); refreshUI(); });
+  mk('v3dirs', V3_DIRS.map((n, i) => [i, n]), v => { cur.v3Dir = +v; });
+  V3_PAL_NAMES.forEach(n => { const b = document.createElement('button'); b.type = 'button'; b.dataset.p = n; b.innerHTML = V3_PALS[n].map(c => `<i style="display:inline-block;width:7px;height:12px;background:${c}"></i>`).join('') + ' ' + n; b.onclick = () => { cur.v3Pal = n; cur.palette = V3_PALS[n].slice(0, 5); markV3(); dirty(); }; $('v3pals').appendChild(b); }); }
+V3.depthFn = cv => dioDepth(cv); V3.onStatus = t => { $('v3status').textContent = t; };
+async function v3Photo(src, save) { if (!isV3(cur)) { const i = all().findIndex(isV3); if (i >= 0) selectPreset(i); } cur.v3Src = 'foto'; markV3(); toast('Recortando el sujeto…'); await ready; await v3SetPhoto(src); if (V3.photo) { if (save) kv.set('v3_photo', save); toast('Listo: el sujeto ya es un modelo 3D'); } markV3(); dirty(); }
+$('v3foto').onclick = () => { $('v3fotof').value = ''; $('v3fotof').click(); }; $('v3fotof').onchange = e => { const f = e.target.files[0]; if (f) v3Photo(f, f); };
+$('v3cam').onclick = () => { const el = hasSource ? (image || video) : null, w = el && (el.videoWidth || el.naturalWidth), h = el && (el.videoHeight || el.naturalHeight); if (!w) { toast('Abre antes la cámara, un vídeo o una foto'); return; }
+  const c = document.createElement('canvas'), k = Math.min(1, 1280 / Math.max(w, h)); c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(el, 0, 0, c.width, c.height); c.toBlob(b => v3Photo(b, b), 'image/jpeg', 0.92); };
+async function v3Model(f, save) { try { const g = await v3SetGLB(f); cur.v3Src = 'glb'; $('v3status').textContent = `Modelo cargado: ${Math.round(g.tris).toLocaleString('es')} triángulos.`; if (save) kv.set('v3_glb', f); markV3(); dirty(); } catch (e) { $('v3status').textContent = e.message || String(e); toast(e.message || 'No se pudo abrir el modelo'); } }
+$('v3glb').onclick = () => { $('v3glbf').value = ''; $('v3glbf').click(); }; $('v3glbf').onchange = e => { const f = e.target.files[0]; if (f) v3Model(f, true); };
+$('v3full').onchange = () => { cur.v3Full = $('v3full').checked; dirty(); };
+function markV3() { if (!isV3(cur)) return; const on = (id, v) => [...$(id).children].forEach(b => b.classList.toggle('on', String(b.dataset.v) === String(v)));
+  on('v3srcs', cur.v3Src || 'auto'); on('v3styles', Math.round(cur.v3Style || 0)); on('v3dirs', Math.round(cur.v3Dir || 0)); on('v3looks', cur.v3Look ?? -1); [...$('v3pals').children].forEach(b => b.classList.toggle('on', b.dataset.p === (cur.v3Pal || 'Neón')));
+  $('v3full').checked = !!cur.v3Full; const lam = Math.round(cur.v3Style || 0) === 0; for (const id of ['v3looks', 'v3dirs']) { const el = $(id).closest('.dd') || $(id); el.hidden = !lam; }
+  $('v3knobs').querySelectorAll('[data-st]').forEach(e => { e.hidden = !e.dataset.st.split(' ').includes(String(Math.round(cur.v3Style || 0))); }); }
+// al abrir la app: recupera la última foto recortada y el último modelo
+let v3Boot = false; async function v3Restore() { if (v3Boot) return; v3Boot = true; const f = await kv.get('v3_photo'), g = await kv.get('v3_glb'); if (g && !V3.glb) v3SetGLB(g).catch(() => {}); if (f && !V3.photo && cur.v3Src === 'foto') { await ready; v3SetPhoto(f); } }
 // ---------- Esqueletos y Batalla de baile (Cara 3D, Visuales 2) ----------
 const SK_STYLES = ['Mocap', 'Neón', 'Huesos', 'Marcadores', 'Manga', 'Robot'], SK_BGS = ['Cámara', 'Cámara oscura', 'Negro', 'Cómic'],
   SK_ACCS = ['Sin accesorios', 'Corona', 'Aureola', 'Gorro de fiesta', 'Gafas pixel', 'Orejas de gato', 'Cuernos', 'Alas', 'Uno distinto a cada uno'],
@@ -1226,7 +1253,7 @@ function applyTriggers(P, dt, src) {
 }
 
 // ---------- interfaz: audio ----------
-const spec = new SpectrumEditor($('spec'), audio, () => store.set('bands', audio.bands));
+const spec = new SpectrumEditor($('spec'), audio, () => { store.set('bands', audio.bands); if (cur) delete cur.aBands; });
 function updateAudioLabel() { $('alabel').textContent = 'Fuente de audio: ' + audio.label; $('amic').classList.toggle('on', audio.label === 'Micrófono'); $('amedia').classList.toggle('on', audio.label === 'Audio del vídeo'); }
 $('amic').onclick = async () => { try { await audio.useMic(); updateAudioLabel(); toast('Escuchando el micrófono'); } catch (e) { toast('Micrófono no disponible: ' + e.message); } };
 $('amedia').onclick = async () => { if (!video.src) { toast('Abre antes un vídeo'); return; } try { await audio.useMedia(video, true); updateAudioLabel(); } catch (e) { toast(e.message); } };
@@ -1234,19 +1261,25 @@ $('sens').value = audio.sens; $('sensv').textContent = audio.sens.toFixed(2);
 $('sens').oninput = () => { audio.sens = +$('sens').value; $('sensv').textContent = audio.sens.toFixed(2); store.set('sens', audio.sens); };
 // ---------- música → movimiento: en cualquier efecto, cada banda (graves, medios, agudos, golpe) mueve el parámetro que
 // elijas de ese efecto o del acabado de imagen. El mismo editor aparece en la pestaña de cada efecto y en Audio
-const MOD_SKIP = new Set(['sxPeaks', 'sxSeed', 'sxWidth', 'wSeed', 'wGrid', 'wCharScale', 'wObjScale', 'wLocals', 'wWorld', 'crCells', 'grFolds', 'lmLen', 'lmVar', 'fxScene', 'fxAuto', 'fxBeat', 'fxText']);
+const MOD_SKIP = new Set(['sxPeaks', 'sxSeed', 'sxWidth', 'wSeed', 'wGrid', 'wCharScale', 'wObjScale', 'wLocals', 'wWorld', 'crCells', 'grFolds', 'lmLen', 'lmVar', 'fxScene', 'fxAuto', 'fxBeat', 'fxText', 'v3Rows', 'v3Asp', 'v3Warp', 'v3Spk', 'v3SpkR', 'v3SpkZ']);   // los que obligan a recalcular el modelo entero no van con la música
 const MOD_IMG = ['bright', 'black', 'hue', 'saturation', 'contrast', 'bloom', 'chroma', 'strobe', 'vignette', 'master'];
 function famParams(p = cur) { const f = famOf(p); let L = { 'Nube 3D': CLOUD_PARAMS, 'Mesa': MESA_PARAMS, 'Mesa 2': MESA2_PARAMS, 'Vectors': VEC_PARAMS, 'Cuerpo': BODY_PARAMS, 'Flor 3D': FLOWER_PARAMS,
     'Estratos': STRATA_PARAMS, 'Long Movie': LONG_PARAMS, 'Cara 3D': HEAD_PARAMS, 'Crecer': GROW_PARAMS, 'Rostro 3D': FACE_PARAMS, 'Física': PHYS_PARAMS.filter(q => !q.m || q.m === (p.phMode || 'memb')),
-    'Mosaico LED': MOSAIC_PARAMS, 'Flujo de color': CFLOW_PARAMS, 'Circuito': CIRC_PARAMS, 'Mundos': WORLD_PARAMS, 'Create': CREATE_PARAMS.concat(WORLD_PARAMS), 'Espectro': SPECTRO_PARAMS, 'Sintetizador': SYN_PARAMS, 'Partículas 3D': P3D_PARAMS, 'Lugares': DIO_PARAMS }[f] || PARAMS; if (isSkel(p)) L = SKEL_PARAMS; if (p.view === 'rings') L = RING_PARAMS.concat(MESA_PARAMS); if (p.view === 'head' && p.hdFx === 'mesh') L = MESH_PARAMS.concat(L);
+    'Mosaico LED': MOSAIC_PARAMS, 'Flujo de color': CFLOW_PARAMS, 'Circuito': CIRC_PARAMS, 'Mundos': WORLD_PARAMS, 'Create': CREATE_PARAMS.concat(WORLD_PARAMS), 'Espectro': SPECTRO_PARAMS, 'Sintetizador': SYN_PARAMS, 'Partículas 3D': P3D_PARAMS, 'Lugares': DIO_PARAMS, 'Vector 3D': V3_PARAMS }[f] || PARAMS; if (isSkel(p)) L = SKEL_PARAMS; if (p.view === 'rings') L = RING_PARAMS.concat(MESA_PARAMS); if (p.view === 'head' && p.hdFx === 'mesh') L = MESH_PARAMS.concat(L);
+  if (p.view === 'v3d') L = L.filter(q => !q.st || q.st.includes(Math.round(p.v3Style || 0)));
   return L.filter(q => q && q.min != null && q.max != null && !MOD_SKIP.has(q.k)); }
-for (const L of [MESH_PARAMS, RING_PARAMS, DIO_PARAMS, PARAMS, CLOUD_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, LONG_PARAMS, HEAD_PARAMS, GROW_PARAMS, FACE_PARAMS, PHYS_PARAMS, MOSAIC_PARAMS, CFLOW_PARAMS, CIRC_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, P3D_PARAMS, SKEL_PARAMS])
+for (const L of [V3_PARAMS, MESH_PARAMS, RING_PARAMS, DIO_PARAMS, PARAMS, CLOUD_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, LONG_PARAMS, HEAD_PARAMS, GROW_PARAMS, FACE_PARAMS, PHYS_PARAMS, MOSAIC_PARAMS, CFLOW_PARAMS, CIRC_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, P3D_PARAMS, SKEL_PARAMS])
   for (const q of L || []) if (q && q.min != null && q.max != null && !MOD_INFO.has(q.k)) MOD_INFO.set(q.k, { r: (q.max - q.min) * 0.5, min: q.min, max: q.max, d: q.d, l: q.l });
 function modTargets() { const own = famParams(), ownK = new Set(own.map(q => q.k));
   const img = MOD_IMG.filter(k => !ownK.has(k)).map(k => { const T = TARGETS.find(t => t.k === k); const I = MOD_INFO.get(k); return { k, l: (T || I || { l: k }).l }; });
-  return [['Este efecto · ' + famOf(cur), own.map(q => ({ k: q.k, l: q.l }))], ['Imagen', img]]; }
+  return [['Este efecto · ' + famOf(cur), own.map(q => ({ k: q.k, l: q.l, g: q.g }))], ['Imagen', img]]; }
+// ---------- franjas de audio de cada preset (bandas.js): bloque al final del panel de todos los efectos ----------
+var bandas; const gBands = audio.bands.map(b => [...b]);
+function useBands() { const b = cur && Array.isArray(cur.aBands) && cur.aBands.length === 3 ? cur.aBands : store.get('bands', gBands); audio.bands = b.map(x => [...x]); }
+function bandNative() { return cur.view === 'rings' ? { list: RG_AUD, keys: ['rgABass', 'rgAMid', 'rgAHigh'] } : cur.view === 'head' && cur.hdFx === 'mesh' ? { list: FM_AUD, keys: ['fmABass', 'fmAMid', 'fmAHigh'] } : null; }
 function modHosts() { return [$('mods'), ...document.querySelectorAll('.modlist')]; }
 function buildMods() {
+  if (bandas) { useBands(); bandas.build(); }
   const groups = modTargets();
   for (const el of modHosts()) { if (!el) continue; el.innerHTML = '';
     if (!(cur.mods || []).length && el.classList.contains('modlist')) { const n = document.createElement('p'); n.className = 'note'; n.textContent = 'Sin asignaciones: el efecto solo usa su reacción propia a la música.'; el.appendChild(n); }
@@ -1279,12 +1312,12 @@ $('addmod').onclick = addMod;
 // del preset actual, que se elige en el desplegable de arriba. Cada grupo se pliega por su cuenta y se recuerda.
 const sheetBody = document.querySelector('#sheet .body');
 (() => { const pane = document.createElement('section'); pane.className = 'pane'; pane.id = 'p-music';
-  pane.innerHTML = '<h3>Música → movimiento</h3><p class="note">Qué mueve cada banda (graves, medios, agudos o golpe) en este preset. Cantidad negativa = al revés.</p><div class="modlist"></div><button class="addmod2">Añadir asignación</button>';
-  pane.querySelector('.addmod2').onclick = addMod; sheetBody.appendChild(pane); })();
-for (const id of ['p-params', 'p-music', 'p-layers', 'p-source', 'p-audio']) sheetBody.appendChild($(id));
+  pane.dataset.lr = 1; sheetBody.appendChild(pane);
+  bandas = new Bandas(pane, { audio, cur: () => cur, dirty, groups: modTargets, native: bandNative, useBands, label: k => (TARGETS.find(t => t.k === k) || MOD_INFO.get(k) || {}).l, preview: k => audio.test(k), refresh: () => { try { markRings(); } catch {} try { markMesh(); } catch {} } }); })();
+for (const id of ['p-params', 'p-layers', 'p-source', 'p-audio']) sheetBody.appendChild($(id));
 $('p-presets').after($('p-projects'));
 // filas de botones excluyentes → desplegable (o conmutador si son 2-3 opciones cortas); las paletas, solo con sus tiras de color
-const DDL = { skstyles: 'Estilo', skbgs: 'Fondo', skaccs: 'Accesorios', skmodes: 'Juego', skauras: 'Auras', skcools: 'Movimiento chulo', p3modes: 'Modo', p3renders: 'Render', p3cby: 'Color según', p3pals: 'Paleta', p3shapes: 'Figura', views: 'Vista', pals: 'Paleta', blends: 'Mezcla', m2src: 'Fuente B', m2mode: 'Mezcla', m2wipe: 'Cortinilla', wmode: 'Retardo', wmirror: 'Espejo',
+const DDL = { v3srcs: 'Modelo', v3styles: 'Partículas', v3looks: 'Aspecto', v3dirs: 'Líneas', v3pals: 'Paleta', skstyles: 'Estilo', skbgs: 'Fondo', skaccs: 'Accesorios', skmodes: 'Juego', skauras: 'Auras', skcools: 'Movimiento chulo', p3modes: 'Modo', p3renders: 'Render', p3cby: 'Color según', p3pals: 'Paleta', p3shapes: 'Figura', views: 'Vista', pals: 'Paleta', blends: 'Mezcla', m2src: 'Fuente B', m2mode: 'Mezcla', m2wipe: 'Cortinilla', wmode: 'Retardo', wmirror: 'Espejo',
   nTape: 'Cinta', nLines: 'Líneas', lmorder: 'Orden', lmpals: 'Guion', fxsrc: 'Cara', hdeng: 'Motor', hdmodes: 'Acabado', hdpals: 'Colores', grpats: 'Patrón',
   grpals: 'Paleta', grsrc: 'Fuente', grcam: 'Cámara', famode: 'Captura', faloop: 'Bucle', fadir: 'Líneas', fapals: 'Color', phmodes: 'Motor', mzpals: 'Paleta',
   cfpals: 'Paleta', cstyles: 'Estilo', ccstyles: 'Personajes', sxpals: 'Paleta', sxmodes: 'Color', sypals: 'Paleta', crpals: 'Paleta', crmodes: 'Trazo',
@@ -1341,13 +1374,12 @@ function mergeDup(pane) { const seen = {}; const tt = s => s.querySelector('.lrh
 const FXTAB = {}; document.querySelectorAll('.tabs button[data-sec="fx"]').forEach(b => FXTAB[b.textContent.trim()] = b.dataset.tab);
 for (const [fam, tab] of Object.entries(FXTAB)) { const p = $('p-' + tab); if (p) lrify(p, fam); }
 $('p-params').dataset.lr = 1;
-lrify($('p-music'), 'Música', 'p-music', 0);
 lrify($('p-presets'), 'Presets'); lrify($('p-projects'), 'Proyectos'); lrify($('p-layers'), 'Capas'); lrify($('p-source'), 'Cámara', 'p-source', 1); lrify($('p-audio'), 'Audio', 'p-audio', 1);
 { const m = $('mods')?.closest('.lr'); if (m) m.hidden = true; }   // las asignaciones de música ya están en Efecto
 const MODS = { lib: ['p-presets', 'p-projects'], scene: ['p-layers', 'p-source', 'p-audio'] };
 const famPane = () => 'p-' + (FXTAB[famOf(cur)] || 'cloud');
 let curSec = null, lastFamPane = null; const secScroll = {};
-function paneIds(sec) { return sec === 'fx' ? [famPane(), ...(cur.view === 'rings' ? ['p-rings'] : []), 'p-params', 'p-music', 'p-pfx', 'p-bake'] : MODS[sec] || []; }
+function paneIds(sec) { return sec === 'fx' ? [famPane(), ...(cur.view === 'rings' ? ['p-rings'] : []), 'p-params', 'p-pfx', 'p-bake', 'p-music'] : MODS[sec] || []; }
 function showSec(sec) {
   if (curSec) secScroll[curSec] = sheetBody.scrollTop;
   curSec = sec; store.set('lrSec', sec); closeDD();
@@ -1415,7 +1447,7 @@ let idleT; function poke() { document.body.classList.remove('hidden'); clearTime
 
 // ---------- gestos táctiles sobre la imagen ----------
 const ALLP = {};
-for (const L of [MESH_PARAMS, RING_PARAMS, DIO_PARAMS, P3D_PARAMS, SKEL_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, CIRC_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
+for (const L of [V3_PARAMS, MESH_PARAMS, RING_PARAMS, DIO_PARAMS, P3D_PARAMS, SKEL_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, CIRC_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
   for (const p of L) if (!ALLP[p.k]) ALLP[p.k] = { ...p, d: p.d ?? DEFAULTS[p.k] };
 ALLP.tbar = { k: 'tbar', l: 'T-BAR', min: 0, max: 1, d: 1 }; ALLP.m2t = { k: 'm2t', l: 'T-BAR', min: 0, max: 1, d: 0 };
 let gestOn = store.get('gestures', true);
@@ -1679,7 +1711,7 @@ function drawFx(L, P, W, H, now, lmEl) {
   else if (i.type !== 'head') { const el = inputEl(c);
     if (el) { const w = el.videoWidth || el.naturalWidth || el.width, h = el.videoHeight || el.naturalHeight || el.height, sh = el === video || i.type === 'remote';
       if (w && h && (c.fresh || sh || !('requestVideoFrameCallback' in el) && el.tagName === 'VIDEO' || i.type === 'photo' && c.n++ % 3 === 0)) { c.fresh = false; Rl.uploadVideo(el, w, h); Rl.updateDepth(P); c.has = true; } }
-    P.srcEl = el; if (!c.has && view !== 'head' && view !== 'world' && view !== 'synth' && view !== 'spectro' && view !== 'p3d' && view !== 'dio' && view !== 'rings') return Rl.clearLayer(W, H); }
+    P.srcEl = el; if (!c.has && view !== 'head' && view !== 'world' && view !== 'synth' && view !== 'spectro' && view !== 'p3d' && view !== 'dio' && view !== 'rings' && view !== 'v3d') return Rl.clearLayer(W, H); }
   return Rl.drawLayer(P, W, H, now / 1000);
 }
 function addLayerFromFile(f, quiet) {
@@ -2142,7 +2174,7 @@ let last = performance.now(), fpsAcc = 0, fpsN = 0, depthN = 0, fpsT = 0;
 function tickParams(dt) {
   audio.update(dt);
   if (!$('sheet').classList.contains('closed') && document.querySelector('#p-audio.on')) spec.draw();
-  const src0 = audio.sources; meters.forEach((m, i) => m.style.height = (2 + 20 * audio.levels[i]) + 'px'); $('kickdot').style.background = src0.kick > 0.3 ? '#fff' : '#333';
+  const src0 = audio.sources; if (bandas && curSec === 'fx') bandas.tick(src0); meters.forEach((m, i) => m.style.height = (2 + 20 * audio.levels[i]) + 'px'); $('kickdot').style.background = src0.kick > 0.3 ? '#fff' : '#333';
   return paramsFor(cur, dt);
 }
 // parámetros de este fotograma para el preset de una capa (la que se edita o cualquier otra capa de efecto)
@@ -2200,7 +2232,7 @@ function frame(now) {
     }
   }
   const hasLayers = layers.some(L => L.kind === 'video'), fxL = layers.filter(L => L.kind === 'fx');
-  const mainLive = hasSource || headOn || lmOn || mc.view === 'head' || mc.view === 'world' || mc.view === 'p3d' || mc.view === 'dio' || mc.view === 'rings';
+  const mainLive = hasSource || headOn || lmOn || mc.view === 'head' || mc.view === 'world' || mc.view === 'p3d' || mc.view === 'dio' || mc.view === 'rings' || mc.view === 'v3d';
   if (!fxL.length) {
     if (mL) mL.outTex = null;
     if (!mainLive && !hasLayers) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
@@ -2410,7 +2442,7 @@ async function applyInput(L, type, file) {
 // presets que tienen sentido para cada entrada: Cabeza 3D → Cara 3D; Long Movie → Long Movie; el resto → todos los demás
 function presetsFor(type) {
   const A = all().map((p, i) => ({ p, i, f: famOf(p) })).filter(({ p, f }) => !(p.view || '').startsWith('ar-') &&
-    (type === 'head' ? f === 'Cara 3D' && !isSkel(p) : type === 'long' ? f === 'Long Movie' : (f !== 'Cara 3D' || isSkel(p)) && f !== 'Long Movie'));
+    (type === 'head' ? (f === 'Cara 3D' && !isSkel(p)) || f === 'Vector 3D' : type === 'long' ? f === 'Long Movie' : (f !== 'Cara 3D' || isSkel(p)) && f !== 'Long Movie'));
   return [...A.filter(x => isFav(x.p.name)), ...A.filter(x => !isFav(x.p.name))];
 }
 let prList = [];
@@ -2622,7 +2654,7 @@ function markPfx() { const on = !!pfxCfg.on; $('pfxon').classList.toggle('on', o
   for (const id of ['pfxclima', 'pfxbeat', 'pfxgrid', 'pfxcats']) { const box = $(id), k = box._get(); [...box.children].forEach((b, i) => b.classList.toggle('on', i === k)); }
   [...$('pfxlist').children].forEach(b => b.classList.toggle('on', b.dataset.v === pfxCfg.pick || (b.dataset.v.startsWith('weather/') && CLIMA[pfxCfg.clima] && CLIMA[pfxCfg.clima][0] === b.dataset.v)));
   $('pfxtint').checked = !!pfxCfg.tint; $('pfxtap').checked = !!pfxCfg.tap; if (pfxS.evDraw) pfxS.evDraw(); }
-pfxList(); lrify($('p-pfx'), 'Pixel FX', 'p-pfx', 0);
+sheetBody.appendChild($('p-music')); pfxList(); lrify($('p-pfx'), 'Pixel FX', 'p-pfx', 0);
 if (new URLSearchParams(location.search).has('test')) window.__pfx = { cfg: () => pfxCfg, set: o => { Object.assign(pfxCfg, o); pfxS.key = ''; pfxSave(); }, fire: pfxFire, eng: pfxEng };
 
 
@@ -2657,6 +2689,7 @@ var bake = null, bakeShot = null;
   pane.innerHTML = `<div class="topact"><div class="btns"><button id="bake" class="primary">💾 Guardar</button></div><div id="bakeprog" hidden><i></i></div>
     <p class="note" id="bakenote">Guarda lo que ves, con todos sus efectos y capas, y lo pone como tu vídeo: luego eliges otro efecto y se aplica encima. Con un vídeo, lo graba entero (tarda lo que dura); con una foto, al momento; con la cámara, graba hasta que vuelvas a tocar.</p></div>`;
   sheetBody.appendChild(pane); })();
+sheetBody.appendChild($('p-music'));   // audio de cada preset: abajo del todo
 const bakeName = ext => 'visuales-guardado-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.' + ext;
 async function bakeKeep(blob, ext) {   // descarga una copia y la pone como fuente
   const f = new File([blob], bakeName(ext), { type: blob.type });

@@ -1068,6 +1068,78 @@ export const SKEL_PARAMS = [
   { g: SKG.j, k: 'skSens', l: 'Sensibilidad', min: 0.3, max: 3, d: 1 },
   { g: SKG.j, k: 'skFx', l: 'Efectos manga', min: 0, max: 2, d: 1 },
 ];
+// VECTOR 3D (vec3d.js): modelos 3D y fotos recortadas hechos de partículas vectoriales
+const V3G = { f: 'Forma de las partículas', c: 'Color', l: 'Luz y acabado', m: 'Giro y cámara', a: 'Movimiento (para la música)' };
+export const V3_PARAMS = [
+  { g: V3G.f, k: 'v3Rows', l: 'Filas', min: 16, max: 160, d: 64, step: 1 },
+  { g: V3G.f, k: 'v3Duty', st: [0], l: 'Grosor de lámina', min: 0.05, max: 1, d: 0.55 },
+  { g: V3G.f, k: 'v3Depth', st: [0, 1], l: 'Fondo de la pieza', min: 0, max: 0.4, d: 0.06 },
+  { g: V3G.f, k: 'v3Slab', st: [0], l: 'Escalones', min: 0, max: 1, d: 0 },
+  { g: V3G.f, k: 'v3Tip', st: [0], l: 'Puntas que salen', min: 0, max: 3, d: 0.6 },
+  { g: V3G.f, k: 'v3Warp', st: [0], l: 'Curvar las líneas', min: 0, max: 3, d: 0 },
+  { g: V3G.f, k: 'v3Dash', st: [0], l: 'Cortar en trazos', min: 0, max: 1, d: 0 },
+  { g: V3G.f, k: 'v3DashL', st: [0], l: 'Largo del trazo', min: 0.04, max: 0.7, d: 0.2 },
+  { g: V3G.f, k: 'v3Twist', st: [0], l: 'Trenza', min: 0, max: 1, d: 0 },
+  { g: V3G.f, k: 'v3Half', st: [0], l: 'Grosor según la luz', min: 0, max: 1, d: 0 },
+  { g: V3G.f, k: 'v3Asp', st: [1], l: 'Largo de la tesela', min: 0.5, max: 5, d: 1.9 },
+  { g: V3G.f, k: 'v3Gap', st: [1], l: 'Junta', min: 0, max: 0.5, d: 0.08 },
+  { g: V3G.f, k: 'v3Tone', st: [1], l: 'Dos tonos por tesela', min: 0, max: 1.5, d: 0.9 },
+  { g: V3G.f, k: 'v3Dot', st: [2], l: 'Tamaño del punto', min: 0.1, max: 1, d: 0.6 },
+  { g: V3G.f, k: 'v3Thread', st: [2], l: 'Hilo entre puntos', min: 0, max: 1, d: 0.6 },
+  { g: V3G.f, k: 'v3Spk', st: [2], l: 'Púas (cantidad)', min: 0, max: 120, d: 70, step: 1 },
+  { g: V3G.f, k: 'v3SpkH', st: [2], l: 'Púas (largo)', min: 0, max: 1.2, d: 0.28 },
+  { g: V3G.f, k: 'v3SpkR', st: [2], l: 'Púas (ancho)', min: 0.05, max: 0.3, d: 0.1 },
+  { g: V3G.f, k: 'v3SpkZ', st: [2], l: 'Púas (nuca ↔ todo)', min: 0, max: 1, d: 0.5 },
+  { g: V3G.c, k: 'v3Hue', l: 'Desplazar el color', min: 0, max: 1, d: 0 },
+  { g: V3G.c, k: 'v3ColSpd', l: 'Velocidad del color', min: -0.5, max: 0.5, d: 0.03 },
+  { g: V3G.c, k: 'v3ColH', l: 'Degradado por altura', min: -3, max: 3, d: 1 },
+  { g: V3G.c, k: 'v3ColX', l: 'Degradado a lo ancho', min: -3, max: 3, d: 0 },
+  { g: V3G.c, k: 'v3ColN', l: 'Manchas de color', min: 0, max: 3, d: 0.6 },
+  { g: V3G.c, k: 'v3ColF', l: 'Cada cara un color', min: 0, max: 1.5, d: 0.4 },
+  { g: V3G.c, k: 'v3Step', l: 'Franjas cortadas', min: 0, max: 1, d: 0 },
+  { g: V3G.c, k: 'v3Real', l: 'Detalle de la foto', min: 0, max: 1, d: 0.55 },
+  { g: V3G.l, k: 'v3Bright', l: 'Brillo de las piezas', min: 0, max: 2.5, d: 1 },
+  { g: V3G.l, k: 'v3Fill', l: 'Relleno', min: 0, max: 1.5, d: 0.85 },
+  { g: V3G.l, k: 'v3Edge', l: 'Canto encendido', min: 0, max: 1, d: 0.7 },
+  { g: V3G.l, k: 'v3White', l: 'Blanco en el canto', min: 0, max: 1, d: 0.35 },
+  { g: V3G.l, k: 'v3Shade', l: 'Sombra', min: 0, max: 1, d: 0.6 },
+  { g: V3G.l, k: 'v3LAz', l: 'Luz (lado)', min: -180, max: 180, d: -35, u: '°' },
+  { g: V3G.l, k: 'v3LEl', l: 'Luz (altura)', min: -60, max: 90, d: 35, u: '°' },
+  { g: V3G.l, k: 'v3Body', l: 'Cuerpo por dentro', min: 0, max: 1.5, d: 0.1 },
+  { g: V3G.l, k: 'v3See', l: 'Ver el interior', min: 0, max: 1, d: 0 },
+  { g: V3G.l, k: 'v3Refl', l: 'Reflejo en el agua', min: 0, max: 1, d: 0 },
+  { g: V3G.l, k: 'v3Dof', l: 'Desenfoque de fondo', min: 0, max: 2, d: 0 },
+  { g: V3G.l, k: 'v3Rim', l: 'Contorno de luz', min: 0, max: 2, d: 0.2 },
+  { g: V3G.l, k: 'v3Bg', l: 'Fondo azul (0 = negro)', min: 0, max: 1, d: 0 },
+  { g: V3G.m, k: 'v3Spin', l: 'Giro del modelo', min: -120, max: 120, d: 18, u: '°/s' },
+  { g: V3G.m, k: 'v3Swing', l: 'Vaivén (0 = vuelta entera)', min: 0, max: 120, d: 0, u: '°' },
+  { g: V3G.m, k: 'v3Orb', l: 'Giro de la cámara', min: -60, max: 60, d: 0, u: '°/s' },
+  { g: V3G.m, k: 'v3Yaw', l: 'Ángulo', min: -180, max: 180, d: 0, u: '°' },
+  { g: V3G.m, k: 'v3Tilt', l: 'Inclinar el modelo', min: -90, max: 90, d: 0, u: '°' },
+  { g: V3G.m, k: 'v3Elev', l: 'Altura de la cámara', min: -50, max: 80, d: 14, u: '°' },
+  { g: V3G.m, k: 'v3Zoom', l: 'Zoom', min: 0.3, max: 4, d: 1 },
+  { g: V3G.m, k: 'v3Y', l: 'Subir o bajar', min: -0.8, max: 0.8, d: 0 },
+  { g: V3G.m, k: 'v3Fov', l: 'Lente (gran angular)', min: 12, max: 95, d: 32, u: '°' },
+  { g: V3G.m, k: 'v3Sway', l: 'Cámara en mano', min: 0, max: 3, d: 1 },
+  { g: V3G.a, k: 'v3Push', l: 'Empujar filas', min: 0, max: 2, d: 0 },
+  { g: V3G.a, k: 'v3Wave', l: 'Onda', min: 0, max: 2, d: 0 },
+  { g: V3G.a, k: 'v3WaveN', l: 'Ondas (cantidad)', min: 0.3, max: 8, d: 2 },
+  { g: V3G.a, k: 'v3Expl', l: 'Explosión', min: 0, max: 1.5, d: 0 },
+  { g: V3G.a, k: 'v3Sweep', l: 'Barrido de luz', min: 0, max: 2, d: 0 },
+  { g: V3G.a, k: 'v3Build', l: 'Construcción (1 = completo)', min: 0, max: 1, d: 1 },
+  { g: V3G.a, k: 'v3Cycle', l: 'Montarse y desmontarse', min: 0, max: 1, d: 0 },
+];
+// aspectos rápidos: cada uno reproduce una de las imágenes de referencia sobre cualquier modelo o foto
+const V3L = { v3Style: 0, v3Dir: 0, v3Rows: 72, v3Duty: 0.62, v3Depth: 0.04, v3Slab: 0, v3Tip: 0.5, v3Warp: 0, v3Dash: 0, v3DashL: 0.2, v3Twist: 0, v3Half: 0, v3ColH: 1.5, v3ColX: 0, v3ColN: 0.35, v3ColF: 0.7, v3Step: 0, v3Edge: 0.7, v3Fill: 0.85, v3White: 0.35, v3Shade: 0.55, v3See: 0, v3Refl: 0, v3Dof: 0, v3Body: 0.1 };
+export const V3_LOOKS = [
+  ['Líneas finas', { ...V3L, v3Refl: 0.6 }],
+  ['Lamas gruesas', { ...V3L, v3Rows: 42, v3Slab: 1, v3Duty: 0.5, v3Depth: 0.12, v3Tip: 0.4, v3ColH: 0.1, v3ColX: 1.2, v3Step: 1, v3ColN: 0.2, v3ColF: 0.5, v3White: 0.6, v3Fill: 0.7 }],
+  ['Cristal', { ...V3L, v3Dir: 3, v3Rows: 44, v3Duty: 0.45, v3Depth: 0, v3Tip: 1.6, v3See: 0.6, v3ColH: 1, v3ColN: 0.8, v3Shade: 0.3, v3Dof: 0.8 }],
+  ['Trenza', { ...V3L, v3Dir: 1, v3Rows: 52, v3Duty: 0.85, v3Depth: 0.02, v3Twist: 1, v3ColH: 2.2, v3ColN: 0.2, v3ColF: 0.25, v3Tip: 0.35, v3Edge: 0.4 }],
+  ['Trazos', { ...V3L, v3Dir: 4, v3Rows: 86, v3Warp: 1.2, v3Dash: 0.5, v3DashL: 0.26, v3Duty: 0.75, v3Depth: 0, v3Tip: 0.9, v3ColH: 0.8, v3ColN: 1.3, v3ColF: 0.8 }],
+  ['Pelo', { ...V3L, v3Dir: 1, v3Rows: 150, v3Duty: 0.5, v3Depth: 0, v3Half: 0.8, v3Tip: 0.25, v3Warp: 0.15, v3ColH: 1.9, v3ColN: 0.5, v3ColF: 0.6 }],
+  ['Rejilla', { ...V3L, v3Dir: 2, v3Rows: 64, v3Duty: 0.55, v3Depth: 0.05, v3Tip: 1.3, v3Refl: 0.7, v3ColH: 1.7, v3ColN: 0.5 }],
+];
 export const PALETTES = {
   Hielo: ['#020611', '#0b3d91', '#18c6c9', '#b9ffcf'],
   Magenta: ['#08001a', '#3a0ca3', '#b5179e', '#ff4d8d'],
@@ -1137,10 +1209,14 @@ Object.assign(BASE, { vmode: 'field', vBg: '#050507', vAutoPulse: false, vAutoSe
 for (const p of P3D_PARAMS) BASE[p.k] = p.d;
 for (const p of SKEL_PARAMS) BASE[p.k] = p.d;
 for (const p of DIO_PARAMS) BASE[p.k] = p.d;
+for (const p of V3_PARAMS) BASE[p.k] = p.d;
+Object.assign(BASE, { v3Style: 0, v3Dir: 0, v3Src: 'auto', v3Model: 'casa', v3Pal: 'Neón', v3Full: false });
 Object.assign(BASE, { dioCam: 0, dioTrans: 0, dioAuto: 1, dioClima: 0 });
 Object.assign(BASE, { rgPal: 'Medusa', rgPat: 0, rgWMode: 1, rgABass: 1, rgAMid: 2, rgAHigh: 12 });
 Object.assign(BASE, { skStyle: 0, skBg: 1, skAcc: 0, skHands: true, skLabels: true, skGame: false, skAuto: true, skMode: 0, skAura: 1, skCoolFx: 0, skCoolPfx: 1 });
 Object.assign(BASE, { p3Mode: 0, p3Render: 0, p3Shape: 0, p3ColorBy: 0, p3Auto: false, p3MorphKick: false, p3Bg: '#000000' });
+// cámara con los graves (temblor y zoom leves de toda la imagen): aparte de lo que la música hace a cada efecto
+Object.assign(BASE, { camShake: 0.28, camZoom: 0.32 });
 export const DEFAULTS = BASE;
 // base de los presets de efectos de vídeo de Cara 3D: la cámara la ponen las escenas (sin giro continuo)
 const FXB = { ...BASE, view: 'head', hdMode: 'foto', hdSpin: 0, hdSwing: 0, hdTilt: 0, hdSway: 0.6, hdKick: 0 };
@@ -1569,6 +1645,14 @@ export const FACTORY = [
     ['Nieve', { dioClima: 3, dioTrans: 7, dioMove: 0.45, dioNight: 0.15 }],
     ['Aurora', { dioClima: 10, dioNight: 1, dioTrans: 5, dioMove: 0.4, bloom: 0.3 }],
   ].map(([n, o]) => ({ name: 'Lugares · ' + n, ...BASE, view: 'dio', bloom: 0.12, vignette: 0.12, grain: 0, chroma: 0, ...o })),
+  // VECTOR 3D: los tres sacados de las imágenes de referencia (cabeza con púas, casas de láminas y pato de teselas)
+  ...[['Erizo de puntos', { v3Style: 2, v3Model: 'cabeza', v3Rows: 92, v3Yaw: 58, v3Elev: 5, v3Spin: 14, v3ColH: 0.4, v3ColN: 1.8, v3ColF: 0.3, v3Body: 0.95, v3Shade: 0.75, v3Real: 0.25, v3Rim: 0.35, bloom: 0.1,
+      mods: [{ t: 'v3SpkH', s: 'low', a: 0.45 }, { t: 'v3Wave', s: 'mid', a: 0.16 }, { t: 'v3Dot', s: 'high', a: 0.4 }, { t: 'v3Sweep', s: 'kick', a: 0.4 }] }],
+    ['Láminas de luz', { ...V3_LOOKS[0][1], v3Model: 'casa', v3Yaw: -38, v3Elev: 22, v3Spin: 16, bloom: 0.18,
+      mods: [{ t: 'v3Push', s: 'low', a: 0.45 }, { t: 'v3Tip', s: 'mid', a: 0.5 }, { t: 'v3Edge', s: 'high', a: 0.5 }, { t: 'v3Expl', s: 'kick', a: 0.1 }] }],
+    ['Escamas', { v3Style: 1, v3Model: 'pato', v3Rows: 50, v3Yaw: -35, v3Elev: 10, v3Spin: 16, v3ColH: 0.7, v3ColX: 0.5, v3ColN: 1.1, v3Depth: 0.08, v3Edge: 0.35, v3Shade: 0.75, bloom: 0.12,
+      mods: [{ t: 'v3Push', s: 'low', a: 0.35 }, { t: 'v3Hue', s: 'mid', a: 0.25 }, { t: 'v3Tone', s: 'high', a: 0.4 }, { t: 'v3Expl', s: 'kick', a: 0.14 }] }],
+  ].map(([n, o]) => ({ name: 'Vector 3D · ' + n, ...BASE, view: 'v3d', vignette: 0, grain: 0, chroma: 0, ...o })),
 ];
 
 // parámetros propios de cada efecto que la música puede mover (los registra la app: recorrido = medio rango, con límites)
@@ -1576,10 +1660,10 @@ export const MOD_INFO = new Map();
 export function applyMods(base, mods, src) {
   const P = { ...base };
   for (const m of mods || []) {
-    if (!m.s) continue; const T = TARGETS.find(t => t.k === m.t);
-    if (T) { P[m.t] = (P[m.t] ?? 0) + (src[m.s] || 0) * m.a * T.r; continue; }
+    if (!m.s) continue; const T = TARGETS.find(t => t.k === m.t), v = (m.sm && src.sm ? src.sm[m.s] : src[m.s]) || 0;
+    if (T) { P[m.t] = (P[m.t] ?? 0) + v * m.a * T.r; continue; }
     const I = MOD_INFO.get(m.t); if (!I) continue;
-    P[m.t] = Math.min(I.max, Math.max(I.min, (P[m.t] ?? I.d ?? 0) + (src[m.s] || 0) * m.a * I.r));
+    P[m.t] = Math.min(I.max, Math.max(I.min, (P[m.t] ?? I.d ?? 0) + v * m.a * I.r));
   }
   P.trail = Math.min(0.97, Math.max(0, P.trail)); P.expl = Math.max(0, P.expl); P.size = Math.max(0.3, P.size);
   P.bgReal = Math.min(1, Math.max(0, P.bgReal)); P.master = Math.min(1, Math.max(0, P.master)); P.saturation = Math.max(0, P.saturation); P.contrast = Math.max(0.1, P.contrast);

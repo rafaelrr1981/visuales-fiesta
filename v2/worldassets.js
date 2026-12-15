@@ -66,6 +66,7 @@ function keepMain(cv) {
   x.putImageData(img, 0, 0); if (x1 < 0) return cv;
   const out = document.createElement('canvas'); out.width = x1 - x0 + 1; out.height = y1 - y0 + 1; out.getContext('2d').drawImage(cv, x0, y0, out.width, out.height, 0, 0, out.width, out.height); return out;
 }
+export const subjectMask = cv => mask(cv);   // recorte del sujeto a 320×320 (lo usa Vector 3D)
 async function mask(cv) { try { return await saliency(cv); } catch (e) { console.warn('U²-Net no disponible, recorte por color de fondo', e); return borderMask(cv); } }
 // ---------- personaje (cara sobre cuerpo estándar) o perro completo ----------
 export async function makeCharacter(cv, prefer) {

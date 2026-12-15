@@ -521,6 +521,34 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
 .lrb>button,.lrb>.btns:last-child{margin-bottom:4px}
 .sheet select{font:20px var(--tx)}
 </style>
+<style id="bandas">
+/* AUDIO DE CADA PRESET: franjas, tarjetas por franja y cámara con los graves (siempre al final del panel) */
+.bandas{margin-top:14px;padding-top:4px;box-shadow:0 -2px 0 var(--line)}
+.bandas>h3{margin:10px 0 8px}
+.bandas .bcv{display:block;width:100%;height:96px;touch-action:none;background:#03090c}
+.bandas button{min-width:0}
+.bsm{margin:8px 0 0;min-height:32px;font-size:11px!important}
+.bcard,.bcam{margin:10px 0 0;padding:8px 10px 10px;background:#03090c;box-shadow:inset 3px 0 0 var(--bc,var(--acc2))}
+.bhd{display:flex;align-items:baseline;gap:8px;min-height:24px}
+.bhd b{flex:1;font:700 13px/1.2 var(--px);color:var(--bc,var(--acc));text-transform:uppercase;letter-spacing:.03em}
+.bhz{font:17px/1 var(--tx);color:var(--dim)}
+.bbar{height:5px;margin:5px 0 8px;background:rgba(255,255,255,.08);overflow:hidden}.bbar i{display:block;height:100%;background:var(--bc);transform-origin:0 50%;transform:scaleX(0)}
+.brow{display:block;margin:8px 0}
+.btop{display:flex;align-items:center;gap:8px}
+.sheet .body .btop .bname,.sheet .body>.pane .btop button.bname{flex:1;min-height:30px;padding:0;background:none;box-shadow:none;text-align:left;font:20px/1 var(--tx)!important;text-transform:none;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btop input[type=range]{flex:1;min-width:0}.btop output{flex:0 0 50px;text-align:right;font:19px/1 var(--tx);color:var(--acc)}
+.sheet .body>.pane button.bsp{flex:none;min-height:28px;padding:0 8px;font-size:11px;opacity:.75}.sheet .body>.pane button.bsp.on{opacity:1}
+.sheet .body>.pane button.bx{flex:0 0 36px;min-height:30px;padding:0;font-size:16px}
+.brow input[type=range]{width:100%;height:26px;accent-color:var(--bc,var(--acc));margin:0}
+.bno{margin:4px 0;font:18px/1.1 var(--tx);color:var(--dim)}
+.sheet .body>.pane button.badd{width:100%;min-height:38px;margin-top:4px}
+.bpick{max-height:min(46vh,320px);overflow:auto;margin-top:8px;padding:2px 2px 6px;overscroll-behavior:contain}
+.bpick h4{margin:8px 0 5px;font:18px/1 var(--tx);color:var(--dim)}
+.bopts{display:flex;flex-wrap:wrap;gap:6px}
+.sheet .body>.pane .bopts button{min-height:36px;padding:0 9px;font:18px/1 var(--tx);text-transform:none}
+.sheet .body>.pane .bopts button.on{color:#000;background:var(--bc)}
+.bnat{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;font:20px/1 var(--tx)}
+</style>
 <style id="nav2">
 /* VISUALES 2 · NAVEGACIÓN POR PANTALLAS: Índice ← Entrada ← Presets ← Visuales. La flecha de arriba a la izquierda se queda fija
    y todo el interfaz se desliza a la derecha para enseñar la pantalla de la izquierda. */
@@ -624,7 +652,7 @@ body.innav .nlayers{display:none}
   </div>
   <div class="tabs" role="tablist">
     <button class="ib" data-sec="lib" data-tab="projects" data-ico="folder" aria-label="Proyectos"></button><button class="ib" data-sec="lib" data-tab="favs" data-ico="heart" aria-label="Favoritos"></button><button class="ib on" data-sec="lib" data-tab="presets" data-ico="grid" aria-label="Presets"></button>
-    <button data-sec="fx" data-tab="cloud">Nube 3D</button><button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button><button data-sec="fx" data-tab="circ">Circuito</button><button data-sec="fx" data-tab="create">Create</button><button data-sec="fx" data-tab="world">Mundos</button><button data-sec="fx" data-tab="spectro">Espectro</button><button data-sec="fx" data-tab="synth">Sintetizador</button><button data-sec="fx" data-tab="p3d">Partículas 3D</button><button data-sec="fx" data-tab="dio">Lugares</button>
+    <button data-sec="fx" data-tab="cloud">Nube 3D</button><button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button><button data-sec="fx" data-tab="circ">Circuito</button><button data-sec="fx" data-tab="create">Create</button><button data-sec="fx" data-tab="world">Mundos</button><button data-sec="fx" data-tab="spectro">Espectro</button><button data-sec="fx" data-tab="synth">Sintetizador</button><button data-sec="fx" data-tab="p3d">Partículas 3D</button><button data-sec="fx" data-tab="dio">Lugares</button><button data-sec="fx" data-tab="v3d">Vector 3D</button>
     <button class="ib" data-sec="scene" data-tab="layers" data-ico="layers" aria-label="Capas"></button><button class="ib" data-sec="scene" data-tab="source" data-ico="camera" aria-label="Fuente"></button><button class="ib" data-sec="scene" data-tab="audio" data-ico="speaker" aria-label="Audio"></button><button class="ib" data-sec="scene" data-tab="params" data-ico="sliders" aria-label="Ajustes"></button>
   </div>
   <div class="body">
@@ -721,9 +749,9 @@ body.innav .nlayers{display:none}
       <div class="tgrid" id="hdplist"></div>
       <div id="fmbox" hidden>
       <h3>Red de colores</h3>
-      <p class="note" style="margin:6px 0 2px">Graves</p><div class="btns" id="fmabass"></div>
+      <div hidden><p class="note" style="margin:6px 0 2px">Graves</p><div class="btns" id="fmabass"></div>
       <p class="note" style="margin:6px 0 2px">Medios</p><div class="btns" id="fmamid"></div>
-      <p class="note" style="margin:6px 0 2px">Agudos</p><div class="btns" id="fmahigh"></div>
+      <p class="note" style="margin:6px 0 2px">Agudos</p><div class="btns" id="fmahigh"></div></div>
       <div id="fmknobs"></div>
       <p class="note">La cara (la cabeza 3D o tu foto fija) cubierta por una red de líneas de neón que se deforma con el relieve, con colores en manchas y rayos de explosión que salen de ella. Arriba eliges qué hace cada banda de audio y en Audio cuánto.</p>
       </div>
@@ -910,12 +938,27 @@ body.innav .nlayers{display:none}
       <p class="note" style="margin:6px 0 2px">Paleta (del centro al borde)</p><div class="btns" id="rgpals"></div>
       <p class="note" style="margin:6px 0 2px">Patrón de color</p><div class="btns" id="rgpats"></div>
       <p class="note" style="margin:6px 0 2px">Comportamiento de las partículas blancas</p><div class="btns" id="rgwmodes"></div>
-      <h3>Audio: qué hace cada banda</h3>
+      <div hidden>
       <p class="note" style="margin:6px 0 2px">Graves</p><div class="btns" id="rgabass"></div>
       <p class="note" style="margin:6px 0 2px">Medios</p><div class="btns" id="rgamid"></div>
-      <p class="note" style="margin:6px 0 2px">Agudos</p><div class="btns" id="rgahigh"></div>
+      <p class="note" style="margin:6px 0 2px">Agudos</p><div class="btns" id="rgahigh"></div></div>
       <div id="rgknobs"></div>
       <p class="note">Miles de partículas de color colocadas en anillos concéntricos: cada una vuelve a su sitio como un muelle, el borde ondula, los anillos giran con torsión y las cruces blancas las apartan y abren los huecos negros. Órbitas es el vídeo del pavo real (anillos fijos con red de líneas); Ondas es el de la medusa (anillos de cruces que nacen en el centro y empujan la membrana). En Audio eliges qué hace cada banda y con los mandos de la sección Audio cuánto. Los mandos de la Mesa (estelas, CRT, glitch) siguen funcionando encima.</p>
+    </section>
+    <section class="pane" id="p-v3d">
+      <h3>Presets de Vector 3D</h3>
+      <div class="tgrid" id="v3plist"></div>
+      <div class="btns"><button id="v3foto" class="primary">Recortar una foto</button><button id="v3cam">Foto de la cámara ahora</button><button id="v3glb">Modelo .glb</button></div>
+      <input type="file" id="v3fotof" accept="image/*" hidden><input type="file" id="v3glbf" accept=".glb,model/gltf-binary" hidden>
+      <p class="note" id="v3status"></p>
+      <div class="btns" id="v3srcs"></div>
+      <div class="btns" id="v3styles"></div>
+      <div class="btns" id="v3looks"></div>
+      <div class="btns" id="v3dirs"></div>
+      <div class="btns" id="v3pals"></div>
+      <label class="chk"><input type="checkbox" id="v3full"> Vuelta entera también con fotos</label>
+      <div id="v3knobs"></div>
+      <p class="note">El modelo se corta de verdad: cada lámina, tesela o punto es una pieza 3D colocada sobre la superficie con su posición exacta, y se dibuja con bordes suavizados a la resolución de la pantalla o del proyector. En Auto usa la cabeza 3D o el modelo .glb que tengas en Cara 3D, o la foto de la capa si la entrada es una foto fija; si no hay nada, el modelo del preset. Con una foto, recorta al sujeto (persona, perro, casa u objeto), le pone fondo negro y le da volumen para que gire; por eso la espalda de una foto es inventada y de fábrica la foto va de lado a lado en vez de dar la vuelta entera. «Aspecto» cambia de golpe cómo son las láminas. Recorte: U²-Net (Apache 2.0) y MediaPipe (Apache 2.0), en el teléfono.</p>
     </section>
     <section class="pane" id="p-dio">
       <h3>Presets de Lugares</h3>

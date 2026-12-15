@@ -67,7 +67,13 @@ export class AudioEngine {
     else this.kick *= Math.pow(0.02, dt * 2.2);
     this.prev = raw;
   }
-  get sources() { return { low: this.levels[0], mid: this.levels[1], high: this.levels[2], kick: this.kick }; }
+  // «probar»: simula una franja durante un momento para ver qué hace un efecto sin que suene música
+  test(k, ms = 1600) { this.fake = { k, t0: performance.now(), t1: performance.now() + ms }; }
+  get sources() { const L = this.levels, s = { low: L[0], mid: L[1], high: L[2], kick: this.kick }, now = performance.now();
+    if (this.fake) { if (now > this.fake.t1) this.fake = null; else { const x = ((now - this.fake.t0) / 400) % 1; s[this.fake.k] = Math.max(s[this.fake.k], x < 0.12 ? x / 0.12 : Math.pow(1 - (x - 0.12) / 0.88, 1.6)); } }
+    // versión suave de cada franja (para las asignaciones «Suave»)
+    const dt = Math.min(0.1, (now - (this._sT || now)) / 1000); if (dt > 0.004 || !this._sm) { this._sT = now; const m = this._sm ||= { low: 0, mid: 0, high: 0, kick: 0 }; for (const k in m) m[k] += (s[k] - m[k]) * Math.min(1, dt * (s[k] > m[k] ? 5 : 1.8)); }
+    s.sm = this._sm; return s; }
   // espectro completo en n bandas logarítmicas (35 Hz – 14 kHz), cada una con su propia normalización automática
   // (así se mueven también las bandas flojas) y ataque rápido / caída suave. Lo usa el analizador «Espectro»
   bandsN(n, dt = 1 / 60) {

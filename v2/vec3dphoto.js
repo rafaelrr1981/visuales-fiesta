@@ -1,0 +1,43 @@
+// VISUALES 2 · VECTOR 3D · FOTO → MODELO: recorta el sujeto de una foto fija (persona, animal, casa, objeto) y lo convierte en
+// un volumen cerrado que se puede girar. Recorte: U²-Netp (o la silueta y la cara de MediaPipe si hay una persona), afinado con
+// los bordes de la propia foto (filtro guiado). Volumen: el canto redondeado de la silueta, la profundidad estimada y el detalle
+// de la luz. El contorno se corta con precisión de subpíxel, así el borde sale vectorial y no en escalera.
+import { canvasOf, subjectMask } from './worldassets.js';
+import { photoRelief } from './head3d.js';
+import { normalsOf } from './vec3dgeo.js';
+function blur(a, W, H, r) { const t = new Float32Array(a.length);
+  for (let y = 0; y < H; y++) { let s = 0, n = 0; for (let x = 0; x < Math.min(W, r); x++) { s += a[y * W + x]; n++; } for (let x = 0; x < W; x++) { if (x + r < W) { s += a[y * W + x + r]; n++; } if (x - r - 1 >= 0) { s -= a[y * W + x - r - 1]; n--; } t[y * W + x] = s / n; } }
+  const o = new Float32Array(a.length); for (let x = 0; x < W; x++) { let s = 0, n = 0; for (let y = 0; y < Math.min(H, r); y++) { s += t[y * W + x]; n++; } for (let y = 0; y < H; y++) { if (y + r < H) { s += t[(y + r) * W + x]; n++; } if (y - r - 1 >= 0) { s -= t[(y - r - 1) * W + x]; n--; } o[y * W + x] = s / n; } } return o; }
+function guided(I, p, W, H, r, eps) { const mul = (a, b) => a.map((v, i) => v * b[i]), mI = blur(I, W, H, r), mp = blur(p, W, H, r), cIp = blur(mul(I, p), W, H, r), cII = blur(mul(I, I), W, H, r), a = new Float32Array(I.length), b = new Float32Array(I.length);
+  for (let i = 0; i < I.length; i++) { a[i] = (cIp[i] - mI[i] * mp[i]) / (cII[i] - mI[i] * mI[i] + eps); b[i] = mp[i] - a[i] * mI[i]; } const A = blur(a, W, H, r), B = blur(b, W, H, r); return I.map((v, i) => Math.max(0, Math.min(1, A[i] * v + B[i]))); }
+const samp = (d, w, h, u, v) => { const x = Math.max(0, Math.min(w - 1.001, u * w - 0.5)), y = Math.max(0, Math.min(h - 1.001, v * h - 0.5)), i = x | 0, j = y | 0, a = x - i, b = y - j, o = j * w + i; return (d[o] * (1 - a) + d[o + 1] * a) * (1 - b) + (d[o + w] * (1 - a) + d[o + w + 1] * a) * b; };
+// la mancha principal (y las que midan al menos un 12 % de ella)
+function keepBig(m, W, H) { const L = new Int32Array(W * H).fill(-1), n = []; for (let s = 0; s < W * H; s++) { if (L[s] >= 0 || m[s] < 0.5) continue; const st = [s], id = n.length; let c = 0; L[s] = id; while (st.length) { const q = st.pop(), x = q % W, y = (q / W) | 0; c++; for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) if (a >= 0 && b >= 0 && a < W && b < H) { const r = b * W + a; if (L[r] < 0 && m[r] >= 0.5) { L[r] = id; st.push(r); } } } n.push(c); }
+  const mx = Math.max(0, ...n); for (let i = 0; i < W * H; i++) if (L[i] >= 0 && n[L[i]] < mx * 0.12) m[i] = Math.min(m[i], 0.2); return mx / (W * H); }
+export async function photoModel(src, { depthFn, status = () => {} } = {}) {
+  status('Recortando el sujeto de la foto…'); let cv = src instanceof Blob ? await (async () => { const b = await createImageBitmap(src, { imageOrientation: 'from-image' }); return canvasOf(b, 1280); })() : canvasOf(src, 1280);
+  let rel = null; try { const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.92)), r = await photoRelief(blob, () => {}); if (r && r.face) rel = r; } catch (e) { console.warn('Cara en la foto', e); }
+  if (rel) cv = rel.cv; const asp = cv.width / cv.height, N = 210, W = asp >= 1 ? N : Math.max(24, Math.round(N * asp)), H = asp >= 1 ? Math.max(24, Math.round(N / asp)) : N, n = W * H;
+  const lc = document.createElement('canvas'); lc.width = W; lc.height = H; const lx = lc.getContext('2d', { willReadFrequently: true }); lx.imageSmoothingQuality = 'high'; lx.drawImage(cv, 0, 0, W, H); const px = lx.getImageData(0, 0, W, H).data, Y = new Float32Array(n); for (let i = 0; i < n; i++) Y[i] = (px[i * 4] * 0.299 + px[i * 4 + 1] * 0.587 + px[i * 4 + 2] * 0.114) / 255;
+  let M = new Float32Array(n), Hh = new Float32Array(n), relH = null;
+  if (rel) { relH = new Float32Array(n); const mm = new Float32Array(rel.DW * rel.DH), hh = new Float32Array(rel.DW * rel.DH); for (let i = 0; i < mm.length; i++) { mm[i] = rel.data[i * 4 + 1]; hh[i] = rel.data[i * 4]; } for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { M[y * W + x] = samp(mm, rel.DW, rel.DH, (x + 0.5) / W, (y + 0.5) / H); relH[y * W + x] = samp(hh, rel.DW, rel.DH, (x + 0.5) / W, (y + 0.5) / H); } }
+  else { const s = await subjectMask(cv); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) M[y * W + x] = samp(s, 320, 320, (x + 0.5) / W, (y + 0.5) / H); }
+  M = guided(Y, M, W, H, 5, 2e-3); for (let i = 0; i < n; i++) M[i] = Math.max(0, Math.min(1, (M[i] - 0.5) * 1.6 + 0.5)); let area = keepBig(M, W, H); if (area < 0.01) { M.fill(1); area = 1; }
+  for (let x = 0; x < W; x++) { M[x] = Math.min(M[x], 0.1); M[(H - 1) * W + x] = Math.min(M[(H - 1) * W + x], 0.1); } for (let y = 0; y < H; y++) { M[y * W] = Math.min(M[y * W], 0.1); M[y * W + W - 1] = Math.min(M[y * W + W - 1], 0.1); }
+  status('Calculando el volumen…'); let dep = null; if (!rel && depthFn) try { const d = await depthFn(cv); if (d) { dep = new Float32Array(n); const v = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; dep[i] = samp(d.data, d.w, d.h, (x + 0.5) / W, (y + 0.5) / H); if (M[i] > 0.5) v.push(dep[i]); }
+      v.sort((a, b) => a - b); const lo = v[(v.length * 0.04) | 0], hi = v[(v.length * 0.96) | 0]; if (hi - lo < 1e-6) dep = null; else for (let i = 0; i < n; i++) dep[i] = Math.max(0, Math.min(1, (dep[i] - lo) / (hi - lo))); } } catch (e) { console.warn('profundidad', e); }
+  const D = new Float32Array(n); for (let i = 0; i < n; i++) D[i] = M[i] > 0.5 ? 1e6 : 0; const at = (x, y) => D[y * W + x];
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (D[i]) D[i] = Math.min(D[i], at(x - 1, y) + 1, at(x, y - 1) + 1, at(x - 1, y - 1) + 1.414, at(x + 1, y - 1) + 1.414); } for (let y = H - 2; y > 0; y--) for (let x = W - 2; x > 0; x--) { const i = y * W + x; if (D[i]) D[i] = Math.min(D[i], at(x + 1, y) + 1, at(x, y + 1) + 1, at(x + 1, y + 1) + 1.414, at(x - 1, y + 1) + 1.414); }
+  const s = 2 / Math.max(W, H), Rr = Math.min(W, H) * 0.2, R2 = Math.min(W, H) * 0.045, Yb = blur(Y, W, H, 5), Bk = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const d = D[i], a = Math.min(d, Rr), b = Math.min(d, R2), dome = Math.sqrt(a * (2 * Rr - a)) / Rr, edge = Math.sqrt(b * (2 * R2 - b)) / R2; Bk[i] = -dome * Rr * s * (rel ? 1.05 : 0.8);
+    Hh[i] = relH ? relH[i] * 0.82 * edge : edge * (0.1 + (dep ? 0.46 * dep[i] : 0)) + dome * Rr * s * (dep ? 0.35 : 0.85); if (!rel) Hh[i] += (Y[i] - Yb[i]) * 0.06 * edge; }
+  Hh = blur(Hh, W, H, rel ? 2 : 1); if (rel) Hh = blur(Hh, W, H, 1); const Bb = blur(Bk, W, H, 2);
+  // malla: cada celda se recorta por la línea M = 0,5 (cuadrados en marcha) y la cara de atrás se cose a la de delante por ese borde
+  const pos = [], uv = [], idx = [], vid = [new Map(), new Map()], eid = new Map(), X = x => (x + 0.5) * s - W * s / 2, Yy = y => H * s / 2 - (y + 0.5) * s;
+  const V = (x, y, side) => { const k = y * W + x; let v = vid[side].get(k); if (v === undefined) { v = pos.length / 3; vid[side].set(k, v); pos.push(X(x), Yy(y), side ? Math.min(-0.004, Bb[k]) : Math.max(0.004, Hh[k])); uv.push((x + 0.5) / W, (y + 0.5) / H); } return v; };
+  const E = (xa, ya, xb, yb) => { const a = ya * W + xa, b = yb * W + xb, k = a < b ? a * 1048576 + b : b * 1048576 + a; let v = eid.get(k); if (v !== undefined) return v; const t = (0.5 - M[a]) / (M[b] - M[a]), x = xa + (xb - xa) * t, y = ya + (yb - ya) * t; v = pos.length / 3; eid.set(k, v); pos.push(X(x), Yy(y), 0); uv.push((x + 0.5) / W, (y + 0.5) / H); return v; };
+  for (let y = 0; y < H - 1; y++) for (let x = 0; x < W - 1; x++) for (const tri of [[[x, y], [x, y + 1], [x + 1, y + 1]], [[x, y], [x + 1, y + 1], [x + 1, y]]]) { const inn = tri.map(([a, b]) => M[b * W + a] > 0.5), c = inn[0] + inn[1] + inn[2]; if (!c) continue;
+    for (const side of [0, 1]) { const P = []; for (let k = 0; k < 3; k++) { const q = (k + 1) % 3; if (inn[k]) P.push(V(...tri[k], side)); if (inn[k] !== inn[q]) P.push(E(...tri[k], ...tri[q])); } for (let k = 2; k < P.length; k++) side ? idx.push(P[0], P[k], P[k - 1]) : idx.push(P[0], P[k - 1], P[k]); } }
+  const mesh = { pos: new Float32Array(pos), uv: new Float32Array(uv), idx: new Uint32Array(idx), flat: false }; mesh.nrm = normalsOf(mesh.pos, mesh.idx);
+  status(rel ? 'Persona recortada y en 3D, con el relieve de su cara.' : dep ? 'Sujeto recortado y en 3D.' : 'Sujeto recortado y en 3D (volumen a partir de la silueta).');
+  return { mesh, tex: cv, face: !!rel, area }; }
