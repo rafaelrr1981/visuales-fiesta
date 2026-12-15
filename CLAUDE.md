@@ -29,3 +29,6 @@
   preset, el modo y los valores puestos. Un mando nuevo que dependa de otro o de un modo necesita su regla ahí (`PADRE`, `REGLA`…) y, si
   es un botón o un texto, en `OPC` de `v2/app.js`. Pixel FX y su galería solo salen en Mundos y en Lugares (`pfxHere`).
 - Cara · Coche en llamas (`v2/coche.js`): el vídeo no va en el repositorio; lo elige el usuario y se guarda en IndexedDB (`leafar2-coche`).
+- **Criterio artístico: lee `ARTE.md` antes de crear o cambiar un preset** (lo pidió el usuario para toda la app).
+- Techotree (`v2/techotree.js`, vista `techo`, familia Filamentos, mandos `TT_PARAMS`): curvas y cuentas de luz medidas de un vídeo. Los datos
+  (`v2/techotree.bin`) los generan los guiones de `v2/tools/techotree/` en este orden: trk, fib, beads, strokes, export, synth, bin.

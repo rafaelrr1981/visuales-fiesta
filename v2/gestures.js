@@ -39,6 +39,7 @@ const FAM = {
   'Circuito': { v1: { k: 'crLo', inv: 1 }, h1: { k: 'crDiag' }, p2: { k: 'crCells', mul: 1, inv: 1 }, p3: { k: 'crGlow' }, v2: { k: 'crTrail' }, h2: { k: 'crBoil' } },
   'Long Movie': { v1: { k: 'lmMosh' }, h1: { act: 'scrub' }, p2: { k: 'lmBlock' }, p3: { k: 'lmPaint' }, v2: { k: 'lmKey' }, h2: { k: 'lmGrade' } },
 };
+const TECHO = { v1: { k: 'ttPitch' }, h1: { k: 'ttYaw' }, p2: { k: 'ttZoom', mul: 1 }, p3: { k: 'ttSize', mul: 1 }, v2: { k: 'ttHalo' }, h2: { k: 'ttHue' } };
 const PHYS = {
   memb: { v1: { k: 'meSwirl' }, h1: { k: 'meAniso' }, p2: { k: 'meScale', mul: 1 }, p3: { k: 'meRiver' }, v2: { k: 'meSpeed' }, h2: { k: 'meGlow' } },
   pits: { v1: { k: 'piLEl' }, h1: { k: 'piLAz' }, p2: { k: 'piScale', mul: 1 }, p3: { k: 'piDepth' }, v2: { k: 'piSpeed' }, h2: { k: 'piShadow' } },
@@ -56,7 +57,7 @@ const PHYS_SPEED = { memb: 'meSpeed', pits: 'piSpeed', coral: 'coSpeed', springs
 // fam: familia del preset; P: el preset; video: 'montage' | 'file' | null según lo que se está reproduciendo
 export function gestureSpec(fam, P, video) {
   const flat = FLAT_VIEWS.includes(P.view) || (P.view || '').startsWith('ar-');
-  let m = fam === 'Física' ? PHYS[P.phMode || 'memb'] || PHYS.memb : fam === 'Cara 3D' && P.hdFx ? fxGestures(P.hdFx) || FAM[fam] : FAM[fam];
+  let m = P.view === 'techo' ? TECHO : fam === 'Física' ? PHYS[P.phMode || 'memb'] || PHYS.memb : fam === 'Cara 3D' && P.hdFx ? fxGestures(P.hdFx) || FAM[fam] : FAM[fam];
   if (!m) m = P.view === 'fluid' ? FLUID : flat ? FLAT : ORBIT;
   const spk = fam === 'Física' ? PHYS_SPEED[P.phMode || 'memb'] : SPEED[fam] || (P.view === 'fluid' || !flat ? 'orbitSpeed' : null);
   m = { ...(spk ? { r2: { k: spk } } : {}), ...m, r3: { k: 'hue', wrap: 1 }, t2: 'reset' }; if (!m.h2) m.h2 = { k: 'saturation' };

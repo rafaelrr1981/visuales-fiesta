@@ -6,7 +6,7 @@ import { CLIMAS } from './diorama.js';
 import { Bandas } from './bandas.js';
 import { LM_FX } from './longfx.js';
 import { V3, V3_STYLES, V3_DIRS, V3_SRCS, V3_PALS, V3_PAL_NAMES, v3SetPhoto, v3SetGLB } from './vec3d.js';
-import { V3_PARAMS, V3_LOOKS, FL_PARAMS, MN_PARAMS, Q3_PARAMS } from './presets.js';
+import { V3_PARAMS, V3_LOOKS, FL_PARAMS, TT_PARAMS, MN_PARAMS, Q3_PARAMS } from './presets.js';
 import { Q3_SYS, Q3_PALS, Q3_SYSPAL } from './part3.js';
 import { MN_STYLES } from './manos.js';
 import { ride } from './coche.js';
@@ -276,7 +276,7 @@ const isDio = p => p.view === 'dio';
 const isV3 = p => p.view === 'v3d';
 const isQ3 = p => p.view === 'part3';
 const isMn = p => p.view === 'manos';
-const isFil = p => p.view === 'fil';
+const isFil = p => p.view === 'fil' || p.view === 'techo', isTec = p => p.view === 'techo';
 const isMesa = p => !!p.mesa && !(p.view || '').startsWith('ar-') && !isVec(p);
 const FAMS = ['Nube 3D', 'Mesa', 'Mesa 2', 'Vectors', 'Cuerpo', 'Flor 3D', 'Estratos', 'Long Movie', 'Cara 3D', 'Crecer', 'Rostro 3D', 'Física', 'Mosaico LED', 'Flujo de color', 'Circuito', 'Create', 'Mundos', 'Espectro', 'Sintetizador', 'Partículas 3D', 'Vector 3D', 'Partículas3', 'Manos', 'Filamentos', 'Lugares'];
 function famOf(p) { return isQ3(p) ? 'Partículas3' : isMn(p) ? 'Manos' : isFil(p) ? 'Filamentos' : isV3(p) ? 'Vector 3D' : isDio(p) ? 'Lugares' : isP3D(p) ? 'Partículas 3D' : isSynth(p) ? 'Sintetizador' : isSpectro(p) ? 'Espectro' : isCreate(p) ? 'Create' : isWorld(p) ? 'Mundos' : isCirc(p) ? 'Circuito' : isLong(p) ? 'Long Movie' : isHead(p) ? 'Cara 3D' : isGrow(p) ? 'Crecer' : isFace(p) ? 'Rostro 3D' : isPhys(p) ? 'Física' : isMosaic(p) ? 'Mosaico LED' : isCflow(p) ? 'Flujo de color' : isStrata(p) ? 'Estratos' : isFlor(p) ? 'Flor 3D' : isBody(p) ? 'Cuerpo' : isM2(p) ? 'Mesa 2' : isVec(p) ? 'Vectors' : isMesa(p) ? 'Mesa' : 'Nube 3D'; }
@@ -1093,11 +1093,11 @@ function markV3() { if (!isV3(cur)) return; const on = (id, v) => [...$(id).chil
 // al abrir la app: recupera la última foto recortada y el último modelo
 let v3Boot = false; async function v3Restore() { if (v3Boot) return; v3Boot = true; const f = await kv.get('v3_photo'), g = await kv.get('v3_glb'); if (g && !V3.glb) v3SetGLB(g).catch(() => {}); if (f && !V3.photo && cur.v3Src === 'foto') { await ready; v3SetPhoto(f); } }
 // ---------- Filamentos: materia, forma y paleta ----------
-buildKnobs('filknobs', FL_PARAMS);
+buildKnobs('filknobs', FL_PARAMS); buildKnobs('ttknobs', TT_PARAMS);
 { const mk = (id, list, set) => list.forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.v = i; b.onclick = () => { set(i); markFil(); dirty(); }; $(id).appendChild(b); });
   mk('filkinds', FL_KINDS.map(k => k[0]), i => { cur.flKind = i; }); mk('filviews', FL_VIEWS, i => { cur.flView = i; });
   FL_PALS.forEach(n => { const b = document.createElement('button'), c = V3_PALS[n] || ['#f00', '#ff0', '#0f0', '#0ff', '#00f', '#f0f']; b.type = 'button'; b.dataset.p = n; b.innerHTML = c.map(x => `<i style="display:inline-block;width:7px;height:12px;background:${x}"></i>`).join('') + ' ' + n; b.onclick = () => { cur.flPal = n; markFil(); dirty(); }; $('filpals').appendChild(b); }); }
-$('filnew').onclick = () => { if (R && R.fil) R.fil.reset(); };
+$('filnew').onclick = () => { if (isTec(cur)) { if (R && R.techo) R.techo.reset(); } else if (R && R.fil) R.fil.reset(); };
 $('filcam').onclick = () => { cur.flCam = cur.flCam > 0.05 ? 0 : 0.8; drawKnob('flCam'); markFil(); dirty(); if (cur.flCam && !hasSource) toast('Abre la cámara, un vídeo o una foto para que los hilos crezcan encima'); };
 function markFil() { if (!isFil(cur)) return; for (const [id, k] of [['filkinds', 'flKind'], ['filviews', 'flView']]) [...$(id).children].forEach(b => b.classList.toggle('on', +b.dataset.v === Math.round(cur[k] || 0))); [...$('filpals').children].forEach(b => b.classList.toggle('on', b.dataset.p === (cur.flPal || 'Arcoíris'))); $('filcam').classList.toggle('on', cur.flCam > 0.05); }
 // ---------- Partículas3: sistema, paleta y solo los mandos que actúan en él ----------
@@ -1122,6 +1122,7 @@ const OPC = {   // botones, textos y colores que dependen del modo
   blends: () => cur.view === 'cloud', vapulse: () => ['ribbons', 'field'].includes(cur.vmode || 'field'), vpulse: () => ['ribbons', 'field'].includes(cur.vmode || 'field'), vseed: () => cur.vmode !== 'ribbons', vaseed: () => cur.vmode !== 'ribbons',
   baxes: () => (cur.bmode || 'slit') === 'slit', bonly: () => (cur.bmode || 'slit') === 'slit', brel: () => ['flock', 'swarm'].includes(cur.bmode), bgather: () => ['flock', 'swarm'].includes(cur.bmode), bauto: () => ['flock', 'swarm'].includes(cur.bmode), bink: () => ['flock', 'swarm'].includes(cur.bmode),
   m2wipe: () => Math.round(cur.m2mode || 0) === 1, m2bcol: () => Math.round(cur.m2mode || 0) === 1, m2kcol: () => Math.round(cur.m2mode || 0) === 3, m2kinv: () => [2, 3].includes(Math.round(cur.m2mode || 0)), m2vid: () => Math.round(cur.m2src || 0) === 0, wmode: () => cur.w1amt > 0 || cur.w2amt > 0, wmirror: () => cur.w1amt > 0 || cur.w2amt > 0, nTape: () => !!cur.ntsc, nLines: () => !!cur.ntsc, nVBlend: () => !!cur.ntsc,
+  filkinds: () => !isTec(cur), filviews: () => !isTec(cur), filpals: () => !isTec(cur), filcam: () => !isTec(cur),
   bgcol: () => cur.bgFlat > 0, edgecol: () => cur.edges > 0 };
 function syncKnobs() {
   const ids = paneIds('fx'), box = ids.map($).filter(Boolean), ok = new Set(famAll().map(q => q.k)), img = new Set([...$('p-params').querySelectorAll('.sl[data-k]')].map(e => e.dataset.k));
@@ -1331,11 +1332,11 @@ function famParams(p = cur) { return famAll(p).filter(q => !MOD_SKIP.has(q.k) &&
 const MESA_K = new Set(MESA_PARAMS.map(q => q.k)); activosDef(DEFAULTS);
 function famAll(p = cur) { const f = famOf(p); let L = { 'Nube 3D': CLOUD_PARAMS, 'Mesa': MESA_PARAMS, 'Mesa 2': MESA2_PARAMS, 'Vectors': VEC_PARAMS, 'Cuerpo': BODY_PARAMS, 'Flor 3D': FLOWER_PARAMS,
     'Estratos': STRATA_PARAMS, 'Long Movie': LONG_PARAMS, 'Cara 3D': HEAD_PARAMS, 'Crecer': GROW_PARAMS, 'Rostro 3D': FACE_PARAMS, 'Física': PHYS_PARAMS.filter(q => !q.m || q.m === (p.phMode || 'memb')),
-    'Mosaico LED': MOSAIC_PARAMS, 'Flujo de color': CFLOW_PARAMS, 'Circuito': CIRC_PARAMS, 'Mundos': WORLD_PARAMS, 'Create': CREATE_PARAMS.concat(WORLD_PARAMS), 'Espectro': SPECTRO_PARAMS, 'Sintetizador': SYN_PARAMS, 'Partículas 3D': P3D_PARAMS, 'Lugares': DIO_PARAMS, 'Vector 3D': V3_PARAMS, 'Partículas3': Q3_PARAMS, 'Manos': MN_PARAMS, 'Filamentos': FL_PARAMS }[f] || PARAMS; if (isSkel(p)) L = SKEL_PARAMS; if (p.view === 'rings') L = RING_PARAMS.concat(MESA_PARAMS); if (p.view === 'head' && p.hdFx === 'mesh') L = MESH_PARAMS.concat(L); if (p.view === 'head' && p.hdFx === 'coche') L = RIDE_PARAMS;
+    'Mosaico LED': MOSAIC_PARAMS, 'Flujo de color': CFLOW_PARAMS, 'Circuito': CIRC_PARAMS, 'Mundos': WORLD_PARAMS, 'Create': CREATE_PARAMS.concat(WORLD_PARAMS), 'Espectro': SPECTRO_PARAMS, 'Sintetizador': SYN_PARAMS, 'Partículas 3D': P3D_PARAMS, 'Lugares': DIO_PARAMS, 'Vector 3D': V3_PARAMS, 'Partículas3': Q3_PARAMS, 'Manos': MN_PARAMS, 'Filamentos': FL_PARAMS }[f] || PARAMS; if (isSkel(p)) L = SKEL_PARAMS; if (isTec(p)) L = TT_PARAMS; if (p.view === 'rings') L = RING_PARAMS.concat(MESA_PARAMS); if (p.view === 'head' && p.hdFx === 'mesh') L = MESH_PARAMS.concat(L); if (p.view === 'head' && p.hdFx === 'coche') L = RIDE_PARAMS;
   if (p.view === 'long') L = L.filter(q => !q.fx || q.fx.includes(Math.round(p.lmFx || 0)));
   if (p.view === 'v3d') L = L.filter(q => !q.st || q.st.includes(Math.round(p.v3Style || 0)));
   return L.filter(q => q && q.min != null && q.max != null); }
-for (const L of [Q3_PARAMS, MN_PARAMS, FL_PARAMS, V3_PARAMS, MESH_PARAMS, RING_PARAMS, DIO_PARAMS, PARAMS, CLOUD_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, LONG_PARAMS, HEAD_PARAMS, GROW_PARAMS, FACE_PARAMS, PHYS_PARAMS, MOSAIC_PARAMS, CFLOW_PARAMS, CIRC_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, P3D_PARAMS, SKEL_PARAMS])
+for (const L of [Q3_PARAMS, MN_PARAMS, TT_PARAMS, FL_PARAMS, V3_PARAMS, MESH_PARAMS, RING_PARAMS, DIO_PARAMS, PARAMS, CLOUD_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, LONG_PARAMS, HEAD_PARAMS, GROW_PARAMS, FACE_PARAMS, PHYS_PARAMS, MOSAIC_PARAMS, CFLOW_PARAMS, CIRC_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, P3D_PARAMS, SKEL_PARAMS])
   for (const q of L || []) if (q && q.min != null && q.max != null && !MOD_INFO.has(q.k)) MOD_INFO.set(q.k, { r: (q.max - q.min) * 0.5, min: q.min, max: q.max, d: q.d, l: q.l });
 function modTargets() { const own = famParams(), ownK = new Set(own.map(q => q.k));
   const img = MOD_IMG.filter(k => !ownK.has(k)).map(k => { const T = TARGETS.find(t => t.k === k); const I = MOD_INFO.get(k); return { k, l: (T || I || { l: k }).l }; });
@@ -1514,7 +1515,7 @@ let idleT; function poke() { document.body.classList.remove('hidden'); clearTime
 
 // ---------- gestos táctiles sobre la imagen ----------
 const ALLP = {};
-for (const L of [Q3_PARAMS, MN_PARAMS, FL_PARAMS, V3_PARAMS, MESH_PARAMS, RING_PARAMS, DIO_PARAMS, P3D_PARAMS, SKEL_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, CIRC_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
+for (const L of [Q3_PARAMS, MN_PARAMS, TT_PARAMS, FL_PARAMS, V3_PARAMS, MESH_PARAMS, RING_PARAMS, DIO_PARAMS, P3D_PARAMS, SKEL_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, CIRC_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
   for (const p of L) if (!ALLP[p.k]) ALLP[p.k] = { ...p, d: p.d ?? DEFAULTS[p.k] };
 ALLP.tbar = { k: 'tbar', l: 'T-BAR', min: 0, max: 1, d: 1 }; ALLP.m2t = { k: 'm2t', l: 'T-BAR', min: 0, max: 1, d: 0 };
 let gestOn = store.get('gestures', true);
@@ -1775,7 +1776,7 @@ function drawFx(L, P, W, H, now, lmEl) {
   else if (i.type !== 'head') { const el = inputEl(c);
     if (el) { const w = el.videoWidth || el.naturalWidth || el.width, h = el.videoHeight || el.naturalHeight || el.height, sh = el === video || i.type === 'remote';
       if (w && h && (c.fresh || sh || !('requestVideoFrameCallback' in el) && el.tagName === 'VIDEO' || i.type === 'photo' && c.n++ % 3 === 0)) { c.fresh = false; Rl.uploadVideo(el, w, h); Rl.updateDepth(P); c.has = true; } }
-    P.srcEl = el; if (!c.has && view !== 'head' && view !== 'world' && view !== 'synth' && view !== 'spectro' && view !== 'p3d' && view !== 'dio' && view !== 'rings' && view !== 'v3d' && view !== 'fil' && view !== 'manos' && view !== 'part3') return Rl.clearLayer(W, H); }
+    P.srcEl = el; if (!c.has && view !== 'head' && view !== 'world' && view !== 'synth' && view !== 'spectro' && view !== 'p3d' && view !== 'dio' && view !== 'rings' && view !== 'v3d' && view !== 'fil' && view !== 'techo' && view !== 'manos' && view !== 'part3') return Rl.clearLayer(W, H); }
   return Rl.drawLayer(P, W, H, now / 1000);
 }
 function addLayerFromFile(f, quiet) {
@@ -2295,7 +2296,7 @@ function frame(now) {
     }
   }
   const hasLayers = layers.some(L => L.kind === 'video'), fxL = layers.filter(L => L.kind === 'fx');
-  const mainLive = hasSource || headOn || lmOn || mc.view === 'head' || mc.view === 'world' || mc.view === 'p3d' || mc.view === 'dio' || mc.view === 'rings' || mc.view === 'v3d' || mc.view === 'fil' || mc.view === 'manos' || mc.view === 'part3';
+  const mainLive = hasSource || headOn || lmOn || mc.view === 'head' || mc.view === 'world' || mc.view === 'p3d' || mc.view === 'dio' || mc.view === 'rings' || mc.view === 'v3d' || mc.view === 'fil' || mc.view === 'techo' || mc.view === 'manos' || mc.view === 'part3';
   if (!fxL.length) {
     if (mL) mL.outTex = null;
     if (!mainLive && !hasLayers) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }

@@ -1149,6 +1149,34 @@ export const V3_LOOKS = [
   ['Pelo', { ...V3L, v3Dir: 1, v3Rows: 150, v3Duty: 0.5, v3Depth: 0, v3Half: 0.8, v3Tip: 0.25, v3Warp: 0.15, v3ColH: 1.9, v3ColN: 0.5, v3ColF: 0.6 }],
   ['Rejilla', { ...V3L, v3Dir: 2, v3Rows: 64, v3Duty: 0.55, v3Depth: 0.05, v3Tip: 1.3, v3Refl: 0.7, v3ColH: 1.7, v3ColN: 0.5 }],
 ];
+// TECHOTREE (techotree.js): raíces de fibra óptica con cuentas de luz, calcadas de un vídeo en curvas
+const TTG = { f: 'Cuentas de luz', l: 'Fibras y ambiente', c: 'Color', v: 'Cámara', a: 'Música' };
+export const TT_PARAMS = [
+  { g: TTG.f, k: 'ttSpeed', l: 'Velocidad', min: 0, max: 4, d: 1 },
+  { g: TTG.f, k: 'ttVar', l: 'Cada una a su ritmo', min: 0, max: 1.6, d: 1 },
+  { g: TTG.f, k: 'ttDens', l: 'Cantidad', min: 0, max: 1, d: 1 },
+  { g: TTG.f, k: 'ttSize', l: 'Tamaño', min: 0.3, max: 3, d: 1 },
+  { g: TTG.f, k: 'ttBead', l: 'Brillo', min: 0, max: 3, d: 1 },
+  { g: TTG.f, k: 'ttHalo', l: 'Halo', min: 0, max: 3, d: 1 },
+  { g: TTG.f, k: 'ttStar', l: 'Puntas de estrella', min: 0, max: 3, d: 1 },
+  { g: TTG.f, k: 'ttCA', l: 'Aberración en las esquinas', min: 0, max: 4, d: 1 },
+  { g: TTG.l, k: 'ttLine', l: 'Brillo de las fibras', min: 0, max: 3, d: 1 },
+  { g: TTG.l, k: 'ttLw', l: 'Grosor de las fibras', min: 0.4, max: 3, d: 1 },
+  { g: TTG.l, k: 'ttFog', l: 'Niebla azul', min: 0, max: 3, d: 1 },
+  { g: TTG.l, k: 'ttWind', l: 'Mecerse', min: 0, max: 3, d: 0 },
+  { g: TTG.c, k: 'ttHue', l: 'Girar los colores', min: 0, max: 1, d: 0 },
+  { g: TTG.c, k: 'ttSat', l: 'Saturación de la luz', min: 0, max: 2, d: 1 },
+  { g: TTG.v, k: 'ttZoom', l: 'Zoom', min: 0.6, max: 4, d: 1 },
+  { g: TTG.v, k: 'ttX', l: 'Mover en horizontal', min: -1, max: 1, d: 0 },
+  { g: TTG.v, k: 'ttY', l: 'Mover en vertical', min: -1, max: 1, d: 0 },
+  { g: TTG.v, k: 'ttYaw', l: 'Girar en 3D', min: -25, max: 25, d: 0, u: '°' },
+  { g: TTG.v, k: 'ttPitch', l: 'Inclinar en 3D', min: -25, max: 25, d: 0, u: '°' },
+  { g: TTG.v, k: 'ttSway', l: 'Cámara flotante', min: 0, max: 2, d: 0 },
+  { g: TTG.a, k: 'ttBass', l: 'Graves → corriente', min: 0, max: 3, d: 1 },
+  { g: TTG.a, k: 'ttMid', l: 'Medios → fibras', min: 0, max: 3, d: 1 },
+  { g: TTG.a, k: 'ttHigh', l: 'Agudos → destellos', min: 0, max: 3, d: 1 },
+  { g: TTG.a, k: 'ttKick', l: 'Bombo → ola de luz', min: 0, max: 3, d: 1 },
+];
 // FILAMENTOS (filamentos.js): hilos vectoriales vivos (reacción-difusión + corriente)
 const FLG = { m: 'Materia', c: 'Corriente', l: 'Línea y color', v: 'Cámara', a: 'Música' };
 export const FL_PARAMS = [
@@ -1330,6 +1358,7 @@ for (const p of DIO_PARAMS) BASE[p.k] = p.d;
 for (const p of V3_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { v3Style: 0, v3Dir: 0, v3Src: 'auto', v3Model: 'casa', v3Pal: 'Neón', v3Full: false });
 for (const p of FL_PARAMS) BASE[p.k] = p.d;
+for (const p of TT_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { flKind: 0, flView: 0, flPal: 'Arcoíris' });
 for (const p of MN_PARAMS) BASE[p.k] = p.d;
 for (const p of RIDE_PARAMS) if (p.k.startsWith('rd')) BASE[p.k] = p.d;
@@ -1785,6 +1814,7 @@ export const FACTORY = [
     ['Galaxia de fuego', { flPal: 'Fuego', flGal: 2.4, flPull: 0.25, flSwirl: 0.15, flCurl: 0.35, flNest: 1, flLine: 1.3, flBright: 1.3, flPens: 26, mods: [{ t: 'flGal', s: 'low', a: 0.25 }, { t: 'flBright', s: 'mid', a: 0.3 }, { t: 'flLine', s: 'high', a: 0.2 }] }],
     ['Túnel ácido', { flKind: 3, flView: 3, flPal: 'Ácido', flNest: 3, flSpin: 0.5, flSwirl: 0.6, flGlow: 0.9, flBright: 1.3, mods: [{ t: 'flZoom', s: 'low', a: 0.12 }, { t: 'flSpin', s: 'mid', a: 0.35 }, { t: 'flBright', s: 'high', a: 0.4 }] }],
   ].map(([n, o]) => ({ name: 'Filamentos · ' + n, ...BASE, view: 'fil', bloom: 0.12, vignette: 0, grain: 0, chroma: 0, palette: n === 'Hilos vivos' ? ['#20e060', '#2a60f0', '#b020e0', '#e02060'] : PALETTES.Hielo, ...o })),
+  { name: 'Filamentos · Techotree', ...BASE, view: 'techo', camShake: 0.15, camZoom: 0.2, bloom: 0, vignette: 0, grain: 0, chroma: 0, palette: ['#000a1e', '#1e62ff', '#22e07a', '#9a50ff'], mods: [] },
   // PARTÍCULAS3: 20 vídeos agrupados por tipo de partícula; quince presets de diez sistemas
   ...[['Corteza viva', { q3Glow: 0.12, q3Fringe: 0.25, q3Sys: 0, q3N: 900, q3Bright: 0.62, q3Sat: 0.92, q3Dist: 4, q3Pitch: 4, q3Form: 0.75, mods: [{ t: 'q3Flow', s: 'low', a: 0.5 }, { t: 'q3Speed', s: 'mid', a: 0.25 }, { t: 'q3Bright', s: 'high', a: 0.2 }] }],
     ['Bulbo estelar', { q3Glow: 0.3, q3Sys: 1, q3N: 420, q3Yaw: -28, q3Pitch: 8, q3Dist: 5, q3Form: 0, q3Dof: 0.6, q3Len: 2, q3Fit: 0.3, q3Spark: 0.5, q3Roll: 8, q3X: -0.1, mods: [{ t: 'q3Len', s: 'low', a: 0.3 }, { t: 'q3Glow', s: 'mid', a: 0.2 }, { t: 'q3Spark', s: 'high', a: 0.4 }] }],

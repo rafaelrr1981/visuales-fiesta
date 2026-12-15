@@ -23,6 +23,7 @@ import { PixelFX } from './pfx.js';
 import { Anillos } from './anillos.js';
 import { Vector3D } from './vec3d.js';
 import { Filamentos } from './filamentos.js';
+import { Techotree } from './techotree.js';
 import { Manos } from './manos.js';
 import { Part3 } from './part3.js';
 import { FS_FX, VS_LINES, FS_LINES, VS_VOX, FS_VOX, FS_SCAN, makeGlyphAtlas } from './fx.js';
@@ -601,6 +602,7 @@ export class Renderer {
     if (P.view === 'part3') { if (!this.part3) this.part3 = new Part3(this.gl, this); this.part3.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'manos') { if (!this.manos) this.manos = new Manos(this.gl, this); this.manos.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'fil') { if (!this.fil) this.fil = new Filamentos(this.gl, this); this.fil.draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'techo') { if (!this.techo) this.techo = new Techotree(this.gl, this); this.techo.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'v3d') { if (!this.v3d) this.v3d = new Vector3D(this.gl, this); this.v3d.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'dio') { if (!this.dio) this.dio = new Diorama(this.gl, this); this.dio.places = this.places || Renderer.places || []; this.dio.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'long') { if (!this.long) this.long = new LongMovie(gl, this); this.long.draw(P, W, H, t, this.outT); return; }
