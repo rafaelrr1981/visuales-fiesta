@@ -32,7 +32,7 @@ export const SOLOS = new Set(['head', 'world', 'spectro', 'synth', 'p3d', 'dio',
 const FS_POST = `#version 300 es
 precision highp float;
 uniform sampler2D O; uniform sampler2D V; uniform vec2 res; uniform float t; uniform vec4 fit; uniform float mirror, bgReal;
-uniform vec4 cam, cam2; uniform float contrast, sat, hue, temp, gammaOut, bloom, chroma, vignette, grain, strobe, invert, kaleido, master, black;
+uniform vec4 cam, cam2; uniform vec2 dir; uniform float contrast, sat, hue, temp, gammaOut, bloom, chroma, vignette, grain, strobe, invert, kaleido, master, black;
 out vec4 o;
 float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 vec3 samp(vec2 uv){
@@ -65,12 +65,24 @@ void main(){
   c = (c - 0.5) * contrast + 0.5;
   c *= vec3(1.0 + temp * 0.25, 1.0, 1.0 - temp * 0.25);
   c = pow(max(c, 0.0), vec3(1.0 / gammaOut));
+  if (dir.x != 1.0) { c = max(c, 0.0); c = dir.x < 1.0 ? c * dir.x : c * dir.x / (1.0 + c * (dir.x - 1.0)); }   // luz del director: al subir no quema los blancos
   c = max(c - black, 0.0) / max(1.0 - black, 0.05);   // cantidad de negro: sube el punto negro
+  if (dir.y > 0.0) { vec2 d = gl_FragCoord.xy / res - 0.5; float r = length(d * vec2(1.0, sqrt(res.y / res.x))); c *= 1.0 - dir.y * smoothstep(0.16, 0.62, r); }   // túnel de la subida
   vec2 v = (gl_FragCoord.xy / res - 0.5); c *= 1.0 - vignette * smoothstep(0.25, 0.85, length(v * vec2(1.0, res.y / res.x) * 1.6));
   c += (h2(gl_FragCoord.xy + fract(t) * 100.0) - 0.5) * grain * 0.25;
   c = mix(c, vec3(1.0), clamp(strobe, 0.0, 1.0));
   c = mix(c, 1.0 - c, invert);
   o = vec4(clamp(c, 0.0, 1.0) * master, 1.0);
+}`;
+const FS_FUNDE = `#version 300 es
+precision highp float;
+uniform sampler2D O; uniform vec2 res; uniform float p, modo; out vec4 o;
+float h(vec2 q){ return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+void main(){
+  // modo 1 (estallido): lo viejo se abre hacia fuera y se va; modo 0: primero se apaga lo oscuro y lo último en irse es la luz
+  vec2 uv = gl_FragCoord.xy / res - 0.5; uv /= 1.0 + (modo > 0.5 ? 0.45 * p : 0.06 * p); vec3 c = texture(O, uv + 0.5).rgb; float l = max(c.r, max(c.g, c.b)), a;
+  if (modo > 0.5) a = (1.0 - p) * (1.0 - p); else { float k = 0.15 + 0.75 * sqrt(l) + 0.1 * h(floor(gl_FragCoord.xy)); a = 1.0 - smoothstep(k - 0.25, k + 0.05, p * 1.25); }
+  o = vec4(c * a, a);
 }`;
 const FS_BLEND = `#version 300 es
 precision highp float;
@@ -401,10 +413,19 @@ export class Renderer {
     gl.uniform1f(u.contrast, P.contrast); gl.uniform1f(u.sat, P.saturation); gl.uniform1f(u.hue, P.hue * Math.PI / 180); gl.uniform1f(u.temp, P.temp);
     gl.uniform1f(u.gammaOut, P.gammaOut); gl.uniform1f(u.black, P.mesa || P.mesa2 ? 0 : P.black || 0); gl.uniform1f(u.bloom, P.bloom); gl.uniform1f(u.chroma, P.chroma); gl.uniform1f(u.vignette, P.vignette);
     gl.uniform1f(u.grain, P.grain); gl.uniform1f(u.strobe, P.strobe * (P.lv ? P.lv[3] : 0)); gl.uniform1f(u.invert, P.invert);
-    { const c = P.view === 'v3d' ? null : this.camFx(P, t); gl.uniform4f(u.cam, c ? c.x : 0, c ? c.y : 0, c ? c.r : 0, c ? c.z : 1); gl.uniform4f(u.cam2, c ? c.yaw : 0, c ? c.pit : 0, 0, 0); }
+    { const c = P.view === 'v3d' ? null : this.camFx(P, t), D = P.dir, dz = D ? D.zoom : 1; gl.uniform2f(u.dir, D ? D.luz : 1, D ? D.tunel : 0);
+      gl.uniform4f(u.cam, c ? c.x : 0, c ? c.y : 0, (c ? c.r : 0) + (D ? D.giro / Math.max(W / H, H / W) : 0), (c ? c.z : 1) * (dz > 1.0005 ? dz : 1)); gl.uniform4f(u.cam2, c ? c.yaw : 0, c ? c.pit : 0, 0, 0); }
     gl.uniform1f(u.kaleido, Math.round(P.kaleido)); gl.uniform1f(u.master, P.master);
     this.quad(this.pPost, dst, W, H);
   }
+  // ---------- cambio de preset del director: se guarda lo que se ve y se deshace sobre lo nuevo ----------
+  foto(W, H) { const gl = this.gl; this.ft ||= gl.createTexture(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, this.ft); gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGB, 0, 0, W, H, 0);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
+  // luz media de lo último dibujado (para saber si un efecto que se está preparando enseña algo)
+  brillo(W, H) { const gl = this.gl, n = Math.floor(Math.log2(Math.max(W, H))); gl.bindTexture(gl.TEXTURE_2D, this.outT.t); gl.generateMipmap(gl.TEXTURE_2D); const fb = this.pickFb || (this.pickFb = gl.createFramebuffer()); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.outT.t, Math.max(0, n - 2)); const w = Math.max(1, W >> Math.max(0, n - 2)), h = Math.max(1, H >> Math.max(0, n - 2)), a = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, a); while (gl.getError()) {}
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); let s = 0; for (let i = 0; i < a.length; i += 4) s += a[i] + a[i + 1] + a[i + 2]; return s / (w * h * 765); }
+  funde(p, modo, W, H) { const gl = this.gl; if (!this.pFunde) this.pFunde = compile(gl, FULLSCREEN_VS, FS_FUNDE); const u = this.pFunde.u; gl.useProgram(this.pFunde.p); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    this.bind(0, this.ft, u.O); gl.uniform2f(u.res, W, H); gl.uniform1f(u.p, p); gl.uniform1f(u.modo, modo); this.quad(this.pFunde, null, W, H); gl.disable(gl.BLEND); }
   // temblor y zoom de cámara con los graves: sube rápido con el golpe y vuelve solo a su sitio. Con silencio no hace nada
   camFx(P, t) { const sh = P.camShake || 0, zm = P.camZoom || 0, lv = P.lv; const C = this.camS ||= { e: 0, k: 0, t }; const dt = Math.min(0.1, Math.max(0, t - C.t)); C.t = t; if (!lv || (sh < 0.002 && zm < 0.002)) { C.e = C.k = 0; return null; }
     const b = Math.pow(Math.min(1, lv[0] || 0), 1.4); C.e += (b - C.e) * Math.min(1, dt * (b > C.e ? 22 : 5)); C.k += ((lv[3] || 0) - C.k) * Math.min(1, dt * ((lv[3] || 0) > C.k ? 30 : 7)); const e = C.e * 0.7 + C.k * 0.5; if (e < 0.004) return null;
@@ -533,7 +554,7 @@ export class Renderer {
         if (eng.id !== 'three') { Renderer.p3Fail[eng.id] = (e && e.message) || String(e); this.p3d = null; this.p3dKind = null; } else { this.p3d = 'error'; this.p3dErr = e; } }); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, out.fb);
     if (typeof this.p3d !== 'object') { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
-    const now = performance.now(), dt = this.p3dT ? Math.min(0.1, (now - this.p3dT) / 1000) : 1 / 60; this.p3dT = now; this.p3dN = (this.p3dN || 0) + 1;
+    const dt = this.p3dT ? Math.max(0, Math.min(0.1, t - this.p3dT)) : 1 / 60; this.p3dT = t; this.p3dN = (this.p3dN || 0) + 1;
     const cv = this.p3d.frame(P, W, H, t, dt, { touch: P.p3T, srcEl: P.srcEl, depth: () => dep ? dep : (this.p3dN % 2 && this.p3dDep) ? this.p3dDep : (this.p3dDep = this.readProx()) });
     if (!cv) return;   // todavía sin imagen (lectura de la GPU en curso): se queda la anterior
     gl.bindTexture(gl.TEXTURE_2D, out.t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);

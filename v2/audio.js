@@ -16,6 +16,8 @@ export class AudioEngine {
       this.ctx = new (window.AudioContext || window.webkitAudioContext)();
       this.an = this.ctx.createAnalyser(); this.an.fftSize = 4096; this.an.smoothingTimeConstant = 0.55;
       this.spec = new Float32Array(this.an.frequencyBinCount);
+      // segundo analizador, rápido y sin suavizar: es el oído del director (director.js)
+      this.an2 = this.ctx.createAnalyser(); this.an2.fftSize = 2048; this.an2.smoothingTimeConstant = 0; this.spec2 = new Float32Array(this.an2.frequencyBinCount);
       this.dest = this.ctx.createMediaStreamDestination();
     }
     if (this.ctx.state !== 'running') await this.ctx.resume().catch(() => {});
@@ -29,14 +31,14 @@ export class AudioEngine {
     // sin cancelación de eco ni control de ganancia: queremos la música tal cual
     this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     this.src = this.ctx.createMediaStreamSource(this.stream);
-    this.src.connect(this.an); this.src.connect(this.dest);
+    this.src.connect(this.an); this.src.connect(this.an2); this.src.connect(this.dest);
     this.label = 'Micrófono'; this.reset();
   }
   async useMedia(el, audible = true) {
     await this.ensure(); this.disconnect();
     let n = this.mediaNodes.get(el);
     if (!n) { n = this.ctx.createMediaElementSource(el); this.mediaNodes.set(el, n); }
-    this.src = n; n.connect(this.an); n.connect(this.dest); if (audible) n.connect(this.ctx.destination);
+    this.src = n; n.connect(this.an); n.connect(this.an2); n.connect(this.dest); if (audible) n.connect(this.ctx.destination);
     this.label = 'Audio del vídeo'; this.reset();
   }
   reset() { this.max = [1e-6, 1e-6, 1e-6]; this.min = [1, 1, 1]; this.avg = [0, 0, 0]; }
@@ -67,6 +69,8 @@ export class AudioEngine {
     else this.kick *= Math.pow(0.02, dt * 2.2);
     this.prev = raw;
   }
+  // espectro crudo para el director: null si no hay sonido abierto
+  crudo() { if (!this.an2 || !this.src) return null; this.an2.getFloatFrequencyData(this.spec2); return this.spec2; }
   // «probar»: simula una franja durante un momento para ver qué hace un efecto sin que suene música
   test(k, ms = 1600) { this.fake = { k, t0: performance.now(), t1: performance.now() + ms }; }
   get sources() { const L = this.levels, s = { low: L[0], mid: L[1], high: L[2], kick: this.kick }, now = performance.now();

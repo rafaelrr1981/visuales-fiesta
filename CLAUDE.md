@@ -32,3 +32,8 @@
 - **Criterio artístico: lee `ARTE.md` antes de crear o cambiar un preset** (lo pidió el usuario para toda la app).
 - Techotree (`v2/techotree.js`, vista `techo`, familia Filamentos, mandos `TT_PARAMS`): curvas y cuentas de luz medidas de un vídeo. Los datos
   (`v2/techotree.bin`) los generan los guiones de `v2/tools/techotree/` en este orden: trk, fib, beads, strokes, export, synth, bin.
+- **Dope!** = el director automático; en la interfaz se llama siempre así, «Dope!» (`v2/director.js` + bloque «director» de `v2/app.js`): `Oido` reconoce tempo y parte de la canción (calma, subida,
+  hueco, estallido, pleno); `Director` lo convierte en luz, cantidad (`DIR_DENS`), velocidad (reloj `dir.reloj`, por eso los efectos
+  deben usar el `t` que reciben y no `performance.now()`), cámara y cambios de preset. Antes de tocar las reglas, pasa
+  `node v2/tools/director/evalua.mjs <carpeta>` (canciones anotadas, las crea `gen.py`). `v2/energia.js` sale de medir los presets
+  (`tools/director/energia.py`). Efectos que funcionan sin cámara: solo la lista `SOLOS` de `v2/render.js`.

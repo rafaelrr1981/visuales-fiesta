@@ -11,6 +11,8 @@ import { Q3_SYS, Q3_PALS, Q3_SYSPAL } from './part3.js';
 import { MN_STYLES } from './manos.js';
 import { ride } from './coche.js';
 import { activa, activosDef } from './activos.js';
+import { Oido, Director, ESTADOS } from './director.js';
+import { ENERGIA } from './energia.js';
 import { fxHasText } from './facefx.js';
 import { RIDE_PARAMS } from './presets.js';
 import { FL_KINDS, FL_VIEWS, FL_PALS } from './filamentos.js';
@@ -1317,6 +1319,59 @@ function applyTriggers(P, dt, src) {
   return P;
 }
 
+// ---------- Dope!, el director automático (director.js) ----------
+// En pantalla se llama «Dope!» (lo eligió el usuario). Con el botón DOPE! encendido, la app escucha en qué parte de la canción está y lleva luz, cantidad, velocidad y cámara de
+// cualquier preset, y cambia de preset en los momentos que lo piden. No toca los valores guardados: solo lo que se ve.
+const dir = { oi: new Oido(), d: new Director(), on: false, reloj: 0, cfg: Object.assign({ cambia: true, cual: 'auto', fuerza: 1, compases: 32 }, store.get('director', {})), sig: null, prep: 0, foto: null, tr: null, toque: -1e9, malos: new Set(), hist: [], hT: 0, uiT: 0, sucia: false };
+const dirSave = () => store.set('director', dir.cfg);
+// el parámetro que hace de «cantidad» en cada efecto y cuánto queda de él en la calma más vacía
+const DIR_DENS = { techo: ['ttDens', 0.3], fil: ['flPens', 0.4], rings: ['rgWhite', 0.3], mosaic: ['mzSpark', 0.25], cflow: ['cfSpark', 0.25], dio: ['dioParty', 0.2], world: ['wActivity', 0.4] };
+function dirAplica(P) { const o = dir.d.o; if (!dir.on && Math.abs(o.luz - 1) + Math.abs(o.zoom - 1) + o.negro + o.tunel < 0.01) return;
+  P.dir = o; P.dirDens = o.dens; if (!P.mesa && !P.mesa2) P.black = Math.min(0.9, (P.black || 0) + o.negro); const D = DIR_DENS[P.view]; if (D && P[D[0]] != null) P[D[0]] *= D[1] + (1 - D[1]) * Math.min(1, o.dens); }
+const dirCompat = p => { const v = p.view || 'cloud'; if (v.startsWith('ar-') || v === 'long' || p.hdFx === 'coche' || isCreate(p) || dir.malos.has(p.name)) return false; if (p.skGame) return false;
+  if (v === 'head') return !!(headFront || headGLB); if (v === 'p3d') { const E = P3_ENGINES[Math.round(p.p3Engine || 0)] || P3_ENGINES[0]; return !Renderer.p3Fail[E.id] && (E.id === 'three' || (RM && RM.p3dKind === E.id)); }
+  return v === 'skel' || v === 'manos' ? hasSource : SOLOS.has(v) || hasSource; };
+function dirLista() { const A = all().map((p, i) => ({ p, i, nombre: p.name, fam: famOf(p), vista: p.view || 'cloud', e: ENERGIA[p.name] ?? 0.55, fav: isFav(p.name) })).filter(x => dirCompat(x.p)), F = A.filter(x => x.fav), q = dir.cfg.cual;
+  if (q === 'fam') { const f = famOf(cur), L = A.filter(x => x.fam === f); if (L.length > 1) return L; } return (q === 'fav' && F.length > 1) || (q === 'auto' && F.length >= 5) ? F : A; }
+const dirLibre = () => dir.cfg.cambia && cur.view !== 'long' && !layers.some(L => L.kind === 'fx' || L.kind === 'video' || L.kind === 'mask') && activeL && activeL.kind === 'main' && !activeL.removed && !inAR && $('sheet').classList.contains('closed') && document.getElementById('start')?.hidden !== false && performance.now() - dir.toque > 25000;
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, e => { if (!e.target.closest || !e.target.closest('#dirb')) dir.toque = performance.now(); }, { capture: true, passive: true });
+// prepara el siguiente: lo dibuja fuera de la vista para que sus programas estén compilados antes del golpe, y comprueba que se ve algo
+const dirGrupo = v => SOLOS.has(v) || ['circ', 'mosaic', 'cflow', 'strata', 'grow', 'phys', 'flower', 'vec', 'body', 'face'].includes(v) ? v : 'nube';
+function dirElige(tipo) { const L = dirLista().filter(x => x.nombre !== cur.name), x = dir.d.elige(L, tipo, Math.random, cur.view); dir.sig = x && { ...x, tipo, n: 0, lista: dirGrupo(x.vista) === dirGrupo(cur.view || 'cloud') }; dir.prep = performance.now(); return dir.sig; }
+function dirPrepara() { const S = dir.sig, t = performance.now(); if (!S || S.lista || !RM || t - dir.prep < (S.n < 2 ? 260 : 500)) return; dir.prep = t; const W = canvas.width, H = canvas.height, P = { ...clone(DEFAULTS), ...clone(S.p), fit: FIT, lv: [0.5, 0.4, 0.4, 0], p3T, srcEl: hasSource ? (image || video) : null, focusBand: null }; if (P.view === 'spectro' || P.view === 'part3') P.spec = audio.bandsN(SX_NB, 0.016);
+  try { RM.ensureOut(W, H); RM.drawScene(P, W, H, performance.now() / 1000 + dir.reloj); S.n++; const l = RM.brillo(W, H); if (l > 0.006) S.lista = true; else if (S.n > 14) { dir.malos.add(S.nombre); dirElige(S.tipo); } } catch (e) { console.warn('Director: ' + S.nombre, e); dir.malos.add(S.nombre); dirElige(S.tipo); } }
+// el oído va aparte del dibujo, a 50 veces por segundo: aunque un efecto pesado baje los fotogramas, no pierde el compás
+let dirT0 = performance.now(); setInterval(() => { const t = performance.now(), d = (t - dirT0) / 1000; dirT0 = t; if (!dir.on || !audio.ctx || audio.ctx.state !== 'running') return; const sp = audio.crudo(); if (sp) dir.oi.oye(sp, audio.ctx.sampleRate, d); }, 20);
+function dirFrame(dt) {
+  const sp = audio.src; dir.d.paso(dir.oi, dt, dir.cfg.fuerza, dir.on && !!sp); dir.reloj += dt * (dir.d.o.vel - 1);
+  if (dir.on && sp) { const oi = dir.oi, c = dir.cfg.compases, libre = dirLibre(), q = dir.d.toca(oi, c);
+    if (libre) { if ((oi.estado === 'calma' && oi.t - oi.desde > 0.5 && !dir.d.hecho && oi.t - dir.d.ult > 18) && (!dir.sig || dir.sig.tipo !== 'calma')) dirElige('calma');
+      else if ((oi.estado === 'subida' || oi.estado === 'calma' && (dir.d.hecho || oi.t - dir.d.ult <= 18) && oi.t - oi.desde > 5) && (!dir.sig || dir.sig.tipo !== 'estallido')) dirElige('estallido');
+      else if (dir.d.cerca(oi, c) && (!dir.sig || dir.sig.tipo !== 'frase')) dirElige('frase'); dirPrepara(); }
+    if (q && libre) { if (!dir.sig || dir.sig.tipo !== q && !dir.sig.lista) dirElige(q); if (dir.sig) dir.foto = { x: dir.sig, q }; } else if (q) { dir.d.ult = oi.t - (q === 'frase' ? c : 0); dir.d.hecho = true; } }
+  if (performance.now() - dir.uiT > 120) { dir.uiT = performance.now(); dirUI(); }
+}
+// después de dibujar: guarda la imagen y cambia (el nuevo entra en el fotograma siguiente), o sigue deshaciendo la anterior
+function dirPinta(W, H, now) {
+  if (dir.foto) { const { x, q } = dir.foto; dir.foto = null; dir.sig = null; RM.foto(W, H); dirPon(x.i); dir.d.cambiado(dir.oi, x.nombre, x.fam); const b = dir.oi.bpm ? 60 / dir.oi.bpm : 0.5; dir.tr = { t0: 0, d: (q === 'estallido' ? 0.45 : q === 'calma' ? 2.2 : b * 2) * 1000, modo: q === 'estallido' ? 1 : 0, W, H }; dir.hist.length && (dir.hist[dir.hist.length - 1].c = 1); return; }
+  const T = dir.tr; if (!T) return; T.t0 ||= performance.now();   // cuenta desde que el nuevo ya se ha dibujado una vez
+  const p = Math.max(0, performance.now() - T.t0) / T.d; if (p >= 1 || T.W !== W || T.H !== H) { dir.tr = null; return; } RM.funde(p, T.modo, W, H);
+}
+// cambio ligero: sin rehacer el panel en pleno golpe (se rehace al abrirlo)
+function dirPon(i) { const L = all(); curIdx = i; cur = { ...clone(DEFAULTS), ...clone(L[i]) }; presetName(); dir.sucia = true; store.set('last', i); if (cur.view === 'head' && cur.hdFx) setTimeout(() => { try { applyFxSrc(); } catch {} }, 0); }
+new MutationObserver(() => { if (dir.sucia && !$('sheet').classList.contains('closed')) { dir.sucia = false; refreshUI(); } }).observe($('sheet'), { attributes: true, attributeFilter: ['class'] });
+async function dirPulsa(on = !dir.on) { if (on && !audio.src) { try { await audio.useMic(); updateAudioLabel(); } catch (e) { toast('Dope! necesita oír la música: ' + e.message); return; } }
+  dir.on = on; store.set('dirOn', on); if (on) { dir.oi.reset(); dir.d.ult = 0; dir.d.vistos = [cur.name]; dir.d.est = ''; dir.hist = []; toast(dir.cfg.cambia ? 'Dope! encendido: sigue la canción y cambia de preset solo' : 'Dope! encendido: sigue la canción con este preset'); } else { dir.sig = null; toast('Dope! apagado'); } dirUI(); }
+const DIR_COL = { calma: '#2a6cff', subida: '#ffb627', hueco: '#555', estallido: '#ff3d6e', pleno: '#00f0ff', escucha: '#1a4a5c', silencio: '#1a2a33' };
+function dirUI() { const b = $('dirb'), oi = dir.oi, oye = dir.on && !!audio.src, e = oye ? oi.estado : ''; const tx = !dir.on ? 'DOPE!' : 'DOPE! ' + (!oye ? 'SIN SONIDO' : ESTADOS[e]); if (b.textContent !== tx) b.textContent = tx; b.classList.toggle('on', dir.on); b.setAttribute('aria-pressed', dir.on); b.style.setProperty('--c', DIR_COL[e] || 'var(--acc)'); b.style.setProperty('--u', (!oye ? 0 : e === 'subida' ? oi.u : oi.I).toFixed(2));
+  if (dir.on && oi.t - dir.hT > 0.25) { dir.hT = oi.t; dir.hist.push({ e, v: e === 'subida' ? 0.35 + 0.6 * oi.u : oi.I }); if (dir.hist.length > 360) dir.hist.shift(); } if (oi.t < dir.hT) dir.hT = oi.t;
+  const c = $('dirgraf'); if (!c || !c.offsetParent) return; $('diron').classList.toggle('on', dir.on); $('diron').textContent = dir.on ? 'Dope! encendido' : 'Encender Dope!'; $('dirst').textContent = !dir.on ? 'Apagado.' : !oye ? 'Encendido, pero no hay sonido abierto.' : `${ESTADOS[e]}${oi.conf > 0.2 ? ' · ' + Math.round(oi.bpm) + ' golpes por minuto' : ''}${!dir.cfg.cambia ? '' : layers.length > 1 ? ' · con varias capas no cambia de preset' : dir.sig ? ' · prepara: ' + dir.sig.nombre : ''}`;
+  const w = c.clientWidth, h = c.clientHeight; if (c.width !== w * 2) { c.width = w * 2; c.height = h * 2; } const g = c.getContext('2d'), n = 360; g.clearRect(0, 0, c.width, c.height); dir.hist.forEach((q, i) => { const x = (n - dir.hist.length + i) / n * c.width, y = Math.max(2, q.v * (c.height - 6)); g.fillStyle = DIR_COL[q.e] || '#0af'; g.fillRect(x, c.height - y, Math.ceil(c.width / n), y); if (q.c) { g.fillStyle = '#fff'; g.fillRect(x, 0, 2, c.height); } }); }
+$('dirb').onclick = () => dirPulsa(); $('diron').onclick = () => dirPulsa();
+{ const marca = () => { $('dircam').classList.toggle('on', dir.cfg.cambia); $('dircam').textContent = dir.cfg.cambia ? 'Cambia de preset: sí' : 'Cambia de preset: no'; [...$('dircual').children].forEach(b => b.classList.toggle('on', b.dataset.v === dir.cfg.cual)); for (const [id, k, f] of [['dirfz', 'fuerza', v => Math.round(v * 100) + '%'], ['dircp', 'compases', v => v + ' compases']]) { $(id).value = dir.cfg[k]; $(id + 'v').textContent = f(dir.cfg[k]); } };
+  $('dircam').onclick = () => { dir.cfg.cambia = !dir.cfg.cambia; dirSave(); marca(); }; for (const [v, l] of [['auto', 'Automático'], ['fav', 'Favoritos'], ['fam', 'Esta pestaña'], ['todo', 'Todos']]) { const b = document.createElement('button'); b.type = 'button'; b.dataset.v = v; b.textContent = l; b.onclick = () => { dir.cfg.cual = v; dir.sig = null; dirSave(); marca(); }; $('dircual').appendChild(b); }
+  $('dirfz').oninput = () => { dir.cfg.fuerza = +$('dirfz').value; dirSave(); marca(); }; $('dircp').oninput = () => { dir.cfg.compases = +$('dircp').value; dirSave(); marca(); }; marca(); }
+
 // ---------- interfaz: audio ----------
 const spec = new SpectrumEditor($('spec'), audio, () => { store.set('bands', audio.bands); if (cur) delete cur.aBands; });
 function updateAudioLabel() { $('alabel').textContent = 'Fuente de audio: ' + audio.label; $('amic').classList.toggle('on', audio.label === 'Micrófono'); $('amedia').classList.toggle('on', audio.label === 'Audio del vídeo'); }
@@ -1579,7 +1634,7 @@ function renderGestList() {
   const html = gestRows().map(([g, l]) => `<div><b>${g}</b><span>${l}</span></div>`).join('');
   $('gestlist').innerHTML = html; $('glegend').innerHTML = `<h4>${cur.name}</h4>` + html; $('gestchk').checked = gestOn;
 }
-window.__R = () => R; window.__g = { ff: cv => fullFace(cv), cur: () => cur, spec: () => curSpec(), sel: i => selectPreset(i), names: () => all().map(p => p.name), vid: () => ({ t: video.currentTime, paused: video.paused }), gest: () => gest, R: () => R,
+window.__dir = dir; window.__R = () => R; window.__g = { ff: cv => fullFace(cv), cur: () => cur, spec: () => curSpec(), sel: i => selectPreset(i), names: () => all().map(p => p.name), vid: () => ({ t: video.currentTime, paused: video.paused }), gest: () => gest, R: () => R,
   wAdd: async (kind, url) => { const b = await (await fetch(url)).blob(); await addWorldItem(kind, await fileCanvas(b)); return wItems.map(i => [i.type, i.sub || i.cat, i.name]); }, wItems: () => wItems };   // para las pruebas automáticas
 $('gestchk').onchange = () => { gestOn = $('gestchk').checked; store.set('gestures', gestOn); };
 // mezclador sobre la imagen: ligero mientras se arrastra (solo los valores), y al soltar se refresca el panel
@@ -2247,7 +2302,7 @@ function paramsFor(c, dt) {
   const src = audio.sources;
   const P = applyTriggers(evolve(applyMods({ ...DEFAULTS, ...cur }, cur.mods, src), dt, src), dt, src); P.lv = window.__lv ? window.__lv(performance.now() / 1000) : [src.low, src.mid, src.high, src.kick];   // __lv: música simulada en las pruebas automáticas
   if (cur.view === 'spectro' || cur.view === 'part3') P.spec = audio.bandsN(SX_NB, dt);
-  return P; } finally { cur = keep; }
+  dirAplica(P); return P; } finally { cur = keep; }
 }
 function frameP(Q) { Q.fit = FIT; Q.useDetail = false; const fb = focusBand(); Q.focusBand = Array.isArray(fb) ? fb : null;
   if (fb === 'all') { Q.near = 0; Q.far = 0; Q.cut = 0; } else if (Q.focusBand) Q.cut = Math.max(Q.cut || 0, 0.015); return Q; }
@@ -2260,6 +2315,8 @@ function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (inAR) return;
   const c0 = performance.now();
+  try { dirFrame(dt); } catch (e) { if (!window.__dirErr) { window.__dirErr = 1; console.warn('Director', e); } }
+  const tv = now / 1000 + dir.reloj;   // reloj de los efectos: el director lo acelera o lo frena sin saltos
   const P0 = tickParams(dt);
   if (!R) return;
   // Mundos y Circuito siempre a la resolución nativa de la pantalla (píxeles y trazos nítidos); el resto, hasta 3× con la calidad elegida
@@ -2284,7 +2341,7 @@ function frame(now) {
     if (lm.exporting && (lm.player.wraps > 0 || !rec)) { lm.exporting = false; $('lmexp').classList.remove('on'); if (rec) $('rec').click(); }
     if (now - lm.tlT > 90 && document.querySelector('#p-long.on')) { lm.tlT = now; drawHead(); } }
   if (lmOn) { Pm.mirror = false; if (lmEl) { RA.uploadVideo(lmEl, lmEl.videoWidth, lmEl.videoHeight); RA.updateDepth(Pm); depthN++; } }
-  else if (headOn) { Pm.mirror = false; RA.head.renderSource(Pm, now / 1000, W, H); RA.updateDepth(Pm); depthN++; newFrame = true; }
+  else if (headOn) { Pm.mirror = false; RA.head.renderSource(Pm, tv, W, H); RA.updateDepth(Pm); depthN++; newFrame = true; }
   else if (hasSource) {
     const el = image || video;
     const ok = image ? image.complete : video.readyState >= 2;
@@ -2300,13 +2357,13 @@ function frame(now) {
   if (!fxL.length) {
     if (mL) mL.outTex = null;
     if (!mainLive && !hasLayers) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
-    else { uploadLayers(); uploadB(); RA.draw(Pm, W, H, now / 1000, layers); grabThumb(); grabProjThumb(); }
+    else { uploadLayers(); uploadB(); RA.draw(Pm, W, H, tv, layers); dirPinta(W, H, now); grabThumb(); grabProjThumb(); }
   } else {
     // Visuales 2: varias capas de efecto, cada una con su preset, su entrada y su motor; luego se mezclan como las capas de siempre
     uploadLayers(); uploadB();
-    if (mL) mL.outTex = mL.visible ? (mainLive ? RA.drawLayer(Pm, W, H, now / 1000) : RA.clearLayer(W, H)).t : null;
-    for (const L of fxL) L.outTex = L.visible ? drawFx(L, L === activeL ? P : frameP(paramsFor(L.ctx.cur, dt)), W, H, now, lmEl).t : null;
-    RA.present(layers, W, H, now / 1000); grabProjThumb();
+    if (mL) mL.outTex = mL.visible ? (mainLive ? RA.drawLayer(Pm, W, H, tv) : RA.clearLayer(W, H)).t : null;
+    for (const L of fxL) L.outTex = L.visible ? drawFx(L, L === activeL ? P : frameP(paramsFor(L.ctx.cur, dt)), W, H, tv * 1000, lmEl).t : null;
+    RA.present(layers, W, H, tv); grabProjThumb();
   }
   try { pfxFrame(W, H, P0.lv); } catch (e) { if (!window.__pfxErr) { window.__pfxErr = 1; console.warn('Pixel FX', e); } }
   if (proj.on) proj.afterDraw();
