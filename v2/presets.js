@@ -1198,6 +1198,47 @@ export const MN_PARAMS = [
   { g: MNG.i, k: 'mnCam', l: 'Ver la cámara detrás', min: 0, max: 1, d: 0 },
   { g: MNG.i, k: 'mnLed', l: 'Pantalla de LED', min: 0, max: 1, d: 0 },
 ];
+// PARTÍCULAS3 (part3.js): sys = sistemas en los que actúa el mando
+const Q3G = { m: 'Movimiento', p: 'Partículas', f: 'Forma del sistema', c: 'Cámara', o: 'Óptica' };
+export const Q3_PARAMS = [
+  { g: Q3G.m, k: 'q3Speed', l: 'Velocidad', min: 0, max: 3, d: 1 },
+  { g: Q3G.m, k: 'q3Flow', l: 'Fuerza de la corriente', min: 0, max: 3, d: 1, sys: [0, 5, 7, 8, 9] },
+  { g: Q3G.m, k: 'q3Form', l: 'Forma', min: 0, max: 1, d: 0.5 },
+  { g: Q3G.m, k: 'q3Var', l: 'Variación', min: 0, max: 1, d: 0.5, sys: [1, 2, 3, 4, 6, 7, 8] },
+  { g: Q3G.m, k: 'q3Break', l: 'Desorden', min: 0, max: 1, d: 0.2, sys: [1, 2, 3, 4, 5, 6, 7, 8, 9] },
+  { g: Q3G.m, k: 'q3Change', l: 'Ritmo de los cambios', min: 0, max: 4, d: 1, sys: [5, 6, 8] },
+  { g: Q3G.p, k: 'q3N', l: 'Cantidad (miles)', min: 50, max: 1500, d: 500, step: 10, sys: [0, 1, 2, 3, 4, 5, 6, 7, 8] },
+  { g: Q3G.p, k: 'q3Size', l: 'Tamaño', min: 0.3, max: 4, d: 1 },
+  { g: Q3G.p, k: 'q3Len', l: 'Largo del trazo', min: 0, max: 4, d: 1, sys: [0, 1, 2, 3, 4, 5, 8] },
+  { g: Q3G.p, k: 'q3Bright', l: 'Luz', min: 0.1, max: 4, d: 1 },
+  { g: Q3G.p, k: 'q3Spark', l: 'Chispas', min: 0, max: 3, d: 1, sys: [1, 2, 3, 5, 6, 7, 8, 9] },
+  { g: Q3G.p, k: 'q3Trail', l: 'Estela', min: 0, max: 0.97, d: 0, sys: [1, 2, 3, 4, 5, 6, 7, 8, 9] },
+  { g: Q3G.p, k: 'q3Auto', l: 'Ajustar la cantidad al móvil', min: 0, max: 1, d: 1, step: 1, sys: [0, 1, 2, 3, 4, 5, 6, 7, 8] },
+  { g: Q3G.f, k: 'q3Lines', l: 'Número de hilos', min: 20, max: 500, d: 150, step: 1, sys: [2, 3, 4] },
+  { g: Q3G.f, k: 'q3A', l: 'Largo del pliegue', min: 0, max: 5, d: 2.2, sys: [2] },
+  { g: Q3G.f, k: 'q3B', l: 'Radio del pliegue', min: 0.1, max: 1.6, d: 0.42, sys: [2] },
+  { g: Q3G.f, k: 'q3C', l: 'Ancho de la lámina', min: 0.4, max: 7, d: 2.4, sys: [2] },
+  { g: Q3G.f, k: 'q3Wind', l: 'Vueltas del hilo', min: 0, max: 7, d: 1, step: 1, sys: [3] },
+  { g: Q3G.f, k: 'q3D3', l: 'Paneles en 3D', min: 0, max: 1, d: 0, sys: [5] },
+  { g: Q3G.f, k: 'q3Relief', l: 'Relieve', min: 0, max: 1.5, d: 0.4, sys: [8, 9] },
+  { g: Q3G.f, k: 'q3Grid', l: 'Resolución de los píxeles', min: 120, max: 720, d: 360, step: 8, sys: [9] },
+  { g: Q3G.f, k: 'q3City', l: 'Colonia o ciudad', min: 0, max: 1, d: 0, step: 1, sys: [9] },
+  { g: Q3G.c, k: 'q3Yaw', l: 'Girar', min: -180, max: 180, d: 0 },
+  { g: Q3G.c, k: 'q3Pitch', l: 'Inclinar', min: -89, max: 89, d: 0 },
+  { g: Q3G.c, k: 'q3Roll', l: 'Ladear', min: -180, max: 180, d: 0 },
+  { g: Q3G.c, k: 'q3Dist', l: 'Distancia', min: 1, max: 12, d: 4 },
+  { g: Q3G.c, k: 'q3X', l: 'Mover a los lados', min: -3, max: 3, d: 0 },
+  { g: Q3G.c, k: 'q3Y', l: 'Subir o bajar', min: -3, max: 3, d: 0 },
+  { g: Q3G.c, k: 'q3Spin', l: 'Órbita continua', min: -3, max: 3, d: 0 },
+  { g: Q3G.c, k: 'q3Sway', l: 'Balanceo', min: 0, max: 3, d: 1 },
+  { g: Q3G.c, k: 'q3Fit', l: 'Encajar en vertical', min: 0, max: 1, d: 0.4 },
+  { g: Q3G.o, k: 'q3Dof', l: 'Desenfoque', min: 0, max: 4, d: 0 },
+  { g: Q3G.o, k: 'q3Focus', l: 'Punto de enfoque', min: -3, max: 3, d: 0 },
+  { g: Q3G.o, k: 'q3Glow', l: 'Resplandor', min: 0, max: 2, d: 0.2 },
+  { g: Q3G.o, k: 'q3Fringe', l: 'Franjas de color', min: 0, max: 3, d: 0.3 },
+  { g: Q3G.o, k: 'q3Sat', l: 'Saturación', min: 0, max: 2, d: 1 },
+  { g: Q3G.o, k: 'q3Fog', l: 'Niebla', min: 0, max: 1, d: 0 },
+];
 export const PALETTES = {
   Hielo: ['#020611', '#0b3d91', '#18c6c9', '#b9ffcf'],
   Magenta: ['#08001a', '#3a0ca3', '#b5179e', '#ff4d8d'],
@@ -1272,6 +1313,8 @@ Object.assign(BASE, { v3Style: 0, v3Dir: 0, v3Src: 'auto', v3Model: 'casa', v3Pa
 for (const p of FL_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { flKind: 0, flView: 0, flPal: 'Arcoíris' });
 for (const p of MN_PARAMS) BASE[p.k] = p.d;
+for (const p of Q3_PARAMS) BASE[p.k] = p.d;
+Object.assign(BASE, { q3Sys: 0, q3Pal: 'Original' });
 Object.assign(BASE, { mnStyle: 0 });
 Object.assign(BASE, { dioCam: 0, dioTrans: 0, dioAuto: 1, dioClima: 0 });
 Object.assign(BASE, { rgPal: 'Medusa', rgPat: 0, rgWMode: 1, rgABass: 1, rgAMid: 2, rgAHigh: 12 });
@@ -1721,6 +1764,23 @@ export const FACTORY = [
     ['Galaxia de fuego', { flPal: 'Fuego', flGal: 2.4, flPull: 0.25, flSwirl: 0.15, flCurl: 0.35, flNest: 1, flLine: 1.3, flBright: 1.3, flPens: 26, mods: [{ t: 'flGal', s: 'low', a: 0.25 }, { t: 'flBright', s: 'mid', a: 0.3 }, { t: 'flLine', s: 'high', a: 0.2 }] }],
     ['Túnel ácido', { flKind: 3, flView: 3, flPal: 'Ácido', flNest: 3, flSpin: 0.5, flSwirl: 0.6, flGlow: 0.9, flBright: 1.3, mods: [{ t: 'flZoom', s: 'low', a: 0.12 }, { t: 'flSpin', s: 'mid', a: 0.35 }, { t: 'flBright', s: 'high', a: 0.4 }] }],
   ].map(([n, o]) => ({ name: 'Filamentos · ' + n, ...BASE, view: 'fil', bloom: 0.12, vignette: 0, grain: 0, chroma: 0, palette: n === 'Hilos vivos' ? ['#20e060', '#2a60f0', '#b020e0', '#e02060'] : PALETTES.Hielo, ...o })),
+  // PARTÍCULAS3: 20 vídeos agrupados por tipo de partícula; quince presets de diez sistemas
+  ...[['Corteza viva', { q3Glow: 0.12, q3Fringe: 0.25, q3Sys: 0, q3N: 900, q3Bright: 0.62, q3Sat: 0.92, q3Dist: 4, q3Pitch: 4, q3Form: 0.75, mods: [{ t: 'q3Flow', s: 'low', a: 0.5 }, { t: 'q3Speed', s: 'mid', a: 0.25 }, { t: 'q3Bright', s: 'high', a: 0.2 }] }],
+    ['Bulbo estelar', { q3Glow: 0.3, q3Sys: 1, q3N: 420, q3Yaw: -28, q3Pitch: 8, q3Dist: 5, q3Form: 0, q3Dof: 0.6, q3Len: 2, q3Fit: 0.3, q3Spark: 0.5, q3Roll: 8, q3X: -0.1, mods: [{ t: 'q3Len', s: 'low', a: 0.3 }, { t: 'q3Glow', s: 'mid', a: 0.2 }, { t: 'q3Spark', s: 'high', a: 0.4 }] }],
+    ['Anillos de polvo', { q3Glow: 0.5, q3Sys: 1, q3N: 220, q3Yaw: 12, q3Pitch: 6, q3Dist: 4.6, q3Form: 1, q3Dof: 1.2, q3Len: 0.5, q3Pal: 'Polvo', q3Spin: 0.35, q3Fit: 0.3, q3Spark: 0.9, mods: [{ t: 'q3Dof', s: 'low', a: 0.25 }, { t: 'q3Break', s: 'mid', a: 0.4 }, { t: 'q3Spark', s: 'high', a: 0.4 }] }],
+    ['Cinta plegada', { q3Break: 0.06, q3Sys: 2, q3N: 700, q3Yaw: 14, q3Pitch: 14, q3Dist: 4.6, q3Dof: 0.9, q3A: 2.6, q3C: 2.2, q3Form: 0.35, q3Var: 0.3, q3Spark: 0.4, q3X: -0.55, q3Fit: 0.5, q3Bright: 0.6, mods: [{ t: 'q3Form', s: 'low', a: 0.35 }, { t: 'q3Var', s: 'mid', a: 0.4 }, { t: 'q3Bright', s: 'high', a: 0.2 }] }],
+    ['Telar', { q3Fringe: 0.6, q3Break: 0.12, q3Sys: 2, q3Yaw: 90, q3Pitch: 10, q3Dist: 4.6, q3Dof: 1.3, q3A: 1.5, q3B: 0.46, q3C: 2.1, q3Lines: 110, q3Form: 0.6, q3Var: 0.8, q3Fit: 1, q3Bright: 0.6, q3Pal: 'Oro', mods: [{ t: 'q3Form', s: 'low', a: 0.4 }, { t: 'q3Var', s: 'mid', a: 0.4 }, { t: 'q3Break', s: 'high', a: 0.15 }] }],
+    ['Túnel de seda', { q3Fringe: 0.9, q3Break: 0.05, q3Sys: 2, q3N: 800, q3Yaw: 4, q3Dist: 4.4, q3Dof: 1.6, q3A: 0.35, q3B: 0.82, q3C: 4.2, q3Lines: 260, q3Form: 0.25, q3Var: 0.2, q3Spark: 0.6, q3Fit: 0.3, q3Bright: 0.6, q3Pal: 'Coral', mods: [{ t: 'q3Form', s: 'low', a: 0.4 }, { t: 'q3Bright', s: 'mid', a: 0.15 }, { t: 'q3Fringe', s: 'high', a: 0.3 }] }],
+    ['Caracola 4D', { q3Break: 0, q3Sys: 3, q3N: 800, q3Dist: 2.6, q3Lines: 96, q3Var: 0.25, q3Form: 0.6, q3Dof: 0.3, q3Bright: 0.8, mods: [{ t: 'q3Var', s: 'low', a: 0.5 }, { t: 'q3Bright', s: 'mid', a: 0.15 }, { t: 'q3Fringe', s: 'high', a: 0.3 }] }],
+    ['Fibras de Hopf', { q3Glow: 0.3, q3Break: 0, q3Sys: 4, q3N: 700, q3Dist: 3.8, q3Pitch: 38, q3Lines: 200, q3Form: 0.3, q3Fit: 0.7, q3Dof: 0.4, q3Bright: 0.9, mods: [{ t: 'q3Form', s: 'low', a: 0.5 }, { t: 'q3Bright', s: 'mid', a: 0.2 }, { t: 'q3Glow', s: 'high', a: 0.2 }] }],
+    ['Mondrian líquido', { q3Glow: 0.4, q3Break: 0.35, q3Sys: 5, q3N: 700, q3Dist: 3.1, q3Sway: 0, q3Fit: 0, mods: [{ t: 'q3Break', s: 'low', a: 0.5 }, { t: 'q3Flow', s: 'mid', a: 0.3 }, { t: 'q3Bright', s: 'high', a: 0.2 }] }],
+    ['Arquitectura de luz', { q3Glow: 0.5, q3Break: 0.4, q3Sys: 5, q3N: 700, q3Dist: 3.2, q3D3: 1, q3Spin: 0.5, q3Pitch: 18, q3Dof: 0.9, q3Fit: 0, q3Pal: 'Hielo', mods: [{ t: 'q3Break', s: 'low', a: 0.5 }, { t: 'q3Flow', s: 'mid', a: 0.3 }, { t: 'q3Glow', s: 'high', a: 0.2 }] }],
+    ['Columna espectral', { q3Glow: 0.25, q3Fringe: 0.6, q3Break: 0.4, q3Sys: 6, q3Dist: 4.3, q3Sway: 0, q3Fit: 0.2, mods: [{ t: 'q3Form', s: 'low', a: 0.45 }, { t: 'q3Break', s: 'high', a: 0.4 }, { t: 'q3Fringe', s: 'kick', a: 0.3 }] }],
+    ['Huevo cósmico', { q3Glow: 0.3, q3Fringe: 0.7, q3Break: 0.4, q3Sys: 7, q3N: 700, q3Dist: 4.4, q3Fit: 0.35, mods: [{ t: 'q3Form', s: 'low', a: 0.4 }, { t: 'q3Flow', s: 'mid', a: 0.4 }, { t: 'q3Break', s: 'kick', a: 0.4 }] }],
+    ['Corrientes', { q3Break: 0.3, q3Sys: 8, q3Dist: 3.3, q3Pitch: -28, q3Trail: 0.72, q3Form: 0.4, q3Relief: 0.55, q3Fit: 0, q3Sway: 0.6, mods: [{ t: 'q3Flow', s: 'low', a: 0.35 }, { t: 'q3Relief', s: 'mid', a: 0.3 }, { t: 'q3Spark', s: 'high', a: 0.5 }] }],
+    ['Colonia de píxeles', { q3Glow: 0.08, q3Fringe: 0, q3Break: 0.5, q3Sys: 9, q3Grid: 480, q3Dist: 2.6, q3Form: 1, q3Relief: 0, q3Sway: 0, q3Fit: 0, mods: [{ t: 'q3Break', s: 'low', a: 0.5 }, { t: 'q3Form', s: 'mid', a: 0.4 }, { t: 'q3Spark', s: 'high', a: 0.4 }] }],
+    ['Ciudad de datos', { q3Glow: 0.35, q3Fringe: 0.2, q3Break: 0.6, q3Sys: 9, q3Dist: 2.5, q3Form: 1, q3Relief: 0.07, q3Pitch: -40, q3Yaw: 14, q3Fit: 0, q3Trail: 0.4, q3City: 1, mods: [{ t: 'q3Relief', s: 'low', a: 0.12 }, { t: 'q3Break', s: 'mid', a: 0.4 }, { t: 'q3Spark', s: 'high', a: 0.4 }] }],
+  ].map(([n, o]) => ({ name: 'Partículas3 · ' + n, ...BASE, view: 'part3', bloom: 0, vignette: 0, grain: 0, chroma: 0, palette: ['#000000', '#2f6fd0', '#bfe9ff', '#ff9a3c'], ...o })),
   // LONG MOVIE: cuatro acabados de vídeos de referencia, cada uno con partículas de un motor 3D distinto (se cambia en «Motor 3D»)
   ...[['Goteo tigre', { lmFx: 1, p3Engine: 4, lmPart: 0.22, p3Render: 1, p3Grav: 1.1, p3Turb: 0.35, p3Life: 1.4, p3Size: 0.8, p3Stretch: 3, p3oFlow: 0.9, p3oPost: 0.35, palette: ['#0b2a6e', '#a8007c', '#ff5a08', '#5aea20'],
       mods: [{ t: 'lmDrip', s: 'low', a: 0.6 }, { t: 'lmBands', s: 'mid', a: 0.35 }, { t: 'lmGrain', s: 'high', a: 0.4 }, { t: 'lmPart', s: 'kick', a: 0.5 }] }],

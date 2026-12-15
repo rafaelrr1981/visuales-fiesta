@@ -163,6 +163,7 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 #snap.on{opacity:1;transition:opacity .05s}
 #lsel{position:fixed;z-index:7;pointer-events:none;box-shadow:0 0 0 2px var(--acc),0 0 0 4px rgba(0,0,0,.55),var(--glow);transform-origin:50% 50%}
 #lsell{position:fixed;z-index:7;pointer-events:none;padding:2px 8px;font:400 16px var(--tx);color:#000;background:var(--acc);white-space:nowrap;max-width:80vw;overflow:hidden;text-overflow:ellipsis}
+[data-sys][hidden]{display:none!important}
 #lseldel,#lselok{position:fixed;z-index:9;width:48px;height:48px;padding:0;border:0;border-radius:50%;font:700 30px/48px system-ui,sans-serif;text-align:center;color:#fff;background:#e5143c;box-shadow:0 0 0 2px #fff,0 4px 18px rgba(0,0,0,.7);touch-action:manipulation}
 #lselok{background:#0a7d4f;font-size:24px}#lseldel[hidden],#lselok[hidden]{display:none}
 #lring{position:fixed;z-index:8;pointer-events:none;width:120px;height:120px;margin:-60px 0 0 -60px}
@@ -659,7 +660,7 @@ body.innav .nlayers{display:none}
   </div>
   <div class="tabs" role="tablist">
     <button class="ib" data-sec="lib" data-tab="projects" data-ico="folder" aria-label="Proyectos"></button><button class="ib" data-sec="lib" data-tab="favs" data-ico="heart" aria-label="Favoritos"></button><button class="ib on" data-sec="lib" data-tab="presets" data-ico="grid" aria-label="Presets"></button>
-    <button data-sec="fx" data-tab="cloud">Nube 3D</button><button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button><button data-sec="fx" data-tab="circ">Circuito</button><button data-sec="fx" data-tab="create">Create</button><button data-sec="fx" data-tab="world">Mundos</button><button data-sec="fx" data-tab="spectro">Espectro</button><button data-sec="fx" data-tab="synth">Sintetizador</button><button data-sec="fx" data-tab="p3d">Partículas 3D</button><button data-sec="fx" data-tab="dio">Lugares</button><button data-sec="fx" data-tab="v3d">Vector 3D</button><button data-sec="fx" data-tab="mn">Manos</button><button data-sec="fx" data-tab="fil">Filamentos</button>
+    <button data-sec="fx" data-tab="cloud">Nube 3D</button><button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button><button data-sec="fx" data-tab="circ">Circuito</button><button data-sec="fx" data-tab="create">Create</button><button data-sec="fx" data-tab="world">Mundos</button><button data-sec="fx" data-tab="spectro">Espectro</button><button data-sec="fx" data-tab="synth">Sintetizador</button><button data-sec="fx" data-tab="p3d">Partículas 3D</button><button data-sec="fx" data-tab="dio">Lugares</button><button data-sec="fx" data-tab="v3d">Vector 3D</button><button data-sec="fx" data-tab="q3">Partículas3</button><button data-sec="fx" data-tab="mn">Manos</button><button data-sec="fx" data-tab="fil">Filamentos</button>
     <button class="ib" data-sec="scene" data-tab="layers" data-ico="layers" aria-label="Capas"></button><button class="ib" data-sec="scene" data-tab="source" data-ico="camera" aria-label="Fuente"></button><button class="ib" data-sec="scene" data-tab="audio" data-ico="speaker" aria-label="Audio"></button><button class="ib" data-sec="scene" data-tab="params" data-ico="sliders" aria-label="Ajustes"></button>
   </div>
   <div class="body">
@@ -988,6 +989,15 @@ body.innav .nlayers{display:none}
       <div class="btns" id="mnstyles"></div>
       <div id="mnknobs"></div>
       <p class="note">Enseña las manos a la cámara (hasta cuatro a la vez) y se dibujan al momento donde están: en rayos X, con cada hueso sobre sus articulaciones de verdad, o hechas de líneas arcoíris con relieve. Con «Una de cada», la primera mano sale de una forma y la segunda de la otra, y el poliedro flota entre las dos: crece al separarlas. Los 21 puntos de cada mano los encuentra MediaPipe (Google, Apache 2.0) en el propio teléfono.</p>
+    </section>
+    <section class="pane" id="p-q3">
+      <h3>Presets de Partículas3</h3>
+      <div class="tgrid" id="q3plist"></div>
+      <p class="note" id="q3status"></p>
+      <div class="btns" id="q3syss"></div>
+      <div class="btns" id="q3pals"></div>
+      <div id="q3knobs"></div>
+      <p class="note">Diez sistemas de partículas en 3D con un motor propio: cada partícula es un trazo nítido con profundidad de campo y estela según su velocidad, y la luz se suma en 16 bits antes de revelarse. Un dedo a los lados gira la cámara, el pellizco acerca, dos dedos arriba y abajo la inclinan y dos a los lados cambian la forma. Si el teléfono no llega a la fluidez, baja solo la cantidad de partículas y la recupera cuando puede.</p>
     </section>
     <section class="pane" id="p-dio">
       <h3>Presets de Lugares</h3>

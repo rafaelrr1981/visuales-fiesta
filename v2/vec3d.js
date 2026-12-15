@@ -94,7 +94,7 @@ float hueAt(vec3 r, vec3 n, float row, float rnd){
   vec3 fk = flat_ > 0.5 ? floor(n * 1.6 + 0.5) : n * 0.8; float nz = vn(r * 1.15 + vec3(7.0, 1.0, T * 0.05)) - 0.5 + 0.45 * (vn(r * 2.9 + 3.0) - 0.5);
   float x = lat * 2.0; if (cSt > 0.0) { float k = 3.6, j = x * k + (vn(vec3(row * 60.0, 2.0, 1.0)) - 0.5) * 0.5 * step(0.5, flat_); float b = floor(j); x = mix(x, (b + h11(b + 31.0) * 1.1) / k * 1.25, cSt); }
   return cP + r.y * 0.5 * cH + x * 0.5 * cX + nz * cN + dot(fk, vec3(0.31, 0.17, 0.55)) * cF; }
-float lightOf(vec3 N, vec3 W){ vec3 n = normalize(N); float d = clamp(dot(n, L) * 0.62 + 0.38, 0.0, 1.0); d = d * d * 1.25; float s = 1.0; if (sweep > 0.0) s += sweep * 3.0 * exp(-pow((W.y - sweepP) * 7.0, 2.0)); return mix(1.0, d, shade) * s; }`;
+float lightOf(vec3 N, vec3 W){ vec3 n = normalize(N); float d = clamp(dot(n, L) * 0.62 + 0.38, 0.0, 1.0); d = d * d * 1.25; float s = 1.0; if (sweep > 0.0) s += sweep * 3.0 * exp(-(W.y - sweepP) * (W.y - sweepP) * 49.0); return mix(1.0, d, shade) * s; }`;
 const FS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 in vec4 vA, vB; in vec3 vR, vN, vW, vTx; in vec4 vC; in float vK;
@@ -117,7 +117,7 @@ void main(){
     vec3 R = reflect(-E, N); float sp = pow(max(dot(R, L), 0.0), 18.0), k = v * 0.5 + 0.5, au = fwidth(u);
     float cutY = 0.5 + 0.16 * (h11(rnd * 37.0) - 0.5), tt = smoothstep(cutY - 0.06 - av * 0.25, cutY + 0.06 + av * 0.25, k);
     vec3 hi = ramp(h + 0.045 * tone) * (0.88 + 0.3 * h11(rnd * 91.0)), lo = ramp(h - 0.06 * tone) * mix(1.0, 0.34, tone); col = mix(hi * (0.78 + 0.35 * k / cutY), lo * (0.85 + 0.5 * (1.0 - k)), tt);
-    col *= lt * fill * 1.1; col += (sp * 0.75 + 0.1 * pow(1.0 - max(dot(N, E), 0.0), 3.0)) * mix(base, vec3(1.0), 0.6) * shade;
+    col *= lt * fill * 1.1; col += (sp * 0.75 + 0.1 * pow(1.0 - clamp(dot(N, E), 0.0, 1.0), 3.0)) * mix(base, vec3(1.0), 0.6) * shade;
     if (f < 0.5) { float bx = smoothstep(0.0, 0.07 + au, u) * smoothstep(0.0, 0.07 + au, 1.0 - u), by = smoothstep(0.0, 0.1 + av, 1.0 - abs(v)); float e = 1.0 - min(bx, by); col = mix(col, mix(base, vec3(1.0), white) * (0.2 + lt), e * edgeA * 0.6); } else col *= mix(0.6, 0.12, in_); }
   else { // ---------- puntos: cápsula de luz que se estira con la superficie + hilo fino que une la fila
     vec2 q = vec2((u - 0.5) * 2.0, v); float asp = vA.z; vec2 m = q * vec2(1.0, asp) ; float st = clamp(length(dFdx(vR)) , 0.0, 1.0);
@@ -126,7 +126,7 @@ void main(){
     float ta = clamp(0.5 - (abs(v) - 0.09 - 0.1 * vK) / max(av, 1e-4), 0.0, 1.0) * thread * (0.25 + 0.9 * smoothstep(0.05, 0.5, vK)); if (ta > a) { a = ta; col = mix(base, vec3(1.0), 0.35) * (0.35 + 0.7 * li); } }
   col = max(mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, 1.22), 0.0); col *= bright * back * fadeB(vR); if (vC.r + vC.g + vC.b < 2.99) col *= mix(vec3(1.0), vC.rgb * 1.5, real_);
   if (real_ > 0.0) { float y = dot(vTx, vec3(0.3, 0.59, 0.11)); col *= mix(1.0, 0.18 + 1.5 * y, real_); }
-  float r = pow(1.0 - max(dot(N, E), 0.0), 3.0); col += base * r * rim * 0.5;
+  float r = pow(1.0 - clamp(dot(N, E), 0.0, 1.0), 3.0); col += base * r * rim * 0.5;
   if (refl > 0.5) { float d = (yF - vW.y); if (d < 0.0) discard; col *= refl * 0.01 * 100.0 * exp(-d * 1.5) * 0.55 * (0.75 + 0.25 * sin(vW.y * 90.0 + T * 2.0 + sin(vW.x * 9.0))); }
   if (a < 0.02) discard; o = vec4(col, a); }`;
 // cuerpo: la malla del modelo, un poco encogida. Negro (tapa lo de detrás) o piel iridiscente (puntos), con la foto si la hay
@@ -149,7 +149,7 @@ void main(){ vec3 N = normalize(vN), E = normalize(eye - vW); if (dot(N, E) < 0.
   if (style > 1.5) { float d = clamp(dot(N, L) * 0.5 + 0.5, 0.0, 1.0); col = base * mix(0.9, smoothstep(0.12, 0.85, d) * 1.05, shade) * (0.75 + 0.25 * lt); col += pow(max(dot(reflect(-E, N), L), 0.0), 22.0) * 0.35 * mix(base, vec3(1.0), 0.5); col *= body; }
   else col = base * lt * body * 0.5;
   if (hasTex > 0.5) { vec3 t = texture(TX, vU).rgb; float y = dot(t, vec3(0.3, 0.59, 0.11)); if (style > 1.5) col *= mix(1.0, 0.15 + 1.6 * y, real_); else col += mix(vec3(y), t, 0.55) * mix(vec3(1.0), base * 1.6, 0.6) * real_ * 0.42 * lt; }
-  col += base * pow(1.0 - max(dot(N, E), 0.0), 3.0) * rim * 0.35 * step(1.5, style); col *= bright * fadeB(vR);
+  col += base * pow(1.0 - clamp(dot(N, E), 0.0, 1.0), 3.0) * rim * 0.35 * step(1.5, style); col *= bright * fadeB(vR);
   if (refl > 0.5) { float d = (yF - vW.y); if (d < 0.0) discard; col *= refl * exp(-d * 1.5) * 0.55; }
   o = vec4(col, 1.0); }`;
 // acabado: fondo, desenfoque según la distancia al plano de enfoque

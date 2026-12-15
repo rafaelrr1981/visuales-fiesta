@@ -20,3 +20,8 @@
   Babylon, PlayCanvas y WebGPU directo comparten la simulación WGSL de `v2/src/p3wgsl.js`. Son paquetes generados: no los edites a
   mano. Otro motor = un módulo con la misma interfaz (create, frame, probe, dispose), una línea en `P3_ENGINES`, el archivo en `LAZY`
   de `v2/sw.js` y su grupo de mandos propios en `P3D_PARAMS` (`v2/presets.js`, con `eng: '<id>'`: solo se ve con ese motor).
+- Partículas3 (`v2/part3.js`) es un motor propio en WebGL2, sin librerías ni paquete generado: diez sistemas (`Q3_SYS`), cada uno con su
+  GLSL (`SYSn` dibuja, `SIMn` simula con transform feedback). Un sistema nuevo = su GLSL, su paleta en `Q3_SYSPAL`, sus uniformes en
+  `sysUni` y, en `Q3_PARAMS` (`v2/presets.js`), `sys: [n]` en los mandos que solo actúan en él. No uses `pow` con base negativa en GLSL:
+  en la GPU del móvil da NaN aunque aquí se vea bien.
+- Capas con los dedos (bloque `LT` de `v2/app.js`): mantener 2 s elige la capa; hasta entonces los gestos son del efecto.

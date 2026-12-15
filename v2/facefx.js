@@ -537,7 +537,7 @@ vec3 fx(vec2 f){
   if (isPh > 0.5 && a.a < 0.25) { float l = 0.0, r = 0.0; for (int k = 1; k <= 4; k++) { l = max(l, msk(g0(f - gapv * float(k) * 0.5))); r = max(r, msk(g0(f + gapv * float(k) * 0.5))); } inner = l * r; }
   float glow = 0.0; for (int i = 0; i < 8; i++) { float an = float(i) * 0.785; vec4 q = g0(f + vec2(cos(an), sin(an)) * 46.0 * px); glow += step(0.3, q.a) * (1.0 - step(0.75, q.a)); }
   if (a.a > 0.75) { vec3 n = nrm(b);
-    float rim = pow(1.0 - n.z, 3.0) * (0.6 + 0.6 * max(0.0, n.y + 0.3));
+    float rim = pow(clamp(1.0 - n.z, 0.0, 2.0), 3.0) * (0.6 + 0.6 * max(0.0, n.y + 0.3));
     float key = pow(max(0.0, dot(n, normalize(vec3(-0.6, 0.6, -0.2)))), 2.0);
     col = a.rgb * 0.04 * (0.3 + b.a) + vec3(0.72, 0.82, 1.0) * (rim * 1.05 + key * 0.18) * K.x * amt;
     col += sal * 0.35 * exp(-abs(c.x) * 18.0) * (0.3 + 0.7 * n.z); }
@@ -702,7 +702,7 @@ vec3 sunset(vec2 q, float side){ float H = 0.1 + 0.16 * sin(t * 0.21 + side * 1.
 vec3 fx(vec2 f){
   vec4 a = g0(f), b = g1(f), c = g2(f); if (msk(a) < 0.5) return vec3(0.0);
   vec3 q = (c.xyz - em.xyz) / em.w, n = nrm(b), col = vec3(0.0); float P = 13.0 * px / lines, ph, back = smoothstep(-0.12, -0.75, q.z), L = lum(a.rgb);
-  float brim = mix(0.335 - 0.32 * q.x * q.x, -0.02, back) + 0.012 * sin(q.x * 9.0), jaw = mix(-0.74, -0.3, smoothstep(-0.12, -0.62, q.z)), fr = pow(1.0 - n.z, 3.0);
+  float brim = mix(0.335 - 0.32 * q.x * q.x, -0.02, back) + 0.012 * sin(q.x * 9.0), jaw = mix(-0.74, -0.3, smoothstep(-0.12, -0.62, q.z)), fr = pow(clamp(1.0 - n.z, 0.0, 2.0), 3.0);
   bool hat = q.y > brim, neck = q.y < jaw && !(q.y < -1.02 + 0.3 * q.x * q.x - 0.12 * max(0.0, -q.z) || abs(q.x) > 0.46);
   if (hat) { float ln = zeb(f, b, q, P, 0.2 + 0.05 * hi, ph); col = vec3(0.94, 0.95, 1.0) * ln * (0.6 + 0.5 * n.z); float e = abs(q.y - brim); col += vec3(0.25, 0.35, 1.0) * smoothstep(0.022, 0.0, e) * 0.8; }
   else if (q.y >= jaw) { // cara: negra; la luz azul entra desde abajo y dibuja nariz, labios y barbilla
