@@ -1239,6 +1239,25 @@ export const Q3_PARAMS = [
   { g: Q3G.o, k: 'q3Sat', l: 'Saturación', min: 0, max: 2, d: 1 },
   { g: Q3G.o, k: 'q3Fog', l: 'Niebla', min: 0, max: 1, d: 0 },
 ];
+// CARA · COCHE EN LLAMAS (coche.js)
+const RDG = { m: 'Cabeza del conductor', p: 'Integración en el vídeo', v: 'Vídeo', l: 'Luz' };
+export const RIDE_PARAMS = [
+  { g: RDG.m, k: 'rdSize', l: 'Tamaño de la cabeza', min: 0.5, max: 1.8, d: 1 },
+  { g: RDG.m, k: 'rdYaw', l: 'Girar la cabeza', min: -60, max: 60, d: 0 },
+  { g: RDG.m, k: 'rdTilt', l: 'Inclinar la cabeza', min: -40, max: 40, d: 0 },
+  { g: RDG.m, k: 'hdPuff', l: 'Hinchar', min: -1, max: 1, d: 0 },
+  { g: RDG.p, k: 'rdPaint', l: 'Acabado de pintura', min: 0, max: 1, d: 0.6 },
+  { g: RDG.p, k: 'rdFire', l: 'Pelo en llamas', min: 0, max: 1, d: 0.8 },
+  { g: RDG.p, k: 'rdWarm', l: 'Luz del vídeo', min: 0, max: 1, d: 0.6 },
+  { g: RDG.p, k: 'rdRim', l: 'Contorno de fuego', min: 0, max: 2, d: 0.7 },
+  { g: RDG.v, k: 'rdFill', l: 'Llenar la pantalla', min: 0, max: 1, d: 0 },
+  { g: RDG.v, k: 'rdSound', l: 'Sonido del vídeo', min: 0, max: 1, d: 1, step: 1 },
+  { g: RDG.l, k: 'hdLAz', l: 'Luz: lado', min: -180, max: 180, d: -35 },
+  { g: RDG.l, k: 'hdLEl', l: 'Luz: altura', min: -60, max: 85, d: 25 },
+  { g: RDG.l, k: 'hdLight', l: 'Intensidad', min: 0, max: 2.5, d: 1 },
+  { g: RDG.l, k: 'hdAmb', l: 'Ambiente', min: 0, max: 1, d: 0.25 },
+  { g: RDG.l, k: 'hdRelight', l: 'Reiluminar foto', min: 0, max: 1, d: 0.5 },
+];
 export const PALETTES = {
   Hielo: ['#020611', '#0b3d91', '#18c6c9', '#b9ffcf'],
   Magenta: ['#08001a', '#3a0ca3', '#b5179e', '#ff4d8d'],
@@ -1313,6 +1332,7 @@ Object.assign(BASE, { v3Style: 0, v3Dir: 0, v3Src: 'auto', v3Model: 'casa', v3Pa
 for (const p of FL_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { flKind: 0, flView: 0, flPal: 'Arcoíris' });
 for (const p of MN_PARAMS) BASE[p.k] = p.d;
+for (const p of RIDE_PARAMS) if (p.k.startsWith('rd')) BASE[p.k] = p.d;
 for (const p of Q3_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { q3Sys: 0, q3Pal: 'Original' });
 Object.assign(BASE, { mnStyle: 0 });
@@ -1537,6 +1557,7 @@ export const FACTORY = [
   { name: 'Cara · Calavera digital', ...FXB, hdFx: 'skull', hdSwing: 8, hdLAz: -10, hdLEl: 20, bloom: 0.3, chroma: 0.2, vignette: 0.2 },
   { name: 'Cara · Synthwave', ...FXB, hdFx: 'synthwave', hdSpin: 14, bloom: 0.75, vignette: 0.2, fxStr: 'LEA-FAR' },
   { name: 'Cara · Cebra de mármol', ...FXB, hdFx: 'zebra', hdLAz: -40, hdLEl: 35, bloom: 0.1, vignette: 0.35, grain: 0.05 },
+  { name: 'Cara · Coche en llamas', ...FXB, hdFx: 'coche', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, hdLAz: 30, hdLEl: 30, mods: [{ t: 'rdFire', s: 'low', a: 0.3 }, { t: 'rdRim', s: 'kick', a: 0.4 }] },
   { name: 'Cara · Gafas de atardecer', ...FXB, hdFx: 'shades', hdLAz: -20, hdLEl: 40, bloom: 0.22, vignette: 0, mods: [{ t: 'fxAmt', s: 'low', a: 0.25 }, { t: 'fxVar', s: 'mid', a: 0.4 }, { t: 'bloom', s: 'high', a: 0.2 }] },
   { name: 'Cara · Manos de neón', ...FXB, hdFx: 'hands', fxVar: 0.5, hdLAz: -25, hdLEl: 25, bloom: 0.5, chroma: 0.35, vignette: 0.15 },
   // CRECIMIENTO (organismos que crecen con la música)

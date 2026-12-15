@@ -119,7 +119,7 @@ export class Gestures {
     const dx = s.cx - b.cx, dy = s.cy - b.cy, sc = s.d / b.d;
     if (!this.g) {
       let g = null;
-      if (s.n === 1 && Math.hypot(dx, dy) > 12) g = this.free1() || (this.held && this.freeHold()) ? 'xy1' : Math.abs(dy) > Math.abs(dx) ? 'v1' : 'h1';
+      if (s.n === 1 && Math.hypot(dx, dy) > 9) g = this.free1() || (this.held && this.freeHold()) ? 'xy1' : Math.abs(dy) > Math.abs(dx) ? 'v1' : 'h1';
       else if (s.n === 2) { if (Math.abs(this.rot) > 0.28 && Math.abs(Math.log(sc)) < 0.14) g = 'r2'; else if (Math.abs(Math.log(sc)) > 0.09) g = 'p2'; else if (Math.hypot(dx, dy) > 20) g = Math.abs(dy) > Math.abs(dx) ? 'v2' : 'h2'; }
       else if (s.n === 3) { if (Math.abs(this.rot) > 0.2) g = 'r3'; else if (Math.abs(Math.log(sc)) > 0.11) g = 'p3'; }
       if (!g) return;

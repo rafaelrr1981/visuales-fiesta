@@ -25,3 +25,7 @@
   `sysUni` y, en `Q3_PARAMS` (`v2/presets.js`), `sys: [n]` en los mandos que solo actúan en él. No uses `pow` con base negativa en GLSL:
   en la GPU del móvil da NaN aunque aquí se vea bien.
 - Capas con los dedos (bloque `LT` de `v2/app.js`): mantener 2 s elige la capa; hasta entonces los gestos son del efecto.
+- Mandos visibles (`v2/activos.js`): el panel, el menú de deslizar y el selector de audio solo enseñan los parámetros que actúan en el
+  preset, el modo y los valores puestos. Un mando nuevo que dependa de otro o de un modo necesita su regla ahí (`PADRE`, `REGLA`…) y, si
+  es un botón o un texto, en `OPC` de `v2/app.js`. Pixel FX y su galería solo salen en Mundos y en Lugares (`pfxHere`).
+- Cara · Coche en llamas (`v2/coche.js`): el vídeo no va en el repositorio; lo elige el usuario y se guarda en IndexedDB (`leafar2-coche`).

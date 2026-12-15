@@ -897,6 +897,12 @@ Object.assign(FX, {
 for (const k of Object.keys(FX)) if (FX[k].vec) FX[k].look = 'vec';
 export const FX_LIST = Object.entries(FX).map(([k, v]) => [k, v.n]);
 // qué mueve cada gesto en cada efecto (el resto, como en Cara 3D: pellizco = zoom, 1 dedo ↕ = negro, 3 dedos = tono)
+// parámetros fx* / fp* que de verdad cambian cada efecto: se miran en su propio GLSL y en cómo está definido
+const usesC = {};
+export function fxUses(id) { if (usesC[id]) return usesC[id]; const d = FX[id] || {}, G = LOOK[d.look || id] || '', h = k => new RegExp('\\b' + k + '\\b').test(G), U = new Set(['fxSpeed', 'fxKick', 'fpFluid', 'fpPart', 'fpGlitch']);
+  if (h('amt') || d.vec || d.slabs || d.mesh) { U.add('fxAmt'); U.add('fxBass'); } if (h('lines') || d.vec || d.threads || d.mesh) U.add('fxLines'); if (h('glitch') || d.hold || (d.scenes || []).some(s => s.win)) U.add('fxGlitch'); if (h('vari') || d.split || d.slabs || d.hands) U.add('fxVar'); if (d.vec) U.add('fxLSp');
+  if ((d.scenes || []).length > 1) for (const k of ['fxScene', 'fxLen', 'fxAuto', 'fxBeat']) U.add(k); if (d.txt) U.add('fxText'); return usesC[id] = U; }
+export const fxHasText = id => !!(FX[id] || {}).txt;
 export function fxGestures(id) { const g = (FX[id] || {}).gest; if (!g) return null; const m = { p2: { k: 'hdZoom', mul: 1 } };
   // la escena va a saltos: cada décima de pantalla, una escena (y da la vuelta)
   for (const [s, k] of Object.entries(g)) m[s] = k === 'hdZoom' ? { k, mul: 1 } : k === 'fxScene' ? { k, st: 0.1, wrap: 1 } : { k };

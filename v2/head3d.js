@@ -5,6 +5,7 @@
 //  · El color sale de las dos fotos (frente para la cara, perfil para lados y nuca) con el tono igualado.
 //  · Se dibuja girando con varios acabados (foto, liso, degradado, iridiscente, bandas, alambre) y puede hacer de
 //    fuente para todos los efectos de la app: se pinta en la textura de vídeo y deja su profundidad exacta.
+import { Ride } from './coche.js';
 import { fitHead, genericHead } from './headfit.js';
 import { compile, FULLSCREEN_VS } from './depth.js';
 import { CANON_V, CANON_T } from './facemodel.js';
@@ -724,6 +725,7 @@ export class Head3D {
   // vista propia de la pestaña (con fondo)
   draw(P, W, H, t, outT) {
     // presets de efectos sacados de vídeos (facefx.js): cámara, escenas y acabado propios sobre esta cabeza o la foto fija
+    if (P.hdFx === 'coche') { if ((this.ride ||= new Ride(this.gl, this.R, this)).draw(P, W, H, t, outT)) return; P = { ...P, hdFx: '' }; }   // sin el vídeo: la cabeza sola
     if (P.hdFx) { const dt = this.step(P, t); (this.fx ||= new FaceFX(this.gl, this.R, this)).draw(P, W, H, t, dt, outT); return; }
     const lv = P.lv || [0, 0, 0, 0], dt = this.step(P, t), mt = this.matrices(P, W, H, t, dt, lv), bg = hexc(P.hdBg || '#000000');
     const V = this.rt('view', W, H, 'b');   // con búfer de profundidad propio

@@ -156,14 +156,14 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 .knob b{font-size:11.5px;font-weight:500;text-align:center;line-height:1.15}
 .knob i{font-style:normal;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
 .knob:focus-visible{outline:2px solid var(--acc);border-radius:8px}
-#ghud{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 96px);transform:translateX(-50%);z-index:8;pointer-events:none;opacity:0;transition:opacity .4s;background:rgba(0,0,0,.72);box-shadow:var(--pxb);padding:6px 16px 10px;min-width:200px;max-width:80vw;text-align:center;color:var(--acc);text-shadow:var(--glow)}
+#ghud{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 92px);transform:translateX(-50%);z-index:8;pointer-events:none;opacity:0;transition:opacity .25s;background:rgba(28,28,30,.84);border-radius:10px;overflow:hidden;padding:0;width:min(52vw,232px);color:#fff;font-family:Roboto,system-ui,sans-serif}
 #ghud.on{opacity:1;transition:opacity .06s}
 /* menú de deslizar (como Snapseed): columna de ajustes junto al dedo */
 #snap{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;transition:opacity .35s}
 #snap.on{opacity:1;transition:opacity .05s}
 #lsel{position:fixed;z-index:7;pointer-events:none;box-shadow:0 0 0 2px var(--acc),0 0 0 4px rgba(0,0,0,.55),var(--glow);transform-origin:50% 50%}
 #lsell{position:fixed;z-index:7;pointer-events:none;padding:2px 8px;font:400 16px var(--tx);color:#000;background:var(--acc);white-space:nowrap;max-width:80vw;overflow:hidden;text-overflow:ellipsis}
-[data-sys][hidden]{display:none!important}
+.sl[hidden],.lr[hidden],.dd[hidden],.row[hidden],[data-opc][hidden]{display:none!important}
 #lseldel,#lselok{position:fixed;z-index:9;width:48px;height:48px;padding:0;border:0;border-radius:50%;font:700 30px/48px system-ui,sans-serif;text-align:center;color:#fff;background:#e5143c;box-shadow:0 0 0 2px #fff,0 4px 18px rgba(0,0,0,.7);touch-action:manipulation}
 #lselok{background:#0a7d4f;font-size:24px}#lseldel[hidden],#lselok[hidden]{display:none}
 #lring{position:fixed;z-index:8;pointer-events:none;width:120px;height:120px;margin:-60px 0 0 -60px}
@@ -180,28 +180,25 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 .srcmenu button.on{background:var(--acc);color:#000}.srcmenu button.on svg{color:#000}
 .topact{margin:0 0 10px;padding:8px 10px 10px;background:rgba(0,0,0,.35);box-shadow:var(--pxb)}
 .topact .note{margin:0 0 6px}
-#snap .panel{position:absolute;border-radius:20px;background:rgba(0,0,0,.5);-webkit-mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent)}
-#snap .band{position:absolute;height:46px;margin-top:-23px;border-radius:23px;background:rgba(0,0,0,.5);box-shadow:inset 0 0 0 2px var(--acc),var(--glow)}
-#snap .it{position:absolute;display:flex;align-items:center;gap:10px;height:30px;margin-top:-15px;white-space:nowrap;will-change:transform}
-#snap .bd{flex:0 0 30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.78);color:var(--ink);border:1px solid var(--line);font:400 15px var(--px);box-shadow:0 1px 6px rgba(0,0,0,.7)}
-#snap .lb{font:20px/1 var(--tx);color:var(--ink);text-shadow:0 0 3px #000,0 1px 4px #000;opacity:.6;overflow:hidden;text-overflow:ellipsis}
-#snap .it.sel .bd,#snap .vrow .bd{background:var(--acc);color:#000;border-color:var(--acc);box-shadow:var(--glow),0 1px 6px rgba(0,0,0,.7)}
-#snap .it.sel .lb,#snap .vrow .lb{opacity:1;color:var(--acc);font-size:24px;text-shadow:var(--glow),0 1px 4px #000}
-#snap .val{position:absolute;display:none;flex-direction:column;align-items:center;gap:12px;transform:translate(-50%,-50%);padding:14px 20px 16px;background:rgba(0,0,0,.62);border-radius:16px;box-shadow:inset 0 0 0 1px var(--line)}
-#snap.mh1 .val{display:flex}#snap.mh1 .band,#snap.mh1 .list,#snap.mh1 .panel{display:none}
-#snap .vrow{display:flex;align-items:center;gap:10px;max-width:min(80vw,400px);white-space:nowrap}
-#snap .vtrack{position:relative;width:min(70vw,340px);height:8px;background:rgba(255,255,255,.18);border-radius:4px}
-#snap .vfill{position:absolute;top:0;bottom:0;background:var(--acc);border-radius:4px;box-shadow:var(--glow);transition:left .12s ease-out,width .12s ease-out}
-#snap .vknob{position:absolute;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#fff;box-shadow:var(--glow),0 1px 5px rgba(0,0,0,.6);transition:left .12s ease-out}
-#snap .vnum{font:38px/1 var(--px);color:var(--ink);text-shadow:var(--glow)}
-#snap .vnum i{font-style:normal;font-size:24px;margin-left:10px;display:inline-block;color:var(--acc);animation:snapP .3s ease-out}
-#snap .vnum i.dn{animation-name:snapD}
-@keyframes snapP{from{transform:translateY(10px);opacity:.1}to{transform:none;opacity:1}}
-@keyframes snapD{from{transform:translateY(-10px);opacity:.1}to{transform:none;opacity:1}}
-#ghud b{display:block;font:400 11px var(--px);letter-spacing:.1em;text-transform:uppercase;color:var(--ink);text-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#ghud i{display:block;font:32px/1.05 var(--tx);font-style:normal;white-space:nowrap}
-#ghud span{display:block;position:relative;height:1px;background:var(--line);margin-top:6px}
-#ghud em{position:absolute;top:-3px;left:0;width:7px;height:7px;background:var(--acc);transform:translateX(-50%);box-shadow:var(--glow)}
+/* como Snapseed: recuadro pequeño y oscuro sin contorno, filas con nombre y valor, y la fila elegida sobre una franja clara fija */
+#snap{font-family:Roboto,system-ui,sans-serif;color:#fff}
+#snap .panel{position:absolute;left:50%;top:50%;width:min(52vw,232px);height:210px;margin:-105px 0 0 calc(min(52vw,232px) / -2);border-radius:10px;overflow:hidden;background:rgba(28,28,30,.84);contain:strict;display:none}
+#snap.mv1 .panel{display:block}
+#snap .band{position:absolute;left:0;right:0;top:90px;height:30px;background:rgba(255,255,255,.2)}
+#snap .list{position:absolute;left:0;right:0;top:90px;will-change:transform}
+#snap .it{display:flex;align-items:center;gap:8px;height:30px;padding:0 12px;font-size:13px;line-height:30px;color:rgba(255,255,255,.62);white-space:nowrap}
+#snap .it span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}#snap .it em{font-style:normal;font-size:12px;font-variant-numeric:tabular-nums}
+#snap .it.sel{color:#fff;font-weight:600}
+#snap .val{position:absolute;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 92px);width:min(52vw,232px);margin-left:calc(min(52vw,232px) / -2);border-radius:10px;overflow:hidden;background:rgba(28,28,30,.84);contain:layout paint;display:none}
+#snap.mh1 .val{display:block}
+#snap .vrow{display:flex;align-items:center;justify-content:space-between;gap:10px;height:32px;padding:0 12px;font-size:13px;white-space:nowrap}
+#snap .vrow span{min-width:0;overflow:hidden;text-overflow:ellipsis}#snap .vrow b{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+#snap .vtrack{position:relative;height:3px;background:rgba(255,255,255,.2)}
+#snap .vfill{position:absolute;inset:0;background:#fff;transform-origin:0 0;will-change:transform}
+#ghud b,#ghud i{display:inline-block;height:32px;line-height:32px;font-size:13px;font-weight:400;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:top;box-sizing:border-box}#ghud b{width:58%;padding-left:12px}
+#ghud i{width:42%;padding-right:12px;text-align:right;font-weight:600}
+#ghud span{display:block;position:relative;height:3px;background:rgba(255,255,255,.2)}
+#ghud em{position:absolute;top:0;left:0;width:8px;height:3px;background:#fff;transform:translateX(-50%)}
 .glist div{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px solid rgba(10,143,168,.35);font-size:17px}
 .glist b{font-weight:400;color:var(--dim);white-space:nowrap}
 .glist span{color:var(--ink);text-align:right}
@@ -765,6 +762,12 @@ body.innav .nlayers{display:none}
       <p class="note" style="margin:6px 0 2px">Agudos</p><div class="btns" id="fmahigh"></div></div>
       <div id="fmknobs"></div>
       <p class="note">La cara (la cabeza 3D o tu foto fija) cubierta por una red de líneas de neón que se deforma con el relieve, con colores en manchas y rayos de explosión que salen de ella. Arriba eliges qué hace cada banda de audio y en Audio cuánto.</p>
+      </div>
+      <div id="rdbox" hidden>
+      <h3>Coche en llamas</h3>
+      <div class="btns"><button id="rdpick" class="primary">Elegir el vídeo del coche</button></div><input type="file" id="rdfile" accept="video/*" hidden>
+      <p class="note" id="rdstatus"></p>
+      <div id="rdknobs"></div>
       </div>
       <div id="skbox" hidden>
       <h3>Esqueletos</h3>

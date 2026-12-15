@@ -9,6 +9,10 @@ import { V3, V3_STYLES, V3_DIRS, V3_SRCS, V3_PALS, V3_PAL_NAMES, v3SetPhoto, v3S
 import { V3_PARAMS, V3_LOOKS, FL_PARAMS, MN_PARAMS, Q3_PARAMS } from './presets.js';
 import { Q3_SYS, Q3_PALS, Q3_SYSPAL } from './part3.js';
 import { MN_STYLES } from './manos.js';
+import { ride } from './coche.js';
+import { activa, activosDef } from './activos.js';
+import { fxHasText } from './facefx.js';
+import { RIDE_PARAMS } from './presets.js';
 import { FL_KINDS, FL_VIEWS, FL_PALS } from './filamentos.js';
 import { RG_PALS, RG_PAL_NAMES, RG_PATS, RG_WMODES, RG_AUD } from './anillos.js';
 import { FM_AUD } from './facefx.js';
@@ -240,12 +244,12 @@ addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !/INP
 function selectPreset(i) {
   if (activeL && activeL.removed) unremoveMain();
   const list = all(); curIdx = (i + list.length) % list.length; cur = { ...clone(DEFAULTS), ...clone(list[curIdx]) };
-  refreshUI(); if (cur.view === 'head' && cur.hdFx) setTimeout(() => { try { applyFxSrc(); if (!headFront && !headGLB && !fxStill) toast('Sin foto: cabeza genérica. Sube la tuya en Efectos → Cara 3D (de frente o foto fija)'); } catch {} }, 300);
+  refreshUI(); if (cur.view === 'head' && cur.hdFx === 'coche') rideEnter(); else if (cur.view === 'head' && cur.hdFx) setTimeout(() => { try { applyFxSrc(); if (!headFront && !headGLB && !fxStill) toast('Sin foto: cabeza genérica. Sube la tuya en Efectos → Cara 3D (de frente o foto fija)'); } catch {} }, 300);
   if (cur.view === 'head' && cur.hdMode === 'busto') setTimeout(() => { try { if (!headFront && !headGLB) toast('Sube la foto de una cara: Efectos → Cara 3D → Foto de frente'); } catch {} }, 300);
   requestAnimationFrame(() => { const c = document.querySelector('.pane.on .tcard.on'); if (c && !$('sheet').classList.contains('closed')) c.scrollIntoView({ block: 'nearest' }); });
   if (cur.view.startsWith('ar-') && !inAR && typeof inAR !== 'undefined') toast('Efecto AR: pulsa «AR» y mueve el móvil por la sala'); store.set('last', curIdx);
 }
-function refreshUI() { thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; try { renderGestList(); } catch {} try { markSynth(); } catch {} try { syncFxPane(); } catch {} try { markRings(); } catch {} try { markMesh(); } catch {} try { renderLayers(); navSync(); } catch {} try { markP3D(); } catch {} try { markFil(); } catch {} try { markMn(); } catch {} try { markQ3(); } catch {} try { markV3(); if (isV3(cur)) v3Restore(); } catch {} try { markSkel(); } catch {} try { markDio(); } catch {} }
+function refreshUI() { thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; try { renderGestList(); } catch {} try { markSynth(); } catch {} try { syncFxPane(); } catch {} try { markRings(); } catch {} try { markMesh(); } catch {} try { renderLayers(); navSync(); } catch {} try { markP3D(); } catch {} try { markFil(); } catch {} try { markRide(); } catch {} try { markMn(); } catch {} try { markQ3(); } catch {} try { markV3(); if (isV3(cur)) v3Restore(); } catch {} try { markSkel(); } catch {} try { markDio(); } catch {} syncSoon(0); }
 // miniaturas: las de fábrica vienen hechas (thumbs/); las tuyas se capturan solas de la pantalla al usarlas
 const slug = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 let liveThumbs = store.get('thumbs', {});
@@ -378,7 +382,7 @@ function sliderRows(boxId, list, heads) {
     if (heads && p.g !== g) { g = p.g; const sc = mkSec('Imagen · ' + g, boxId + '/' + g, n++ < 1); el.appendChild(sc.s); body = sc.b; }
     const d = DEFAULTS[p.k] ?? p.d ?? p.min;
     const sl = mkSlider({ label: p.l, min: p.min, max: p.max, step: p.step, def: d, get: () => cur[p.k] ?? d, set: v => { cur[p.k] = v; drawKnob(p.k); dirty(); }, fmt: v => fmt(p, v) });
-    body.appendChild(sl.el); knobUI[p.k] = { p, draw: sl.draw, box: el, next: knobUI[p.k] };
+    sl.el.dataset.k = p.k; body.appendChild(sl.el); knobUI[p.k] = { p, draw: sl.draw, box: el, next: knobUI[p.k] };
   }
 }
 
@@ -438,7 +442,7 @@ function buildKnobs(boxId = 'knobs', list = MESA_PARAMS) {
   for (const p of list) {
     if (!body || p.g !== g) { g = p.g; const sc = mkSec(g || 'Ajustes', boxId + '/' + (g || ''), n++ < 2); if (p.eng) sc.s.dataset.eng = p.eng; box.appendChild(sc.s); body = sc.b; }
     const sl = mkSlider({ label: p.l, min: p.min, max: p.max, step: p.step, def: p.d, get: () => cur[p.k] ?? p.d, set: v => { cur[p.k] = v; drawKnob(p.k); dirty(); }, fmt: v => kfmt(p, v) });
-    if (p.st) sl.el.dataset.st = p.st.join(' '); if (p.fx) sl.el.dataset.fx = p.fx.join(' '); if (p.sys) sl.el.dataset.sys = p.sys.join(' ');
+    sl.el.dataset.k = p.k; if (p.st) sl.el.dataset.st = p.st.join(' '); if (p.fx) sl.el.dataset.fx = p.fx.join(' '); if (p.sys) sl.el.dataset.sys = p.sys.join(' ');
     body.appendChild(sl.el); knobUI[p.k] = { p, draw: sl.draw, box, next: knobUI[p.k] };
   }
 }
@@ -1102,6 +1106,35 @@ Q3_SYS.forEach((n, i) => { const b = document.createElement('button'); b.type = 
 Object.entries(Q3_PALS).forEach(([n, c]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.p = n; b.innerHTML = (c || Q3_SYSPAL[0]).map(x => `<i style="display:inline-block;width:7px;height:12px;background:${x}"></i>`).join('') + ' ' + n; b.onclick = () => { cur.q3Pal = n; markQ3(); dirty(); }; $('q3pals').appendChild(b); });
 function markQ3() { if (!isQ3(cur)) return; const s = Math.round(cur.q3Sys || 0); $('q3pals').firstChild.querySelectorAll('i').forEach((e, i) => { e.style.background = Q3_SYSPAL[s][i]; }); [...$('q3pals').children].forEach(b => b.classList.remove('on')); [...$('q3syss').children].forEach(b => b.classList.toggle('on', +b.dataset.v === s)); [...$('q3pals').children].forEach(b => b.classList.toggle('on', b.dataset.p === (cur.q3Pal || 'Original'))); $('q3knobs').querySelectorAll('[data-sys]').forEach(e => { e.hidden = !e.dataset.sys.split(' ').includes(String(s)); }); $('q3status').textContent = R && R.part3 && R.part3.status || ''; }
 setInterval(() => { if (isQ3(cur) && !$('sheet').classList.contains('closed')) $('q3status').textContent = R && R.part3 && R.part3.status || ''; }, 1000);
+// ---------- Cara · Coche en llamas: el vídeo se elige una vez ----------
+const isRide = p => p.view === 'head' && p.hdFx === 'coche';
+buildKnobs('rdknobs', RIDE_PARAMS);
+$('rdpick').onclick = () => $('rdfile').click();
+$('rdfile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; $('rdstatus').textContent = 'Abriendo el vídeo…'; try { await ride.set(f); toast(ride.msg); } catch (x) { ride.msg = 'No se pudo abrir: ' + x.message; toast(ride.msg); } markRide(); };
+function markRide() { const on = isRide(cur); $('rdbox').hidden = !on; if (!on) return; $('rdstatus').textContent = ride.msg; $('rdpick').textContent = ride.el ? 'Cambiar el vídeo' : 'Elegir el vídeo del coche'; $('rdpick').classList.toggle('primary', !ride.el); }
+// al entrar sin vídeo se abre el selector solo (si el navegador lo permite) y, si no, se avisa
+async function rideEnter() { if (!isRide(cur)) return; await ride.init(); for (let i = 0; i < 40 && ride.state === 'busca'; i++) await new Promise(r => setTimeout(r, 50)); markRide(); if (ride.el || !isRide(cur)) return; toast('Elige el vídeo del coche: solo hace falta una vez'); try { $('rdfile').click(); } catch {} }
+// ---------- el panel solo enseña lo que actúa en este preset ----------
+// Recorre los deslizadores del panel del efecto: fuera los que no cambian nada (activos.js) y los grupos que se quedan vacíos.
+const pfxHere = () => isWorld(cur) && !isCreate(cur) || isDio(cur);   // Pixel FX y su galería: solo en Mundos y en Lugares (paisajes)
+const OPC = {   // botones, textos y colores que dependen del modo
+  hdmodes: () => !cur.hdFx, hdpals: () => !cur.hdFx && (cur.hdMode || 'foto') !== 'foto', fxstr: () => !!cur.hdFx && fxHasText(cur.hdFx), fxsrc: () => !!cur.hdFx && cur.hdFx !== 'coche', fxstill: () => !!cur.hdFx && cur.hdFx !== 'coche',
+  blends: () => cur.view === 'cloud', vapulse: () => ['ribbons', 'field'].includes(cur.vmode || 'field'), vpulse: () => ['ribbons', 'field'].includes(cur.vmode || 'field'), vseed: () => cur.vmode !== 'ribbons', vaseed: () => cur.vmode !== 'ribbons',
+  baxes: () => (cur.bmode || 'slit') === 'slit', bonly: () => (cur.bmode || 'slit') === 'slit', brel: () => ['flock', 'swarm'].includes(cur.bmode), bgather: () => ['flock', 'swarm'].includes(cur.bmode), bauto: () => ['flock', 'swarm'].includes(cur.bmode), bink: () => ['flock', 'swarm'].includes(cur.bmode),
+  m2wipe: () => Math.round(cur.m2mode || 0) === 1, m2bcol: () => Math.round(cur.m2mode || 0) === 1, m2kcol: () => Math.round(cur.m2mode || 0) === 3, m2kinv: () => [2, 3].includes(Math.round(cur.m2mode || 0)), m2vid: () => Math.round(cur.m2src || 0) === 0, wmode: () => cur.w1amt > 0 || cur.w2amt > 0, wmirror: () => cur.w1amt > 0 || cur.w2amt > 0, nTape: () => !!cur.ntsc, nLines: () => !!cur.ntsc, nVBlend: () => !!cur.ntsc,
+  bgcol: () => cur.bgFlat > 0, edgecol: () => cur.edges > 0 };
+function syncKnobs() {
+  const ids = paneIds('fx'), box = ids.map($).filter(Boolean), ok = new Set(famAll().map(q => q.k)), img = new Set([...$('p-params').querySelectorAll('.sl[data-k]')].map(e => e.dataset.k));
+  for (const p of box) for (const e of p.querySelectorAll('.sl[data-k]')) { const k = e.dataset.k, q = knobUI[k] && knobUI[k].p; e.hidden = (isRide(cur) && !!e.closest('#hdknobs')) || !((ok.has(k) || (p.id === 'p-params' && img.has(k))) && activa(k, cur, MESA_K) && !(e.dataset.sys && !e.dataset.sys.split(' ').includes(String(Math.round(cur.q3Sys || 0)))) && !(e.dataset.fx && !e.dataset.fx.split(' ').includes(String(Math.round(cur.lmFx || 0)))) && !(e.dataset.st && !e.dataset.st.split(' ').includes(String(Math.round(cur.v3Style || 0))))); }
+  for (const [id, f] of Object.entries(OPC)) { const el = $(id); if (!el || !box.some(p => p.contains(el))) continue; const t = el.closest('.dd') || el.closest('.row') || el.closest('.hdslot')?.parentElement || el; t.hidden = !f(); t.dataset.opc = 1; }
+  // grupos sin nada dentro (de dentro afuera)
+  const vis = e => !e.hidden && !(e.style && e.style.display === 'none');
+  for (const p of box) for (const s of [...p.querySelectorAll('.lr')].reverse()) { if (s.classList.contains('help') || !s.querySelector('.sl[data-k],[data-opc]')) continue; if (s.dataset.eng && !s.hidden && isP3D(cur)) continue; if (s.dataset.eng) continue;
+    const b = s.querySelector('.lrb'), some = [...b.querySelectorAll('.sl,button,input,select,canvas,.dd,.hdslot')].some(e => { if (e.closest('.ddo')) return false; for (let x = e; x && x !== b; x = x.parentElement) if (!vis(x)) return false; return true; }); s.hidden = !some; }
+}
+// al soltar un mando (no mientras se arrastra, para que nada se mueva bajo el dedo) puede aparecer o irse alguno
+let skT = 0; function syncSoon(ms = 120) { clearTimeout(skT); skT = setTimeout(() => { try { syncKnobs(); } catch (e) { console.warn('Mandos', e); } }, ms); }
+$('sheet').addEventListener('pointerup', () => syncSoon()); $('sheet').addEventListener('click', () => syncSoon()); $('sheet').addEventListener('change', () => syncSoon());
 // ---------- Manos en directo ----------
 buildKnobs('mnknobs', MN_PARAMS);
 MN_STYLES.forEach((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.dataset.v = i; b.onclick = () => { cur.mnStyle = i; markMn(); dirty(); }; $('mnstyles').appendChild(b); });
@@ -1294,12 +1327,14 @@ $('sens').oninput = () => { audio.sens = +$('sens').value; $('sensv').textConten
 // elijas de ese efecto o del acabado de imagen. El mismo editor aparece en la pestaña de cada efecto y en Audio
 const MOD_SKIP = new Set(['sxPeaks', 'sxSeed', 'sxWidth', 'wSeed', 'wGrid', 'wCharScale', 'wObjScale', 'wLocals', 'wWorld', 'crCells', 'grFolds', 'lmLen', 'lmVar', 'fxScene', 'fxAuto', 'fxBeat', 'fxText', 'v3Rows', 'v3Asp', 'v3Warp', 'v3Spk', 'v3SpkR', 'v3SpkZ', 'flRes']);   // los que obligan a recalcular el modelo entero no van con la música
 const MOD_IMG = ['bright', 'black', 'hue', 'saturation', 'contrast', 'bloom', 'chroma', 'strobe', 'vignette', 'master'];
-function famParams(p = cur) { const f = famOf(p); let L = { 'Nube 3D': CLOUD_PARAMS, 'Mesa': MESA_PARAMS, 'Mesa 2': MESA2_PARAMS, 'Vectors': VEC_PARAMS, 'Cuerpo': BODY_PARAMS, 'Flor 3D': FLOWER_PARAMS,
+function famParams(p = cur) { return famAll(p).filter(q => !MOD_SKIP.has(q.k) && activa(q.k, p, MESA_K)); }
+const MESA_K = new Set(MESA_PARAMS.map(q => q.k)); activosDef(DEFAULTS);
+function famAll(p = cur) { const f = famOf(p); let L = { 'Nube 3D': CLOUD_PARAMS, 'Mesa': MESA_PARAMS, 'Mesa 2': MESA2_PARAMS, 'Vectors': VEC_PARAMS, 'Cuerpo': BODY_PARAMS, 'Flor 3D': FLOWER_PARAMS,
     'Estratos': STRATA_PARAMS, 'Long Movie': LONG_PARAMS, 'Cara 3D': HEAD_PARAMS, 'Crecer': GROW_PARAMS, 'Rostro 3D': FACE_PARAMS, 'Física': PHYS_PARAMS.filter(q => !q.m || q.m === (p.phMode || 'memb')),
-    'Mosaico LED': MOSAIC_PARAMS, 'Flujo de color': CFLOW_PARAMS, 'Circuito': CIRC_PARAMS, 'Mundos': WORLD_PARAMS, 'Create': CREATE_PARAMS.concat(WORLD_PARAMS), 'Espectro': SPECTRO_PARAMS, 'Sintetizador': SYN_PARAMS, 'Partículas 3D': P3D_PARAMS, 'Lugares': DIO_PARAMS, 'Vector 3D': V3_PARAMS, 'Partículas3': Q3_PARAMS, 'Manos': MN_PARAMS, 'Filamentos': FL_PARAMS }[f] || PARAMS; if (isSkel(p)) L = SKEL_PARAMS; if (p.view === 'rings') L = RING_PARAMS.concat(MESA_PARAMS); if (p.view === 'head' && p.hdFx === 'mesh') L = MESH_PARAMS.concat(L);
+    'Mosaico LED': MOSAIC_PARAMS, 'Flujo de color': CFLOW_PARAMS, 'Circuito': CIRC_PARAMS, 'Mundos': WORLD_PARAMS, 'Create': CREATE_PARAMS.concat(WORLD_PARAMS), 'Espectro': SPECTRO_PARAMS, 'Sintetizador': SYN_PARAMS, 'Partículas 3D': P3D_PARAMS, 'Lugares': DIO_PARAMS, 'Vector 3D': V3_PARAMS, 'Partículas3': Q3_PARAMS, 'Manos': MN_PARAMS, 'Filamentos': FL_PARAMS }[f] || PARAMS; if (isSkel(p)) L = SKEL_PARAMS; if (p.view === 'rings') L = RING_PARAMS.concat(MESA_PARAMS); if (p.view === 'head' && p.hdFx === 'mesh') L = MESH_PARAMS.concat(L); if (p.view === 'head' && p.hdFx === 'coche') L = RIDE_PARAMS;
   if (p.view === 'long') L = L.filter(q => !q.fx || q.fx.includes(Math.round(p.lmFx || 0)));
   if (p.view === 'v3d') L = L.filter(q => !q.st || q.st.includes(Math.round(p.v3Style || 0)));
-  return L.filter(q => q && q.min != null && q.max != null && !MOD_SKIP.has(q.k)); }
+  return L.filter(q => q && q.min != null && q.max != null); }
 for (const L of [Q3_PARAMS, MN_PARAMS, FL_PARAMS, V3_PARAMS, MESH_PARAMS, RING_PARAMS, DIO_PARAMS, PARAMS, CLOUD_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, LONG_PARAMS, HEAD_PARAMS, GROW_PARAMS, FACE_PARAMS, PHYS_PARAMS, MOSAIC_PARAMS, CFLOW_PARAMS, CIRC_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, P3D_PARAMS, SKEL_PARAMS])
   for (const q of L || []) if (q && q.min != null && q.max != null && !MOD_INFO.has(q.k)) MOD_INFO.set(q.k, { r: (q.max - q.min) * 0.5, min: q.min, max: q.max, d: q.d, l: q.l });
 function modTargets() { const own = famParams(), ownK = new Set(own.map(q => q.k));
@@ -1411,18 +1446,18 @@ lrify($('p-presets'), 'Presets'); lrify($('p-projects'), 'Proyectos'); lrify($('
 const MODS = { lib: ['p-presets', 'p-projects'], scene: ['p-layers', 'p-source', 'p-audio'] };
 const famPane = () => 'p-' + (FXTAB[famOf(cur)] || 'cloud');
 let curSec = null, lastFamPane = null; const secScroll = {};
-function paneIds(sec) { return sec === 'fx' ? [famPane(), ...(cur.view === 'rings' ? ['p-rings'] : []), 'p-params', 'p-pfx', 'p-bake', 'p-music'] : MODS[sec] || []; }
+function paneIds(sec) { return sec === 'fx' ? [famPane(), ...(cur.view === 'rings' ? ['p-rings'] : []), 'p-params', ...(pfxHere() ? ['p-pfx'] : []), 'p-bake', 'p-music'] : MODS[sec] || []; }
 function showSec(sec) {
   if (curSec) secScroll[curSec] = sheetBody.scrollTop;
   curSec = sec; store.set('lrSec', sec); closeDD();
   document.querySelectorAll('.secs button').forEach(x => { x.classList.toggle('on', x.dataset.sec === sec); x.setAttribute('aria-selected', x.dataset.sec === sec); });
   const ids = paneIds(sec); document.querySelectorAll('#sheet .pane').forEach(p => p.classList.toggle('on', ids.includes(p.id)));
   if (sec === 'lib') renderProjects();
-  if (sec === 'fx') { buildMods(); lastFamPane = ids[0] + (cur.view === 'rings' ? '+r' : ''); if (cur.view === 'synth') setTimeout(() => { try { drawPad(); } catch {} }, 60); }
+  if (sec === 'fx') { buildMods(); lastFamPane = ids[0] + (cur.view === 'rings' ? '+r' : '') + (pfxHere() ? '+p' : ''); if (cur.view === 'synth') setTimeout(() => { try { drawPad(); } catch {} }, 60); }
   sheetBody.scrollTop = secScroll[sec] || 0;
 }
 // al cambiar de preset (desde arriba o con gestos) el módulo Efecto enseña el efecto nuevo
-function syncFxPane() { if (curSec !== 'fx') return; const id = famPane() + (cur.view === 'rings' ? '+r' : ''); if (id === lastFamPane) return; lastFamPane = id; closeDD();
+function syncFxPane() { if (curSec !== 'fx') return; const id = famPane() + (cur.view === 'rings' ? '+r' : '') + (pfxHere() ? '+p' : ''); if (id === lastFamPane) return; lastFamPane = id; closeDD();
   const ids = paneIds('fx'); document.querySelectorAll('#sheet .pane').forEach(p => p.classList.toggle('on', ids.includes(p.id))); sheetBody.scrollTop = 0;
   if (cur.view === 'synth') setTimeout(() => { try { drawPad(); } catch {} }, 60); }
 function openTab(tab) { const b = document.querySelector(`.tabs button[data-tab="${tab}"]`); if (!b) return; showSec(b.dataset.sec);
@@ -1494,6 +1529,7 @@ function syncParam(k) {
 }
 let hudT;
 function ghud(label, value, f) {
+  if (gs.snap) return;   // el menú de deslizar enseña su propio recuadro
   const h = $('ghud'); h.querySelector('b').textContent = label; h.querySelector('i').textContent = value;
   const s = h.querySelector('span'); s.style.visibility = f == null ? 'hidden' : ''; if (f != null) s.firstElementChild.style.left = (Math.max(0, Math.min(1, f)) * 100) + '%';
   h.classList.add('on'); clearTimeout(hudT); if (!gs.live) hudT = setTimeout(() => h.classList.remove('on'), 900);   // visible mientras dura el gesto
@@ -1560,7 +1596,7 @@ const gest = new Gestures(canvas, ev => {
       if (res) { if (res.remove) removeWorldItem(res.remove.id); return; } }
     if (ev.n !== 1 || (cur.view === 'cflow' && cur.cfFinger)) return;
     // Pixel FX: con el panel escondido, tocar la pantalla lanza el efecto elegido donde está el dedo (arriba del todo, el panel)
-    if (pfxCfg.tap && pfxCfg.on && document.body.classList.contains('hidden') && $('sheet').classList.contains('closed') && ev.x != null) { const r = canvas.getBoundingClientRect(), fy = (ev.y - r.top) / r.height;
+    if (pfxHere() && pfxCfg.tap && pfxCfg.on && document.body.classList.contains('hidden') && $('sheet').classList.contains('closed') && ev.x != null) { const r = canvas.getBoundingClientRect(), fy = (ev.y - r.top) / r.height;
       if (fy > 0.12) { pfxFire(pfxCfg.pick, (ev.x - r.left) / r.width, fy); return; } }
     if (!$('sheet').classList.contains('closed')) $('sheet').classList.add('closed');
     else if (document.body.classList.contains('hidden')) poke(); else document.body.classList.add('hidden');
@@ -1605,9 +1641,8 @@ var snapOn = store.get('snapMenu', true);
 var snapSel = store.get('snapSel', {}) || {};
 const SNAP_IMG = ['black', 'contrast', 'saturation', 'hue', 'temp', 'bloom', 'vignette', 'chroma'];
 const PIMG = Object.fromEntries(PARAMS.filter(q => SNAP_IMG.includes(q.k)).map(q => [q.k, q]));
-const SNAP_STEP = 40;
+const SNAP_STEP = 30;   // alto de cada fila, igual que en el CSS
 const snapFam = () => isSkel(cur) ? 'Esqueletos' : famOf(cur);
-const snapL = l => ((String(l).match(/[\p{L}\d]/u) || ['·'])[0]).toUpperCase();
 const snapEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 function snapList() {
   const out = [], seen = new Set(), sp = curSpec(), eng = isP3D(cur) ? (P3_ENGINES[Math.round(cur.p3Engine || 0)] || P3_ENGINES[0]).id : null;
@@ -1620,52 +1655,48 @@ function snapList() {
 // El menú sale en un sitio fijo (el centro de la imagen) y ahí se queda: al mover el dedo arriba y abajo la lista se desliza
 // por debajo de la franja fija del centro, y el ajuste que queda en la franja es el elegido; a los lados, el panel del ajuste
 // muestra cómo sube o baja su valor.
+// Fluidez: la lista se crea una vez al empezar y después solo se mueven capas con transform, una vez por fotograma. Si los visuales
+// van a 30 fps, el navegador interpola el tramo entre dos posiciones en su hilo de composición, al refresco de la pantalla.
+const snapV = q => { if (q.k[0] === '@') return '↔'; return kfmt(ALLP[q.k] || q, gval(q.k)); };
 function snapStart(g) {
   const L = snapList(); if (!L.length) return;
   let i = L.findIndex(q => q.k === snapSel[snapFam()]); if (i < 0) i = 0;
-  const r = canvas.getBoundingClientRect(), S = gs.snap = { g, L, i0: i, i, selF: i, fy0: gest.b.cy, fy: gest.b.cy, ax: r.left + r.width / 2, ay: r.top + r.height / 2 };
-  clearTimeout(snapHideT); snapDom(); $('snap').className = 'on ' + (g === 'v1' ? 'mv1' : 'mh1');
-  if (g === 'v1') { snapHud(); snapDraw(); return; }
-  const q = L[i];
-  if (q.k === '@scrub') { gs.snap = null; $('snap').className = ''; gs.slot = { act: 'scrub' }; const vm = vidMode(); gs.base = vm === 'montage' ? lm.player.lastTau : video.currentTime; scrub(0); return; }
-  S.slot = { k: q.k }; gs.base = gval(q.k); S.last = gs.base; showParam(q.k); snapDraw();
+  const q = L[i]; clearTimeout(snapHideT); clearTimeout(hudT); $('ghud').classList.remove('on');
+  if (g === 'h1' && q.k === '@scrub') { $('snap').className = ''; gs.slot = { act: 'scrub' }; const vm = vidMode(); gs.base = vm === 'montage' ? lm.player.lastTau : video.currentTime; scrub(0); return; }
+  const S = gs.snap = { g, L, i0: i, i, selF: i, d: 0, t: performance.now(), E: snapDom() };
+  if (g === 'v1') { S.E.list.innerHTML = L.map(x => `<div class="it"><span>${snapEsc(x.l)}</span><em>${snapEsc(snapV(x))}</em></div>`).join(''); S.rows = S.E.list.children; S.rows[i].classList.add('sel'); }
+  else { S.slot = { k: q.k }; gs.base = gval(q.k); S.E.name.textContent = q.l; }
+  snapDraw(S, 0); $('snap').className = 'on m' + g;
 }
-function snapHud() { const q = gs.snap.L[gs.snap.i]; if (q.k[0] === '@') ghud(q.l, '↔'); else showParam(q.k); }
-function snapPick() {   // la lista va con el dedo: bajar el dedo trae los ajustes de arriba a la franja
-  const S = gs.snap, n = S.L.length; S.selF = Math.max(0, Math.min(n - 1, S.i0 - (S.fy - S.fy0) / SNAP_STEP));
-  const i = Math.round(S.selF); if (i !== S.i) { S.i = i; snapHud(); try { navigator.vibrate && navigator.vibrate(4); } catch {} }
-}
-let snapHideT = 0;
+let snapHideT = 0, snapE = null;
 function snapDom() {
-  const el = $('snap'); if (el.firstChild) return;
-  el.innerHTML = '<div class="panel"></div><div class="band"></div><div class="list"></div><div class="val"><div class="vrow"></div><div class="vtrack"><i class="vfill"></i><b class="vknob"></b></div><span class="vnum"></span></div>';
+  if (snapE) return snapE; const el = $('snap');
+  el.innerHTML = '<div class="panel"><div class="band"></div><div class="list"></div></div><div class="val"><div class="vrow"><span></span><b></b></div><div class="vtrack"><i class="vfill"></i></div></div>';
+  return snapE = { list: el.querySelector('.list'), name: el.querySelector('.vrow span'), num: el.querySelector('.vrow b'), fill: el.querySelector('.vfill') };
 }
-function snapDraw() {
-  const S = gs.snap, el = $('snap'); if (!S) return;
-  const w = Math.round(Math.min(innerWidth * 0.86, 440)), X = Math.round(S.ax - w / 2), Y = Math.round(S.ay);
-  const item = (q, sel, y, a) => `<div class="it${sel ? ' sel' : ''}" style="left:${X + 14}px;top:${Math.round(y)}px;opacity:${a.toFixed(2)}"><span class="bd">${snapL(q.l)}</span><span class="lb" style="max-width:${w - 70}px">${snapEsc(q.l)}</span></div>`;
+// ms: lo que tarda en llegar a la posición nueva (el hueco entre fotogramas cuando los visuales van lentos)
+function snapDraw(S, ms, ease = 'linear') {
+  const E = S.E, tr = ms ? `transform ${Math.round(ms)}ms ${ease}` : 'none';
   if (S.g === 'v1') {
-    el.querySelector('.band').style.cssText = `left:${X}px;top:${Y}px;width:${w}px`; el.querySelector('.panel').style.cssText = `left:${X}px;top:${Y - 4.5 * SNAP_STEP}px;width:${w}px;height:${9 * SNAP_STEP}px`;
-    let h = ''; const n = S.L.length; for (let i = Math.max(0, S.i - 5); i <= Math.min(n - 1, S.i + 5); i++) h += item(S.L[i], i === S.i, Y + (i - S.selF) * SNAP_STEP, Math.max(0, 1 - Math.abs(i - S.selF) / 4.6));
-    el.querySelector('.list').innerHTML = h; return;
+    const i = Math.round(S.selF); if (i !== S.i) { S.rows[S.i].classList.remove('sel'); S.rows[i].classList.add('sel'); S.i = i; try { navigator.vibrate && navigator.vibrate(4); } catch {} }
+    E.list.style.transition = tr; E.list.style.transform = `translate3d(0,${(-S.selF * SNAP_STEP).toFixed(2)}px,0)`; return;
   }
-  // ajustando el valor: el panel fijo con el nombre, la barra (desde el cero si el ajuste va de negativo a positivo) y el número
-  const q = S.L[S.i], p = ALLP[q.k] || q, v = gval(q.k), mn = p.min ?? 0, mx = p.max ?? 1, sp = (mx - mn) || 1;
-  const f = Math.max(0, Math.min(1, (v - mn) / sp)), z = mn < 0 && mx > 0 ? -mn / sp : 0, V = el.querySelector('.val');
-  V.style.left = S.ax + 'px'; V.style.top = Y + 'px';
-  const row = V.querySelector('.vrow'); if (row.dataset.k !== q.k) { row.dataset.k = q.k; row.innerHTML = `<span class="bd">${snapL(q.l)}</span><span class="lb">${snapEsc(q.l)}</span>`; }
-  V.querySelector('.vfill').style.cssText = `left:${(Math.min(f, z) * 100).toFixed(1)}%;width:${(Math.abs(f - z) * 100).toFixed(1)}%`;
-  V.querySelector('.vknob').style.left = (f * 100).toFixed(1) + '%';
-  const dir = v > S.last + 1e-9 ? '▲' : v < S.last - 1e-9 ? '▼' : '', num = V.querySelector('.vnum');
-  num.innerHTML = snapEsc(kfmt(p, v)) + (dir ? `<i class="${dir === '▲' ? 'up' : 'dn'}">${dir}</i>` : ''); S.last = v;
+  // el valor: la barra crece desde el cero si el ajuste va de negativo a positivo
+  const q = S.L[S.i], p = ALLP[q.k] || q, v = gval(q.k), mn = p.min ?? 0, sp = ((p.max ?? 1) - mn) || 1, f = Math.max(0, Math.min(1, (v - mn) / sp)), z = mn < 0 && p.max > 0 ? -mn / sp : 0;
+  const tx = snapV(q); if (tx !== S.tx) E.num.textContent = S.tx = tx;
+  E.fill.style.transition = tr; E.fill.style.transform = `translateX(${(Math.min(f, z) * 100).toFixed(2)}%) scaleX(${Math.max(0.004, Math.abs(f - z)).toFixed(4)})`;
+}
+function snapFrame(S) {
+  S.raf = 0; const now = performance.now(), gap = now - S.t; S.t = now;
+  if (S.g === 'v1') S.selF = Math.max(0, Math.min(S.L.length - 1, S.i0 + S.d * gest.size()[1] / SNAP_STEP)); else gApply(S.slot, 'h1', S.d);
+  snapDraw(S, gap > 20 ? Math.min(gap, 50) : 0);
 }
 function snapMove(ev) {
-  const S = gs.snap, [, H] = gest.size();
-  if (S.g === 'v1') { S.fy = S.fy0 - ev.d * H; snapPick(); }
-  else gApply(S.slot, 'h1', ev.d);
-  if (ev.type !== 'end') { snapDraw(); return; }
-  if (S.g === 'v1') { snapSel[snapFam()] = S.L[S.i].k; store.set('snapSel', snapSel); S.selF = S.i; } else dirty();
-  snapDraw(); gs.snap = null; snapHideT = setTimeout(() => $('snap').classList.remove('on'), 700);
+  const S = gs.snap; S.d = ev.d;
+  if (ev.type !== 'end') { if (!S.raf) S.raf = requestAnimationFrame(() => snapFrame(S)); return; }
+  if (S.raf) cancelAnimationFrame(S.raf); snapFrame(S);
+  if (S.g === 'v1') { S.selF = S.i; snapDraw(S, 140, 'ease-out'); snapSel[snapFam()] = S.L[S.i].k; store.set('snapSel', snapSel); } else dirty();
+  gs.snap = null; snapHideT = setTimeout(() => $('snap').classList.remove('on'), 550);
 }
 // los botones de arrancar de cada efecto (los principales), arriba del todo de su panel: se ven al entrar sin bajar
 document.querySelectorAll('.pane').forEach(p => { if (p.id === 'p-head' || p.id === 'p-favs') return;
@@ -2386,10 +2417,10 @@ canvas.addEventListener('pointerdown', e => {
     LT.downs = (LT.downs || new Set()).add(e.pointerId); if (LT.downs.size > 1 || !ltActive()) { ltCancelHold(); return; }
     const x = e.clientX, y = e.clientY, id = e.pointerId; LT.cand = { x, y, id };
     LT.ringT = setTimeout(() => { const c = LT.cand; if (!c) return; c.L = ltHit(x, y, true); if (!c.L) { LT.cand = null; clearTimeout(LT.holdT); return; } const g = $('lring'); g.style.left = x + 'px'; g.style.top = y + 'px'; g.hidden = false; }, 420);
-    LT.holdT = setTimeout(() => { const c = LT.cand; ltCancelHold(); if (!c || !c.L) return; LT.downs.clear();
+    LT.holdT = setTimeout(() => requestAnimationFrame(() => { const c = LT.cand; if (gest.g || !c || c.id !== id) { ltCancelHold(); return; } ltCancelHold();   // un fotograma más: si la app iba atascada, llegan antes los movimientos del dedo if (!c || !c.L) return; LT.downs.clear();
       // el efecto suelta el dedo: desde aquí es de la capa
       const ev = new PointerEvent('pointercancel', { pointerId: id, clientX: x, clientY: y, bubbles: true }); ev.ltSkip = true; canvas.dispatchEvent(ev); $('glegend').classList.remove('on');
-      try { navigator.vibrate && navigator.vibrate(30); } catch {} ltSelect(c.L); LT.ptr.set(id, { x, y }); LT.moved = 0; LT.t0 = -1e9; LT.wait = false; ltBase(); try { canvas.setPointerCapture(id); } catch {} }, LT_HOLD);
+      try { navigator.vibrate && navigator.vibrate(30); } catch {} ltSelect(c.L); LT.ptr.set(id, { x, y }); LT.moved = 0; LT.t0 = -1e9; LT.wait = false; ltBase(); try { canvas.setPointerCapture(id); } catch {} }), LT_HOLD);
     return;
   }
   if (!LT.ptr.size) { LT.t0 = performance.now(); LT.moved = 0; LT.wait = false; LT.max = 0; }
@@ -2696,6 +2727,7 @@ function pfxFire(id, fx, fy) { const X = pfxEng(); if (!X || !id) return;
   const rocket = /firework-rocket|rocket-launcher/.test(id), x = (fx ?? (0.15 + 0.7 * Math.random())) * gw, y = rocket && fy == null ? gh : (fy ?? (0.28 + 0.3 * Math.random())) * gh;
   const crit = id.startsWith('critters/'); X.play(id, pfxOpts({ x, y }), 'screen', crit ? { life: 6 } : {}); }
 function pfxFrame(W, H, lv) { const X = Renderer._pfx || (pfxCfg.on ? pfxEng() : null); if (!X) return;
+  if (!pfxHere()) { if (pfxS.key) { for (const h of pfxS.amb) X.stop(h); pfxS.amb = []; pfxS.key = ''; X.clear('screen'); X.clear('screenT'); } return; }   // fuera de Mundos y Lugares no se dibuja: allí está su menú
   const [gw, gh] = pfxGridSize(W, H); X.size('screen', gw, gh); X.size('screenT', 320, 180);
   const cl = pfxCfg.on ? (CLIMA[pfxCfg.clima] || CLIMA[0])[0] : '', key = cl + '|' + gw + 'x' + gh;
   if (key !== pfxS.key) { for (const h of pfxS.amb) X.stop(h); pfxS.amb = cl ? X.tile(cl, 'screen', gw, gh, pfxOpts({ seed: 3, haze: 0.3 }), { z: -1 }) : []; pfxS.key = key; }
