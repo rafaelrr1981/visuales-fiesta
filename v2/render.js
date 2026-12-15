@@ -501,7 +501,7 @@ export class Renderer {
   // Visuales 2 · Partículas 3D: el motor elegido (three.js, Babylon.js…) dibuja en su propio lienzo y aquí se copia a la
   // textura del efecto, así capas, posprocesado, proyector y grabación siguen igual con cualquier motor.
   // Cada motor es un módulo aparte que se descarga solo al elegirlo y tiene la misma interfaz: create(), frame(), probe(), dispose()
-  drawP3D(P, W, H, t) {
+  drawP3D(P, W, H, t, out = this.outT, dep = null) {
     const gl = this.gl;
     let want = P3_ENGINES[Math.round(P.p3Engine || 0)] || P3_ENGINES[0]; if (Renderer.p3Fail[want.id]) want = P3_ENGINES[0];
     if (this.p3dKind !== want.id) { if (this.p3d && typeof this.p3d === 'object') this.p3d.dispose(); this.p3d = null; this.p3dKind = want.id; this.p3dT = 0; }
@@ -516,12 +516,12 @@ export class Renderer {
         if (tok !== this.p3dTok) { p.dispose(); return; }
         p.engineLabel = eng.label; this.p3d = p; }).catch(e => { if (tok !== this.p3dTok) return; console.warn('Partículas 3D · ' + eng.label, e);
         if (eng.id !== 'three') { Renderer.p3Fail[eng.id] = (e && e.message) || String(e); this.p3d = null; this.p3dKind = null; } else { this.p3d = 'error'; this.p3dErr = e; } }); }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, out.fb);
     if (typeof this.p3d !== 'object') { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
     const now = performance.now(), dt = this.p3dT ? Math.min(0.1, (now - this.p3dT) / 1000) : 1 / 60; this.p3dT = now; this.p3dN = (this.p3dN || 0) + 1;
-    const cv = this.p3d.frame(P, W, H, t, dt, { touch: P.p3T, srcEl: P.srcEl, depth: () => (this.p3dN % 2 && this.p3dDep) ? this.p3dDep : (this.p3dDep = this.readProx()) });
+    const cv = this.p3d.frame(P, W, H, t, dt, { touch: P.p3T, srcEl: P.srcEl, depth: () => dep ? dep : (this.p3dN % 2 && this.p3dDep) ? this.p3dDep : (this.p3dDep = this.readProx()) });
     if (!cv) return;   // todavía sin imagen (lectura de la GPU en curso): se queda la anterior
-    gl.bindTexture(gl.TEXTURE_2D, this.outT.t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.bindTexture(gl.TEXTURE_2D, out.t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     try { gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, cv); } catch (e) { console.warn(e); }
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
   }

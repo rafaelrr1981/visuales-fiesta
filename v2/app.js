@@ -4,6 +4,7 @@ import { RemoteCams } from './remote.js';
 import { Places, makePlace, STYLES, styleOpts, learnStyle, thumb } from './lugares.js';
 import { CLIMAS } from './diorama.js';
 import { Bandas } from './bandas.js';
+import { LM_FX } from './longfx.js';
 import { V3, V3_STYLES, V3_DIRS, V3_SRCS, V3_PALS, V3_PAL_NAMES, v3SetPhoto, v3SetGLB } from './vec3d.js';
 import { V3_PARAMS, V3_LOOKS } from './presets.js';
 import { RG_PALS, RG_PAL_NAMES, RG_PATS, RG_WMODES, RG_AUD } from './anillos.js';
@@ -431,7 +432,7 @@ function buildKnobs(boxId = 'knobs', list = MESA_PARAMS) {
   for (const p of list) {
     if (!body || p.g !== g) { g = p.g; const sc = mkSec(g || 'Ajustes', boxId + '/' + (g || ''), n++ < 2); if (p.eng) sc.s.dataset.eng = p.eng; box.appendChild(sc.s); body = sc.b; }
     const sl = mkSlider({ label: p.l, min: p.min, max: p.max, step: p.step, def: p.d, get: () => cur[p.k] ?? p.d, set: v => { cur[p.k] = v; drawKnob(p.k); dirty(); }, fmt: v => kfmt(p, v) });
-    if (p.st) sl.el.dataset.st = p.st.join(' ');
+    if (p.st) sl.el.dataset.st = p.st.join(' '); if (p.fx) sl.el.dataset.fx = p.fx.join(' ');
     body.appendChild(sl.el); knobUI[p.k] = { p, draw: sl.draw, box, next: knobUI[p.k] };
   }
 }
@@ -633,6 +634,8 @@ $('grsurprise').onclick = () => {   // combinación al azar, dentro de rangos qu
 };
 // ---------- pestaña Long Movie ----------
 buildKnobs('lmknobs', LONG_PARAMS);
+LM_FX.forEach((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.dataset.v = i; b.onclick = () => { cur.lmFx = i; if (i && (cur.lmGrade ?? 1) > 0.5) { cur.lmGrade = 0; cur.lmPaint = 0; cur.lmFlat = 0; cur.lmTint = 0; } if (!i && !cur.lmGrade) { cur.lmGrade = 1; cur.lmPaint = 3; } refreshUI(); dirty(); }; $('lmfxs').appendChild(b); });
+P3_ENGINES.forEach((e, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = e.label; b.dataset.v = i; b.onclick = () => { cur.p3Engine = i; if (!(cur.lmPart > 0.05)) { cur.lmPart = 0.6; drawKnob('lmPart'); } markLong(); dirty(); }; $('lmengs').appendChild(b); });
 Object.keys(LM_PALS).forEach(name => { const b = document.createElement('button'); b.dataset.p = name;
   b.innerHTML = LM_PALS[name].map(c => `<i style="display:inline-block;width:7px;height:12px;background:${c}"></i>`).join('') + ' ' + name;
   b.onclick = () => { if (cur.view !== 'long') { const i = all().findIndex(isLong); if (i >= 0) selectPreset(i); } cur.lmPal = name; markLong(); dirty(); }; $('lmpals').appendChild(b); });
@@ -640,6 +643,8 @@ const lm = { file: null, A: null, M: null, player: null, src: false, busy: false
 window.__lm = lm;
 function lmStatus(t, f) { $('lmstatus').textContent = t; if (f != null) $('lmprog').firstElementChild.style.width = Math.round(f * 100) + '%'; }
 function markLong() { try { renderGestList(); } catch {}
+  { const fx = Math.round(cur.lmFx || 0); [...$('lmfxs').children].forEach(b => b.classList.toggle('on', +b.dataset.v === fx)); [...$('lmengs').children].forEach(b => b.classList.toggle('on', +b.dataset.v === Math.round(cur.p3Engine || 0))); const e = $('lmengs').closest('.dd') || $('lmengs'); e.hidden = !fx; $('lmpals').closest('.dd') && ($('lmpals').closest('.dd').hidden = !!fx);
+    $('lmknobs').querySelectorAll('[data-fx]').forEach(x => { x.hidden = !x.dataset.fx.split(' ').includes(String(fx)); }); const w = P3_ENGINES[Math.round(cur.p3Engine || 0)], bad = w && Renderer.p3Fail[w.id]; $('lmengst').textContent = fx && bad ? w.label + ' no arranca en este aparato: las partículas van con three.js.' : ''; }
   [...$('lmpals').children].forEach(b => b.classList.toggle('on', (cur.lmPal || 'Noche magenta') === b.dataset.p));
   [...$('lmorder').children].forEach(b => b.classList.toggle('on', lm.order === b.dataset.v));
   $('lmsync').classList.toggle('on', lm.sync); $('lmsrc').classList.toggle('on', lm.src);
@@ -1266,6 +1271,7 @@ const MOD_IMG = ['bright', 'black', 'hue', 'saturation', 'contrast', 'bloom', 'c
 function famParams(p = cur) { const f = famOf(p); let L = { 'Nube 3D': CLOUD_PARAMS, 'Mesa': MESA_PARAMS, 'Mesa 2': MESA2_PARAMS, 'Vectors': VEC_PARAMS, 'Cuerpo': BODY_PARAMS, 'Flor 3D': FLOWER_PARAMS,
     'Estratos': STRATA_PARAMS, 'Long Movie': LONG_PARAMS, 'Cara 3D': HEAD_PARAMS, 'Crecer': GROW_PARAMS, 'Rostro 3D': FACE_PARAMS, 'Física': PHYS_PARAMS.filter(q => !q.m || q.m === (p.phMode || 'memb')),
     'Mosaico LED': MOSAIC_PARAMS, 'Flujo de color': CFLOW_PARAMS, 'Circuito': CIRC_PARAMS, 'Mundos': WORLD_PARAMS, 'Create': CREATE_PARAMS.concat(WORLD_PARAMS), 'Espectro': SPECTRO_PARAMS, 'Sintetizador': SYN_PARAMS, 'Partículas 3D': P3D_PARAMS, 'Lugares': DIO_PARAMS, 'Vector 3D': V3_PARAMS }[f] || PARAMS; if (isSkel(p)) L = SKEL_PARAMS; if (p.view === 'rings') L = RING_PARAMS.concat(MESA_PARAMS); if (p.view === 'head' && p.hdFx === 'mesh') L = MESH_PARAMS.concat(L);
+  if (p.view === 'long') L = L.filter(q => !q.fx || q.fx.includes(Math.round(p.lmFx || 0)));
   if (p.view === 'v3d') L = L.filter(q => !q.st || q.st.includes(Math.round(p.v3Style || 0)));
   return L.filter(q => q && q.min != null && q.max != null && !MOD_SKIP.has(q.k)); }
 for (const L of [V3_PARAMS, MESH_PARAMS, RING_PARAMS, DIO_PARAMS, PARAMS, CLOUD_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, LONG_PARAMS, HEAD_PARAMS, GROW_PARAMS, FACE_PARAMS, PHYS_PARAMS, MOSAIC_PARAMS, CFLOW_PARAMS, CIRC_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, P3D_PARAMS, SKEL_PARAMS])
@@ -1318,7 +1324,7 @@ for (const id of ['p-params', 'p-layers', 'p-source', 'p-audio']) sheetBody.appe
 $('p-presets').after($('p-projects'));
 // filas de botones excluyentes → desplegable (o conmutador si son 2-3 opciones cortas); las paletas, solo con sus tiras de color
 const DDL = { v3srcs: 'Modelo', v3styles: 'Partículas', v3looks: 'Aspecto', v3dirs: 'Líneas', v3pals: 'Paleta', skstyles: 'Estilo', skbgs: 'Fondo', skaccs: 'Accesorios', skmodes: 'Juego', skauras: 'Auras', skcools: 'Movimiento chulo', p3modes: 'Modo', p3renders: 'Render', p3cby: 'Color según', p3pals: 'Paleta', p3shapes: 'Figura', views: 'Vista', pals: 'Paleta', blends: 'Mezcla', m2src: 'Fuente B', m2mode: 'Mezcla', m2wipe: 'Cortinilla', wmode: 'Retardo', wmirror: 'Espejo',
-  nTape: 'Cinta', nLines: 'Líneas', lmorder: 'Orden', lmpals: 'Guion', fxsrc: 'Cara', hdeng: 'Motor', hdmodes: 'Acabado', hdpals: 'Colores', grpats: 'Patrón',
+  nTape: 'Cinta', nLines: 'Líneas', lmorder: 'Orden', lmpals: 'Guion', lmfxs: 'Acabado', lmengs: 'Motor 3D', fxsrc: 'Cara', hdeng: 'Motor', hdmodes: 'Acabado', hdpals: 'Colores', grpats: 'Patrón',
   grpals: 'Paleta', grsrc: 'Fuente', grcam: 'Cámara', famode: 'Captura', faloop: 'Bucle', fadir: 'Líneas', fapals: 'Color', phmodes: 'Motor', mzpals: 'Paleta',
   cfpals: 'Paleta', cstyles: 'Estilo', ccstyles: 'Personajes', sxpals: 'Paleta', sxmodes: 'Color', sypals: 'Paleta', crpals: 'Paleta', crmodes: 'Trazo',
   ssrc: 'Relieve', fshapes: 'Forma', frender: 'Render', fcomp: 'Combinar', bmodes: 'Efecto', baxes: 'Eje', vmodes: 'Algoritmo', engines: 'Modelo' };

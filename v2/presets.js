@@ -922,6 +922,15 @@ export const LONG_PARAMS = [
   { g: LMG.m, k: 'lmVar', l: 'Variedad', min: 0, max: 1, d: 0.3 },
   { g: LMG.m, k: 'lmRes', l: 'Resolución', min: 360, max: 1280, d: 720, step: 10 },
   { g: LMG.a, k: 'lmKick', l: 'Bombo→glitch', min: 0, max: 3, d: 1 },
+  // acabados de longfx.js (fx: en cuáles se usa cada mando)
+  { g: 'Acabado', fx: [1], k: 'lmDrip', l: 'Goteo', min: 0, max: 2.5, d: 1 },
+  { g: 'Acabado', fx: [1, 3, 4], k: 'lmBands', l: 'Franjas', min: 0, max: 2.5, d: 1 },
+  { g: 'Acabado', fx: [2, 3, 4], k: 'lmLines', l: 'Cantidad de líneas', min: 0.3, max: 3, d: 1 },
+  { g: 'Acabado', fx: [1, 2, 3, 4], k: 'lmRel', l: 'Relieve / piel', min: 0, max: 2.5, d: 1 },
+  { g: 'Acabado', fx: [1, 2, 3], k: 'lmTear', l: 'Desgarro', min: 0, max: 2, d: 1 },
+  { g: 'Acabado', fx: [1], k: 'lmGrain', l: 'Grano', min: 0, max: 2, d: 1 },
+  { g: 'Acabado', fx: [1, 2, 3, 4], k: 'lmScan', l: 'Líneas de pantalla', min: 0, max: 1.5, d: 0 },
+  { g: 'Acabado', fx: [1, 2, 3, 4], k: 'lmPart', l: 'Partículas 3D', min: 0, max: 2, d: 0 },
 ];
 export const TRIGGERS = [['tear', 'Desgarro'], ['roll', 'Rodar'], ['freeze', 'Congelar'], ['neg', 'Negativo'], ['swap', 'Canales'], ['mosh', 'Datamosh'], ['snow', 'Nieve'], ['black', 'Apagón'], ['bend', 'Locura']];
 export const SOURCES = [['', '—'], ['low', 'Graves'], ['mid', 'Medios'], ['high', 'Agudos'], ['kick', 'Golpe']];
@@ -1194,7 +1203,7 @@ for (const p of FACE_PARAMS) BASE[p.k] = p.d;
 for (const p of GROW_PARAMS) BASE[p.k] = p.d;
 for (const p of HEAD_PARAMS) BASE[p.k] = p.d;
 for (const p of LONG_PARAMS) BASE[p.k] = p.d;
-Object.assign(BASE, { lmPal: 'Noche magenta' });
+Object.assign(BASE, { lmPal: 'Noche magenta', lmFx: 0 });
 Object.assign(BASE, { hdMode: 'foto', hdPal: 'Mármol', hdBg: '#000000' });
 Object.assign(BASE, { grPat: 0, grPal: 'Hueso', grCam: 'framed', grSrc: 'music' });
 Object.assign(BASE, { faPal: 'Violeta', faDir: 0, faLoop: 0, faInv: false, faStill: false });
@@ -1645,6 +1654,16 @@ export const FACTORY = [
     ['Nieve', { dioClima: 3, dioTrans: 7, dioMove: 0.45, dioNight: 0.15 }],
     ['Aurora', { dioClima: 10, dioNight: 1, dioTrans: 5, dioMove: 0.4, bloom: 0.3 }],
   ].map(([n, o]) => ({ name: 'Lugares · ' + n, ...BASE, view: 'dio', bloom: 0.12, vignette: 0.12, grain: 0, chroma: 0, ...o })),
+  // LONG MOVIE: cuatro acabados de vídeos de referencia, cada uno con partículas de un motor 3D distinto (se cambia en «Motor 3D»)
+  ...[['Goteo tigre', { lmFx: 1, p3Engine: 4, lmPart: 0.22, p3Render: 1, p3Grav: 1.1, p3Turb: 0.35, p3Life: 1.4, p3Size: 0.8, p3Stretch: 3, p3oFlow: 0.9, p3oPost: 0.35, palette: ['#0b2a6e', '#a8007c', '#ff5a08', '#5aea20'],
+      mods: [{ t: 'lmDrip', s: 'low', a: 0.6 }, { t: 'lmBands', s: 'mid', a: 0.35 }, { t: 'lmGrain', s: 'high', a: 0.4 }, { t: 'lmPart', s: 'kick', a: 0.5 }] }],
+    ['Contornos magenta', { lmFx: 2, p3Engine: 0, lmPart: 0.3, p3Render: 1, p3Grav: 0, p3Turb: 1.1, p3NScale: 0.9, p3Life: 1.8, p3Size: 0.6, p3Stretch: 5, p3tCA: 0.6, palette: ['#000000', '#2a7af0', '#ff05fa', '#40e030'],
+      mods: [{ t: 'lmTear', s: 'low', a: 0.6 }, { t: 'lmLines', s: 'mid', a: 0.25 }, { t: 'lmPart', s: 'high', a: 0.5 }, { t: 'lmRel', s: 'kick', a: 0.3 }] }],
+    ['Cinta rota', { lmFx: 3, lmScan: 1, p3Engine: 3, lmPart: 0.8, p3Render: 1, p3Grav: 0, p3Turb: 0.9, p3Life: 1, p3Size: 0.9, p3wAna: 1.6, palette: ['#001a1a', '#0c8f85', '#2ba847', '#ffffff'],
+      mods: [{ t: 'lmTear', s: 'low', a: 0.7 }, { t: 'lmBands', s: 'mid', a: 0.5 }, { t: 'lmRel', s: 'high', a: 0.25 }, { t: 'lmPart', s: 'kick', a: 0.5 }] }],
+    ['Cebra térmica', { lmFx: 4, p3Engine: 1, lmPart: 0.45, p3Render: 1, p3Grav: -0.2, p3Turb: 0.8, p3Life: 2, p3Size: 0.7, p3bCA: 0.9, palette: ['#000000', '#ffffff', '#e010ff', '#20e030'],
+      mods: [{ t: 'lmRel', s: 'low', a: 0.45 }, { t: 'lmBands', s: 'mid', a: 0.45 }, { t: 'lmPart', s: 'high', a: 0.4 }, { t: 'lmLines', s: 'kick', a: 0.12 }] }],
+  ].map(([n, o]) => ({ name: 'Long · ' + n, ...BASE, view: 'long', lmGrade: 0, lmPaint: 0, lmFlat: 0, lmTint: 0, lmRes: 960, p3Count: 2, p3Dist: 3.86, p3Elev: 0, p3Orbit: 0, p3Yaw: 0, p3Fov: 45, p3Bloom: 0.5, p3Trail: 0.2, bloom: 0.1, vignette: 0, ...o })),
   // VECTOR 3D: los tres sacados de las imágenes de referencia (cabeza con púas, casas de láminas y pato de teselas)
   ...[['Erizo de puntos', { v3Style: 2, v3Model: 'cabeza', v3Rows: 92, v3Yaw: 58, v3Elev: 5, v3Spin: 14, v3ColH: 0.4, v3ColN: 1.8, v3ColF: 0.3, v3Body: 0.95, v3Shade: 0.75, v3Real: 0.25, v3Rim: 0.35, bloom: 0.1,
       mods: [{ t: 'v3SpkH', s: 'low', a: 0.45 }, { t: 'v3Wave', s: 'mid', a: 0.16 }, { t: 'v3Dot', s: 'high', a: 0.4 }, { t: 'v3Sweep', s: 'kick', a: 0.4 }] }],

@@ -4,6 +4,7 @@
 // realimentación, que arrastra el plano anterior con el movimiento del nuevo (datamosh) y deja huecos negros de bloque.
 import { compile, FULLSCREEN_VS } from './depth.js';
 import { scriptAt, LOOP } from './montage.js';
+import { LongFX } from './longfx.js';
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -155,7 +156,10 @@ export class LongMovie {
       gl.uniform1f(u.seed, this.seed); gl.uniform1f(u.drop, (P.lmDrop ?? 1) * (sc.slot.drop + 0.15)); gl.uniform1f(u.mosh, (P.lmMosh ?? 1) * (sc.slot.entry === 'mosh' && entering ? 1 : 0.25));
       gl.uniform1f(u.t, t); gl.uniform1f(u.kick, this.kv * (P.lmKick ?? 1)); gl.uniform1f(u.first, this.first ? 1 : 0); R.quad(this.pC, Fdst, w, h); }
     this.first = false; this.ci = !this.ci; this.fi = !this.fi;
-    { const u = this.pO.u; gl.useProgram(this.pO.p); R.bind(0, Fdst.t, u.S); gl.uniform2f(u.res, W, H); R.quad(this.pO, outT, W, H); }
+    // acabados nuevos (longfx.js) sobre el montaje en color natural, y partículas 3D nacidas de la imagen con el motor elegido
+    if ((P.lmFx || 0) > 0.5) { (this.fx ||= new LongFX(gl, R)).draw(P, Fdst, W, H, t, outT);
+      if ((P.lmPart || 0) > 0.01 && outT && R.drawP3D) { const n = this.pn = (this.pn || 0) + 1; if (n % 2 || !this.sm) this.sm = this.fx.small(outT, W, H); const X = this.fx.T('pt', W, H, 0); R.drawP3D({ ...P, srcEl: this.sm.cv, p3Mode: 9 }, W, H, t, X, this.sm.depth); this.fx.add(X.t, P.lmPart, W, H, outT); } }
+    else { const u = this.pO.u; gl.useProgram(this.pO.p); R.bind(0, Fdst.t, u.S); gl.uniform2f(u.res, W, H); R.quad(this.pO, outT, W, H); }
     this.lastSlot = sc;
   }
 }

@@ -287,7 +287,7 @@ export class P3D {
     if (this.camSrc !== el || this.camW !== w || this.camH !== h) { this.camSrc = el; this.camW = w; this.camH = h; this.camTex.dispose();
       this.camTex = el.tagName === 'VIDEO' ? new THREE.VideoTexture(el) : new THREE.Texture(el); this.camTex.colorSpace = THREE.SRGBColorSpace; this.camTex.needsUpdate = true;
       this.build(this.N, this.rkind); }
-    else if (el.tagName !== 'VIDEO') this.camTex.needsUpdate = false;
+    else if (el.tagName !== 'VIDEO') this.camTex.needsUpdate = !!el.live;   // lienzo vivo (Long Movie): se sube en cada fotograma
     const d = ext.depth && ext.depth(); if (d && d.w === 96) { this.depTex.image.data.set(d.data); this.depTex.needsUpdate = true; }
     U.camAsp.value = w / h; U.camOn.value = 1;
   }
