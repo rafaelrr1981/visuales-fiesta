@@ -156,7 +156,7 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 .knob b{font-size:11.5px;font-weight:500;text-align:center;line-height:1.15}
 .knob i{font-style:normal;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
 .knob:focus-visible{outline:2px solid var(--acc);border-radius:8px}
-#ghud{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 92px);transform:translateX(-50%);z-index:8;pointer-events:none;opacity:0;transition:opacity .25s;background:rgba(28,28,30,.84);border-radius:10px;overflow:hidden;padding:0;width:min(52vw,232px);color:#fff;font-family:Roboto,system-ui,sans-serif}
+#ghud{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 92px);transform:translateX(-50%);z-index:8;pointer-events:none;opacity:0;transition:opacity .25s;padding:0;width:min(58vw,250px)}
 #ghud.on{opacity:1;transition:opacity .06s}
 /* menú de deslizar (como Snapseed): columna de ajustes junto al dedo */
 #snap{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;transition:opacity .35s}
@@ -181,24 +181,24 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 .topact{margin:0 0 10px;padding:8px 10px 10px;background:rgba(0,0,0,.35);box-shadow:var(--pxb)}
 .topact .note{margin:0 0 6px}
 /* como Snapseed: recuadro pequeño y oscuro sin contorno, filas con nombre y valor, y la fila elegida sobre una franja clara fija */
-#snap{font-family:Roboto,system-ui,sans-serif;color:#fff}
-#snap .panel{position:absolute;left:50%;top:50%;width:min(52vw,232px);height:210px;margin:-105px 0 0 calc(min(52vw,232px) / -2);border-radius:10px;overflow:hidden;background:rgba(28,28,30,.84);contain:strict;display:none}
+/* menú de deslizar y aviso de gestos: sin fondos ni grises; solo letra píxel azul, y lo elegido se enciende */
+#snap,#ghud{--off:#1596c8;--lit:#00f0ff;--out:0 0 2px #000,0 0 3px #000,1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;font-family:var(--tx);color:var(--lit)}
+#snap .panel{position:absolute;left:50%;top:50%;width:min(58vw,250px);height:210px;margin:-105px 0 0 calc(min(58vw,250px) / -2);overflow:hidden;contain:strict;display:none;-webkit-mask:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(transparent,#000 22%,#000 78%,transparent)}
 #snap.mv1 .panel{display:block}
-#snap .band{position:absolute;left:0;right:0;top:90px;height:30px;background:rgba(255,255,255,.2)}
+#snap .band{display:none}
 #snap .list{position:absolute;left:0;right:0;top:90px;will-change:transform}
-#snap .it{display:flex;align-items:center;gap:8px;height:30px;padding:0 12px;font-size:13px;line-height:30px;color:rgba(255,255,255,.62);white-space:nowrap}
-#snap .it span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}#snap .it em{font-style:normal;font-size:12px;font-variant-numeric:tabular-nums}
-#snap .it.sel{color:#fff;font-weight:600}
-#snap .val{position:absolute;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 92px);width:min(52vw,232px);margin-left:calc(min(52vw,232px) / -2);border-radius:10px;overflow:hidden;background:rgba(28,28,30,.84);contain:layout paint;display:none}
+#snap .it{display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;font-size:19px;line-height:30px;color:var(--off);text-shadow:var(--out);white-space:nowrap}
+#snap .it span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}#snap .it em{font-style:normal}
+#snap .it.sel,#snap .vrow,#ghud b,#ghud i{color:#3df6ff;text-shadow:var(--out),0 0 5px var(--lit),0 0 14px var(--lit),0 0 26px #00a8ff}
+#snap .val{position:absolute;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 92px);width:min(58vw,250px);margin-left:calc(min(58vw,250px) / -2);display:none}
 #snap.mh1 .val{display:block}
-#snap .vrow{display:flex;align-items:center;justify-content:space-between;gap:10px;height:32px;padding:0 12px;font-size:13px;white-space:nowrap}
-#snap .vrow span{min-width:0;overflow:hidden;text-overflow:ellipsis}#snap .vrow b{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
-#snap .vtrack{position:relative;height:3px;background:rgba(255,255,255,.2)}
-#snap .vfill{position:absolute;inset:0;background:#fff;transform-origin:0 0;will-change:transform}
-#ghud b,#ghud i{display:inline-block;height:32px;line-height:32px;font-size:13px;font-weight:400;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:top;box-sizing:border-box}#ghud b{width:58%;padding-left:12px}
-#ghud i{width:42%;padding-right:12px;text-align:right;font-weight:600}
-#ghud span{display:block;position:relative;height:3px;background:rgba(255,255,255,.2)}
-#ghud em{position:absolute;top:0;left:0;width:8px;height:3px;background:#fff;transform:translateX(-50%)}
+#snap .vrow{display:flex;align-items:center;justify-content:space-between;gap:10px;height:32px;padding:0 4px;font-size:21px;white-space:nowrap}
+#snap .vrow span{min-width:0;overflow:hidden;text-overflow:ellipsis}#snap .vrow b{font-weight:400}
+#snap .vtrack,#ghud span{display:block;position:relative;height:3px;background:#003a5c;box-shadow:0 0 0 1px #000}
+#snap .vfill{position:absolute;inset:0;background:var(--lit);box-shadow:0 0 8px var(--lit);transform-origin:0 0;will-change:transform}
+#ghud b,#ghud i{display:inline-block;height:32px;line-height:32px;font-size:21px;font-weight:400;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:top;box-sizing:border-box}#ghud b{width:58%;padding-left:4px}
+#ghud i{width:42%;padding-right:4px;text-align:right}
+#ghud em{position:absolute;top:0;left:0;width:8px;height:3px;background:var(--lit);box-shadow:0 0 8px var(--lit);transform:translateX(-50%)}
 .glist div{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px solid rgba(10,143,168,.35);font-size:17px}
 .glist b{font-weight:400;color:var(--dim);white-space:nowrap}
 .glist span{color:var(--ink);text-align:right}
