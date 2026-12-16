@@ -4,6 +4,7 @@
 //    en la versión con cámara, el movimiento de la gente (ondas sutiles que se propagan como en el agua);
 //  · la silueta de la gente (profundidad) levanta muy suavemente el relieve y desvía las bandas de color.
 import { compile, FULLSCREEN_VS } from './depth.js';
+import { Pulso, VIAJA } from './luces.js';
 
 const HEAD = `#version 300 es
 precision highp float; precision highp int;
@@ -32,9 +33,9 @@ const VS_DOTS = HEAD + `
 uniform int NX, NY; uniform float t, top, bot, amp, freq, rowF, sharp, oct2, scroll, evolve, peaks, camLift, aspect, wrapAmp, pointSz, viewH, mirror;
 uniform float bands, flow, flowAng, hard, hueShift, byHeight, darkB, darkF, sparkle, sat, bright, wave2col, ncol, swirl;
 uniform vec3 pal[8]; uniform vec4 fit;
-uniform sampler2D W, G; uniform float hasG;
+uniform sampler2D W, G; uniform float hasG, ph, luz;
 out vec4 vc;
-float h2(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+` + VIAJA + `float h2(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
   return mix(mix(h2(i), h2(i + vec2(1, 0)), u.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), u.x), u.y); }
 float ridge(vec2 p){ float a = 0.0, w = 0.6, s = 0.0; for (int i = 0; i < 4; i++) { float n = 1.0 - abs(vn(p) * 2.0 - 1.0); a += w * n * n; s += w; p = p * 2.03 + 7.1; w *= oct2; } return a / s; }
@@ -68,9 +69,12 @@ void main(){
   float dk = mix(1.0, 0.12 + 0.88 * smoothstep(0.25, 0.6, vn(vec2(fy * darkF * 8.0 + t * 0.05, 1.7))), darkB);
   // destellos en las cumbres (pendiente fuerte)
   float sl = abs(ridge(np + vec2(0.01, 0.0)) - r) * 60.0;
-  float spk = sparkle * smoothstep(0.4, 1.2, sl * h) * (0.5 + 0.5 * sin(t * 7.0 + float(id)));
+  float spk = sparkle * smoothstep(0.4, 1.2, sl * h) * (0.5 + 0.5 * sin(t * (0.6 + 3.0 * h2(vec2(float(id), 3.0))) + float(id)));
   col = mix(col, vec3(1.0), clamp(spk, 0.0, 1.0)) * dk * bright * (1.0 + w.b * 0.8);
-  gl_PointSize = max(1.5, pointSz * viewH / 1000.0 * 1.6);
+  // cada punto con su brillo y su tamaño; por cada fila corren luces, cada una a su velocidad
+  float q = h2(vec2(float(ix) * 1.7, float(iy) * 2.3)), lz = luz <= 0.0 ? 0.0 : luz * viaja(float(iy), mod(float(iy), 2.0) < 0.5 ? fx : 1.0 - fx, ph, 3.0, 0.009);
+  col = col * (0.3 + 0.95 * q * q) + mix(col / max(0.2, max(col.r, max(col.g, col.b))), vec3(1.0), 0.4) * lz * 1.5;
+  gl_PointSize = max(1.5, pointSz * viewH / 1000.0 * 1.6 * (0.7 + 0.55 * q * q + min(lz, 1.5) * 0.6));
   vc = vec4(col, 1.0);
 }`;
 const FS_DOTS = HEAD + `in vec4 vc; out vec4 o; void main(){ vec2 d = gl_PointCoord - 0.5; float a = smoothstep(0.5, 0.25, length(d)); if (a < 0.01) discard; o = vec4(vc.rgb * a, 1.0); }`;
@@ -110,8 +114,8 @@ export class ColorFlow {
     const eb = env('eb', lv[0], 30, 5), em = env('em', lv[1], 20, 3), eh = env('eh', lv[2], 40, 8), kj = P.cfKickJump ?? 1;
     this.kv = Math.max(0, (this.kv || 0) - dt * 4); if (edge) this.kv = 1;
     // el flujo avanza; los medios lo empujan; el bombo da un salto de banda y lanza una onda por la tela
-    this.flow += dt * (P.cfFlow ?? 0.08) * (1 + em * (P.cfMid ?? 1) * 5);
-    if (edge && kj > 0) { this.flow += 1 / Math.max(1, P.cfBands ?? 6) * kj;
+    this.flow += dt * (P.cfFlow ?? 0.08) * 0.6 * (1 + em * (P.cfMid ?? 1) * 0.8); (this.pu ||= new Pulso()).paso(t, lv, P.cfLuzV ?? 1, P.cfBass ?? 1);
+    if (edge && kj > 0) { this.flow += 0.06 / Math.max(1, P.cfBands ?? 6) * kj;
       if (!this.touch[2]) this.touch = [0.2 + Math.random() * 0.6, 0.25 + Math.random() * 0.5, 1.6 * kj, 0.35 * kj]; }
     this.mus = [eb, em, eh];
     this.drift = (this.drift + dt * (P.cfDrift || 0)) % 1;
@@ -136,15 +140,15 @@ export class ColorFlow {
     const NX = Math.round(P.cfCols ?? 120), NY = Math.round(P.cfRows ?? 100), a = W / H, fill = P.cfFill ?? 0.76;
     gl.uniform1i(u.NX, NX); gl.uniform1i(u.NY, NY); gl.uniform1f(u.t, t); gl.uniform1f(u.aspect, Math.min(1, a) * (P.cfWidth ?? 1));
     gl.uniform1f(u.top, fill * Math.min(1, a) * (a < 1 ? 1 : 1)); gl.uniform1f(u.bot, -fill * Math.min(1, a));
-    gl.uniform1f(u.amp, (P.cfAmp ?? 1) * (1 + this.mus[0] * (P.cfBass ?? 1) * 2.6 + this.kv * 0.35 * kj)); gl.uniform1f(u.freq, P.cfFreq ?? 2.4); gl.uniform1f(u.rowF, P.cfRowF ?? 2.6);
-    gl.uniform1f(u.sharp, P.cfSharp ?? 1.2); gl.uniform1f(u.oct2, P.cfDetail ?? 0.5); gl.uniform1f(u.scroll, P.cfScroll ?? 0.06); gl.uniform1f(u.evolve, P.cfEvolve ?? 0.04);
+    gl.uniform1f(u.amp, (P.cfAmp ?? 1) * (1 + this.mus[0] * (P.cfBass ?? 1) * 0.4 + this.kv * 0.06 * kj)); gl.uniform1f(u.freq, P.cfFreq ?? 2.4); gl.uniform1f(u.rowF, P.cfRowF ?? 2.6);
+    gl.uniform1f(u.sharp, P.cfSharp ?? 1.2); gl.uniform1f(u.oct2, P.cfDetail ?? 0.5); gl.uniform1f(u.scroll, (P.cfScroll ?? 0.06) * 0.25); gl.uniform1f(u.evolve, (P.cfEvolve ?? 0.04) * 0.3); gl.uniform1f(u.ph, this.pu.ph * 0.13); gl.uniform1f(u.luz, (P.cfLuz ?? 1) * (1 + this.kv * kj));
     gl.uniform1f(u.peaks, P.cfPeaks ?? 0.7); gl.uniform1f(u.camLift, P.cfLift || 0); gl.uniform1f(u.wrapAmp, P.cfWave ?? 1); gl.uniform1f(u.swirl, P.cfSwirl || 0);
-    gl.uniform1f(u.pointSz, (P.cfDot ?? 2.2) * (1 + this.mus[2] * (P.cfHigh ?? 1) * 1.3)); gl.uniform1f(u.viewH, H); gl.uniform1f(u.mirror, P.mirror ? 1 : 0);
+    gl.uniform1f(u.pointSz, (P.cfDot ?? 2.2) * (1 + this.mus[2] * (P.cfHigh ?? 1) * 0.15)); gl.uniform1f(u.viewH, H); gl.uniform1f(u.mirror, P.mirror ? 1 : 0);
     const pal = CF_PALS[P.cfPal] || CF_PALS.Original; const pc = pal.flatMap(hexc); while (pc.length < 24) pc.push(0);
     gl.uniform3fv(u.pal, pc); gl.uniform1f(u.ncol, Math.min(8, Math.max(2, Math.round(P.cfNCol ?? pal.length))));
     gl.uniform1f(u.bands, P.cfBands ?? 6); gl.uniform1f(u.flow, this.flow); gl.uniform1f(u.flowAng, (P.cfAngle || 0) * Math.PI / 180); gl.uniform1f(u.hard, P.cfHard ?? 0.7);
     gl.uniform1f(u.hueShift, (P.cfHue || 0) / 360 + this.drift); gl.uniform1f(u.byHeight, P.cfByH ?? 0.3); gl.uniform1f(u.darkB, P.cfDark ?? 0.6); gl.uniform1f(u.darkF, P.cfDarkF ?? 1);
-    gl.uniform1f(u.sparkle, (P.cfSpark ?? 0.6) * (1 + this.mus[2] * (P.cfHigh ?? 1) * 2)); gl.uniform1f(u.sat, P.cfSat ?? 1); gl.uniform1f(u.bright, (P.cfBright ?? 1) * (1 + this.kv * 0.45 * kj + this.mus[0] * 0.25 * (P.cfBass ?? 1))); gl.uniform1f(u.wave2col, P.cfWaveCol ?? 0.5);
+    gl.uniform1f(u.sparkle, (P.cfSpark ?? 0.6) * (1 + this.mus[2] * (P.cfHigh ?? 1) * 2)); gl.uniform1f(u.sat, P.cfSat ?? 1); gl.uniform1f(u.bright, (P.cfBright ?? 1) * (1 + this.kv * 0.1 * kj + this.mus[0] * 0.1 * (P.cfBass ?? 1))); gl.uniform1f(u.wave2col, P.cfWaveCol ?? 0.5);
     gl.uniform4fv(u.fit, R.coverFit(W, H)); gl.uniform1f(u.hasG, R.grid ? 1 : 0);
     R.bind(0, this.wa.t, u.W); R.bind(1, R.grid ? R.grid.t : R.video, u.G);
     gl.bindVertexArray(this.vao); gl.drawArrays(gl.POINTS, 0, NX * NY); gl.disable(gl.BLEND);

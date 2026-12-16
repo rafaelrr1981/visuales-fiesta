@@ -2,6 +2,7 @@
 // Paso A (señal): a resolución SD, con realimentación del fotograma anterior.
 // Paso B (CRT): a resolución de salida: curvatura, convergencia, halo, líneas de barrido, máscara de fósforo.
 import { compile, FULLSCREEN_VS } from './depth.js';
+import { BARRE_GL } from './luces.js';
 
 const HEAD = `#version 300 es
 precision highp float; precision highp int;
@@ -132,7 +133,8 @@ void main(){
   o = vec4(clamp(outc, 0.0, 1.0), 1.0);
 }`;
 
-const FS_CRT = HEAD + `
+const FS_CRT = HEAD + BARRE_GL + `
+uniform vec4 bar; uniform float vig;
 uniform sampler2D H; uniform sampler2D D; uniform vec2 res; uniform float t, lines, scan, beam, mask, maskType, curve, halo, conv, flicker, snow, tbar, blk;
 out vec4 o;
 void main(){
@@ -157,7 +159,7 @@ void main(){
   c *= mix(vec3(1.0), mk * 1.7, mask);
   c *= 1.0 - flicker * (0.14 * (0.5 + 0.5 * sin((cuv.y - t * 0.22) * 6.2832)) + 0.05 * h1(floor(t * 50.0)));
   c = mix(c, vec3(h2(p + fract(t * 7.0) * 100.0)), snow * 0.6);
-  c *= ins;
+  c *= ins; c = barre(c, uv, res, bar); { vec2 vq = (uv - 0.5) * res / min(res.x, res.y); c *= 1.0 - vig * smoothstep(0.35, 1.05, length(vq)); }   // luz que barre y caída hacia el negro
   vec3 fc = mix(texture(D, uv).rgb, clamp(c, 0.0, 1.0), tbar);
   o = vec4(max(fc - blk, 0.0) / max(1.0 - blk, 0.05), 1.0);   // cantidad de negro al final de la cadena
 }`;
@@ -209,7 +211,8 @@ export class Analog {
       gl.bindTexture(gl.TEXTURE_2D, dst.t); gl.generateMipmap(gl.TEXTURE_2D);
     }
     const u = this.pCrt.u; gl.useProgram(this.pCrt.p); gl.uniform1f(u.blk, P.black || 0);
-    R.bind(0, this.hist[this.hi].t, u.H); // el último fotograma de señal escrito R.bind(1, this.src.t, u.D);
+    R.bind(0, this.hist[this.hi].t, u.H); // el último fotograma de señal escrito
+    R.bind(1, this.src.t, u.D); gl.uniform4fv(u.bar, R.barU || [0, 0, 9, 0]); gl.uniform1f(u.vig, P.vignette || 0);
     gl.uniform2f(u.res, W, H); gl.uniform1f(u.t, t); gl.uniform1f(u.lines, P.lines || 288);
     for (const k of ['beam', 'mask', 'curve', 'halo', 'conv', 'flicker', 'snow']) gl.uniform1f(u[k], +P[k] || 0);
     gl.uniform1f(u.scan, +P.scanl || 0); gl.uniform1f(u.maskType, Math.round(P.maskType || 0)); gl.uniform1f(u.tbar, P.tbar ?? 1);

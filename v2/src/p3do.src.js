@@ -84,19 +84,19 @@ void main() {
   vec4 P = texelFetch(tPos, px, 0), V = texelFetch(tVel, px, 0), Cc = texelFetch(tCol, px, 0);
   if (II >= uint(uI.z)) { oPos = P; oVel = V; oCol = Cc; return; }
   if (uI.w > 0.5) { spawn(true, P, V, Cc); oPos = P; oVel = V; oCol = Cc; return; }
-  float m = uA.z, dt = uA.y * uA.w;
+  float own = 0.35 + 1.5 * hashu(II + 91u) * hashu(II + 92u) + 0.35 * hashu(II + 93u), m = uA.z, dt = uA.y * uA.w * own;   // cada partícula con su reloj
   bool isAtt = m > 0.5 && m < 4.5, ages = m < 0.5 || isAtt || (m > 6.5 && m < 7.5) || m > 8.5;
   float lifeK = ages ? (isAtt ? 0.35 : 1.0) : 0.0;
   P.w = P.w + uA.y / (uB.z * (0.6 + V.w * 0.8)) * lifeK;
   if (P.w >= 1.0 && (m < 0.5 || isAtt || m > 8.5)) spawn(false, P, V, Cc);
-  vec3 P3 = P.xyz, V3 = V.xyz; float mus = 1.0 + uD.w * 1.5;
+  vec3 P3 = P.xyz, V3 = V.xyz; float mus = 1.0 + uD.w * 0.5;
   if (m < 0.5) { V3 += curl(P3 * uB.y + vec3(0.0, uA.x * 0.07, 0.0)) * uB.x * mus * dt * 0.9; V3.y += uCc.x * dt; V3 -= P3 * dt * 0.05; V3 *= max(0.0, 1.0 - uB.w * dt * 6.0); P3 += V3 * dt; }
-  else if (m < 4.5) { float h = min(uF.w * uA.w * min(uA.y * 60.0, 2.0), uF.w * 3.0); vec3 k1 = lor(P3, m), k2 = lor(P3 + k1 * h * 0.5, m);
+  else if (m < 4.5) { float h = min(uF.w * uA.w * min(uA.y * 60.0, 2.0) * own, uF.w * 3.0); vec3 k1 = lor(P3, m), k2 = lor(P3 + k1 * h * 0.5, m);
     V3 = k2 * h / uA.y; P3 += k2 * h; P3 += nz3(P3 * 3.0 + uA.x) * uB.x * 0.0015 / uC.w;
     if (!(length(P3 - uC.xyz) * uC.w < 3.0)) { spawn(false, P, V, Cc); P3 = P.xyz; V3 = V.xyz; } }
   else if (m < 5.5) { float r2 = dot(P3, P3) + 0.08; V3 += -P3 * (1.4 / (r2 * sqrt(r2))) * dt; V3.y += -P3.y * 2.5 * dt;
     V3 += curl(P3 * uB.y * 0.8 + uA.x * 0.05) * uB.x * 0.25 * mus * dt; V3 *= 1.0 - uB.w * dt * 0.5; P3 += V3 * dt; }
-  else if (m < 6.5) { vec3 tgt = mix(shapeOf(uCc.z), shapeOf(uCc.w), smoothstep(0.0, 1.0, uD.x)) * uD.y * (1.0 + uD.w * 0.35);
+  else if (m < 6.5) { vec3 tgt = mix(shapeOf(uCc.z), shapeOf(uCc.w), smoothstep(0.0, 1.0, uD.x)) * uD.y * (1.0 + uD.w * 0.06);
     V3 += (tgt - P3) * dt * 9.0; V3 += curl(P3 * uB.y * 1.6 + uA.x * 0.2) * uB.x * mus * dt * 0.6; V3 *= max(0.0, 1.0 - (uB.w + 0.15) * dt * 10.0); P3 += V3 * dt; }
   else if (m < 7.5) { if (uE.z > 0.5 && hashu(II + 17u + uint(uF.z)) < uE.w) { P3 = uBpos.xyz; V3 = unitv(rnd(41u), rnd(42u)) * (1.3 + rnd(43u) * 1.6) * uF.x; P.w = 0.0; Cc = vec4(fract(uBpos.w * 0.618), rnd(44u), 0.0, 0.0); }
     V3.y += (uCc.x - 0.9) * dt; V3 *= 1.0 - (uB.w + 0.5) * dt; P3 += V3 * dt; }
@@ -119,7 +119,8 @@ vec4 look(uint ii, vec3 wpos, float vz) {
   bool fades = m < 4.5 || (m > 6.5 && m < 7.5) || m > 8.5;
   float lf = fades ? smoothstep(0.0, 0.08, ageA) * (1.0 - smoothstep(0.65, 1.0, ageA)) * step(ageA, 0.999) : 1.0;
   float coc = abs(vz - uH.x) * uH.y * 0.35, bok = 1.0 + coc;
-  float sz = uG.x * (0.45 + pr * 0.9) * (1.0 + uE.y * 0.6) * pow(max(lf, 0.0001), 0.3);
+  float hb = hashu(ii + 78u), fw = length(wpos) - fract(uA.x * 0.11 + hb * 0.07) * 3.4; base *= 0.5 + 2.0 * hb * hb * hb * hb + 1.1 * exp(-fw * fw * 26.0);
+  float pr2 = pr * pr, sz = uG.x * (0.42 + 0.3 * pr + 1.5 * pr2 * pr2 * pr2) * (1.0 + uE.y * 0.15) * pow(max(lf, 0.0001), 0.3);
   return vec4(base * lf / (bok * bok), sz * bok); }
 `;
 const PT_VS = HEAD + LOOK + `

@@ -44,8 +44,9 @@ void main(){
   if (s.a < cut) { gl_Position = vec4(9.0); gl_PointSize = 0.0; vc = vec4(0.0); return; }
   vec3 p = vec3((uv.x - 0.5) * 2.0 * vAsp, -(uv.y - 0.5) * 2.0, (s.a - 0.5) * depthS);
   gl_Position = mvp * vec4(p, 1.0);
-  gl_PointSize = max(1.0, psize * viewH / 1000.0 * (2.4 / gl_Position.w));
-  vc = vec4(mix(palette(s.a), s.rgb * 1.15, colorK), 1.0);
+  float q = fract(sin(float(id) * 12.9898) * 43758.5453), w = exp(-pow((g - fract(t * 0.13) * 1.3 + 0.15) / 0.035, 2.0));   // cada punto con su tamaño y su brillo; un frente de luz recorre el tiempo
+  gl_PointSize = max(1.0, psize * viewH / 1000.0 * (2.4 / gl_Position.w) * (0.6 + 0.9 * q * q + 0.6 * w));
+  vc = vec4(mix(palette(s.a), s.rgb * 1.15, colorK) * (0.4 + 0.85 * q * q + 1.3 * w), 1.0);
 }`;
 const FS_PT = HEAD + `in vec4 vc; out vec4 o; void main(){ vec2 d = gl_PointCoord - 0.5; if (dot(d, d) > 0.25) discard; o = vc; }`;
 
@@ -108,7 +109,8 @@ void main(){
   r = max(r - dt * ret, step(0.25, trig)); if (gather > 0.5) r = 0.0; if (!home) r = max(r, swarm > 0.5 ? 0.3 : 1.0);
   vec2 pos = P.xy, vel = V.xy;
   vec2 free = curl(pos * 1.3 + vec2(t * 0.07, -t * 0.05) + h1(id) * 0.3) * 0.9 * fly + vec2(0.0, lift) + vec2(sin(t * 0.7 + id), 0.0) * 0.05;
-  vec2 spring = (target - pos) * mix(28.0, 14.0, swarm) - vel * mix(7.0, 4.5, swarm);
+  float own = 0.4 + 1.2 * h1(id * 3.7 + 1.0) * h1(id * 5.3 + 2.0) + 0.3 * h1(id * 1.9);   // cada una con su velocidad
+  free *= own; vec2 spring = (target - pos) * mix(28.0, 14.0, swarm) * own - vel * mix(7.0, 4.5, swarm);
   vec2 acc = home ? mix(spring, free, r) : free;
   if (swarm > 0.5) acc += curl(pos * 4.0 + t * 0.3) * 0.25 * fly;
   vel += acc * dt; vel *= exp(-dt * mix(0.3, 1.2, swarm)); float sp = length(vel); if (sp > 2.5) vel *= 2.5 / sp;
@@ -125,9 +127,10 @@ void main(){
   gl_Position = vec4(P.x / aspect, P.y, 0.0, 1.0);
   float r = P.w; float fid = float(id);
   gl_PointSize = birds > 0.5 ? size * viewH / 1000.0 * 3.0 * mix(0.35, 1.0, r) : max(1.0, size * viewH / 1000.0);
-  ang = atan(V.y, V.x); flap = 0.25 + 0.75 * abs(sin(t * (9.0 + 4.0 * h1(fid)) + fid));
+  ang = atan(V.y, V.x); flap = 0.25 + 0.75 * abs(sin(t * (4.0 + 9.0 * h1(fid) * h1(fid + 3.0)) + fid)); float qz = h1(fid + 7.0); gl_PointSize = max(1.0, gl_PointSize * (0.55 + 1.2 * qz * qz * qz));
   vec3 c = ink;
   if (colorK > 0.0) { vec2 sc = vec2((P.x / aspect + 1.0) * 0.5, (P.y + 1.0) * 0.5); vec2 q = (sc - fit.xy) / fit.zw; q.y = 1.0 - q.y; c = mix(ink, texture(RING, vec3(q, mod(head - 1.0 + L, L))).rgb * 1.2, colorK); }
+  if (birds < 0.5) c *= 0.3 + 1.5 * pow(h1(fid + 11.0), 3.0) + 0.5 * smoothstep(0.1, 1.2, length(V.xy));   // las que corren, encendidas
   vc = vec4(c, birds > 0.5 ? smoothstep(0.05, 0.4, r) : 1.0);
 }`;
 const FS_PDRAW = HEAD + `in vec4 vc; in float ang; in float flap; uniform float birds; out vec4 o;
@@ -214,7 +217,7 @@ export class BodyFX {
       const yaw = (P.bYaw ?? 0.5) * Math.sin(this.yaw), m = mul(persp(45 * Math.PI / 180, W / H, 0.1, 20), mul(trans(0, 0, -2.6 / (P.zoom || 1)), mul(rotX(0.12), rotY(yaw))));
       gl.uniform1i(u.NX, NX); gl.uniform1i(u.NY, NY); gl.uniform1f(u.head, this.head); gl.uniform1f(u.filled, this.filled); gl.uniform1f(u.L, L);
       gl.uniform1f(u.maxD, Math.min(L - 1, (P.bDelay ?? 1.5) * 30)); gl.uniform1f(u.axis, Math.round(P.bAxis || 0)); gl.uniform1f(u.cut, P.bBodyOnly === 0 ? -1 : cut);
-      gl.uniform1f(u.depthS, (P.bDepth ?? 1) * (1 + 0.5 * ((P.lv && P.lv[0]) || 0))); gl.uniform1f(u.psize, P.bSize ?? 1.6); gl.uniform1f(u.viewH, H); gl.uniform1f(u.colorK, P.bColor ?? 1); gl.uniform1f(u.t, t);
+      gl.uniform1f(u.depthS, (P.bDepth ?? 1) * (1 + 0.07 * ((P.lv && P.lv[0]) || 0))); gl.uniform1f(u.psize, P.bSize ?? 1.6); gl.uniform1f(u.viewH, H); gl.uniform1f(u.colorK, P.bColor ?? 1); gl.uniform1f(u.t, t);
       gl.uniform1f(u.vAsp, ring.w / ring.h); gl.uniformMatrix4fv(u.mvp, false, m); gl.uniform3fv(u.pal, pal);
       gl.bindVertexArray(this.vao); gl.drawArrays(gl.POINTS, 0, NX * NY); gl.disable(gl.DEPTH_TEST);
       return;
@@ -223,7 +226,7 @@ export class BodyFX {
       const u = this.pGhost.u; gl.useProgram(this.pGhost.p); bindRing(0, u.RING);
       gl.uniform2f(u.res, W, H); gl.uniform4fv(u.fit, fit); gl.uniform1f(u.head, this.head); gl.uniform1f(u.filled, this.filled); gl.uniform1f(u.L, L);
       gl.uniform1f(u.n, Math.round(P.bGhosts ?? 6)); gl.uniform1f(u.spacing, Math.max(1, Math.round((P.bSpacing ?? 0.12) * 30))); gl.uniform1f(u.decay, P.bDecay ?? 0.8);
-      gl.uniform1f(u.drift, (P.bDrift ?? 0.01) * (1 + ((P.lv && P.lv[0]) || 0))); gl.uniform1f(u.tint, P.bTint ?? 0.7); gl.uniform1f(u.bg, P.bBg ?? 0.25); gl.uniform1f(u.cut, cut); gl.uniform1f(u.t, t);
+      gl.uniform1f(u.drift, (P.bDrift ?? 0.01) * (1 + 0.25 * ((P.lv && P.lv[0]) || 0))); gl.uniform1f(u.tint, P.bTint ?? 0.7); gl.uniform1f(u.bg, P.bBg ?? 0.25); gl.uniform1f(u.cut, cut); gl.uniform1f(u.t, t);
       gl.uniform3fv(u.pal, pal); gl.uniform3fv(u.bgCol, bg);
       R.quad(this.pGhost, outT, W, H); return;
     }
@@ -243,7 +246,7 @@ export class BodyFX {
     this.manual = Math.max(0, this.manual - dt * 4); this.gather = Math.max(0, this.gather - dt);
     { const u = this.pDraw.u; gl.useProgram(this.pDraw.p); R.bind(1, parts.a.p, u.Pt); R.bind(2, parts.a.v, u.Vt); bindRing(0, u.RING);
       gl.uniform1i(u.S, parts.S); gl.uniform4fv(u.fit, fit); gl.uniform1f(u.aspect, W / H); gl.uniform1f(u.viewH, H); gl.uniform1f(u.t, t); gl.uniform1f(u.head, this.head); gl.uniform1f(u.L, L);
-      gl.uniform1f(u.size, swarm ? (P.bSize ?? 1.6) : (P.bBird ?? 5) * (1 + 0.4 * ((P.lv && P.lv[1]) || 0))); gl.uniform1f(u.colorK, P.bColor ?? (swarm ? 1 : 0));
+      gl.uniform1f(u.size, swarm ? (P.bSize ?? 1.6) : (P.bBird ?? 5) * (1 + 0.06 * ((P.lv && P.lv[1]) || 0))); gl.uniform1f(u.colorK, P.bColor ?? (swarm ? 1 : 0));
       gl.uniform1f(u.birds, swarm ? 0 : 1); gl.uniform3fv(u.ink, ink);
       gl.bindFramebuffer(gl.FRAMEBUFFER, outT.fb); gl.viewport(0, 0, W, H); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.bindVertexArray(this.vao); gl.drawArrays(gl.POINTS, 0, parts.S * parts.S); gl.disable(gl.BLEND); }

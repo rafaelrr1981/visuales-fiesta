@@ -6,6 +6,7 @@
 // seguir los contornos → cada tramo se enciende con probabilidad proporcional a la luz (los troncos con más caudal
 // aguantan en la penumbra) → raíces que salen de la luz hacia la oscuridad → curvas de nivel → textura fina y pads.
 // En la GPU: los tramos se acumulan (máximo, con persistencia) en coma flotante; halo en dos escalas y núcleo blanco.
+import { Luces, Pulso } from './luces.js';
 import { compile, makeTarget, FULLSCREEN_VS } from './depth.js';
 
 // paletas: [puntas, medio, troncos]
@@ -70,13 +71,13 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; vec3 c = texture(S, uv).rgb * 0.22
   o = vec4(c, 1.0); }`;
 const FS_COMP = `#version 300 es
 precision highp float;
-uniform sampler2D A, G1, G2; uniform vec2 res; uniform float coreK, haloK, wideK, expo, white;
+uniform sampler2D A, G1, G2; uniform vec2 res; uniform float coreK, haloK, wideK, expo, white, fondo;
 out vec4 o;
 void main(){ vec2 uv = gl_FragCoord.xy / res;
   vec3 a = texture(A, uv).rgb, g1 = texture(G1, uv).rgb, g2 = texture(G2, uv).rgb;
   float m = max(a.r, max(a.g, a.b));
   vec3 c = mix(a, vec3(m), white) * coreK + g1 * haloK + g2 * wideK;     // núcleo hacia el blanco, halo con su color
-  o = vec4(1.0 - exp(-c * expo), 1.0); }`;
+  o = vec4(1.0 - exp(-c * expo * fondo), 1.0); }`;
 
 const DX = [1, 1, 0, -1, -1, -1, 0, 1], DY = [0, 1, 1, 1, 0, -1, -1, -1];   // 8 direcciones, filas hacia abajo
 const STRIDE = 12, KB = 4096;
@@ -306,6 +307,16 @@ export class Circuit {
     this.cell = cell;
   }
 
+  // electrones: salen de las puntas encendidas y corren hacia el tronco por los caminos del árbol, cada uno a su velocidad
+  electrones(P, dt, t, W, H, lv) {
+    const K = P.crLuz ?? 1; if (K <= 0 || !this.par || !this.on) return; (this.lu ||= new Luces(this.gl)).limpia(); (this.pu ||= new Pulso()).paso(t, lv, 1, 1); const E = this.el ||= [], gw = this.gw, cx = W / gw, cy = H / this.gh, par = this.par, on = this.on, Q = this.Q, N = this.N, cell = Math.min(cx, cy);
+    const n = Math.round(Math.min(420, 26 * Math.sqrt(gw)) * Math.min(1.6, K)); while (E.length < n) E.push({ u: -1, f: 0, v: 0.5 + 1.2 * Math.random() * Math.random() + 0.3 * Math.random(), s: 0.6 + 1.3 * Math.random() ** 3, b: 0.5 + 0.7 * Math.random(), w: Math.random() * 1.5, a: 0 }); E.length = n;
+    const vel = 11 * (P.crLuzV ?? 1) * (1 + 1.4 * this.pu.e) * dt * Math.max(0.6, 90 / gw * 1.2), hi = lv[2] || 0, r0 = Math.max(1.1, Math.min(cell * 0.2, 3.2 * Math.min(W, H) / 700));
+    for (const e of E) { if (e.w > 0) { e.w -= dt; continue; } if (e.u < 0 || e.u >= N || !on[e.u]) { e.u = -1; for (let k = 0; k < 14; k++) { const u = Q[Math.floor(N * (0.35 + 0.65 * Math.random()))]; if (on[u] && (!this.kids[u] || k > 8)) { e.u = u; e.f = 0; e.a = 0; e.l = 0; break; } } if (e.u < 0) { e.w = 0.3; continue; } }
+      e.f += vel * e.v; e.l += vel * e.v; e.a = Math.min(1, e.a + dt * 5); let muere = false; while (e.f >= 1) { e.f -= 1; const p = par[e.u]; if (p < 0 || !on[p] || par[p] < 0) { muere = true; break; } e.u = p; } if (muere) { e.u = -1; e.w = 0.1 + Math.random() * 0.9; continue; }
+      const u = e.u, p = par[u], x0 = (u % gw + 0.5) * cx, y0 = H - ((u / gw | 0) + 0.5) * cy, x1 = (p % gw + 0.5) * cx, y1 = H - ((p / gw | 0) + 0.5) * cy, c = this.Cu, o = u * 3, m = Math.max(c[o], c[o + 1], c[o + 2], 0.2), w = this.pu.ola(Math.min(1, e.l / 40));
+      this.lu.pon(x0 + (x1 - x0) * e.f, y0 + (y1 - y0) * e.f, r0 * e.s * (1 + 0.5 * w), [c[o] / m, c[o + 1] / m, c[o + 2] / m], e.b * e.a * Math.min(1.4, K) * (0.95 + hi * 0.5 + 1.2 * w), x1 - x0, y1 - y0, cell * (1.2 + 1.6 * e.v)); }
+  }
   ensureTargets(W, H) {
     const gl = this.gl; if (this.acc && this.acc.w === W && this.acc.h === H) return;
     for (const k of ['acc', 'h1', 'g1', 'h2', 'g2']) if (this[k]) { gl.deleteTexture(this[k].t); gl.deleteFramebuffer(this[k].fb); }
@@ -352,8 +363,9 @@ export class Circuit {
     this.R.bind(0, this.acc.t, u.A); this.R.bind(1, this.g1.t, u.G1); this.R.bind(2, this.g2.t, u.G2);
     const glow = P.crGlow ?? 1;
     gl.uniform2f(u.res, W, H); gl.uniform1f(u.coreK, 1.6); gl.uniform1f(u.haloK, glow * 1.5); gl.uniform1f(u.wideK, glow * (P.crWide ?? 0.6));
-    gl.uniform1f(u.expo, P.crExpo ?? 1.4); gl.uniform1f(u.white, P.crWhite ?? 0.6);
+    gl.uniform1f(u.expo, P.crExpo ?? 1.4); gl.uniform1f(u.white, (P.crWhite ?? 0.6) * ((P.crLuz ?? 1) > 0 ? 0.45 : 1)); gl.uniform1f(u.fondo, (P.crLuz ?? 1) > 0 ? 0.62 : 1);   // el trazado baja un poco para que mande la luz que corre
     this.R.quad(this.pComp, outT, W, H);
+    this.electrones(P, dt, t, W, H, lv); if (this.lu && (P.crLuz ?? 1) > 0) { gl.bindFramebuffer(gl.FRAMEBUFFER, outT ? outT.fb : null); gl.viewport(0, 0, W, H); this.lu.pinta(W, H, 1, 1); gl.disable(gl.BLEND); }
     gl.bindVertexArray(null);
   }
 

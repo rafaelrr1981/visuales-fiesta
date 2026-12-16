@@ -227,7 +227,7 @@ export class P3DP {
     // paleta, luces y parámetros (mismo orden que Params en p3wgsl.js)
     const pal = P.palette || ['#00f0ff', '#2f74ff', '#ff3df0', '#ffffff'], top = hexRGB(pal[3 % pal.length]).map(v => v + (1 - v) * 0.35);
     const rp = [hexRGB(pal[1 % pal.length]), hexRGB(pal[2 % pal.length]), hexRGB(pal[3 % pal.length]), top].map(srgb2lin);
-    const li = 14 * (1 + lv[0] * mu) * 0.08, c1 = srgb2lin(hexRGB(pal[1 % pal.length])), c2 = srgb2lin(hexRGB(pal[2 % pal.length]));
+    const li = 14 * (1 + lv[0] * mu * 0.35) * 0.08, c1 = srgb2lin(hexRGB(pal[1 % pal.length])), c2 = srgb2lin(hexRGB(pal[2 % pal.length]));
     const bright = (P.p3Bright ?? 1) * (rk >= 2 ? 1 : Math.min(1.6, Math.max(0.22, Math.sqrt(32768 / Math.max(1, this.N)))));
     U.set([
       ...S.c, S.s, ...touch, ...(this.bpos || [0, 0, 0]), this.bseed || 0, ...rp[0], 0, ...rp[1], 0, ...rp[2], 0, ...rp[3], 0,
@@ -246,7 +246,7 @@ export class P3DP {
     // mandos propios de PlayCanvas (p3p*); los primeros ajustes guardados usaban los de Babylon (p3b*) y se siguen leyendo
     const g = (k, b, d) => P[k] ?? P[b] ?? d, cf = this.cf, ca = g('p3pFringe', 'p3bCA', 0.6);
     cf.bloom.intensity = Math.min(0.12, (P.p3Bloom ?? 0.8) * 0.03); cf.bloom.blurLevel = 6 + (P.p3BloomR ?? 0.4) * 14;
-    cf.fringing.intensity = ca * 12 * (1 + lv[0] * mu * 1.2); cf.vignette.intensity = Math.min(1, g('p3pVign', 'p3bVign', 0.6) * 0.7); cf.vignette.inner = 0.45; cf.vignette.outer = 1.1;
+    cf.fringing.intensity = ca * 12 * (1 + lv[0] * mu * 0.4); cf.vignette.intensity = Math.min(1, g('p3pVign', 'p3bVign', 0.6) * 0.7); cf.vignette.inner = 0.45; cf.vignette.outer = 1.1;
     cf.grading.contrast = g('p3pContrast', 'p3bContrast', 1.15); cf.grading.saturation = g('p3pSat', 'p3bSat', 1.1); cf.grading.brightness = P.p3Exp ?? 1;
     cf.rendering.sharpness = Math.min(1, g('p3pSharp', 'p3bSharp', 0.3) * 0.5);
     const ce = cf.colorEnhance, vib = P.p3pVib ?? 0.25, dh = P.p3pDehaze ?? 0, sh = P.p3pShadows ?? 0, hi = P.p3pHighlights ?? 0;

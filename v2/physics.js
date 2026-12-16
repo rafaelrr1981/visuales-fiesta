@@ -388,7 +388,7 @@ export class Physics {
     for (const a of this.att) { a[0] += a[4] * dt * speed; a[1] += a[5] * dt * speed; if (a[0] < 0.1 || a[0] > 0.9) a[4] *= -1; if (a[1] < 0.1 || a[1] > 0.9) a[5] *= -1; }
     const att = new Float32Array(12); const na = pits ? 0 : Math.round(P.meCenters ?? 1);
     for (let i = 0; i < ATT; i++) { const a = this.att[i]; att.set([a[0], a[1], i < na ? (P.meRadial ?? 1) * a[2] : 0, (P.meReach ?? 0.3) * a[3] / 0.25], i * 4); }
-    const steps = Math.round((pits ? (P.piSpeed ?? 8) : (P.meSpeed ?? 10)) * (1 + lv[0] * (P.phBass ?? 1) * 0.6)) + warm;
+    const steps = Math.round((pits ? (P.piSpeed ?? 8) : (P.meSpeed ?? 10)) * (1 + lv[0] * (P.phBass ?? 1) * 0.25)) + warm;
     // patrón: de manchas (0) a laberinto (1)
     const pat = pits ? (P.piPat ?? 0.3) : (P.mePat ?? 0.55);
     const Fa = pits ? 0.028 + pat * 0.008 : 0.026 + pat * 0.017, Ka = pits ? 0.054 + pat * 0.003 : 0.059 + pat * 0.002;
@@ -436,7 +436,7 @@ export class Physics {
     const gl = this.gl, R = this.R, sc = P.coQual ?? 0.6, w = Math.max(64, Math.round(W * sc)), h = Math.max(64, Math.round(H * sc));
     const S = this.T('coS', w, h, 'b', gl.LINEAR);
     const pulse = 1 + (P.coPulse ?? 0.6) * Math.sin(t * 0.45);
-    this.zoom += dt * (P.coSpeed ?? 0.35) * pulse * (1 + lv[0] * (P.phBass ?? 1) * 0.8);
+    this.zoom += dt * (P.coSpeed ?? 0.35) * pulse * (1 + lv[0] * (P.phBass ?? 1) * 0.3);
     if (kick) this.zoomKick = (this.zoomKick || 0) + 0.25 * (P.phKick ?? 1);
     if (this.zoomKick > 0) { const d = Math.min(this.zoomKick, dt * 2); this.zoom += d; this.zoomKick -= d; }
     this.morph += dt * (P.coMorph ?? 0.05);
@@ -482,7 +482,7 @@ export class Physics {
       for (let i = 0; i < nodes.length; i++) { const n = nodes[i]; for (let c = 0; c < 3; c++) { n.v[c] = (n.v[c] + f[i][c] * h) * Math.pow(1 - damp * 0.5, h); n.p[c] += n.v[c] * h; } n.rot += n.wr * h; }
     }
     // cámara que orbita y proyección en perspectiva
-    S.rot += dt * (P.spRot ?? 0.15) * (1 + lv[1] * (P.phMid ?? 1));
+    S.rot += dt * (P.spRot ?? 0.15) * (1 + 0.3 * lv[1] * (P.phMid ?? 1));
     const ca = Math.cos(S.rot), sa = Math.sin(S.rot), tl = (P.spTilt ?? 0.3), ct = Math.cos(tl), st = Math.sin(tl), zoomS = P.spZoom ?? 1;
     const aspect = W / H, foc = 1.7 * zoomS, items = [];
     const proj = (p) => { let x = p[0] * ca + p[2] * sa, z = -p[0] * sa + p[2] * ca, y = p[1]; const y2 = y * ct - z * st, z2 = y * st + z * ct; const zz = z2 + 3.2; return [x * foc / zz / aspect, y2 * foc / zz, zz]; };
@@ -542,7 +542,7 @@ export class Physics {
     { const p = this.prog('ful', FULLSCREEN_VS, FS_LIC), u = p.u; gl.useProgram(p.p); R.bind(0, Fd.t, u.Fd); R.bind(1, this.noiseT, u.N);
       gl.uniform2f(u.res, lw, lh); gl.uniform1f(u.t, t); gl.uniform1f(u.aspect, aspect); gl.uniform1f(u.tilt, tilt); gl.uniform1f(u.len, (P.fuLen ?? 1) * 0.05); gl.uniform1f(u.contrast, P.fuContrast ?? 1);
       gl.uniform1f(u.dens, (P.fuDens ?? 1) * 1.9 * lh / 2.0 / 256.0); gl.uniform1f(u.nP, this.poles.length); gl.uniform4fv(u.poles, poles); gl.uniform4fv(u.links, links); gl.uniform1f(u.nL, (P.fuDash ?? 1) > 0 ? nPairs : 0);
-      gl.uniform1f(u.dash, P.fuDash ?? 1); gl.uniform1f(u.holeR, P.fuHole ?? 0.035); gl.uniform1f(u.haze, P.fuHaze ?? 0.35); gl.uniform1f(u.gain, (P.phGain ?? 1) * (1 + lv[2] * (P.phHigh ?? 1) * 0.4)); gl.uniform1f(u.flow, P.fuFlow ?? 0.01);
+      gl.uniform1f(u.dash, P.fuDash ?? 1); gl.uniform1f(u.holeR, P.fuHole ?? 0.035); gl.uniform1f(u.haze, P.fuHaze ?? 0.35); gl.uniform1f(u.gain, (P.phGain ?? 1) * (1 + lv[2] * (P.phHigh ?? 1) * 0.12)); gl.uniform1f(u.flow, P.fuFlow ?? 0.01);
       R.quad(p, Lt, lw, lh); }
     const d = this.prog('dof', FULLSCREEN_VS, FS_DOF), v = d.u; gl.useProgram(d.p); R.bind(0, Lt.t, v.S);
     gl.uniform2f(v.res, W, H); gl.uniform2f(v.ctr, 0, 0.5 + (P.fuFocus ?? 0) * 0.4); gl.uniform1f(v.amt, (P.fuDof ?? 1) * W / 720); gl.uniform1f(v.focus, 0.22);

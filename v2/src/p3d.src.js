@@ -7,7 +7,7 @@ import * as THREE from 'three/webgpu';
 import {
   Fn, If, float, uint, vec2, vec3, vec4, uniform, instancedArray, instanceIndex, hash, mix, smoothstep, clamp, max, min, abs, sin, cos,
   sqrt, length, normalize, cross, mx_noise_vec3, pass, positionLocal, normalLocal, texture, uv, atan, pow, fract, floor, step, select,
-  cameraViewMatrix, transformNormalToView, rotate, uniformArray, PI,
+  cameraViewMatrix, transformNormalToView, rotate, uniformArray, PI, exp,
 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { afterImage } from 'three/addons/tsl/display/AfterImageNode.js';
@@ -124,14 +124,16 @@ export class P3D {
     };
     this.cInit = Fn(() => { const p = pos.element(instanceIndex), v = vel.element(instanceIndex), c = col.element(instanceIndex); spawn(p, v, c, true); })().compute(N);
     this.cUpd = Fn(() => {
-      const p = pos.element(instanceIndex), v = vel.element(instanceIndex), c = col.element(instanceIndex), m = U.mode, dt = U.dt.mul(U.speed);
+      const p = pos.element(instanceIndex), v = vel.element(instanceIndex), c = col.element(instanceIndex), m = U.mode;
+      // cada partícula con su propio reloj (0,35 a 2,2 veces): unas pocas corren y la mayoría pasea
+      const h1 = k => hash(instanceIndex.add(uint(k))), own = float(0.35).add(h1(91).mul(h1(92)).mul(1.5)).add(h1(93).mul(0.35)).toVar(), dt = U.dt.mul(U.speed).mul(own).toVar();
       const isAtt = m.greaterThan(0.5).and(m.lessThan(4.5)), ages = m.lessThan(0.5).or(isAtt).or(m.greaterThan(6.5).and(m.lessThan(7.5))).or(m.greaterThan(8.5));
       const lifeK = select(ages, select(isAtt, float(0.35), float(1)), float(0));
       const age = p.w.add(U.dt.div(U.life.mul(float(0.6).add(v.w.mul(0.8)))).mul(lifeK));
       p.w.assign(age);
       If(age.greaterThanEqual(1).and(m.lessThan(0.5).or(isAtt).or(m.greaterThan(8.5))), () => { spawn(p, v, c, false); });
       const P3 = p.xyz.toVar(), V3 = v.xyz.toVar();
-      const mus = float(1).add(U.bass.mul(1.5));
+      const mus = float(1).add(U.bass.mul(0.5));
       If(m.lessThan(0.5), () => {   // Flujo
         V3.addAssign(curl(P3.mul(U.nscale).add(vec3(0, U.t.mul(0.07), 0))).mul(U.turb.mul(mus).mul(dt).mul(0.9)));
         V3.addAssign(vec3(0, U.grav.mul(dt), 0)); V3.subAssign(P3.mul(dt.mul(0.05)));
@@ -143,7 +145,7 @@ export class P3D {
           const tho = vec3(sin(y).sub(x.mul(0.208186)), sin(z).sub(y.mul(0.208186)), sin(x).sub(z.mul(0.208186)));
           const hal = vec3(x.mul(-1.89).sub(y.mul(4)).sub(z.mul(4)).sub(y.mul(y)), y.mul(-1.89).sub(z.mul(4)).sub(x.mul(4)).sub(z.mul(z)), z.mul(-1.89).sub(x.mul(4)).sub(y.mul(4)).sub(x.mul(x)));
           return select(m.lessThan(1.5), lor, select(m.lessThan(2.5), aiz, select(m.lessThan(3.5), tho, hal))); };
-        const h = U.adt.mul(U.speed).mul(U.dt.mul(60).min(2)).min(U.adt.mul(3)).toVar();
+        const h = U.adt.mul(U.speed).mul(U.dt.mul(60).min(2)).mul(own).min(U.adt.mul(3)).toVar();
         const k1 = f(P3), k2 = f(P3.add(k1.mul(h.mul(0.5)))).toVar();
         V3.assign(k2.mul(h).div(U.dt)); P3.addAssign(k2.mul(h));   // velocidad real (por segundo), para el color y las estelas
         P3.addAssign(mx_noise_vec3(P3.mul(3).add(U.t)).mul(U.turb.mul(0.0015).div(U.S)));
@@ -157,7 +159,7 @@ export class P3D {
         V3.mulAssign(float(1).sub(U.damp.mul(dt).mul(0.5))); P3.addAssign(V3.mul(dt));
       }).ElseIf(m.lessThan(6.5), () => {   // Formas: muelle hacia la figura (que cambia sola) y ruido
         const tA = shapeOf(U.shapeA, instanceIndex), tB = shapeOf(U.shapeB, instanceIndex);
-        const tgt = mix(tA, tB, U.morph.smoothstep(0, 1)).mul(U.radius.mul(float(1).add(U.bass.mul(0.35))));
+        const tgt = mix(tA, tB, U.morph.smoothstep(0, 1)).mul(U.radius.mul(float(1).add(U.bass.mul(0.06))));
         V3.addAssign(tgt.sub(P3).mul(dt.mul(9)));
         V3.addAssign(curl(P3.mul(U.nscale.mul(1.6)).add(U.t.mul(0.2))).mul(U.turb.mul(mus).mul(dt).mul(0.6)));
         V3.mulAssign(float(1).sub(U.damp.add(0.15).mul(dt).mul(10)).max(0)); P3.addAssign(V3.mul(dt));
@@ -193,12 +195,13 @@ export class P3D {
       return mix(a, b, f.smoothstep(0, 1)); };
     const m = U.mode, isFire = m.greaterThan(6.5).and(m.lessThan(7.5)), isCam = m.greaterThan(8.5);
     const cby = U.colorBy, tcol = select(cby.lessThan(0.5), speed.div(2.5), select(cby.lessThan(1.5), ageA, select(cby.lessThan(2.5), wpos.y.mul(0.25).add(0.5), pr)));
-    const base = select(isCam, cA.rgb.mul(1.4), select(isFire, ramp(fract(cA.x.add(cA.y.mul(0.25)))), ramp(tcol)));
+    const hb = hash(instanceIndex.add(uint(78))), fw = wpos.length().sub(fract(U.t.mul(0.11).add(hb.mul(0.07))).mul(3.4)), lzP = float(0.5).add(hb.mul(hb).mul(hb).mul(hb).mul(2)).add(exp(fw.mul(fw).mul(-26)).mul(1.1));   // pocas encendidas; un frente de luz sale del centro
+    const base = lzP.mul(select(isCam, cA.rgb.mul(1.4), select(isFire, ramp(fract(cA.x.add(cA.y.mul(0.25)))), ramp(tcol))));
     const fades = m.lessThan(4.5).or(m.greaterThan(6.5).and(m.lessThan(7.5))).or(m.greaterThan(8.5));
     const lifeFade = select(fades, smoothstep(0, 0.08, ageA).mul(float(1).sub(smoothstep(0.65, 1, ageA))).mul(step(ageA, 0.999)), float(1));
     // desenfoque de profundidad por partícula: fuera del foco, más grandes y más tenues
     const vz = cameraViewMatrix.mul(vec4(wpos, 1)).z.negate(), coc = abs(vz.sub(U.focus)).mul(U.dof).mul(0.35);
-    const bok = float(1).add(coc), sz = U.size.mul(float(0.45).add(pr.mul(0.9))).mul(float(1).add(U.high.mul(0.6))).mul(lifeFade.max(0.0001).pow(0.3));
+    const bok = float(1).add(coc), sz = U.size.mul(float(0.42).add(pr.mul(0.3)).add(pr.pow(6).mul(1.5))).mul(float(1).add(U.high.mul(0.15))).mul(lifeFade.max(0.0001).pow(0.3));
     const N3 = this.N = N;
     let mat, geo;
     if (rkind < 2) {
@@ -255,7 +258,7 @@ export class P3D {
     const top = new THREE.Color(pal[3 % pal.length]).lerp(new THREE.Color('#ffffff'), 0.35), rp = [pal[1 % pal.length], pal[2 % pal.length], pal[3 % pal.length], '#' + top.getHexString()]; for (let i = 0; i < 4; i++) this.pal.array[i].set(rp[i]);
     this.l1.color.set(pal[1 % pal.length]); this.l2.color.set(pal[2 % pal.length]);
     this.l1.position.set(Math.cos(t * 0.7) * 4, 2, Math.sin(t * 0.7) * 4); this.l2.position.set(Math.cos(t * 0.5 + 3) * 4, -1.5, Math.sin(t * 0.5 + 3) * 4);
-    this.l1.intensity = this.l2.intensity = 14 * (1 + lv[0] * mu);
+    this.l1.intensity = this.l2.intensity = 14 * (1 + lv[0] * mu * 0.35);
     // cámara: órbita automática + gesto; en el túnel, mirando hacia dentro
     const cam = this.camera; cam.aspect = W / H; cam.fov = P.p3Fov ?? 45; cam.updateProjectionMatrix();
     this.yaw = (this.yaw || 0) + dt * (P.p3Orbit ?? 0.15); const dist = P.p3Dist ?? 7, el = (P.p3Elev ?? 0.15);
@@ -275,7 +278,7 @@ export class P3D {
     const F = this.fxU, fl = P.p3tFlare ?? 0, rd = P.p3tRadial ?? 0, ca = P.p3tCA ?? 0, fm = P.p3tFilm ?? 0;
     const key = (fl > 0.01 ? 'f' : '') + (rd > 0.01 ? 'r' : '') + (ca > 0.01 ? 'c' : '') + (fm > 0.01 ? 'g' : '');
     if (key !== this.postKey) this.buildPost(key);
-    F.flare.value = fl; F.rad.value = rd * (1 + lv[0] * mu * 0.5); F.ca.value = ca * (1 + lv[3] * mu * 2); F.film.value = fm;
+    F.flare.value = fl; F.rad.value = rd * (1 + lv[0] * mu * 0.2); F.ca.value = ca * (1 + lv[3] * mu * 0.8); F.film.value = fm;
     const bg = P.p3Bg || '#000000'; r.setClearColor(bg, 1);
     r.compute(this.cUpd); this.pipe.render();
     return this.canvas;

@@ -59,7 +59,8 @@ export class AudioEngine {
       let v = (r - this.min[i]) / Math.max(this.max[i] - this.min[i], 1e-6);
       v = Math.min(1, Math.max(0, v * this.sens));
       v = v < this.gate ? 0 : (v - this.gate) / (1 - this.gate);
-      const k = v > this.levels[i] ? 0.1 + 0.9 * this.attack : 0.01 + 0.35 * (1 - this.release);
+      // ataque en centésimas y caída de 0,1 a 0,9 s (los graves, más lenta), en segundos: igual a 30 que a 120 fotogramas
+      const ts = v > this.levels[i] ? 0.004 + 0.05 * (1 - this.attack) : (0.06 + 0.85 * this.release * this.release) * [1.15, 1, 0.7][i], k = 1 - Math.exp(-dt / ts);
       this.levels[i] += (v - this.levels[i]) * k;
       this.avg[i] += (r - this.avg[i]) * Math.min(1, dt * 2);
     }

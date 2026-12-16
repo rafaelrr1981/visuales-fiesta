@@ -7,6 +7,7 @@
 // Mejoras sobre el original: fibras (líneas) además de superficie, cuerpo de la cámara como geometría base,
 // morph automático entre formas, simetría de pétalos, mutación aleatoria suave, estelas y reacción a la música.
 import { compile } from './depth.js';
+import { Pulso, VIAJA } from './luces.js';
 
 const HEAD = `#version 300 es
 precision highp float; precision highp int;
@@ -79,8 +80,9 @@ void main(){
 const FS_MESH = HEAD + `
 in vec3 wp; in vec3 nrm; in vec2 vuv; in float fw; in float keep;
 uniform int mode; uniform float expo, colorK, fiber, streak, mirror, camOn, t, rough;
-uniform vec3 pal[4]; uniform vec3 L1, L2, L3, C1, C2, C3, eye; uniform sampler2D V;
+uniform vec3 pal[4]; uniform vec3 L1, L2, L3, C1, C2, C3, eye; uniform sampler2D V; uniform float ph, luz, NUf;
 out vec4 o;
+` + VIAJA + `
 vec3 palette(float x){ x = clamp(x, 0.0, 1.0) * 3.0; return x < 1.0 ? mix(pal[0], pal[1], x) : x < 2.0 ? mix(pal[1], pal[2], x - 1.0) : mix(pal[2], pal[3], x - 2.0); }
 float h1(float n){ return fract(sin(n * 12.9898) * 43758.5453); }
 float n1(float x){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(h1(i), h1(i + 1.0), f); }
@@ -102,6 +104,10 @@ void main(){
     vec3 hv = normalize(l + vd); float sp = pow(max(0.0, dot(n, hv)), sh) * (1.0 - rough * 0.6);
     col += Cs[k] * (base * (d + tr) + sp * (0.4 + st * 0.6)); }
   col += pow(1.0 - max(0.0, dot(n, vd)), 4.0) * 0.6 * pal[3];             // borde (fresnel)
+  // savia: luces que suben por los nervios del pétalo, cada una a su velocidad (en puntos, cada punto con su brillo)
+  if (mode == 2) col *= 0.35 + 1.3 * pow(h1(floor(vuv.x * NUf + 0.5) + floor(vuv.y * 997.0) * 1.7), 3.0);
+  if (luz > 0.0) { float nv = mode == 0 ? 72.0 : NUf, xn = vuv.x * nv, in0 = floor(xn + 0.5), dx = mode == 0 ? (xn - in0) * 3.2 : 0.0;
+    float b = viaja(in0, vuv.y, ph, 2.0, 0.011) * exp(-dx * dx) * (0.25 + 0.75 * fw); col = col * (mode == 1 ? 0.8 : 0.78) + mix(base / max(0.2, max(base.r, max(base.g, base.b))), vec3(1.0), 0.45) * b * luz * (mode == 1 ? 2.6 : 1.5); }
   col *= expo;
   if (mode == 1) col *= fiber * (0.45 + st) * smoothstep(0.0, 0.5, sin(3.14159 * vuv.y)); // los meridianos se juntan en los polos: se atenúan ahí
   o = vec4(col, 1.0);
@@ -166,10 +172,10 @@ export class Flower {
     this.cur = cur;
     if (edge && P.fMutKick) this.mutate();
     if (edge) this.pulse = 1; this.pulse = Math.max(0, this.pulse - dt * 3);
-    const push = 1 + 2 * lv[0] * (P.fBass ?? 1);
+    const push = 0.4 * (1 + 0.8 * lv[0] * (P.fBass ?? 1)); (this.pu ||= new Pulso()).paso(t, lv, P.fLuzV ?? 1, P.fBass ?? 1);   // la flor se abre despacio; lo que corre es la luz
     this.phR += dt * (P.fPhaseSpd ?? 0.15) * push; this.phA += dt * (P.fSpin ?? 0.05) * push;
-    this.ntime += dt * (P.fNSpeed ?? 0.3);
-    this.yaw += dt * (P.fOrbit ?? 0.06) * (1 + lv[1]);
+    this.ntime += dt * (P.fNSpeed ?? 0.3) * 0.4;
+    this.yaw += dt * (P.fOrbit ?? 0.06) * 0.7;
     this.morph += dt * (P.fMorph || 0) * 0.08;
     // ---- paso 1: posiciones ----
     const res = Math.max(32, Math.round(P.fRes ?? 220)), NU = res, NV = Math.max(16, Math.round(res * 0.7));
@@ -177,12 +183,12 @@ export class Flower {
     { const u = this.pPos.u; gl.useProgram(this.pPos.p); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
       gl.uniform1i(u.NU, NU); gl.uniform1i(u.NV, NV);
       gl.uniform1f(u.shape, (shape + ((P.fMorph || 0) > 0 ? this.morph : 0)) % 4); gl.uniform1f(u.camOn, cam ? 1 : 0);
-      gl.uniform1f(u.twist, cur.fTwist); gl.uniform1f(u.nAmp, (P.fNoise ?? 0.05) * (1 + lv[2] * (P.fHigh ?? 1) * 2)); gl.uniform1f(u.nFreq, P.fNFreq ?? 2.5); gl.uniform1f(u.nTime, this.ntime);
+      gl.uniform1f(u.twist, cur.fTwist); gl.uniform1f(u.nAmp, (P.fNoise ?? 0.05) * (1 + lv[2] * (P.fHigh ?? 1) * 0.35)); gl.uniform1f(u.nFreq, P.fNFreq ?? 2.5); gl.uniform1f(u.nTime, this.ntime);
       gl.uniform1f(u.rings, cur.fRings); gl.uniform1f(u.rays, Math.round(cur.fRays)); gl.uniform1f(u.rayMix, cur.fRayMix); gl.uniform1f(u.phR, this.phR); gl.uniform1f(u.phA, this.phA);
       gl.uniform1f(u.soft, P.fSoft ?? 0.45); gl.uniform1f(u.contrast, P.fContrast ?? 1.2); gl.uniform1f(u.level, P.fLevel ?? 0); gl.uniform1f(u.radius, P.fRadius ?? 1.2);
       gl.uniform1f(u.circ, P.fCirc ?? 0.4); gl.uniform1f(u.compMode, Math.round(P.fComp || 0)); gl.uniform1f(u.quant, P.fQuant || 0);
       const d2r = Math.PI / 180; gl.uniform3f(u.rot, cur.fRotX * d2r, cur.fRotY * d2r, cur.fRotZ * d2r); gl.uniform3f(u.tra, P.fTx || 0, P.fTy || 0, cur.fTz);
-      gl.uniform1f(u.scl, cur.fScale * (1 + this.pulse * 0.2 * (P.fKick ?? 1))); gl.uniform1f(u.amount, Math.min(1.5, (P.fAmount ?? 1) * (1 + this.pulse * 0.25 * (P.fKick ?? 1))));
+      gl.uniform1f(u.scl, cur.fScale * (1 + this.pulse * 0.04 * (P.fKick ?? 1))); gl.uniform1f(u.amount, Math.min(1.5, (P.fAmount ?? 1) * (1 + this.pulse * 0.05 * (P.fKick ?? 1))));
       gl.uniform1f(u.vAsp, R.vw / R.vh); gl.uniform1f(u.depthS, P.fDepth ?? 1.2); gl.uniform1f(u.cut, P.fCut ?? 0.4);
       R.bind(0, R.grid ? R.grid.t : R.video, u.G);
       gl.bindFramebuffer(gl.FRAMEBUFFER, pos.fb); gl.viewport(0, 0, NU, NV); gl.bindVertexArray(this.vao); gl.drawArrays(gl.TRIANGLES, 0, 3); }
@@ -206,7 +212,7 @@ export class Flower {
     R.bind(0, pos.t, u.PT); R.bind(1, R.video, u.V);
     gl.uniform1i(u.NU, NU); gl.uniform1i(u.NV, NV); gl.uniform1i(u.wrap, cam ? 0 : 1);
     gl.uniformMatrix4fv(u.view, false, view); gl.uniformMatrix4fv(u.proj, false, proj); gl.uniform3fv(u.eye, eye);
-    gl.uniform1f(u.viewH, H); gl.uniform1f(u.dist, dist); gl.uniform1f(u.expo, (P.fExpo ?? 1.2) * (1 + this.pulse * 0.35 * (P.fKick ?? 1))); gl.uniform1f(u.colorK, P.fCamCol ?? 0);
+    gl.uniform1f(u.viewH, H); gl.uniform1f(u.dist, dist); gl.uniform1f(u.expo, (P.fExpo ?? 1.2) * (1 + this.pulse * 0.12 * (P.fKick ?? 1))); gl.uniform1f(u.ph, this.pu.ph * 0.17); gl.uniform1f(u.luz, (P.fLuz ?? 1) * (1 + this.pulse)); gl.uniform1f(u.NUf, NU); gl.uniform1f(u.colorK, P.fCamCol ?? 0);
     gl.uniform1f(u.streak, P.fStreak ?? 0.6); gl.uniform1f(u.rough, P.fRough ?? 0.4); gl.uniform1f(u.mirror, P.mirror ? 1 : 0); gl.uniform1f(u.camOn, cam ? 1 : 0); gl.uniform1f(u.t, t);
     gl.uniform3fv(u.pal, P.palette.flatMap(hexc));
     const lr = t * 0.15 * (P.fLightSpd ?? 1);

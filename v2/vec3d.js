@@ -6,6 +6,7 @@
 import { compile, FULLSCREEN_VS } from './depth.js';
 import { buildVec, STRIDE } from './vec3dgeo.js';
 import { MODELS, MODEL_LIST } from './vec3dmodels.js';
+import { Pulso, VIAJA } from './luces.js';
 
 export const V3_STYLES = ['Láminas', 'Teselas', 'Puntos y púas'];
 export const V3_DIRS = ['Horizontal', 'Vertical', 'Diagonal', 'Cada cara distinta', 'Mixta diagonal'];
@@ -98,8 +99,8 @@ float lightOf(vec3 N, vec3 W){ vec3 n = normalize(N); float d = clamp(dot(n, L) 
 const FS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 in vec4 vA, vB; in vec3 vR, vN, vW, vTx; in vec4 vC; in float vK;
-uniform float style, dash, dashL, twist, edgeA, fill, white, see, tone, dotS, thread, fog;
-${COMMON}${COLOR}
+uniform float style, dash, dashL, twist, edgeA, fill, white, see, tone, dotS, thread, fog, lph, luz;
+${COMMON}${COLOR}${VIAJA}
 out vec4 o;
 void main(){
   float wpx = smoothstep(3.0, 11.0, 2.0 / max(fwidth(vA.y), 1e-4)), wh = white * wpx; float f = floor(vA.w + 0.01), in_ = (vA.w - f) * 2.0, v = vA.y, u = vA.x, av = fwidth(v), row = vB.y, rnd = vB.z, a = 1.0;
@@ -124,6 +125,11 @@ void main(){
     float li = clamp(lt, 0.0, 1.4), R = dotS * mix(0.95, 0.5, smoothstep(0.15, 0.8, li)) * (1.0 + 0.25 * vK), d = length(q * vec2(1.0, 1.0)) - R, ad = fwidth(d); a = clamp(0.5 - d / max(ad, 1e-4), 0.0, 1.0);
     float ring = smoothstep(-R, -R * 0.35, d); vec3 dark = ramp(h + 0.03) * (0.5 + 0.5 * li), lite = mix(base, vec3(1.0), 0.45 + 0.5 * white); col = mix(dark * 1.35, lite * (0.7 + 0.5 * li), smoothstep(0.2, 0.65, li)); col *= 0.72 + 0.36 * ring;
     float ta = clamp(0.5 - (abs(v) - 0.09 - 0.1 * vK) / max(av, 1e-4), 0.0, 1.0) * thread * (0.25 + 0.9 * smoothstep(0.05, 0.5, vK)); if (ta > a) { a = ta; col = mix(base, vec3(1.0), 0.35) * (0.35 + 0.7 * li); } }
+  // luz que recorre cada fila (láminas y puntos) o salta de tesela en tesela, cada una a su velocidad: el modelo casi no se mueve
+  if (luz > 0.0) { float lz; if (style < 0.5) lz = viaja(floor(row * 400.0), fract(vB.x * 0.22 + h11(row * 31.0)), lph, 2.0, 0.018);
+    else if (style < 1.5) { float ph1 = fract(lph * (0.25 + 0.6 * h11(rnd * 53.0)) + h11(rnd * 19.0) * 7.0); lz = exp(-ph1 * 7.0) * step(0.6, h11(rnd * 77.0 + 3.0)) * 0.55; }
+    else lz = viaja(floor(row * 400.0), fract(atan(vR.x, vR.z) / 6.2832 + 0.5 + h11(row * 31.0)), lph, 3.0, 0.02);
+    col = col * (style < 1.5 ? 0.8 : 0.55 + 0.6 * h11(rnd * 33.0 + u * 0.0)) + mix(base, vec3(1.0), 0.5) * lz * luz * (f < 0.5 ? 1.0 : 0.35); }
   col = max(mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, 1.22), 0.0); col *= bright * back * fadeB(vR); if (vC.r + vC.g + vC.b < 2.99) col *= mix(vec3(1.0), vC.rgb * 1.5, real_);
   if (real_ > 0.0) { float y = dot(vTx, vec3(0.3, 0.59, 0.11)); col *= mix(1.0, 0.18 + 1.5 * y, real_); }
   float r = pow(1.0 - clamp(dot(N, E), 0.0, 1.0), 3.0); col += base * r * rim * 0.5;
@@ -210,7 +216,7 @@ export class Vector3D {
     const ms = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, ms); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rc); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rd);
     const mk = (i, f, ty, flt) => { const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); gl.texImage2D(gl.TEXTURE_2D, 0, i, W, H, 0, f, ty, null); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, flt], [gl.TEXTURE_MAG_FILTER, flt], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return x; };
     const c = mk(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR), z = mk(gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, gl.NEAREST), fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, c, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, z, 0); return this.tg = { W, H, ms, rc, rd, c, z, fb }; }
-  camera(P, W, H, dt, t) { const D = Math.PI / 180, ph = this.kind && this.kind.photo, full = P.v3Full, sw = ph && !full ? Math.max(38, P.v3Swing || 0) : P.v3Swing || 0; this.ang += (P.v3Spin ?? 18) * dt; this.orb += (P.v3Orb || 0) * dt;
+  camera(P, W, H, dt, t) { const D = Math.PI / 180, ph = this.kind && this.kind.photo, full = P.v3Full, sw = ph && !full ? Math.max(38, P.v3Swing || 0) : P.v3Swing || 0; (this.pu ||= new Pulso()).paso(t, P.lv, P.v3LuzV ?? 1, 1); this.ang += (P.v3Spin ?? 18) * 0.55 * dt; this.orb += (P.v3Orb || 0) * dt;
     const cf = this.R.camFx ? this.R.camFx(P, t) : null; const yaw = ((P.v3Yaw || 0) * (ph ? 0.35 : 1) + (sw > 0 ? sw * Math.sin(this.ang * D * 1.6) : this.ang)) * D, tilt = (P.v3Tilt || 0) * D, sway = P.v3Sway ?? 1;
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cx = Math.cos(tilt), sx = Math.sin(tilt), M = mul(new Float32Array([1, 0, 0, 0, 0, cx, sx, 0, 0, -sx, cx, 0, 0, 0, 0, 1]), new Float32Array([cy, 0, -sy, 0, 0, 1, 0, 0, sy, 0, cy, 0, 0, 0, 0, 1]));
     const fov = (P.v3Fov ?? 32) * D, asp = W / H, hf = Math.atan(Math.tan(fov / 2) * Math.min(1, asp * (ph ? 1 : 0.92))), dist = (ph ? 1.02 : 1.2) / Math.sin(hf) / Math.max(0.2, P.v3Zoom ?? 1) / (cf ? cf.z : 1), az = this.orb * D + 0.1 * Math.sin(t * 0.31) * sway + (cf ? cf.yaw * 0.6 : 0), el = ((ph ? (P.v3Elev ?? 14) * 0.3 : P.v3Elev ?? 14) + 5 * Math.sin(t * 0.23 + 1) * sway) * D + (cf ? cf.pit * 0.6 : 0);
@@ -226,7 +232,7 @@ export class Vector3D {
     let bld = Math.max(0, Math.min(1, P.v3Build ?? 1)); if (this.reveal < 1) bld = Math.min(bld, this.reveal); if ((P.v3Cycle || 0) > 0.01) { const c = (t * 0.08 * P.v3Cycle * 4) % 1; bld = Math.min(bld, c < 0.35 ? c / 0.35 : c > 0.88 ? 1 - (c - 0.88) / 0.12 : 1); }
     const yF = (() => { let lo = 9; for (const x of [0, 1]) for (const y of [0, 1]) for (const z of [0, 1]) { const b = G.box, p = [b[x][0], b[y][1], b[z][2]]; lo = Math.min(lo, C.M[1] * p[0] + C.M[5] * p[1] + C.M[9] * p[2]); } return lo - 0.01; })();
     const common = (u, refl) => { gl.uniformMatrix4fv(u.M, false, C.M); gl.uniformMatrix4fv(u.VP, false, C.VP); const f = (k, v) => { if (u[k]) gl.uniform1f(u[k], v); }; if (u.eye) gl.uniform3fv(u.eye, C.eye); if (u.L) gl.uniform3fv(u.L, C.L);
-      f('T', t); f('refl', refl); f('yF', yF); f('flat_', G.flat ? 1 : 0); f('wave', P.v3Wave || 0); f('waveN', P.v3WaveN ?? 2); f('push', P.v3Push || 0); f('expl', P.v3Expl || 0); f('build', bld); f('spkH', (P.v3SpkH ?? 0.35)); f('dh', G.dh); f('nSp', G.nSpk); f('style', st);
+      f('T', t); f('lph', this.pu.ph * 0.13); f('luz', (P.v3Luz ?? 1) * (1 + Math.exp(-this.pu.r * 3))); f('refl', refl); f('yF', yF); f('flat_', G.flat ? 1 : 0); f('wave', P.v3Wave || 0); f('waveN', P.v3WaveN ?? 2); f('push', P.v3Push || 0); f('expl', P.v3Expl || 0); f('build', bld); f('spkH', (P.v3SpkH ?? 0.35)); f('dh', G.dh); f('nSp', G.nSpk); f('style', st);
       f('cH', P.v3ColH ?? 1); f('cX', P.v3ColX || 0); f('cN', P.v3ColN ?? 0.4); f('cF', P.v3ColF ?? 0.3); f('cSt', P.v3Step || 0); f('cP', (P.v3Hue || 0) + t * (P.v3ColSpd ?? 0.03)); f('shade', P.v3Shade ?? 0.7); f('rim', P.v3Rim ?? 0.2); f('bright', P.v3Bright ?? 1); f('sweep', P.v3Sweep || 0); f('sweepP', ((t * 0.35) % 1) * 3.4 - 1.7); f('real_', P.v3Real ?? 0.5);
       if (u.fadeY) gl.uniform2f(u.fadeY, G.box[0][1], this.kind && this.kind.head ? 0.42 : 0); f('hasTex', this.hasTex ? 1 : 0); if (u.SP) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.sp); gl.uniform1i(u.SP, 2); } if (u.RP) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.rp); gl.uniform1i(u.RP, 1); } if (u.TX) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.uniform1i(u.TX, 0); } };
     gl.bindFramebuffer(gl.FRAMEBUFFER, tg.ms); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.depthMask(true);

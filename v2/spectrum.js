@@ -5,6 +5,7 @@
 // Además: cada pico escucha su propia zona del espectro y crece con ella, el bombo da un destello y un salto, las
 // franjas pueden fluir hacia arriba, y en silencio una música simulada lo mantiene vivo.
 import { compile } from './depth.js';
+import { Pulso, VIAJA, azar } from './luces.js';
 
 const HEAD = `#version 300 es
 precision highp float; precision highp int;
@@ -15,7 +16,7 @@ layout(location=0) in vec2 aG;
 uniform mat4 VP; uniform vec4 pk[${MAXP}]; uniform float pc[${MAXP}]; uniform int npk;
 uniform float jag, sharp, Hmax, ext, X0, X1, Z0, Z1, jt;
 uniform float spec[${NB}];
-out float vY; flat out float vCol; out float vZ; out float vH;
+out float vY; flat out float vCol; out float vZ; out float vH; flat out float vId;
 float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
   return mix(mix(h21(i), h21(i + vec2(1, 0)), u.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), u.x), u.y); }
@@ -23,19 +24,20 @@ float bandE(float y){ float b = clamp(y / Hmax, 0.0, 0.999) * ${NB}.0 - 0.5; int
   return mix(spec[i], spec[min(i + 1, ${NB - 1})], f); }
 void main(){
   vec2 xz = vec2(mix(X0, X1, aG.x), mix(Z0, Z1, aG.y));
-  float H = 0.0, col = 0.0; vec2 cen = xz; float rad = 1.0;
+  float H = 0.0, col = 0.0, id = 0.0; vec2 cen = xz; float rad = 1.0;
   for (int i = 0; i < ${MAXP}; i++) { if (i >= npk) break; vec4 p = pk[i]; float d = length(xz - p.xy) / p.z; if (d >= 1.0) continue;
     // aguja: perfil afilado con dientes de sierra irregulares (como los picos del vídeo)
     float s = pow(1.0 - d, sharp), j = 1.0 + jag * (vn(xz * 3.5 + vec2(float(i) * 3.7, jt)) - 0.5) * 0.5;
-    float h = p.w * s * j; if (h > H) { H = h; cen = p.xy; col = pc[i]; rad = p.z; } }
+    float h = p.w * s * j; if (h > H) { H = h; cen = p.xy; col = pc[i]; rad = p.z; id = float(i); } }
   // extrusión: a la altura de cada banda el pico se ensancha según su energía
   float e = bandE(H); vec2 dir = xz - cen; float dl = length(dir); dir = dl > 1e-5 ? dir / dl : vec2(0.0);
   xz += dir * ext * e * rad * 0.35 * step(0.002, H);
   gl_Position = VP * vec4(xz.x, H, xz.y, 1.0);
-  vY = H; vCol = col; vZ = xz.y; vH = e;
+  vY = H; vCol = col; vZ = xz.y; vH = e; vId = id;
 }`;
 const FS = HEAD + `
-in float vY; flat in float vCol; in float vZ; in float vH;
+in float vY; flat in float vCol; in float vZ; in float vH; flat in float vId; uniform float ph, luz;
+` + VIAJA + `
 uniform float K, duty, rise, Hmax, cmode, glow, base, fog, flash, Z0, Z1, npal, thick, hiSpark, t;
 uniform vec3 pal[8];
 uniform float spec[${NB}];
@@ -55,10 +57,12 @@ void main(){
   int ci = int(mod(vCol, npal)); vec3 c = cmode < 0.5 ? pal[ci] : cmode < 1.5 ? bandCol(yc) : mix(pal[ci], bandCol(yc), 0.5);
   float br = base + glow * e * 1.3 + flash;
   // chispas en las franjas altas cuando suenan los agudos
-  if (hiSpark > 0.0 && yc > 0.55) br += hiSpark * e * 1.2 * step(0.72, h21(vec2(k + vCol * 13.0, floor(t * 14.0))));   // la franja entera parpadea
+  if (hiSpark > 0.0 && yc > 0.55) br += hiSpark * e * 0.9 * step(0.8, h21(vec2(k + vId * 13.0, floor(t * 5.0 + vId))));   // la franja entera parpadea
+  // pulsos de luz que suben por cada pico, cada uno a su velocidad: es lo que se mueve; la montaña casi no
+  float sube = luz <= 0.0 ? 0.0 : luz * viaja(vId, 1.0 - yc, -ph * 0.28 + 400.0, 2.0, 0.05); br = br * (0.55 + 0.75 * fract(vId * 0.618)) * (luz > 0.0 ? 0.75 : 1.0) + sube * 1.5;
   float dz = clamp((vZ - Z0) / (Z1 - Z0), 0.0, 1.0), fg = mix(1.0, 0.18, pow(dz, 1.1) * fog);
   vec3 q = c * br * fg; q /= max(1.0, max(q.r, max(q.g, q.b)));   // sin quemar a blanco: conserva el color
-  o = vec4(q * line, 1.0);
+  q = mix(q, vec3(1.0) * fg, 0.45 * clamp(sube, 0.0, 1.0)); o = vec4(q * line, 1.0);
 }`;
 
 function hexc(h) { const n = parseInt((h || '#000000').slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
@@ -112,14 +116,14 @@ export class Spectrum {
     for (let k = 0; k < NB; k++) { const v = src ? Math.min(1, src[k] * sens) : 0, o = this.spec[k]; this.spec[k] = o + (v - o) * Math.min(1, dt * (v > o ? 40 : 9)); }
     const lv = P.lv || [0, 0, 0, 0], kEdge = (lv[3] > 0.5 && this.kick <= 0.5) || (silent && simKick && this.kv < 0.3); this.kick = lv[3];
     this.kv = Math.max(0, this.kv - dt * 3.2); if (kEdge) this.kv = 1;
-    this.rise = (this.rise + dt * (P.sxRise ?? 0) * (1 + (lv[1] || 0) * 2)) % 1; this.jt = (this.jt || 0) + dt * (P.sxBoil ?? 0.3) * (1 + this.kv * 3);
+    this.rise = (this.rise + dt * (P.sxRise ?? 0) * (1 + (lv[1] || 0) * 2)) % 1; this.jt = (this.jt || 0) + dt * (P.sxBoil ?? 0.3) * 0.35; (this.pu ||= new Pulso()).paso(t, silent ? [this.spec[1], 0, 0, 0] : lv, P.sxLuzV ?? 1, P.sxBass ?? 1);
     // alturas: cada pico sigue su banda (y algo de la energía general); el bombo los hace saltar
     const react = P.sxReact ?? 1, bass = (P.sxBass ?? 1), Hm = (P.sxHeight ?? 1) * 2.6; let avg = 0; for (let k = 0; k < NB; k++) avg += this.spec[k]; avg /= NB;
-    for (const p of this.peaks) { const e = this.spec[p.band], tgt = p.hb * (0.42 + 0.58 * react * Math.max(e, avg * 0.8) + 0.06 * Math.sin(t * 0.7 + p.ph)) * (1 + this.kv * 0.18 * bass + (this.spec[1] || 0) * 0.12 * bass);
-      p.h += (tgt - p.h) * Math.min(1, dt * (tgt > p.h ? 18 : 4)); }
+    for (const p of this.peaks) { const e = this.spec[p.band], tgt = p.hb * (0.42 + 0.58 * react * Math.max(e, avg * 0.8) + 0.06 * Math.sin(t * 0.7 + p.ph)) * (1 + this.kv * 0.05 * bass + (this.spec[1] || 0) * 0.06 * bass);
+      p.h += (tgt - p.h) * Math.min(1, dt * (tgt > p.h ? 12 : 0.7 + 2 * azar(p.ph))); }   // cada pico baja a su ritmo
     // cámara baja, casi a ras de los picos, con deriva lenta
     this.cam += dt * (P.sxCam ?? 0.5);
-    const fov = (P.sxFov ?? 24) * Math.PI / 180, asp = W / H, eye = [Math.sin(this.cam * 0.11) * 0.5, (P.sxEye ?? 0.26) * Hm + this.kv * 0.03, -2.1 + Math.sin(this.cam * 0.07) * 0.25];
+    const fov = (P.sxFov ?? 24) * Math.PI / 180, asp = W / H, eye = [Math.sin(this.cam * 0.11) * 0.5, (P.sxEye ?? 0.26) * Hm + this.kv * 0.008, -2.1 + Math.sin(this.cam * 0.07) * 0.25];
     const tgt = [Math.sin(this.cam * 0.11 + 0.6) * 0.3, (P.sxEye ?? 0.26) * Hm + 0.1 * Hm, 2.0];
     const f0 = [tgt[0] - eye[0], tgt[1] - eye[1], tgt[2] - eye[2]], fl = Math.hypot(...f0), f = f0.map(v => v / fl);
     const s2 = [f[1] * 0 - f[2] * 1, f[2] * 0 - f[0] * 0, f[0] * 1 - f[1] * 0], sn = Math.hypot(...s2), S = s2.map(v => v / sn), U = [S[1] * f[2] - S[2] * f[1], S[2] * f[0] - S[0] * f[2], S[0] * f[1] - S[1] * f[0]];
@@ -138,7 +142,7 @@ export class Spectrum {
     gl.uniform1fv(u.spec, this.spec);
     gl.uniform1f(u.K, Math.round(P.sxStripes ?? 46)); gl.uniform1f(u.duty, P.sxDuty ?? 0.46); gl.uniform1f(u.rise, this.rise); gl.uniform1f(u.thick, P.sxThick ?? 0.55);
     gl.uniform1f(u.cmode, Math.max(0, SX_MODES.findIndex(m => m[0] === (P.sxColor || 'peak')))); gl.uniform1f(u.glow, P.sxGlow ?? 1); gl.uniform1f(u.base, P.sxBase ?? 0.35);
-    gl.uniform1f(u.fog, P.sxFog ?? 0.95); gl.uniform1f(u.flash, this.kv * 0.45 * (P.sxKick ?? 1)); gl.uniform1f(u.hiSpark, P.sxHigh ?? 0.6); gl.uniform1f(u.t, t);
+    gl.uniform1f(u.fog, P.sxFog ?? 0.95); gl.uniform1f(u.flash, this.kv * 0.14 * (P.sxKick ?? 1)); gl.uniform1f(u.hiSpark, P.sxHigh ?? 0.6); gl.uniform1f(u.t, t); gl.uniform1f(u.ph, this.pu.ph % 400); gl.uniform1f(u.luz, (P.sxLuz ?? 1) * (1 + 0.8 * this.kv));
     const pal = (SX_PALS[P.sxPal] || SX_PALS.Original).map(hexc), pv = new Float32Array(24); pal.slice(0, 8).forEach((c, i) => pv.set(c, i * 3));
     gl.uniform3fv(u.pal, pv); gl.uniform1f(u.npal, Math.min(8, pal.length));
     gl.bindVertexArray(this.vao); gl.drawElements(gl.TRIANGLES, this.nIdx, gl.UNSIGNED_INT, 0); gl.bindVertexArray(null);

@@ -8,6 +8,7 @@
 //     que caen en el bombo; con el gesto de 1 dedo ↔ se salta de escena.
 //  En «Manos de neón» un paso más dibuja unas manos procedurales (distancia con signo de palma, dedos y antebrazo) con su
 //  relieve en otro búfer; se mueven entre las poses de cada escena, abren los dedos con el bombo y tapan la cara.
+import { Pulso, VIAJA } from './luces.js';
 import { compile, FULLSCREEN_VS } from './depth.js';
 import { ProFX } from './fxpro.js';
 
@@ -90,9 +91,10 @@ void main(){
 // duros, sin suavizado ni emborronado: a la resolución de la pantalla cada línea es un trazo nítido de 1 a 3 píxeles.
 const VS_LN = `#version 300 es
 precision highp float;
-uniform sampler2D G0, G1; uniform vec2 res; uniform float M, sp, ph, D, wpx, bgA, t, lo, kenv, j0, colMode, vert;
+uniform sampler2D G0, G1; uniform vec2 res; uniform float M, sp, ph, D, wpx, bgA, t, lo, kenv, j0, colMode, vert, lid, luz, lf;
 uniform vec3 c1, c2, c3;
-out vec3 vC; out float vA; out float vS;
+out vec3 vC; out float vA; out float vS; out float vL;
+` + VIAJA + `
 vec3 hue(float h){ return clamp(abs(fract(h + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0); }
 // punto s de la línea j: posición en pantalla, ¿sobre la cabeza?, luz
 vec4 pt(float s, float j, out float h){
@@ -113,14 +115,16 @@ void main(){
   float on = max(min(P0.z, P1.z), bgA * (1.0 - max(P0.z, P1.z)) + bgA * min(P0.z, P1.z));
   float sh = mix(P0.w, P1.w, e), hh = mix(h0, h1, e);
   vec3 c = colMode < 0.5 ? mix(c1, c2, clamp(sh, 0.0, 1.0)) + c3 * pow(clamp(sh - 0.6, 0.0, 1.0), 2.0) * 2.5
-         : hue(j * 0.045 + hh * 0.6 + t * 0.08) * (0.55 + 0.6 * sh) + c3 * pow(clamp(sh - 0.7, 0.0, 1.0), 2.0) * 2.0;
+         : hue(j * 0.006 + hh * 0.9 + t * 0.05) * (0.55 + 0.6 * sh) + c3 * pow(clamp(sh - 0.7, 0.0, 1.0), 2.0) * 2.0;
   if (bgA > 0.0 && max(P0.z, P1.z) < 0.5) c = mix(c1, c2, 0.25) * 0.8;
-  vC = c * (1.0 + kenv * 0.5); vA = on; vS = (s + e) * (vert > 0.5 ? res.y : res.x) / M;
+  vC = c * (luz > 0.0 ? 0.72 : 1.0) * (1.0 + kenv * 0.15); vA = on;
+  // cuentas de luz que recorren cada línea, cada una a su velocidad: las líneas apenas se mueven
+  vL = luz <= 0.0 ? 0.0 : luz * (0.35 + sh) * viaja(mod(j - lid, 997.0), (s + e) / M, lf, 2.0, 0.007); vS = (s + e) * (vert > 0.5 ? res.y : res.x) / M;
   gl_Position = vec4(p / res * 2.0 - 1.0, 0.0, 1.0); }`;
 const FS_LN = `#version 300 es
 precision highp float;
-in vec3 vC; in float vA; in float vS; uniform float dash; out vec4 o;
-void main(){ if (vA < 0.5) discard; if (dash > 0.0 && fract(vS / dash) > 0.5) discard; o = vec4(vC, 1.0); }`;
+in vec3 vC; in float vA; in float vS; in float vL; uniform float dash; out vec4 o;
+void main(){ if (vA < 0.5) discard; if (dash > 0.0 && fract(vS / dash) > 0.5) discard; o = vec4(vC + mix(vC / max(0.2, max(vC.r, max(vC.g, vC.b))), vec3(1.0), 0.4) * vL, 1.0); }`;
 
 const PRE = `#version 300 es
 precision highp float;
@@ -184,7 +188,7 @@ vec4 net(vec2 f){
   vec3 col = hue(fract(hf * V1.x));
   col = mix(col, vec3(1.0), 0.26 + 0.26 * smoothstep(0.55, 0.95, L) + 0.2 * smoothstep(0.58, 0.85, fbm(c.xy * 9.0 + 9.0)));
   float br = smoothstep(0.18, 0.62, sh * (0.55 + 0.6 * L));
-  col = mix(vec3(0.14, 0.12, 0.62), col, br) * (0.5 + 0.65 * min(sh, 1.2)) * V1.w;
+  col = mix(vec3(0.14, 0.12, 0.62), col, br) * (0.2 + 0.95 * pow(min(sh, 1.2), 1.25)) * V1.w;   // más volumen: la sombra llega casi a negro
   return vec4(col, ln); }
 vec3 fx(vec2 f){
   vec4 m = net(f); vec3 col = m.rgb * m.a;
@@ -260,7 +264,8 @@ vec3 fx(vec2 f){
   // estela: la imagen anterior, desplazada un número entero de píxeles (hacia arriba o abajo y abriéndose en abanico)
   if (V0.z > 0.0) { vec2 v = vec2(V0.y * (f.x - hc.x) / max(hc.z, 1.0), V0.x) * px * (1.0 + lo * 0.5);
     float zone = V0.w > 0.5 ? smoothstep(hc.y + 0.2 * hc.z, hc.y - 0.4 * hc.z, f.y) : V0.w < -0.5 ? smoothstep(hc.y - 0.6 * hc.z, hc.y, f.y) : 1.0;
-    vec3 pv = texelFetch(FB, ivec2(floor(f - v)), 0).rgb; col = max(col, pv * V0.z * zone); }
+    vec3 pv = texelFetch(FB, ivec2(floor(f - v)), 0).rgb; float pl = max(pv.r, max(pv.g, pv.b)), tono = V3.r + V3.g + V3.b;   // la estela se enfría hacia su color y se apaga: nada se queda en blanco
+    pv = mix(pv, tono > 2.8 ? pv * pow(pv / max(pl, 0.01), vec3(0.7)) : V3.rgb * pl * 0.8, 0.05); pv *= V0.z * 0.992 * zone; col *= 0.82; col = max(pv.r, max(pv.g, pv.b)) > max(col.r, max(col.g, col.b)) ? pv : col; }   // gana el más luminoso entero (no canal a canal, que acaba en blanco)
   return col * (1.0 + kenv * 0.25); }`,
 
 // 1 · MÁRMOL MAGENTA: busto en relieve de crestas finas (verde y blanco) y láminas de color líquido magenta y rojo
@@ -900,7 +905,7 @@ export const FX_LIST = Object.entries(FX).map(([k, v]) => [k, v.n]);
 // parámetros fx* / fp* que de verdad cambian cada efecto: se miran en su propio GLSL y en cómo está definido
 const usesC = {};
 export function fxUses(id) { if (usesC[id]) return usesC[id]; const d = FX[id] || {}, G = LOOK[d.look || id] || '', h = k => new RegExp('\\b' + k + '\\b').test(G), U = new Set(['fxSpeed', 'fxKick', 'fpFluid', 'fpPart', 'fpGlitch']);
-  if (h('amt') || d.vec || d.slabs || d.mesh) { U.add('fxAmt'); U.add('fxBass'); } if (h('lines') || d.vec || d.threads || d.mesh) U.add('fxLines'); if (h('glitch') || d.hold || (d.scenes || []).some(s => s.win)) U.add('fxGlitch'); if (h('vari') || d.split || d.slabs || d.hands) U.add('fxVar'); if (d.vec) U.add('fxLSp');
+  if (h('amt') || d.vec || d.slabs || d.mesh) { U.add('fxAmt'); U.add('fxBass'); } if (h('lines') || d.vec || d.threads || d.mesh) U.add('fxLines'); if (h('glitch') || d.hold || (d.scenes || []).some(s => s.win)) U.add('fxGlitch'); if (h('vari') || d.split || d.slabs || d.hands) U.add('fxVar'); if (d.vec) U.add('fxLSp').add('fxLuz').add('fxLuzV');
   if ((d.scenes || []).length > 1) for (const k of ['fxScene', 'fxLen', 'fxAuto', 'fxBeat']) U.add(k); if (d.txt) U.add('fxText'); return usesC[id] = U; }
 export const fxHasText = id => !!(FX[id] || {}).txt;
 export function fxGestures(id) { const g = (FX[id] || {}).gest; if (!g) return null; const m = { p2: { k: 'hdZoom', mul: 1 } };
@@ -965,7 +970,7 @@ export class FaceFX {
     if (sp !== this.lastSP) { if (this.lastSP !== undefined && n > 1) this.go(((sp % n) + n) % n); this.lastSP = sp; }
     this.st += dt * (P.fxSpeed ?? 1) ** 0.5;
     const S = def.scenes[this.sc], d = S.d * (P.fxLen ?? 1);
-    if ((P.fxAuto ?? 1) > 0.5 && n > 1 && (this.st >= d || ((P.fxBeat ?? 1) > 0.5 && edge && this.st >= d * 0.5 && d > 0.6))) this.go((this.sc + 1) % n);
+    if ((P.fxAuto ?? 1) > 0.5 && n > 1 && (this.st >= d || ((P.fxBeat ?? 1) > 0.5 && edge && this.st >= d * 0.85 && d > 0.6))) this.go((this.sc + 1) % n);
   }
   go(i) { this.sc = i; this.st = 0; }
   camera(P, def, S, W, H, dt, lv) {
@@ -978,7 +983,7 @@ export class FaceFX {
     if (!this.cv || !S.ease) this.cv = { ...tgt }; else { const k = 1 - Math.exp(-dt / Math.max(0.05, S.ease * 0.4)); for (const q of CAMK) this.cv[q] += (tgt[q] - this.cv[q]) * k; }
     const v = this.cv; let yaw = v.yaw, tilt = v.tilt;
     if (ph) { yaw = Math.max(-26, Math.min(26, yaw * 0.3)); tilt = Math.max(-14, Math.min(14, tilt * 0.4)); }
-    const bounce = def.bounce ? this.kenv * 0.06 : 0, sc = v.zoom * (ph && def.phZ ? def.phZ : 1) * (1 + lv[0] * (P.hdBass ?? 1) * 0.04 + this.kenv * 0.025 * (P.fxKick ?? 1));
+    const bounce = def.bounce ? this.kenv * 0.06 : 0, sc = v.zoom * (ph && def.phZ ? def.phZ : 1) * (1 + lv[0] * (P.hdBass ?? 1) * 0.015 + this.kenv * 0.012 * (P.fxKick ?? 1));
     const cy = Math.cos(yaw * D2R), sy = Math.sin(yaw * D2R), cx = Math.cos(tilt * D2R), sx = Math.sin(tilt * D2R), cr = Math.cos(v.roll * D2R), sr = Math.sin(v.roll * D2R);
     const Ry = [cy, 0, -sy, 0, 0, 1, 0, 0, sy, 0, cy, 0, 0, 0, 0, 1], Rx = [1, 0, 0, 0, 0, cx, sx, 0, 0, -sx, cx, 0, 0, 0, 0, 1], Rz = [cr, sr, 0, 0, -sr, cr, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
     const ph0 = this.photo, pv = ph ? [ph0.center[0], ph0.center[1] - 0.12 * ph0.unit, 0] : this.head.m.pivot;
@@ -1001,7 +1006,7 @@ export class FaceFX {
     gl.depthMask(true); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
     gl.useProgram(p.p); gl.uniformMatrix4fv(u.M, false, mt.M); gl.uniformMatrix4fv(u.VP, false, mt.VP);
-    const az = (P.hdLAz ?? -35) * D2R, el = (P.hdLEl ?? 25) * D2R; gl.uniform3f(u.L, Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+    const pl = P.hdLMv ?? 26, az = ((P.hdLAz ?? -35) + pl * Math.sin(this.tt * 0.27)) * D2R, el = ((P.hdLEl ?? 25) + pl * 0.4 * Math.sin(this.tt * 0.19 + 1)) * D2R; gl.uniform3f(u.L, Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
     gl.uniform1f(u.zs, (P.hdDepth ?? 1) * (ph ? 1 : 1)); gl.uniform1f(u.puff, (P.hdPuff || 0) * 0.05); gl.uniform1f(u.sat, P.hdSat ?? 1); gl.uniform3fv(u.offL, offs[0]); gl.uniform3fv(u.offR, offs[1]); gl.uniform1f(u.isPh, ph ? 1 : 0);
     gl.uniform3fv(u.sideGain, hd.sideGain); gl.uniform3fv(u.backCol, hd.backCol); gl.uniform3fv(u.skin, hd.skin);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ph ? this.TP : hd.TF); gl.uniform1i(u.TF, 0);
@@ -1033,14 +1038,17 @@ export class FaceFX {
     gl.bindTexture(gl.TEXTURE_2D, this.TX); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); this.lin();
   }
   draw(P, W, H, t, dt, outT) {
-    const gl = this.gl, def = FX[P.hdFx], lv = P.lv || [0, 0, 0, 0];
+    const gl = this.gl, def = FX[P.hdFx], lv0 = P.lv || [0, 0, 0, 0];
     if (!def) return;
+    // envolventes propias: entran en el golpe y caen despacio, y empujan menos (el relieve respira, no salta)
+    const ev = this.ev ||= [0, 0, 0]; for (let i = 0; i < 3; i++) ev[i] += (lv0[i] - ev[i]) * (1 - Math.exp(-dt / (lv0[i] > ev[i] ? 0.03 : 0.38)));
+    const lv = [ev[0] * 0.6, ev[1] * 0.7, ev[2] * 0.7, lv0[3]]; (this.pu ||= new Pulso()).paso(t, lv0, P.fxSpeed ?? 1, P.fxBass ?? 1);
     const rel = this.head.fxPhotoRel || null; if (rel !== this.photo) this.setPhoto(rel);
     this.usePhoto = !!(this.head.fxUsePhoto && this.photo);
     if (this.id !== P.hdFx) { this.id = P.hdFx; this.sc = 0; this.st = 0; this.lastSP = Math.round(P.fxScene || 0); this.cv = null; this.ang = 0; if (this.F) this.clearFB(); this.txKey = null; }
     this.targets(W, H);
     const edge = lv[3] > 0.5 && this.k0 <= 0.5; this.k0 = lv[3];
-    this.kenv = Math.max(this.kenv * Math.exp(-dt * 6), edge ? Math.min(1, 0.4 + (P.fxKick ?? 1) * 0.6) : 0);
+    this.kenv = Math.max(this.kenv * Math.exp(-dt * 4.5), edge ? Math.min(1, 0.4 + (P.fxKick ?? 1) * 0.6) : 0);
     this.tt += dt * (P.fxSpeed ?? 1);
     this.scenes(def, P, dt, edge);
     const S = def.scenes[this.sc], mt = this.camera(P, def, S, W, H, dt, lv);
@@ -1080,7 +1088,7 @@ export class FaceFX {
       gl.uniform4f(u.V0, V.V0[0] * (P.fxSpeed ?? 1) * fr, V.V0[1] * fr, V.V0[2] > 0 ? dk : 0, V.V0[3]); gl.uniform4fv(u.V1, V.V1); gl.uniform4fv(u.V2, V.V2); gl.uniform4fv(u.V3, V.V3); }
     const k = S.k || [0, 0, 0, 0], amt = (P.fxAmt ?? 1) * (1 + lv[0] * (P.fxBass ?? 1) * 0.6), ph = this.usePhoto;
     gl.uniform2f(u.res, W, H); gl.uniform1f(u.t, this.tt); gl.uniform1f(u.px, Math.max(0.5, Math.min(W, H) / 1080)); gl.uniform1f(u.sv, S.v || 0); gl.uniform1f(u.st, this.st);
-    gl.uniform1f(u.amt, amt); gl.uniform1f(u.lines, P.fxLines ?? 1); gl.uniform1f(u.glitch, (P.fxGlitch ?? 1) * (1 + lv[2] * 0.3)); gl.uniform1f(u.vari, P.fxVar ?? 0.5); gl.uniform1f(u.spd, P.fxSpeed ?? 1);
+    gl.uniform1f(u.amt, amt); gl.uniform1f(u.lines, P.fxLines ?? 1); gl.uniform1f(u.glitch, (P.fxGlitch ?? 1) * (0.5 + 0.7 * this.kenv + lv[2] * 0.2));   // en reposo, la mitad; el golpe lo dispara gl.uniform1f(u.vari, P.fxVar ?? 0.5); gl.uniform1f(u.spd, P.fxSpeed ?? 1);
     gl.uniform1f(u.lo, lv[0]); gl.uniform1f(u.mi, lv[1]); gl.uniform1f(u.hi, lv[2]); gl.uniform1f(u.kick, lv[3]); gl.uniform1f(u.kenv, this.kenv * (P.fxKick ?? 1));
     gl.uniform1f(u.seed, (this.sc * 7.13) % 13); gl.uniform1f(u.txt, (P.fxText ?? 1) > 0.5 ? 1 : 0); gl.uniform1f(u.isPh, ph ? 1 : 0); gl.uniform4fv(u.K, k);
     const yT = ph ? 1 : this.head.m.yTop, yB = ph ? -1 : this.head.m.yBot; gl.uniform1f(u.yTop, yT); gl.uniform1f(u.yBot, yB);
@@ -1173,11 +1181,11 @@ export class FaceFX {
       const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); this.LT = { t, fb, w: W, h: H }; }
     const px = Math.max(0.5, Math.min(W, H) / 1080), sp = Math.max(2, V.sp * px / Math.max(0.35, P.fxLines ?? 1)), vert = V.vert ? 1 : 0, len = vert ? H : W, acr = vert ? W : H;
     const amt = (P.fxAmt ?? 1) * (1 + lv[0] * (P.fxBass ?? 1) * 0.6), D = V.D * H * amt, M = Math.max(32, Math.ceil(len / (3 * px))), j0 = -Math.ceil(D * 1.4 / sp) - 1, N = Math.ceil(acr / sp) - j0 + 2;
-    this.lph = ((this.lph || 0) + dt * (P.fxLSp ?? 0.4)) % 1e4;   // las líneas avanzan: separaciones por segundo
-    const u = this.pL.u; gl.bindFramebuffer(gl.FRAMEBUFFER, this.LT.fb); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    this.lph = ((this.lph || 0) + dt * (P.fxLSp ?? 0.4) * 0.5) % 1e4;   // las líneas avanzan: separaciones por segundo
+    const u = this.pL.u; gl.bindFramebuffer(gl.FRAMEBUFFER, this.LT.fb);  gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.useProgram(this.pL.p); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
     this.R.bind(0, this.G.t[0], u.G0); this.R.bind(1, this.G.t[1], u.G1);
-    gl.uniform2f(u.res, W, H); gl.uniform1f(u.M, M); gl.uniform1f(u.sp, sp); gl.uniform1f(u.ph, this.lph - Math.floor(this.lph)); gl.uniform1f(u.D, D); gl.uniform1f(u.j0, j0);
+    gl.uniform2f(u.res, W, H); gl.uniform1f(u.M, M); gl.uniform1f(u.sp, sp); gl.uniform1f(u.ph, this.lph - Math.floor(this.lph)); gl.uniform1f(u.D, D); gl.uniform1f(u.j0, j0); gl.uniform1f(u.lid, Math.floor(this.lph) - 400); gl.uniform1f(u.luz, (P.fxLuz ?? 1) * 1.7); gl.uniform1f(u.lf, this.pu.ph * 0.16 * (P.fxLuzV ?? 1));
     gl.uniform1f(u.wpx, Math.max(1, Math.round(V.w * px))); gl.uniform1f(u.bgA, V.bgA || 0); gl.uniform1f(u.t, this.tt); gl.uniform1f(u.lo, lv[0]); gl.uniform1f(u.kenv, this.kenv * (P.fxKick ?? 1));
     gl.uniform1f(u.colMode, V.col || 0); gl.uniform1f(u.vert, vert); gl.uniform1f(u.dash, (V.dash || 0) * px);
     for (const k of ['c1', 'c2', 'c3']) { const n = parseInt(V[k].slice(1), 16); gl.uniform3f(u[k], (n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255); }

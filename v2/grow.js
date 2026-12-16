@@ -4,6 +4,7 @@
 // Graves → troncos nuevos, medios → ramificación, agudos → raicillas finas, bombo → brote, volumen → velocidad.
 // Opcional: crecer sobre el relieve de la imagen (cámara, vídeo, foto) o calcar sus contornos.
 import { compile, FULLSCREEN_VS } from './depth.js';
+import { Pulso, VIAJA } from './luces.js';
 
 const VS_SEG = `#version 300 es
 precision highp float;
@@ -12,8 +13,8 @@ layout(location=1) in vec4 i0;                        // p0.xyz, r0
 layout(location=2) in vec4 i1;                        // p1.xyz, r1
 layout(location=3) in vec4 i2;                        // nacimiento, generación, color 0..1, semilla
 uniform mat4 VP; uniform vec2 res; uniform float t, growT, decay, fog, camD, foldA, thick, minPx;
-out float vSide; out float vA; out float vC; out float vGen;
-vec3 rotY(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z); }
+out float vSide; out float vA; out float vC; out float vGen; out float vL; uniform float ph, luz;
+` + VIAJA + `vec3 rotY(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z); }
 void main(){
   float age = t - i2.x, k = clamp(age / growT, 0.0, 1.0);
   vec3 p0 = rotY(i0.xyz, foldA), p1 = rotY(mix(i0.xyz, i1.xyz, k), foldA);
@@ -26,19 +27,21 @@ void main(){
   c.xy += n * corner.y * w / res * 2.0 * c.w;
   gl_Position = c;
   vSide = corner.y; vGen = i2.y; vC = i2.z;
+  // savia: cuentas de luz que recorren la rama en el orden en que creció; cada rama tiene las suyas
+  vL = luz <= 0.0 ? 0.0 : luz * viaja(floor(i2.w * 53.0) + i2.y * 7.0, fract(i2.x * 0.16 + i2.w), ph * 0.22, 3.0, 0.011);
   float fade = exp(-age * decay) * smoothstep(0.0, 0.05, age + 0.05);
   vA = fade * exp(-max(0.0, c.w - camD * 0.6) * fog) * clamp(px / minPx, 0.15, 1.0) * clamp(0.35 + px * 0.25, 0.35, 1.0) * (age < 0.0 ? 0.0 : 1.0);
 }`;
 const FS_SEG = `#version 300 es
 precision highp float;
-in float vSide; in float vA; in float vC; in float vGen;
+in float vSide; in float vA; in float vC; in float vGen; in float vL; uniform float luz;
 uniform vec3 pal[4]; uniform float glow, bright;
 out vec4 o;
 void main(){
   float x = abs(vSide); float core = exp(-x * x * 5.0), halo = exp(-x * x * 1.4) * glow;
   vec3 col = vC < 0.33 ? mix(pal[0], pal[1], vC * 3.0) : vC < 0.66 ? mix(pal[1], pal[2], (vC - 0.33) * 3.0) : mix(pal[2], pal[3], (vC - 0.66) * 3.0);
-  float a = (core + halo * 0.35) * vA * bright;
-  o = vec4(col * a, a);
+  float a = (core + halo * 0.35) * vA * bright * (luz > 0.0 ? 0.6 : 1.0), s = vL * vA * (core * 2.2 + halo * 0.9);
+  o = vec4(col * a + mix(col, vec3(1.0), 0.5) * s, a + s);
 }`;
 const FS_BG = `#version 300 es
 precision highp float;
@@ -253,8 +256,8 @@ export class Growth {
       const p = this.pS.u; gl.useProgram(this.pS.p);
       gl.uniformMatrix4fv(p.VP, false, VP); gl.uniform2f(p.res, W, H); gl.uniform1f(p.t, this.T); gl.uniform1f(p.growT, 0.12);
       gl.uniform1f(p.decay, (P.grDecay ?? 0.25) * 0.4); gl.uniform1f(p.fog, P.grFog ?? 0.35); gl.uniform1f(p.camD, Math.hypot(eye[0] - tgt[0], eye[1] - tgt[1], eye[2] - tgt[2]));
-      gl.uniform1f(p.thick, (P.grWidth ?? 1) * (1 + em * 0.9 + this.kv * 0.35)); gl.uniform1f(p.minPx, Math.max(0.6, W / 1400));
-      gl.uniform3fv(p.pal, new Float32Array(pal.slice(1).flat())); gl.uniform1f(p.glow, (P.grGlow ?? 1) * (1 + eh * 0.9)); gl.uniform1f(p.bright, (P.grBright ?? 1) * 0.7 * (1 + eb * 0.9 + this.kv * 0.7 + eh * 0.25) / Math.sqrt(Math.max(1, Math.round(P.grFolds || 1))));
+      gl.uniform1f(p.thick, (P.grWidth ?? 1) * (1 + em * 0.12 + this.kv * 0.08)); gl.uniform1f(p.minPx, Math.max(0.6, W / 1400)); (this.pu ||= new Pulso()).paso(t, lv, P.grLuzV ?? 1, 1); gl.uniform1f(p.ph, this.pu.ph); gl.uniform1f(p.luz, (P.grLuz ?? 1) * (1 + this.kv * 1.2 + eh * 0.5));
+      gl.uniform3fv(p.pal, new Float32Array(pal.slice(1).flat())); gl.uniform1f(p.glow, (P.grGlow ?? 1) * (1 + eh * 0.25)); gl.uniform1f(p.bright, (P.grBright ?? 1) * 0.7 * (1 + eb * 0.2 + this.kv * 0.2) / Math.sqrt(Math.max(1, Math.round(P.grFolds || 1))));
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
       gl.bindFramebuffer(gl.FRAMEBUFFER, outT ? outT.fb : null); gl.viewport(0, 0, W, H); gl.bindVertexArray(this.qv);
       const folds = Math.max(1, Math.round(P.grFolds || 1));

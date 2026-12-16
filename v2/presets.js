@@ -24,6 +24,8 @@ export const PARAMS = [
   { g: 'Color', k: 'hue', l: 'Tono', min: -180, max: 180, step: 1, u: '°' },
   { g: 'Color', k: 'temp', l: 'Temperatura (frío ↔ cálido)', min: -1, max: 1, step: 0.01 },
   { g: 'Color', k: 'gammaOut', l: 'Gamma', min: 0.4, max: 2.5, step: 0.01 },
+  { g: 'Luz que barre', k: 'barre', l: 'Luz que barre', min: 0, max: 1.5, step: 0.01 },
+  { g: 'Luz que barre', k: 'barreV', l: 'Velocidad de la luz', min: 0, max: 4, step: 0.01 },
   { g: 'Posprocesado', k: 'bgReal', l: 'Imagen real de fondo', min: 0, max: 1, step: 0.01 },
   { g: 'Posprocesado', k: 'bloom', l: 'Resplandor (bloom)', min: 0, max: 2, step: 0.01 },
   { g: 'Posprocesado', k: 'chroma', l: 'Aberración cromática', min: 0, max: 1, step: 0.01 },
@@ -62,7 +64,7 @@ export const TARGETS = [
   { k: 'sparkle', l: 'Chispas', r: 0.15 }, { k: 'cut', l: 'Recorte del fondo', r: 0.5 },
   { k: 'wave', l: 'Ondulación de la malla', r: 0.8 }, { k: 'jitter', l: 'Vibración', r: 0.8 }, { k: 'fov', l: 'Ángulo de cámara', r: 30 },
   { k: 'hue', l: 'Tono', r: 90 }, { k: 'saturation', l: 'Saturación', r: 1 }, { k: 'contrast', l: 'Contraste', r: 0.8 },
-  { k: 'bloom', l: 'Resplandor', r: 1.5 }, { k: 'chroma', l: 'Aberración cromática', r: 1 }, { k: 'strobe', l: 'Destello', r: 1 },
+  { k: 'barre', l: 'Luz que barre', r: 1 }, { k: 'bloom', l: 'Resplandor', r: 1.5 }, { k: 'chroma', l: 'Aberración cromática', r: 1 }, { k: 'strobe', l: 'Destello', r: 1 },
   { k: 'vignette', l: 'Viñeta', r: 0.6 }, { k: 'bgReal', l: 'Imagen real de fondo', r: 0.8 }, { k: 'master', l: 'Intensidad general', r: 0.5 },
   { k: 'flowForce', l: 'Fuerza del movimiento', r: 1.5 }, { k: 'vorticity', l: 'Remolinos del fluido', r: 0.6 }, { k: 'gravity', l: 'Gravedad', r: 1.5 },
   { k: 'cell', l: 'Tamaño de celda', r: 12 }, { k: 'scan', l: 'Líneas de fondo', r: 0.8 }, { k: 'edgeGlow', l: 'Brillo de contornos', r: 2 },
@@ -162,6 +164,8 @@ export const EVO_KEYS = ['hatch', 'htone', 'fold', 'colorize', 'rainbow', 'raste
 // disparos de glitch: se mantienen pulsados a mano o saltan solos con el golpe de bombo
 // VECTORS: mandos específicos de los visuales de líneas y partículas
 export const VEC_PARAMS = [
+  { g: 'Cuentas de luz', k: 'vLuz', l: 'Luz que viaja', min: 0, max: 2, d: 1 },
+  { g: 'Cuentas de luz', k: 'vLuzV', l: 'Velocidad de la luz', min: 0, max: 4, d: 1 },
   { g: 'Geometría', k: 'vCount', l: 'Nº de líneas', min: 2, max: 400, d: 40, step: 1 },
   { g: 'Geometría', k: 'vNodes', l: 'Nº de fuentes', min: 1, max: 16, d: 6, step: 1 },
   { g: 'Geometría', k: 'vSteps', l: 'Longitud', min: 20, max: 500, d: 240, step: 1 },
@@ -266,6 +270,8 @@ export const BODY_PARAMS = [
 // FLOR 3D: réplica de una red de POPs de TouchDesigner (transformación ponderada por un falloff animado)
 const FG = { s: 'Forma', f: 'Falloff (rampas animadas)', x: 'Transformación ponderada', r: 'Render y luz', c: 'Cámara', m: 'Movimiento y música' };
 export const FLOWER_PARAMS = [
+  { g: 'Savia', k: 'fLuz', l: 'Luz que viaja', min: 0, max: 2, d: 1 },
+  { g: 'Savia', k: 'fLuzV', l: 'Velocidad de la luz', min: 0, max: 4, d: 1 },
   { g: FG.s, k: 'fRes', l: 'Resolución', min: 48, max: 400, d: 240, step: 1 },
   { g: FG.s, k: 'fTwist', l: 'Torsión', min: -3, max: 3, d: 0.8 },
   { g: FG.s, k: 'fNoise', l: 'Ruido', min: 0, max: 0.5, d: 0.05 },
@@ -313,6 +319,8 @@ export const FLOWER_PARAMS = [
 // ESTRATOS: relieve de roca a ras de suelo (mapa de alturas + raymarching + sombras + profundidad de campo)
 const SG = { t: 'Terreno', c: 'Cámara', l: 'Luz', o: 'Óptica y calidad', m: 'Movimiento y música' };
 export const STRATA_PARAMS = [
+  { g: 'Luz en los filos', k: 'sLuz', l: 'Luz que viaja', min: 0, max: 2, d: 1 },
+  { g: 'Luz en los filos', k: 'sLuzV', l: 'Velocidad de la luz', min: 0, max: 4, d: 1 },
   { g: SG.t, k: 'sAmp', l: 'Altura', min: 0.2, max: 2, d: 0.9 },
   { g: SG.t, k: 'sFreq', l: 'Escala', min: 0.15, max: 2, d: 0.6 },
   { g: SG.t, k: 'sStretch', l: 'Estirar horiz.', min: 0.05, max: 1, d: 0.25 },
@@ -361,6 +369,8 @@ const XG = { f: 'Picos', s: 'Franjas', c: 'Cámara y luz', m: 'Música' };
 // SINTETIZADOR DE VÍDEO (synth.js): todos los mandos; d = valor por defecto
 const SYG = { e: 'Espacio', s: 'Forma', l: 'Líneas', m: 'Moiré', k: 'Llave', c: 'Color', f: 'Estela', a: 'Acabado', q: 'Química' };
 export const SYN_PARAMS = [
+  { g: 'Luces', k: 'syLuz', l: 'Luz que viaja', min: 0, max: 2, d: 1 },
+  { g: 'Luces', k: 'syLuzV', l: 'Velocidad de la luz', min: 0, max: 4, d: 1 },
   { g: SYG.e, k: 'sySpeed', l: 'Velocidad', min: 0, max: 3, d: 0.35 },
   { g: SYG.e, k: 'syZoom', l: 'Zoom', min: 0.2, max: 5, d: 1 },
   { g: SYG.e, k: 'syRot', l: 'Giro', min: -180, max: 180, d: 0 },
@@ -436,6 +446,8 @@ export const SY_PALS = {
   'Coral': ['#3050c0', '#e0e8ff', '#ffffff', '#ff2040', '#040818'],
 };
 export const SPECTRO_PARAMS = [
+  { g: 'Luz que sube', k: 'sxLuz', l: 'Luz que viaja', min: 0, max: 2, d: 1 },
+  { g: 'Luz que sube', k: 'sxLuzV', l: 'Velocidad de la luz', min: 0, max: 4, d: 1 },
   { g: XG.f, k: 'sxPeaks', l: 'Picos', min: 6, max: 64, d: 48, step: 1 },
   { g: XG.f, k: 'sxHeight', l: 'Altura', min: 0.3, max: 2, d: 1 },
   { g: XG.f, k: 'sxWidth', l: 'Anchura', min: 0.4, max: 2.5, d: 0.8 },
@@ -469,6 +481,8 @@ const SY = (n, pal, o, mod = {}) => { const c = SY_PALS[pal]; return { name: 'Si
 // FLUJO DE COLOR: retícula de puntos en crestas con bandas de color que fluyen + tela elástica (toques y cámara)
 const CG = { g: 'Retícula', r: 'Relieve', c: 'Flujo de color', w: 'Tela, toques y cámara', m: 'Música' };
 export const CFLOW_PARAMS = [
+  { g: 'Luces en las filas', k: 'cfLuz', l: 'Luz que viaja', min: 0, max: 2, d: 1 },
+  { g: 'Luces en las filas', k: 'cfLuzV', l: 'Velocidad de la luz', min: 0, max: 4, d: 1 },
   { g: CG.c, k: 'cfBands', l: 'Bandas', min: 1, max: 30, d: 6 },
   { g: CG.c, k: 'cfFlow', l: 'Velocidad', min: -1, max: 1, d: 0.08 },
   { g: CG.c, k: 'cfAngle', l: 'Dirección (°)', min: -90, max: 90, d: 0 },
@@ -510,10 +524,12 @@ export const CFLOW_PARAMS = [
 // CIRCUITO: la imagen dibujada con trazos luminosos sobre una rejilla, como un circuito o un laberinto vivo (réplica de reel)
 const RG = { e: 'Estructura', l: 'Luz', r: 'Raíces y contornos', t: 'Trazo y halo', c: 'Color', m: 'Música' };
 export const CIRC_PARAMS = [
+  { g: 'Electrones', k: 'crLuz', l: 'Luz que viaja', min: 0, max: 2, d: 1 },
+  { g: 'Electrones', k: 'crLuzV', l: 'Velocidad de la luz', min: 0, max: 4, d: 1 },
   { g: RG.e, k: 'crCells', l: 'Rejilla', min: 40, max: 300, d: 150, step: 1 },
   { g: RG.e, k: 'crDiag', l: 'Diagonales', min: 0, max: 1, d: 0.35 },
   { g: RG.e, k: 'crContour', l: 'Seguir contornos', min: 0, max: 2, d: 0.6 },
-  { g: RG.e, k: 'crBoil', l: 'Ebullición', min: 0, max: 1, d: 1 },
+  { g: RG.e, k: 'crBoil', l: 'Ebullición', min: 0, max: 1, d: 0.012 },
   { g: RG.e, k: 'crCont', l: 'Continuidad', min: 0, max: 1, d: 0.7 },
   { g: RG.e, k: 'crFine', l: 'Textura fina', min: 0, max: 1.5, d: 0 },
   { g: RG.l, k: 'crLo', l: 'Negro', min: 0, max: 0.7, d: 0.08 },
@@ -538,8 +554,8 @@ export const CIRC_PARAMS = [
   { g: RG.c, k: 'crHue', l: 'Tono (°)', min: -180, max: 180, d: 0 },
   { g: RG.c, k: 'crSat', l: 'Saturación', min: 0, max: 2, d: 1 },
   { g: RG.m, k: 'crBass', l: 'Graves→brillo', min: 0, max: 2, d: 0.6 },
-  { g: RG.m, k: 'crKick', l: 'Bombo→barajar', min: 0, max: 1, d: 0.7 },
-  { g: RG.m, k: 'crHigh', l: 'Agudos→ebullición', min: 0, max: 2, d: 0.5 },
+  { g: RG.m, k: 'crKick', l: 'Bombo→barajar', min: 0, max: 1, d: 0.05 },
+  { g: RG.m, k: 'crHigh', l: 'Agudos→ebullición', min: 0, max: 2, d: 0 },
 ];
 // MUNDOS: escenarios pixel con tus invitados, sus perros y tus objetos (y una sala de recreativa con mando)
 const WG = { e: 'Escena', p: 'Personajes', a: 'Ambiente y música' };
@@ -570,6 +586,8 @@ export const WORLD_PARAMS = [
 // MOSAICO LED: pantalla de LEDs con columnas de filamentos enredados y teselas de ondas (réplica de vídeo)
 const MG = { b: 'Bloques', f: 'Filamentos y destellos', c: 'Color', t: 'Teselas', l: 'LEDs', m: 'Cámara y música' };
 export const MOSAIC_PARAMS = [
+  { g: 'Luces que bajan', k: 'mzLuz', l: 'Luz que viaja', min: 0, max: 2, d: 1 },
+  { g: 'Luces que bajan', k: 'mzLuzV', l: 'Velocidad de la luz', min: 0, max: 4, d: 1 },
   { g: MG.b, k: 'mzUnits', l: 'Rejilla', min: 6, max: 40, d: 18, step: 1 },
   { g: MG.b, k: 'mzCols', l: 'Columnas', min: 0.05, max: 1, d: 0.22 },
   { g: MG.b, k: 'mzRows', l: 'Cortes horiz.', min: 0, max: 0.3, d: 0.03 },
@@ -735,6 +753,8 @@ export const PHYS_PARAMS = [
 // ROSTRO 3D: relieve de líneas extruidas sobre una foto o un clip corto capturado (rostro detectado a la distancia elegida)
 const FAG = { c: 'Captura', r: 'Relieve', k: 'Cámara 3D', a: 'Aspecto', s: 'Señal analógica', m: 'Música' };
 export const FACE_PARAMS = [
+  { g: 'Luz en las líneas', k: 'faLuz', l: 'Luz que viaja', min: 0, max: 2, d: 1 },
+  { g: 'Luz en las líneas', k: 'faLuzV', l: 'Velocidad de la luz', min: 0, max: 4, d: 1 },
   { g: FAG.c, k: 'faDist', l: 'Distancia (cm)', min: 30, max: 150, d: 60, step: 1 },
   { g: FAG.c, k: 'faTol', l: 'Margen (cm)', min: 3, max: 40, d: 12, step: 1 },
   { g: FAG.c, k: 'faDur', l: 'Duración clip (s)', min: 1, max: 6, d: 3 },
@@ -778,6 +798,8 @@ export const FACE_PARAMS = [
 // CRECIMIENTO: organismos que crecen con la música (graves, medios, agudos y bombo en vez de un piano)
 const GRG = { f: 'Forma', a: 'Aspecto', r: 'Respuesta a la música', s: 'Fuente y cámara' };
 export const GROW_PARAMS = [
+  { g: 'Savia', k: 'grLuz', l: 'Luz que viaja', min: 0, max: 2, d: 1 },
+  { g: 'Savia', k: 'grLuzV', l: 'Velocidad de la luz', min: 0, max: 4, d: 1 },
   { g: GRG.f, k: 'grSize', l: 'Tamaño', min: 4, max: 60, d: 22, step: 1 },
   { g: GRG.f, k: 'grDepth', l: 'Profundidad', min: 1, max: 12, d: 8, step: 1 },
   { g: GRG.f, k: 'grSpread', l: 'Detalles↔todo', min: 0, max: 1, d: 0.7 },
@@ -841,6 +863,7 @@ export const HEAD_PARAMS = [
   { g: HDG.g, k: 'hdY', l: 'Altura', min: -1, max: 1, d: 0 },
   { g: HDG.g, k: 'hdFov', l: 'Perspectiva', min: 12, max: 80, d: 30 },
   { g: HDG.l, k: 'hdLAz', l: 'Luz: lado', min: -180, max: 180, d: -35 },
+  { g: HDG.l, k: 'hdLMv', l: 'Luz que pasea (°)', min: 0, max: 90, d: 26 },
   { g: HDG.l, k: 'hdLEl', l: 'Luz: altura', min: -60, max: 85, d: 25 },
   { g: HDG.l, k: 'hdLight', l: 'Intensidad', min: 0, max: 2.5, d: 1 },
   { g: HDG.l, k: 'hdAmb', l: 'Ambiente', min: 0, max: 1, d: 0.25 },
@@ -878,6 +901,8 @@ export const HEAD_PARAMS = [
   { g: HDG.x, k: 'fxVar', l: 'Variación', min: 0, max: 1, d: 0.5 },
   { g: HDG.x, k: 'fxSpeed', l: 'Velocidad', min: 0, max: 3, d: 1 },
   { g: HDG.x, k: 'fxLSp', l: 'Velocidad de las líneas', min: -4, max: 4, d: 0.4 },
+  { g: HDG.x, k: 'fxLuz', l: 'Luz que viaja', min: 0, max: 2, d: 1 },
+  { g: HDG.x, k: 'fxLuzV', l: 'Velocidad de la luz', min: 0, max: 4, d: 1 },
   { g: HDG.x, k: 'fxScene', l: 'Escena', min: 0, max: 40, d: 0, step: 1 },
   { g: HDG.x, k: 'fxLen', l: 'Duración escenas', min: 0.25, max: 4, d: 1 },
   { g: HDG.x, k: 'fxAuto', l: 'Escenas solas', min: 0, max: 1, d: 1, step: 1 },
@@ -1003,6 +1028,8 @@ export const P3D_PARAMS = [
 import { RG_PALS as RG_PAL_LIST } from './anillos.js';
 const RGG = { l: 'Líneas concéntricas', c: 'Color', w: 'Partículas blancas', f: 'Forma y movimiento', a: 'Audio (fuerza de cada banda)' };
 export const RING_PARAMS = [
+  { g: 'Luces en los anillos', k: 'rgLuz', l: 'Luz que viaja', min: 0, max: 2, d: 1 },
+  { g: 'Luces en los anillos', k: 'rgLuzV', l: 'Velocidad de la luz', min: 0, max: 4, d: 1 },
   { g: RGG.l, k: 'rgRings', l: 'Nº de anillos', min: 3, max: 60, d: 26, step: 1 },
   { g: RGG.l, k: 'rgSpace', l: 'Reparto (dentro ↔ fuera)', min: 0.4, max: 3, d: 1 },
   { g: RGG.l, k: 'rgCore', l: 'Disco central', min: 0.05, max: 0.6, d: 0.16 },
@@ -1080,6 +1107,8 @@ export const SKEL_PARAMS = [
 // VECTOR 3D (vec3d.js): modelos 3D y fotos recortadas hechos de partículas vectoriales
 const V3G = { f: 'Forma de las partículas', c: 'Color', l: 'Luz y acabado', m: 'Giro y cámara', a: 'Movimiento (para la música)' };
 export const V3_PARAMS = [
+  { g: 'Luz que viaja', k: 'v3Luz', l: 'Luz que viaja', min: 0, max: 2, d: 1 },
+  { g: 'Luz que viaja', k: 'v3LuzV', l: 'Velocidad de la luz', min: 0, max: 4, d: 1 },
   { g: V3G.f, k: 'v3Rows', l: 'Filas', min: 16, max: 160, d: 64, step: 1 },
   { g: V3G.f, k: 'v3Duty', st: [0], l: 'Grosor de lámina', min: 0.05, max: 1, d: 0.55 },
   { g: V3G.f, k: 'v3Depth', st: [0, 1], l: 'Fondo de la pieza', min: 0, max: 0.4, d: 0.06 },
@@ -1180,6 +1209,8 @@ export const TT_PARAMS = [
 // FILAMENTOS (filamentos.js): hilos vectoriales vivos (reacción-difusión + corriente)
 const FLG = { m: 'Materia', c: 'Corriente', l: 'Línea y color', v: 'Cámara', a: 'Música' };
 export const FL_PARAMS = [
+  { g: 'Luz en los hilos', k: 'flLuz', l: 'Luz que viaja', min: 0, max: 2, d: 1 },
+  { g: 'Luz en los hilos', k: 'flLuzV', l: 'Velocidad de la luz', min: 0, max: 4, d: 1 },
   { g: FLG.m, k: 'flGrow', l: 'Velocidad de crecimiento', min: 1, max: 24, d: 12 },
   { g: FLG.m, k: 'flFill', l: 'Cuánto se llena', min: 0.2, max: 1, d: 0.7 },
   { g: FLG.m, k: 'flVoid', l: 'Huecos negros', min: 0, max: 1, d: 0.8 },
@@ -1214,6 +1245,8 @@ export const FL_PARAMS = [
 // MANOS (manos.js): las manos que ve la cámara, en rayos X o en líneas arcoíris
 const MNG = { m: 'Manos', l: 'Líneas y huesos', c: 'Poliedro', i: 'Imagen' };
 export const MN_PARAMS = [
+  { g: 'Luz en las líneas', k: 'mnLuz', l: 'Luz que viaja', min: 0, max: 2, d: 1 },
+  { g: 'Luz en las líneas', k: 'mnLuzV', l: 'Velocidad de la luz', min: 0, max: 4, d: 1 },
   { g: MNG.m, k: 'mnThick', l: 'Grosor de la mano', min: 0.6, max: 1.8, d: 1 },
   { g: MNG.m, k: 'mnArm', l: 'Antebrazo', min: 0.3, max: 5, d: 2.4 },
   { g: MNG.m, k: 'mnSmooth', l: 'Suavizado del movimiento', min: 0, max: 1, d: 0.4 },
@@ -1229,6 +1262,7 @@ export const MN_PARAMS = [
 // PARTÍCULAS3 (part3.js): sys = sistemas en los que actúa el mando
 const Q3G = { m: 'Movimiento', p: 'Partículas', f: 'Forma del sistema', c: 'Cámara', o: 'Óptica' };
 export const Q3_PARAMS = [
+  { g: 'Luz que viaja', k: 'q3Luz', l: 'Frente de luz', min: 0, max: 2, d: 1 },
   { g: Q3G.m, k: 'q3Speed', l: 'Velocidad', min: 0, max: 3, d: 1 },
   { g: Q3G.m, k: 'q3Flow', l: 'Fuerza de la corriente', min: 0, max: 3, d: 1, sys: [0, 5, 7, 8, 9] },
   { g: Q3G.m, k: 'q3Form', l: 'Forma', min: 0, max: 1, d: 0.5 },
@@ -1317,7 +1351,7 @@ const BASE = {
   trail: 0.35, expl: 0, swirl: 0, edge: 0.6, cut: 0.06, gamma: 1, near: 0, far: 0, smooth: 0.55, sharp: 0.6,
   cell: 10, scan: 0, edgeGlow: 0,
   fov: 40, wave: 0, waveFreq: 3, jitter: 0, contrast: 1, saturation: 1, hue: 0, temp: 0, gammaOut: 1,
-  black: 0, bloom: 0.3, chroma: 0, vignette: 0.3, grain: 0, kaleido: 0, strobe: 0, invert: 0, master: 1, blend: 'add', bgReal: 0,
+  barre: 0, barreV: 1, black: 0, bloom: 0.3, chroma: 0, vignette: 0.3, grain: 0, kaleido: 0, strobe: 0, invert: 0, master: 1, blend: 'add', bgReal: 0,
   flowForce: 1, vorticity: 0.4, persist: 0.7, life: 3, follow: 0.8, gravity: 0,
   mesa: false, keyOn: true, tbar: 1, bgColor: '', auto: {},
 };
@@ -1370,7 +1404,7 @@ Object.assign(BASE, { rgPal: 'Medusa', rgPat: 0, rgWMode: 1, rgABass: 1, rgAMid:
 Object.assign(BASE, { skStyle: 0, skBg: 1, skAcc: 0, skHands: true, skLabels: true, skGame: false, skAuto: true, skMode: 0, skAura: 1, skCoolFx: 0, skCoolPfx: 1 });
 Object.assign(BASE, { p3Mode: 0, p3Render: 0, p3Shape: 0, p3ColorBy: 0, p3Auto: false, p3MorphKick: false, p3Bg: '#000000' });
 // cámara con los graves (temblor y zoom leves de toda la imagen): aparte de lo que la música hace a cada efecto
-Object.assign(BASE, { camShake: 0.28, camZoom: 0.32 });
+Object.assign(BASE, { camShake: 0.06, camZoom: 0.13 });   // casi todo quieto: la cámara solo acompaña (antes 0,28 y 0,32: se movía la pantalla entera en cada golpe)
 export const DEFAULTS = BASE;
 // base de los presets de efectos de vídeo de Cara 3D: la cámara la ponen las escenas (sin giro continuo)
 const FXB = { ...BASE, view: 'head', hdMode: 'foto', hdSpin: 0, hdSwing: 0, hdTilt: 0, hdSway: 0.6, hdKick: 0 };
@@ -1510,7 +1544,7 @@ export const FACTORY = [
   ...[['Anillos medusa', { rgPal: 'Medusa', rgWMode: 1, rgRings: 30, rgSpace: 1.9, rgCore: 0.17, rgCoreN: 0.18, rgScale: 0.74, rgThick: 0.5, rgNetA: 0.08, rgNetB: 0.0, rgWhite: 230, rgWob: 0.45, rgTwist: 0.2, rgTurb: 0.55, rgEcc: 0.15, rgStreak: 0.45, rgABass: 1, rgAMid: 2, rgAHigh: 5 }],
     ['Anillos pavo real', { rgPal: 'Pavo real', rgWMode: 0, rgRings: 34, rgSpace: 1.0, rgCore: 0.3, rgCoreN: 0.22, rgThick: 0.3, rgNetA: 0.6, rgNetB: 0.22, rgWhite: 170, rgWob: 0.3, rgEcc: 0.6, rgTurb: 0.3, rgStreak: 0.05, rgABass: 1, rgAMid: 2, rgAHigh: 6 }],
     ['Anillos red medusa', { rgPal: 'Medusa', rgWMode: 0, rgRings: 34, rgSpace: 1.3, rgCore: 0.2, rgCoreN: 0.16, rgThick: 0.3, rgNetA: 0.6, rgNetB: 0.22, rgWhite: 190, rgWob: 0.35, rgEcc: 0.5, rgTurb: 0.35, rgStreak: 0.05, rgABass: 7, rgAMid: 2, rgAHigh: 12 }],
-    ['Anillos en espiral', { rgPal: 'Coral', rgPat: 3, rgWMode: 3, rgRings: 28, rgSpace: 1.2, rgTwist: 1.6, rgSpin: 0.35, rgNetA: 0.25, rgNetB: 0.15, rgWhite: 260, rgWRate: 1.4, rgTrail: 0.4, rgStreak: 0.5, rgABass: 4, rgAMid: 3, rgAHigh: 9 }],
+    ['Anillos en espiral', { rgPal: 'Coral', rgPat: 3, rgWMode: 3, rgRings: 28, rgSpace: 1.2, rgTwist: 1.6, rgSpin: 0.8, rgNetA: 0.25, rgNetB: 0.15, rgWhite: 260, rgWRate: 1.4, rgTrail: 0.5, rgStreak: 0.9, rgABass: 4, rgAMid: 3, rgAHigh: 9 }],
     ['Anillos mitosis', { rgPal: 'Ácido', rgPat: 1, rgWMode: 4, rgRings: 22, rgSplit: 0.8, rgLobes: 0, rgLobA: 0.2, rgNetA: 0.35, rgNetB: 0.3, rgWhite: 160, rgTurb: 0.35, rgTension: 0.9, rgScale: 0.62, rgABass: 1, rgAMid: 11, rgAHigh: 6 }],
   ].map(([n, o]) => ({ name: 'Mesa · ' + n, ...BASE, view: 'rings', mesa: true, palette: (RG_PAL_LIST[o.rgPal] || RG_PAL_LIST.Medusa).slice(0, 5), bloom: 0.22, vignette: 0.08, grain: 0,
     scanl: 0, mask: 0, curve: 0, conv: 0, flicker: 0, bleed: 0, ring: 0, halo: 0.12, bgTex: 0, beam: 0.3, keyOn: false, ...o })),
@@ -1522,10 +1556,10 @@ export const FACTORY = [
   { name: 'Long · Rosa mono', ...BASE, view: 'long', lmPal: 'Rosa mono', lmPaint: 4, lmFlat: 0.5, lmMosh: 1.4, bloom: 0.2, vignette: 0.2 },
   { name: 'Long · Limpio', ...BASE, view: 'long', lmGrade: 0.2, lmPaint: 0, lmFlat: 0, lmDrop: 0.25, lmMosh: 0.6, lmTint: 0.4, bloom: 0.1, vignette: 0.1 },
   // CARA 3D (tu cabeza en 3D a partir de dos fotos; también sirve de fuente para todos los efectos)
-  { name: 'Cara · Avatar', ...BASE, view: 'head', hdMode: 'foto', bloom: 0.15, vignette: 0.2 },
+  { name: 'Cara · Avatar', ...BASE, view: 'head', hdMode: 'foto', hdSpin: 9, hdSwing: 42, hdRelight: 0.8, hdAmb: 0.12, hdLMv: 60, bloom: 0.15, vignette: 0.2 },
   { name: 'Cara · Escaneo', ...BASE, view: 'head', hdMode: 'scan', hdPal: 'Escáner', hdSpin: 14, hdSwing: 32, hdRelight: 0.35, hdTilt: 2, bloom: 0.2, vignette: 0.15 },
-  { name: 'Cara · Escultura', ...BASE, view: 'head', hdMode: 'liso', hdPal: 'Mármol', hdLight: 1.15, hdSpec: 0.25, hdRim: 0.3, bloom: 0.15, vignette: 0.25 },
-  { name: 'Cara · Holograma', ...BASE, view: 'head', hdMode: 'iris', hdPal: 'Holograma', hdWire: 0.35, hdWireN: 50, hdRim: 1.4, bloom: 0.5, vignette: 0.2 },
+  { name: 'Cara · Escultura', ...BASE, view: 'head', hdMode: 'liso', hdPal: 'Mármol', hdSpin: 7, hdSwing: 36, hdAmb: 0.04, hdLAz: -60, hdLMv: 70, hdLight: 1.15, hdSpec: 0.25, hdRim: 0.3, bloom: 0.15, vignette: 0.25 },
+  { name: 'Cara · Holograma', ...BASE, view: 'head', hdMode: 'iris', hdPal: 'Holograma', hdSpin: 8, hdSwing: 45, hdAmb: 0.08, hdLight: 0.75, hdWire: 0.35, hdWireN: 50, hdRim: 1.2, hdLMv: 45, bloom: 0.5, vignette: 0.2 },
   { name: 'Cara · Esqueletos', ...BASE, view: 'skel', skCoolFx: 0, skStyle: 0, skBg: 1, skDim: 0.6, skTrail: 0.25, bloom: 0.25, vignette: 0.15 },
   { name: 'Cara · Esqueletos neón', ...BASE, view: 'skel', skCoolFx: 2, skStyle: 1, skBg: 2, skTrail: 0.6, skGlow: 1.3, skLabels: false, bloom: 0.7, vignette: 0.2, palette: PALETTES.Magenta },
   { name: 'Cara · Esqueletos de huesos', ...BASE, view: 'skel', skCoolFx: 0, skStyle: 2, skBg: 1, skDim: 0.75, skGlow: 0.8, skLabels: false, skTrail: 0, bloom: 0.2, vignette: 0.35 },
@@ -1549,10 +1583,10 @@ export const FACTORY = [
   { name: 'Cara · Foto de grupo', ...BASE, view: 'skel', skStyle: 3, skBg: 0, skGame: true, skMode: 13, skLabels: false, skTrail: 0, skAcc: 8, bloom: 0.15, vignette: 0.1 },
   { name: 'Cara · Pintores de luz', ...BASE, view: 'skel', skStyle: 1, skBg: 2, skGame: true, skMode: 14, skLabels: false, skTrail: 0, bloom: 0.8, vignette: 0.15 },
   { name: 'Cara · Fiesta automática', ...BASE, view: 'skel', skStyle: 1, skBg: 1, skDim: 0.45, skGame: true, skMode: 15, skLabels: false, skTrail: 0.3, skAura: 1, bloom: 0.45, vignette: 0.15, palette: PALETTES.Magenta },
-  { name: 'Cara · Topografía', ...BASE, view: 'head', hdMode: 'bands', hdPal: 'Neón', hdBands: 20, hdRim: 0.8, bloom: 0.4, vignette: 0.2 },
-  { name: 'Cara · Alambre', ...BASE, view: 'head', hdMode: 'liso', hdPal: 'Fósforo', hdLight: 0.12, hdAmb: 0.02, hdSpec: 0, hdRim: 0.4, hdWire: 1, hdWireN: 36, bloom: 0.5, vignette: 0.2 },
+  { name: 'Cara · Topografía', ...BASE, view: 'head', hdMode: 'bands', hdPal: 'Neón', hdSpin: 8, hdSwing: 45, hdBands: 20, hdRim: 0.8, bloom: 0.4, vignette: 0.2 },
+  { name: 'Cara · Alambre', ...BASE, view: 'head', hdMode: 'liso', hdPal: 'Fósforo', hdLight: 0.12, hdAmb: 0.02, hdSpec: 0, hdRim: 0.4, hdSpin: 8, hdSwing: 45, hdLMv: 60, hdWire: 1, hdWireN: 36, bloom: 0.5, vignette: 0.2 },
   { name: 'Cara · Busto de cristal', ...BASE, view: 'head', hdMode: 'busto', hdPal: 'Busto', hdGlass: 1, hdYaw: -34, hdSwing: 10, hdSpin: 7, hdTilt: 7, hdSway: 0.5, hdZoom: 1.2, hdY: 0.7, hdFov: 26, hdLAz: -42, hdLEl: 14, hdLight: 1.15, hdAmb: 0.3, hdRim: 1.2, hdSpec: 0.6, bloom: 0.25, vignette: 0.35, grain: 0.05 },
-  { name: 'Cara · Oro', ...BASE, view: 'head', hdMode: 'liso', hdPal: 'Oro', hdSpec: 1.3, hdGloss: 0.85, hdRim: 0.6, hdLight: 1.2, bloom: 0.35, vignette: 0.25 },
+  { name: 'Cara · Oro', ...BASE, view: 'head', hdMode: 'liso', hdPal: 'Oro', hdSpin: 7, hdSwing: 40, hdAmb: 0.03, hdLMv: 75, hdSpec: 1.5, hdGloss: 0.85, hdRim: 0.5, hdLight: 0.95, bloom: 0.35, vignette: 0.25 },
   // efectos de vídeo: cada uno reproduce un vídeo de referencia (escenas incluidas) con la cabeza 3D o la foto fija
   // CARA LÍNEAS: líneas de relieve vectoriales (nítidas, sin emborronar) con estela; girar dos dedos = velocidad de las líneas
   { name: 'Cara · Líneas · Llama', ...FXB, hdFx: 'lnFlame', hdSwing: 6, fxLSp: 0.5, bloom: 0.2, vignette: 0.1 },
@@ -1629,7 +1663,7 @@ export const FACTORY = [
   // SINTETIZADOR DE VÍDEO: interferencias lentas y finas sacadas de 20 vídeos de síntesis analógica
   SY('Cortina azul', 'Medianoche', { syGest: { h2: 'syKey', p3: 'syLines' }, syShade: 0.3, syLines: 150, syLAng: 0, syLDepth: 9, syLSharp: 0.9, syAx: 0.2, syAy: 0.7, syFy: 2.2, syAn: 1.1, syNs: 2.5, syKey: 0.05, syKeySoft: 0.08, syOut: 0.05, syColS: 0.9, syWarp: 0.25, syFringe: 0.25, sySpeed: 0.3 }, { syKey: [1, -0.2] }),
   SY('Tierra', 'Tierra', { syGest: { h2: 'syFold', p3: 'syLines' }, syLines: 130, syLDepth: 4, syLSharp: 0.7, syLAmt: 0.65, syAx: 0.3, syAy: 0.9, syFy: 3, syAn: 1.2, syNs: 1.6, syFold: 1.4, syColS: 1.2, syFb: 0.55, syFbMode: 0, syFbZoom: 1.006, syWarp: 0.5, syGamma: 1.3, sySpeed: 0.25 }),
-  SY('Anillos de oro', 'Oro', { syGest: { h2: 'syMoDf', p3: 'syLines' }, syHue: 0.0, syShade: 0.8, syBg: '#2e2812', syLines: 230, syLAng: 0, syMo: 1, syMoAng: 90, syMoDf: 0, syLDepth: 2, syLSharp: 0.5, syAx: 0.9, syFx: 0.35, syAy: 0, syAr: 0.8, syFr: 0.9, syKey: 0.35, syKeySoft: 0.05, syOut: 0.8, syOutL: 1, syLAmt: 0.1, syEdge: 1.1, syColS: 0.2, syFringe: 0.8, sySpeed: 0.25 }),
+  SY('Anillos de oro', 'Oro', { syGest: { h2: 'syMoDf', p3: 'syLines' }, syHue: 0.0, syShade: 0.8, syBg: '#2e2812', syLines: 230, syLAng: 0, syMo: 1, syMoAng: 90, syMoDf: 0, syLDepth: 2, syLSharp: 0.5, syAx: 0.9, syFx: 0.35, syAy: 0, syAr: 0.8, syFr: 0.9, syKey: 0.35, syKeySoft: 0.05, syOut: 0.8, syOutL: 1, syLAmt: 0.1, syEdge: 1.1, syColS: 0.2, syFringe: 0.8, sySpeed: 0.25, syBright: 0.6, bloom: 0.15 }),
   SY('Abanicos', 'Fuego', { syGest: { h2: 'syLDepth', p3: 'syFb' }, syShade: 0.2, syLines: 70, syLAng: 30, syLDepth: 18, syLSharp: 0.95, syAx: 0.5, syFx: 0.6, syAy: 0.3, syAr: 0.6, syFr: 0.7, syKey: 0.15, syKeySoft: 0.1, syOut: 0, syColS: 1.6, syFb: 0.3, syFbMode: 1, syFbX: 0.4, syFringe: 0.5, sySpeed: 0.3 }),
   SY('Cristal', 'Cristal', { syGest: { h2: 'syFold', p3: 'syFb' }, syMirX: 1, syMirY: 1, syLAmt: 0, syAx: 0.6, syFx: 0.8, syAy: 0.6, syFy: 0.9, syAr: 0.7, syFr: 1.3, syFold: 0.8, syColS: 0.6, syWarp: 0.3, syFb: 0.85, syFbMode: 0, sySat: 1.3, syGamma: 1.1, sySpeed: 0.2, bloom: 0.5 }),
   SY('Perspectiva', 'Plata', { syGest: { h2: 'sySkew', p3: 'syLines' }, syLines: 210, syLAng: 0, syLDepth: 16, syLSharp: 0.9, syMirX: 1, syAx: 1, syFx: 0.25, syAy: 0.6, syFy: 0.25, sySkew: 1.2, syFold: 0.8, syColS: 0.4, syFringe: 0.45, syGrain: 0.06, sySpeed: 0.25 }),
@@ -1699,7 +1733,7 @@ export const FACTORY = [
     m2oFreq: 14, m2oSync: 0.5, m2oOff: 0.15, m2oRot: 0.6, m2auto: 0.8, m2autoKick: true, mods: [{ t: 'm2oFreq', s: 'low', a: 10 }] },
   { name: 'M2 · Luma key sobre oscilador', ...BASE, view: 'camera', mesa2: true, m2src: 2, m2mode: 2, m2t: 1, m2kthr: 0.3, m2ksoft: 0.06, m2oFreq: 6, m2oSync: 0.4, m2oOff: 0.22, m2oRot: 0.8,
     ntsc: true, nTape: 1, nHead: 0.3, nRing: 0.4, mods: [{ t: 'm2oFreq', s: 'low', a: 8 }, { t: 'nHead', s: 'kick', a: 0.6 }] },
-  { name: 'M2 · Túnel Waaave', ...BASE, view: 'camera', mesa2: true, m2t: 0, w1amt: 0.85, w1del: 0, w1zoom: 1.06, w1rot: 0.04, w1hue: 0.03, w1sat: 1.08, w1bri: 0.98,
+  { name: 'M2 · Túnel Waaave', ...BASE, view: 'camera', mesa2: true, m2t: 0, w1amt: 0.7, w1del: 0, w1zoom: 1.06, w1rot: 0.04, w1hue: 0.03, w1sat: 1.08, w1bri: 0.98,
     w2amt: 0.4, w2del: 1, w2zoom: 0.96, w2rot: -0.02, w2hue: -0.05, wmode: 1, wthr: 0.55, mods: [{ t: 'w1rot', s: 'mid', a: 0.08 }, { t: 'w1hue', s: 'high', a: 0.15 }] },
   { name: 'M2 · Eco de 2 segundos', ...BASE, view: 'camera', mesa2: true, w2amt: 0.55, w2del: 2, w2zoom: 1, w2hue: 0.25, w2sat: 1.3, wmode: 0, w1amt: 0.3, w1del: 0.5, w1hue: -0.15, w1zoom: 1.0,
     mods: [{ t: 'w2amt', s: 'low', a: 0.25 }] },
@@ -1710,9 +1744,9 @@ export const FACTORY = [
   { name: 'M2 · Retardo en cinta', ...BASE, view: 'camera', mesa2: true, w2amt: 0.5, w2del: 1.5, w2hue: 0.1, wmode: 3, ntsc: true, nTape: 3, nTrack: 0.5, nHead: 0.7, nEdge: 1,
     mods: [{ t: 'w2amt', s: 'low', a: 0.3 }, { t: 'nTrack', s: 'kick', a: 0.4 }] },
   // VECTORS (líneas, campos y partículas simples)
-  { name: 'Vec · Cubo erosionado', ...BASE, view: 'vec', vmode: 'erode', palette: PALETTES.Blanco, vBg: '#000000', vCount: 46, vScale: 1, vGrow: 14, vRot: 0.6, vDotSize: 1.4, vBright: 1, bloom: 0.3, vignette: 0.35,
+  { name: 'Vec · Cubo erosionado', ...BASE, view: 'vec', vmode: 'erode', palette: PALETTES.Blanco, vBg: '#000000', vCount: 46, vScale: 1, vGrow: 14, vRot: 0.25, vDotSize: 2.1, vBright: 1, bloom: 0.3, vignette: 0.35,
     mods: [{ t: 'vRot', s: 'mid', a: 0.25 }, { t: 'vBright', s: 'kick', a: 0.3 }] },
-  { name: 'Vec · Venas', ...BASE, view: 'vec', vmode: 'veins', palette: ['#000000', '#3a0a1a', '#d8336e', '#c9c9c9'], vBg: '#000000', vCount: 70, vNodes: 3, vGrow: 10, vRot: 0.4, vDotSize: 1.3, bloom: 0.35, vignette: 0.3, vAutoSeed: false,
+  { name: 'Vec · Venas', ...BASE, view: 'vec', vmode: 'veins', palette: ['#000000', '#3a0a1a', '#d8336e', '#ffd2e2'], vBg: '#000000', vCount: 70, vNodes: 7, vGrow: 16, vRot: 0.25, vDotSize: 1.3, bloom: 0.35, vignette: 0.3, vAutoSeed: false,
     mods: [{ t: 'vBright', s: 'mid', a: 0.35 }, { t: 'vRot', s: 'low', a: 0.2 }] },
   { name: 'Vec · Red celular', ...BASE, view: 'vec', vmode: 'cells', palette: PALETTES.Blanco, vBg: '#000000', vScale: 1, vCam: 1, vGrow: 20, vSpeed: 0.5, vBright: 1, bloom: 0.25, vignette: 0.2,
     mods: [{ t: 'vBright', s: 'high', a: 0.3 }, { t: 'vScale', s: 'low', a: 0.15 }] },
@@ -1746,13 +1780,13 @@ export const FACTORY = [
   { name: 'Mundo · Skyline synthwave', ...BASE, view: 'world', wWorld: 'skyline', wMusic: 1.3, bloom: 0.1, vignette: 0.1 },
   // CIRCUITO (la imagen como un circuito de trazos luminosos que hierve)
   { name: 'Circuito · Cobre', ...BASE, view: 'circ', crCells: 200, crWidth: 1.4, crGlow: 1.5, crWhite: 0.4, crDiag: 0.6, crTrunk: 0.2, crHi: 0.8, crContour: 0.3, bloom: 0, vignette: 0.12 },
-  { name: 'Circuito · Fósforo', ...BASE, view: 'circ', crPal: 'Fósforo', crBoil: 0.06, crTrail: 0.86, crDiag: 0.15, crGlow: 0.8, crWhite: 0.45, crWidth: 0.8, crRoots: 0.3, crFine: 0.15, bloom: 0, grain: 0.04 },
-  { name: 'Circuito · Placa base', ...BASE, view: 'circ', crPal: 'Oro', crCells: 90, crDiag: 0.55, crContour: 1.2, crBoil: 0.03, crPads: 0.6, crWidth: 1.5, crGlow: 0.5, crWhite: 0.3, crRoots: 0.4, crFine: 0, crTrail: 0, crKick: 0.25, bloom: 0 },
-  { name: 'Circuito · Relámpago', ...BASE, view: 'circ', crPal: 'Hielo', crRoots: 1.6, crRootLen: 1.6, crBranch: 1.6, crDensity: 0.55, crDiag: 0.8, crGlow: 1.6, crGlowR: 1.4, crTrail: 0.25, crWhite: 0.75, crFine: 0.2, bloom: 0 },
-  { name: 'Circuito · Laberinto neón', ...BASE, view: 'circ', crPal: 'Neón', crCol: 2, crCells: 70, crDiag: 0, crContour: 1.5, crBoil: 0.02, crWidth: 1.4, crGlow: 0.9, crFine: 0, crRoots: 0, crDensity: 1.3, crKick: 0.35, bloom: 0 },
-  { name: 'Circuito · Raíces de luz', ...BASE, view: 'circ', crPal: 'Oro', crTrunk: 0.7, crRoots: 1.1, crDiag: 0.9, crBoil: 0.25, crTrail: 0.5, crGlow: 1.2, crFine: 0.3, bloom: 0 },
-  { name: 'Circuito · Color real', ...BASE, view: 'circ', crCol: 1, crCells: 190, crFine: 0.7, crBoil: 0.6, crGlow: 0.8, crWhite: 0.3, crDensity: 1.2, bloom: 0 },
-  { name: 'Circuito · Curvas de nivel', ...BASE, view: 'circ', crPal: 'Tiza', crIso: 7, crIsoSm: 0.8, crDensity: 0.35, crBoil: 0.1, crRoots: 0, crFine: 0, crGlow: 0.6, crWhite: 0.5, bloom: 0 },
+  { name: 'Circuito · Fósforo', ...BASE, view: 'circ', crPal: 'Fósforo', crBoil: 0.02, crTrail: 0.86, crDiag: 0.15, crGlow: 0.8, crWhite: 0.45, crWidth: 0.8, crRoots: 0.3, crFine: 0.15, bloom: 0, grain: 0.04 },
+  { name: 'Circuito · Placa base', ...BASE, view: 'circ', crPal: 'Oro', crCells: 90, crDiag: 0.55, crContour: 1.2, crBoil: 0.003, crPads: 0.6, crWidth: 1.5, crGlow: 0.5, crWhite: 0.3, crRoots: 0.4, crFine: 0, crTrail: 0, crKick: 0.04, bloom: 0 },
+  { name: 'Circuito · Relámpago', ...BASE, view: 'circ', crPal: 'Hielo', crBoil: 0.1, crKick: 0.45, crLuz: 0.7, crRoots: 1.6, crRootLen: 1.6, crBranch: 1.6, crDensity: 0.55, crDiag: 0.8, crGlow: 1.6, crGlowR: 1.4, crTrail: 0.25, crWhite: 0.75, crFine: 0.2, bloom: 0 },
+  { name: 'Circuito · Laberinto neón', ...BASE, view: 'circ', crPal: 'Neón', crCol: 2, crCells: 70, crDiag: 0, crContour: 1.5, crBoil: 0.002, crWidth: 1.4, crGlow: 0.9, crFine: 0, crRoots: 0, crDensity: 1.3, crKick: 0.03, bloom: 0 },
+  { name: 'Circuito · Raíces de luz', ...BASE, view: 'circ', crPal: 'Oro', crTrunk: 0.7, crRoots: 1.1, crDiag: 0.9, crBoil: 0.02, crTrail: 0.5, crGlow: 1.2, crFine: 0.3, bloom: 0 },
+  { name: 'Circuito · Color real', ...BASE, view: 'circ', crCol: 1, crCells: 190, crFine: 0.25, crBoil: 0.02, crGlow: 0.8, crWhite: 0.3, crDensity: 1.2, bloom: 0 },
+  { name: 'Circuito · Curvas de nivel', ...BASE, view: 'circ', crPal: 'Tiza', crIso: 7, crIsoSm: 0.8, crDensity: 0.35, crBoil: 0.006, crRoots: 0, crFine: 0, crGlow: 0.6, crWhite: 0.5, bloom: 0 },
   // PARTÍCULAS 3D (Visuales 2): estilo TouchDesigner, simulación en la tarjeta gráfica
   ...[
     ['Humo curl', 'Hielo', { p3Mode: 0, p3Count: 4, p3Turb: 1.2, p3NScale: 0.55, p3Life: 7, p3Size: 0.9, p3Bloom: 0.9, p3Trail: 0.6, p3ColorBy: 0, p3Orbit: 0.1 }],
@@ -1851,6 +1885,20 @@ export const FACTORY = [
       mods: [{ t: 'v3Push', s: 'low', a: 0.35 }, { t: 'v3Hue', s: 'mid', a: 0.25 }, { t: 'v3Tone', s: 'high', a: 0.4 }, { t: 'v3Expl', s: 'kick', a: 0.14 }] }],
   ].map(([n, o]) => ({ name: 'Vector 3D · ' + n, ...BASE, view: 'v3d', vignette: 0, grain: 0, chroma: 0, ...o })),
 ];
+
+// LA RECETA (ver ARTE.md): casi todo quieto y una sola cosa en marcha, la luz. Los motores con caminos llevan sus propias luces viajeras
+// (luces.js); los que parten de una imagen o una superficie usan el frente de luz del posprocesado («barre»). Y en todos, la música
+// empuja la luz con toda su fuerza y la forma con menos de la mitad: si la forma salta en cada golpe, el ojo no descansa.
+const BARRE = { cloud: 0.7, depth: 0.7, sculpt: 0.6, kinect: 0.65, voxel: 0.7, dash: 0.6, liquid: 0.5, lines: 0.9, code: 0.6, fluid: 0.35, particles: 0.4, dots: 0.7, camera: 0.5, body: 0.4, phys: 0.55, long: 0.3, synth: 0.4, world: 0.18, dio: 0.2 };
+const ES_LUZ = /bright|bloom|glow|spark|halo|sweep|luz|light|barre|rim|edges$|edge$|tone|flare|gain|q3break/i, ROTO = ['tear', 'sync', 'roll', 'tracking', 'dropout', 'stutter', 'jitter'];
+for (const p of FACTORY) { if (p.view === 'techo' || p.hdFx === 'coche') continue; const v = p.view || 'cloud';
+  if (BARRE[v] && !p.barre) p.barre = BARRE[v];
+  if (p.mods) p.mods = p.mods.map(m => ES_LUZ.test(m.t) ? m : { ...m, a: +(m.a * 0.45).toFixed(3) });
+  if (p.barre > 0.25 && (p.mods || []).length < 3) p.mods = [...(p.mods || []), { t: 'barre', s: 'low', a: 0.3 }];
+  if (p.orbitAmp) p.orbitAmp *= 0.6; if (p.orbitSpeed) p.orbitSpeed *= 0.7;
+  if (v === 'p3d') p.p3Bloom = (p.p3Bloom ?? P3D_PARAMS.find(q => q.k === 'p3Bloom').d) * 0.55;   // el halo, pegado a la partícula: el fondo se queda negro
+  // mesa: el fallo de la señal, de fondo bajito (el golpe ya lo dispara), menos nieve y los fondos planos con caída hacia el negro
+  if (p.mesa && v === 'camera') { for (const k of ROTO) if (p[k]) p[k] *= 0.6; if (p.bgNoise) p.bgNoise *= 0.5; if (p.snow) p.snow *= 0.6; p.vignette = Math.max(p.vignette || 0, 0.62); } }
 
 // parámetros propios de cada efecto que la música puede mover (los registra la app: recorrido = medio rango, con límites)
 export const MOD_INFO = new Map();

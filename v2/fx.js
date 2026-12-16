@@ -15,6 +15,7 @@ float luma(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
 `;
 
 // ---------- efectos a pantalla completa ----------
+import { VIAJA } from './luces.js';
 export const FS_FX = HEAD + COMMON + `
 uniform sampler2D A; uniform vec2 res; uniform vec2 gsz; uniform float t; uniform vec4 fit; uniform int mode;
 uniform vec4 lv; uniform float cell, amt, cut, sparkle, flow, expl, bright, realMix, detail, scan, edgeGlow, exposure, wave, waveFreq, jitter;
@@ -127,9 +128,10 @@ void main(){
 
 // ---------- líneas tipo Rutt-Etra (gl.LINES) ----------
 export const VS_LINES = HEAD + COMMON + `
-uniform int rows, segs; uniform mat4 mvp; uniform float sep, lumAmt, cut, aspect, scan, edgeGlow, realMix, expl, t, bright, wave, waveFreq, jitter;
+uniform int rows, segs; uniform mat4 mvp; uniform float sep, lumAmt, cut, aspect, scan, edgeGlow, realMix, expl, t, bright, wave, waveFreq, jitter, luz, lph;
 uniform vec4 lv;
 out vec3 vCol; out float vA;
+${VIAJA}
 void main(){
   int id = gl_VertexID; int row = id / (2 * segs); int seg = (id / 2) % segs; int e = id % 2;
   float x = (float(seg + e) + 0.5) / float(segs + 1); float y = (float(row) + 0.5) / float(rows);
@@ -146,7 +148,8 @@ void main(){
   gl_Position = mvp * vec4(pos, 1.0);
   vec3 col = mix(palette(p) * (0.35 + 1.2 * l), c * 1.3, realMix);
   col *= 1.0 + edgeGlow * min(g * 25.0, 3.0);
-  vCol = col * bright * mix(scan * 0.35, 1.0, on); vA = max(on, scan);
+  float lz = luz <= 0.0 ? 0.0 : luz * viaja(float(row), row % 2 == 0 ? x : 1.0 - x, lph, 2.0, 0.008);   // luces que recorren cada línea
+  vCol = (col * (luz > 0.0 ? 0.6 : 1.0) + mix(col / max(0.2, max(col.r, max(col.g, col.b))), vec3(1.0), 0.4) * lz * 2.2) * bright * mix(scan * 0.35, 1.0, on); vA = max(on, scan);
 }`;
 export const FS_LINES = HEAD + `
 in vec3 vCol; in float vA; out vec4 o;

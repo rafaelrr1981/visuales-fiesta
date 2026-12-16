@@ -9,6 +9,7 @@
 //    trazos de velocidad, puntos y cruces; estelas por realimentación.
 //  · Graves, medios y agudos se asignan en el preset a cualquiera de doce acciones.
 import { compile, FULLSCREEN_VS } from './depth.js';
+import { Pulso, VIAJA } from './luces.js';
 
 const hexc = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 // paletas del centro al borde (medidas en los fotogramas de los vídeos)
@@ -84,11 +85,13 @@ vec3 colorOf(float i, vec4 s, vec4 r){
   if (pat < 0.5 || pat > 4.5) u = u > 1.0 ? fract(u) : u; else u = abs(fract(u * 0.5) * 2.0 - 1.0) * 0.999;
   return palAt(u) * (0.82 + 0.3 * h21(vec2(i, 1.7))); }
 vec4 P(float i){ return texelFetch(ST, idx(i), 0); }`;
-const VS_DOT = VS_COMMON + `
-out vec3 vc; out float va;
+const VS_DOT = VS_COMMON + VIAJA + `
+uniform float lph, luz; out vec3 vc; out float va;
 void main(){ float i = float(gl_VertexID); vec4 s = P(i), r = texelFetch(RS, idx(i), 0);
-  vc = colorOf(i, s, r) * glow; va = i < N ? 1.0 : 0.0;
-  gl_Position = vec4(s.xy * fit, 0.0, 1.0); gl_PointSize = max(1.0, dot_ * px * (0.75 + 0.5 * h21(vec2(i, 9.3)))); }`;
+  // cada punto con su tamaño y su brillo; por cada anillo corren luces a distinta velocidad
+  float q = h21(vec2(i, 9.3)), lz = luz <= 0.0 ? 0.0 : luz * viaja(r.z + 3.0, fract(r.y / 6.2832), lph * (mod(r.z, 2.0) < 0.5 ? 1.0 : -1.0) + 500.0, 3.0, 0.012); vec3 c = colorOf(i, s, r) * glow;
+  vc = c * (0.45 + 0.8 * q * q) + mix(c / max(0.2, max(c.r, max(c.g, c.b))), vec3(1.0), 0.45) * lz * 1.2; va = i < N ? 1.0 : 0.0;
+  gl_Position = vec4(s.xy * fit, 0.0, 1.0); gl_PointSize = max(1.0, dot_ * px * (0.6 + 0.9 * q * q * q + 0.9 * min(lz, 1.3))); }`;
 const FS_DOT = `#version 300 es
 precision highp float;
 in vec3 vc; in float va; out vec4 o;
@@ -262,20 +265,20 @@ export class Anillos {
   audio(P, lv, dt) {
     const a2 = { scale: (P.rgScale ?? 0.86), wob: P.rgWob ?? 0.35, turb: P.rgTurb ?? 0.4, spin: P.rgSpin ?? 0.15, rep: P.rgWRep ?? 1, repR: 0.075 * (P.rgHole ?? 1), glow: P.rgGlow ?? 1, net: 1, lobA: (P.rgLobA ?? 0.18), lobes: P.rgLobes ?? 0, wJit: 0, spawn: false, burst: 0, pulse: 0, kick: 0, cyc: 0 };
     const bands = [[lv[0], P.rgABass ?? 1, P.rgABassK ?? 1], [lv[1], P.rgAMid ?? 2, P.rgAMidK ?? 1], [lv[2], P.rgAHigh ?? 12, P.rgAHighK ?? 1]];
-    bands.forEach(([v0, act, k], b) => { const v = Math.min(1.5, (v0 || 0) * k), e = this.env[b] = Math.max(v, this.env[b] * Math.exp(-dt * 5)), up = v > 0.55 && this.edge[b] <= 0.55; this.edge[b] = v;
+    bands.forEach(([v0, act, k], b) => { const v = Math.min(1.5, (v0 || 0) * k), e = this.env[b] = Math.max(v, this.env[b] * Math.exp(-dt * 3)), up = v > 0.55 && this.edge[b] <= 0.55; this.edge[b] = v;
       switch (Math.round(act)) {
-        case 1: a2.scale *= 1 + 0.16 * e; a2.pulse += e; break;
-        case 2: a2.wob += 0.55 * e; break;
-        case 3: a2.turb += 1.8 * e; break;
-        case 4: a2.spin += 2.2 * e; break;
+        case 1: a2.scale *= 1 + 0.035 * e; a2.pulse += e * 0.35; break;
+        case 2: a2.wob += 0.14 * e; break;
+        case 3: a2.turb += 0.5 * e; break;
+        case 4: a2.spin += 0.35 * e; break;
         case 5: if (up) a2.spawn = true; a2.burst += e * 0.3; break;
-        case 6: a2.repR *= 1 + 1.3 * e; a2.rep *= 1 + e; break;
+        case 6: a2.repR *= 1 + 0.45 * e; a2.rep *= 1 + 0.5 * e; break;
         case 7: if (up) this.kickV = Math.max(this.kickV, 0.6 + 0.6 * Math.min(1, v)); break;
-        case 8: a2.glow *= 1 + 1.4 * e; break;
+        case 8: a2.glow *= 1 + 0.4 * e; break;
         case 9: a2.cyc += e * 0.5; break;
-        case 10: a2.net += 1.6 * e; break;
-        case 11: a2.lobA += 0.35 * e; if (!(a2.lobes >= 0.5)) a2.lobes = 4; break;
-        case 12: a2.wJit += 1.6 * e; break;
+        case 10: a2.net += 0.6 * e; break;
+        case 11: a2.lobA += 0.09 * e; if (!(a2.lobes >= 0.5)) a2.lobes = 4; break;
+        case 12: a2.wJit += 0.25 * e; break;
       } });
     this.kickV *= Math.exp(-dt * 7); a2.kick = this.kickV;
     return a2;
@@ -284,7 +287,7 @@ export class Anillos {
     const gl = this.gl, lv = P.lv || [0, 0, 0, 0], dt = Math.min(0.05, Math.max(0.001, t - (this.lt ?? t - 0.016))); this.lt = t;
     this.layout(P); this.targets(W, H);
     const a2 = this.audio(P, lv, dt);
-    this.tt += dt; this.rot += a2.spin * dt; this.cyc += ((P.rgCycle ?? 0.04) + a2.cyc) * dt;
+    this.tt += dt; this.rot += a2.spin * 0.6 * dt; (this.pu ||= new Pulso()).paso(this.tt, lv, P.rgLuzV ?? 1, 1); this.cyc += ((P.rgCycle ?? 0.04) + a2.cyc) * dt;
     this.whites(P, dt, this.tt, a2);
     gl.bindTexture(gl.TEXTURE_2D, this.WT); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, WMAX, 1, gl.RGBA, gl.FLOAT, this.wd);
     // simulación (2 pasos por fotograma)
@@ -314,7 +317,7 @@ export class Anillos {
     const common = p => { const v = p.u; gl.useProgram(p.p); this.R.bind(0, this.st[this.cur].t, v.ST); this.R.bind(1, this.RS, v.RS); this.R.bind(2, this.NB, v.NB);
       gl.uniform2f(v.fit, fit[0], fit[1]); gl.uniform1f(v.t, this.tt); gl.uniform1f(v.N, this.N); gl.uniform1f(v.dot_, (P.rgDot ?? 1.6) * 1.5); gl.uniform1f(v.px, px);
       gl.uniform1f(v.pat, Math.round(P.rgPat ?? 0)); gl.uniform1f(v.cyc, this.cyc); gl.uniform1f(v.glow, a2.glow); gl.uniform3fv(v.pal, pal); gl.uniform1f(v.scale, a2.scale);
-      gl.uniform1f(v.net0, Math.min(1, (P.rgNetA ?? 0.4) * a2.net)); gl.uniform1f(v.net1, Math.min(1, (P.rgNetB ?? 0.3) * a2.net)); gl.uniform1f(v.netL, P.rgNetL ?? 1.6); gl.uniform1f(v.streak, P.rgStreak ?? 0.3); };
+      gl.uniform1f(v.net0, Math.min(1, (P.rgNetA ?? 0.4) * a2.net)); gl.uniform1f(v.net1, Math.min(1, (P.rgNetB ?? 0.3) * a2.net)); gl.uniform1f(v.netL, P.rgNetL ?? 1.6); gl.uniform1f(v.streak, P.rgStreak ?? 0.3); if (v.luz) { gl.uniform1f(v.luz, (P.rgLuz ?? 1) * (1 + Math.exp(-this.pu.r * 3))); gl.uniform1f(v.lph, (this.pu.ph * 0.14) % 400); } };
     if ((P.rgNetA ?? 0.4) + (P.rgNetB ?? 0.3) > 0.01) { common(this.pNet); gl.drawArrays(gl.LINES, 0, this.N * 4); }
     if ((P.rgStreak ?? 0.3) > 0.01) { common(this.pStk); gl.drawArrays(gl.LINES, 0, this.N * 2); }
     common(this.pDot); gl.drawArrays(gl.POINTS, 0, this.N);

@@ -1382,7 +1382,7 @@ $('sens').oninput = () => { audio.sens = +$('sens').value; $('sensv').textConten
 // ---------- música → movimiento: en cualquier efecto, cada banda (graves, medios, agudos, golpe) mueve el parámetro que
 // elijas de ese efecto o del acabado de imagen. El mismo editor aparece en la pestaña de cada efecto y en Audio
 const MOD_SKIP = new Set(['sxPeaks', 'sxSeed', 'sxWidth', 'wSeed', 'wGrid', 'wCharScale', 'wObjScale', 'wLocals', 'wWorld', 'crCells', 'grFolds', 'lmLen', 'lmVar', 'fxScene', 'fxAuto', 'fxBeat', 'fxText', 'v3Rows', 'v3Asp', 'v3Warp', 'v3Spk', 'v3SpkR', 'v3SpkZ', 'flRes']);   // los que obligan a recalcular el modelo entero no van con la música
-const MOD_IMG = ['bright', 'black', 'hue', 'saturation', 'contrast', 'bloom', 'chroma', 'strobe', 'vignette', 'master'];
+const MOD_IMG = ['barre', 'bright', 'black', 'hue', 'saturation', 'contrast', 'bloom', 'chroma', 'strobe', 'vignette', 'master'];
 function famParams(p = cur) { return famAll(p).filter(q => !MOD_SKIP.has(q.k) && activa(q.k, p, MESA_K)); }
 const MESA_K = new Set(MESA_PARAMS.map(q => q.k)); activosDef(DEFAULTS);
 function famAll(p = cur) { const f = famOf(p); let L = { 'Nube 3D': CLOUD_PARAMS, 'Mesa': MESA_PARAMS, 'Mesa 2': MESA2_PARAMS, 'Vectors': VEC_PARAMS, 'Cuerpo': BODY_PARAMS, 'Flor 3D': FLOWER_PARAMS,
@@ -1695,7 +1695,7 @@ gest.freeHold = () => gestOn && snapOn && !!curSpec().xy1;   // con el menú de 
 // Se recuerda el último ajuste elegido en cada familia. Con los menús ocultos no sale nada en pantalla (los dedos siguen mandando).
 var snapOn = store.get('snapMenu', true);
 var snapSel = store.get('snapSel', {}) || {};
-const SNAP_IMG = ['black', 'contrast', 'saturation', 'hue', 'temp', 'bloom', 'vignette', 'chroma'];
+const SNAP_IMG = ['barre', 'black', 'contrast', 'saturation', 'hue', 'temp', 'bloom', 'vignette', 'chroma'];
 const PIMG = Object.fromEntries(PARAMS.filter(q => SNAP_IMG.includes(q.k)).map(q => [q.k, q]));
 const SNAP_STEP = 30;   // alto de cada fila, igual que en el CSS
 const snapFam = () => isSkel(cur) ? 'Esqueletos' : famOf(cur);

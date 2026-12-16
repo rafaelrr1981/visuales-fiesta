@@ -215,7 +215,7 @@ export class P3DB {
     // paleta y luces
     const pal = P.palette || ['#00f0ff', '#2f74ff', '#ff3df0', '#ffffff'], top = hexRGB(pal[3 % pal.length]).map(v => v + (1 - v) * 0.35);
     const rp = [hexRGB(pal[1 % pal.length]), hexRGB(pal[2 % pal.length]), hexRGB(pal[3 % pal.length]), top].map(srgb2lin);
-    const li = 14 * (1 + lv[0] * mu) * 0.08, c1 = srgb2lin(hexRGB(pal[1 % pal.length])), c2 = srgb2lin(hexRGB(pal[2 % pal.length]));
+    const li = 14 * (1 + lv[0] * mu * 0.35) * 0.08, c1 = srgb2lin(hexRGB(pal[1 % pal.length])), c2 = srgb2lin(hexRGB(pal[2 % pal.length]));
     const bright = (P.p3Bright ?? 1) * (rk >= 2 ? 1 : Math.min(1.6, Math.max(0.22, Math.sqrt(32768 / Math.max(1, this.N)))));
     const vals = [
       ...S.c, S.s, ...touch, ...(this.bpos || [0, 0, 0]), this.bseed || 0, ...rp[0], 0, ...rp[1], 0, ...rp[2], 0, ...rp[3], 0,
@@ -235,7 +235,7 @@ export class P3DB {
     // posprocesado
     const pp = this.pipe, ip = pp.imageProcessing;
     pp.bloomWeight = Math.min(2, (P.p3Bloom ?? 0.8) * 0.85); pp.bloomKernel = 40 + (P.p3BloomR ?? 0.4) * 140; ip.exposure = P.p3Exp ?? 1; ip.contrast = P.p3bContrast ?? 1.15;
-    pp.chromaticAberration.aberrationAmount = (P.p3bCA ?? 0.6) * 12 * (1 + lv[0] * mu * 1.2); pp.chromaticAberration.radialIntensity = 1.6;   // casi nada en el centro, más en los bordes y con el bombo
+    pp.chromaticAberration.aberrationAmount = (P.p3bCA ?? 0.6) * 12 * (1 + lv[0] * mu * 0.4); pp.chromaticAberration.radialIntensity = 1.6;   // casi nada en el centro, más en los bordes y con el bombo
     pp.grain.intensity = (P.p3bGrain ?? 0.4) * 9; pp.grain.animated = true; ip.vignetteWeight = (P.p3bVign ?? 0.6) * 3; ip.vignetteStretch = 0.2;
     pp.sharpen.edgeAmount = P.p3bSharp ?? 0.3; pp.sharpen.colorAmount = 1;
     if (!ip.colorCurves) ip.colorCurves = new ColorCurves(); ip.colorCurvesEnabled = true; ip.colorCurves.globalSaturation = ((P.p3bSat ?? 1.1) - 1) * 100;

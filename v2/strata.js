@@ -6,6 +6,7 @@
 //     en las normales, brillo especular y niebla;
 //  3) profundidad de campo física (círculo de confusión por píxel, bokeh de 32 muestras, opcionalmente anamórfico).
 import { compile, FULLSCREEN_VS } from './depth.js';
+import { Pulso, VIAJA } from './luces.js';
 
 const HEAD = `#version 300 es
 precision highp float; precision highp int;
@@ -48,8 +49,8 @@ void main(){
   o = vec4(h * amp - c * 0.06 * amp, c, ph, 1.0);
 }`;
 // ---------- 2) raymarching con sombras ----------
-const FS_M = HEAD + NOISE + `
-uniform sampler2D H; uniform vec2 res; uniform vec3 ro, fw, rt, up; uniform float tx, ty, cx, cz, X0, Z1, tFar;
+const FS_M = HEAD + NOISE + VIAJA + `
+uniform float ph, luz; uniform sampler2D H; uniform vec2 res; uniform vec3 ro, fw, rt, up; uniform float tx, ty, cx, cz, X0, Z1, tFar;
 uniform vec3 L, tint, bgCol; uniform float shHard, lightI, amb, spec, expo, fog, grain, grainF, steps, edgeK, t;
 out vec4 o;
 float hAt(vec2 xz){ vec2 u = vec2((xz.x - cx) / (2.0 * X0) + 0.5, (xz.y - cz) / Z1);
@@ -80,6 +81,9 @@ void main(){
   float dif = max(dot(n, L), 0.0) * sh;
   float sp = pow(max(dot(reflect(-L, n), -rd), 0.0), 24.0) * spec * sh;
   vec3 col = tint * (alb * (dif * lightI + amb * (0.4 + 0.6 * n.y))) + sp * tint;
+  // luces que recorren el filo de cada estrato, cada una a su velocidad: la roca no se mueve
+  if (luz > 0.0) { float zz = p.z * 1.6, zf = fract(zz), fl = smoothstep(0.86, 0.985, hd.b) * (1.0 - hd.g) * smoothstep(0.0, 0.3, zf) * smoothstep(1.0, 0.7, zf), nv = floor(p.y * 7.0), zg = floor(zz);
+    float b = viaja(nv + zg * 13.0 + 50.0, fract(p.x * 0.16 + nv * 0.37), ph, 2.0, 0.008); col = col * 0.9 + mix(tint, vec3(1.0), 0.35) * b * fl * luz * 2.6; }
   col = mix(bgCol, col, exp(-fog * tt * tt * 0.02));
   o = vec4(col * expo, tt);
 }`;
@@ -121,9 +125,9 @@ export class Strata {
     const lv = P.lv || [0, 0, 0, 0], edge = lv[3] > 0.5 && this.kick <= 0.5; this.kick = lv[3];
     if (edge) { this.flash = 1; if (P.sKickLvl) this.lvl = (this.lvl + 1) % 3; } this.flash = Math.max(0, this.flash - dt * 4);
     const evo = P.sEvo ?? 0.4, ev = (f, ph) => Math.sin(t * f + ph) * evo;
-    this.cx += dt * (P.sTruck ?? 0.12) * (1 + lv[1] * (P.sMid ?? 1));
+    this.cx += dt * (P.sTruck ?? 0.12) * 0.45 * (1 + 0.4 * lv[1] * (P.sMid ?? 1)); (this.pu ||= new Pulso()).paso(t, lv, P.sLuzV ?? 1, P.sBass ?? 1);
     this.cz += dt * (P.sDolly ?? 0);
-    this.tm += dt * (P.sMorph ?? 0.05);
+    this.tm += dt * (P.sMorph ?? 0.05) * 0.2;
     const gl0 = gl; gl0.disable(gl.BLEND); gl0.disable(gl.DEPTH_TEST);
     const q = P.sQual ?? 0.6, X0 = 7, Z1 = 12;
     // 1) mapa de alturas
@@ -131,7 +135,7 @@ export class Strata {
     { const u = this.pH.u; gl.useProgram(this.pH.p);
       gl.uniform2f(u.hres, hw, hh); gl.uniform1f(u.cx, this.cx); gl.uniform1f(u.cz, this.cz); gl.uniform1f(u.X0, X0); gl.uniform1f(u.Z1, Z1); gl.uniform1f(u.tm, this.tm);
       gl.uniform1f(u.seed, (P.sSeed || 0) * 13.7);
-      gl.uniform1f(u.amp, (P.sAmp ?? 0.9) * (1 + lv[0] * (P.sBass ?? 1) * 0.5)); gl.uniform1f(u.freq, (P.sFreq ?? 0.6) * (1 + ev(0.07, 1) * 0.15));
+      gl.uniform1f(u.amp, (P.sAmp ?? 0.9) * (1 + lv[0] * (P.sBass ?? 1) * 0.05)); gl.uniform1f(u.freq, (P.sFreq ?? 0.6) * (1 + ev(0.07, 1) * 0.15));
       gl.uniform1f(u.stretch, (P.sStretch ?? 0.25) * (1 + ev(0.05, 2) * 0.3)); gl.uniform1f(u.rough, P.sRough ?? 0.55); gl.uniform1i(u.oct, Math.round(P.sOct ?? 6));
       const lvls = (P.sLevels ?? 9) * [1, 1.6, 0.6][this.lvl] * (1 + ev(0.04, 3) * 0.25);
       gl.uniform1f(u.levels, lvls); gl.uniform1f(u.sharp, P.sSharp ?? 0.75); gl.uniform1f(u.crack, P.sCrack ?? 0.4); gl.uniform1f(u.crackW, P.sCrackW ?? 0.05);
@@ -148,16 +152,16 @@ export class Strata {
     if (up[1] < 0) up = up.map(v => -v);
     if (roll) { const c = Math.cos(roll), s = Math.sin(roll), r2 = rt.map((v, i) => v * c + up[i] * s), u2 = up.map((v, i) => v * c - rt[i] * s); rt = r2; up = u2; }
     const fov = (P.sFov ?? 38) * Math.PI / 180, ty = Math.tan(fov / 2), tx = ty * mw / mh;
-    const az = (P.sLAz ?? 25) * Math.PI / 180 + ev(0.03, 4) * 0.4, el = (P.sLEl ?? 26) * Math.PI / 180;
+    const az = (P.sLAz ?? 25) * Math.PI / 180 + 0.75 * Math.sin(t * 0.13) * (P.sLuz ?? 1) + ev(0.03, 4) * 0.4, el = (P.sLEl ?? 26) * Math.PI / 180 * (1 + 0.25 * Math.sin(t * 0.09 + 1));   // el sol pasea: las sombras se arrastran
     const Ld = [Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)];
     { const u = this.pM.u; gl.useProgram(this.pM.p); R.bind(0, Hm.t, u.H);
       gl.uniform2f(u.res, mw, mh); gl.uniform3f(u.ro, this.cx, camH, this.cz - 0.2); gl.uniform3fv(u.fw, fw); gl.uniform3fv(u.rt, rt); gl.uniform3fv(u.up, up);
       gl.uniform1f(u.tx, tx); gl.uniform1f(u.ty, ty); gl.uniform1f(u.cx, this.cx); gl.uniform1f(u.cz, this.cz); gl.uniform1f(u.X0, X0); gl.uniform1f(u.Z1, Z1); gl.uniform1f(u.tFar, Z1);
       gl.uniform3fv(u.L, Ld); gl.uniform3fv(u.tint, hexc(P.sTint || '#ffffff')); gl.uniform3fv(u.bgCol, hexc(P.sBg || '#000000'));
-      gl.uniform1f(u.shHard, P.sShadow ?? 24); gl.uniform1f(u.lightI, (P.sLight ?? 2) * (1 + this.flash * (P.sKick ?? 1) * 0.6)); gl.uniform1f(u.amb, P.sAmb ?? 0.08);
+      gl.uniform1f(u.shHard, P.sShadow ?? 24); gl.uniform1f(u.lightI, (P.sLight ?? 2) * (1 + this.flash * (P.sKick ?? 1) * 0.15)); gl.uniform1f(u.amb, P.sAmb ?? 0.08);
       gl.uniform1f(u.spec, P.sSpec ?? 0.25); gl.uniform1f(u.expo, P.sExpo ?? 1); gl.uniform1f(u.fog, P.sFog ?? 0.35);
-      gl.uniform1f(u.grain, (P.sGrain ?? 0.6) * (1 + lv[2] * (P.sHigh ?? 1))); gl.uniform1f(u.grainF, P.sGrainF ?? 42); gl.uniform1f(u.steps, Math.round(100 + 140 * q));
-      gl.uniform1f(u.edgeK, P.sEdge ?? 0.5); gl.uniform1f(u.t, t);
+      gl.uniform1f(u.grain, (P.sGrain ?? 0.6) * (1 + 0.2 * lv[2] * (P.sHigh ?? 1))); gl.uniform1f(u.grainF, P.sGrainF ?? 42); gl.uniform1f(u.steps, Math.round(100 + 140 * q));
+      gl.uniform1f(u.edgeK, P.sEdge ?? 0.5); gl.uniform1f(u.ph, this.pu.ph * 0.12); gl.uniform1f(u.luz, (P.sLuz ?? 1) * (1 + 1.2 * this.flash)); gl.uniform1f(u.t, t);
       R.quad(this.pM, M, mw, mh); }
     // 3) profundidad de campo → salida
     { const u = this.pD.u; gl.useProgram(this.pD.p); R.bind(0, M.t, u.C);

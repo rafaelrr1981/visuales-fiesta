@@ -26,14 +26,16 @@ import { Filamentos } from './filamentos.js';
 import { Techotree } from './techotree.js';
 import { Manos } from './manos.js';
 import { Part3 } from './part3.js';
+import { Pulso, BARRE_GL, VIAJA } from './luces.js';
 import { FS_FX, VS_LINES, FS_LINES, VS_VOX, FS_VOX, FS_SCAN, makeGlyphAtlas } from './fx.js';
 // efectos que se dibujan solos, sin cámara ni vídeo: la única lista (aquí, en el bucle de app.js y en el director)
 export const SOLOS = new Set(['head', 'world', 'spectro', 'synth', 'p3d', 'dio', 'rings', 'v3d', 'fil', 'techo', 'manos', 'part3']);
 const FS_POST = `#version 300 es
 precision highp float;
 uniform sampler2D O; uniform sampler2D V; uniform vec2 res; uniform float t; uniform vec4 fit; uniform float mirror, bgReal;
-uniform vec4 cam, cam2; uniform vec2 dir; uniform float contrast, sat, hue, temp, gammaOut, bloom, chroma, vignette, grain, strobe, invert, kaleido, master, black;
+uniform vec4 cam, cam2, bar; uniform vec2 dir; uniform float contrast, sat, hue, temp, gammaOut, bloom, chroma, vignette, grain, strobe, invert, kaleido, master, black;
 out vec4 o;
+${BARRE_GL}
 float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 vec3 samp(vec2 uv){
   vec2 d = (uv - 0.5) * chroma * 0.012;
@@ -56,6 +58,7 @@ void main(){
     c = 1.0 - (1.0 - c) * (1.0 - cam);
   }
   if (bloom > 0.0) c += (textureLod(O, uv, 2.0).rgb * 0.5 + textureLod(O, uv, 4.0).rgb * 0.8 + textureLod(O, uv, 6.0).rgb) * bloom * 0.45;
+  c = barre(c, uv, res, bar);   // luz que barre (luces.js)
   float y = dot(c, vec3(0.299, 0.587, 0.114));
   // tono (rotación en YIQ)
   if (hue != 0.0) { float I = dot(c, vec3(0.596, -0.274, -0.322)), Q = dot(c, vec3(0.211, -0.523, 0.312));
@@ -72,6 +75,8 @@ void main(){
   c += (h2(gl_FragCoord.xy + fract(t) * 100.0) - 0.5) * grain * 0.25;
   c = mix(c, vec3(1.0), clamp(strobe, 0.0, 1.0));
   c = mix(c, 1.0 - c, invert);
+  // lo que pasa de 1 tira a blanco poco a poco conservando el tono, en vez de quemar cada canal por su cuenta
+  { float m = max(c.r, max(c.g, c.b)); if (m > 1.0) c = mix(c / m, vec3(1.0), clamp((m - 1.0) * 0.45, 0.0, 0.85)); }
   o = vec4(clamp(c, 0.0, 1.0) * master, 1.0);
 }`;
 const FS_FUNDE = `#version 300 es
@@ -179,9 +184,10 @@ void main(){ vec2 uv = gl_FragCoord.xy / 224.0; o = vec4(sgn * texture(S, uv).r,
 
 const VS_POINTS = HEAD + `
 uniform sampler2D G; uniform sampler2D V; uniform ivec2 grid; uniform mat4 mvp;
-uniform float sep, psize, cut, edge, expl, time, aspect, realMix, detail, sparkle, bright, fog, viewH, mirror, swirl, wave, waveFreq, jitter;
+uniform float sep, psize, cut, edge, expl, time, aspect, realMix, detail, sparkle, bright, fog, viewH, mirror, swirl, wave, waveFreq, jitter, luz, lph;
 uniform vec3 pal[4];
 out vec3 vCol; out float vA;
+${VIAJA}
 float h1(float n){ return fract(sin(n * 12.9898) * 43758.5453); }
 vec3 h3(float n){ return vec3(h1(n), h1(n + 17.31), h1(n + 41.7)); }
 vec3 palette(float t){ t = clamp(t, 0.0, 1.0) * 3.0;
@@ -203,13 +209,15 @@ void main(){
   if (jitter > 0.0) pos += (h3(float(id) + floor(time * 30.0)) - 0.5) * jitter * 0.06;
   if (swirl != 0.0) { float a = swirl * (1.0 - p) * 2.0; float cs = cos(a), sn = sin(a); pos.xy = mat2(cs, -sn, sn, cs) * pos.xy; }
   gl_Position = mvp * vec4(pos, 1.0);
-  gl_PointSize = clamp(psize * viewH / 900.0 * (1.6 / gl_Position.w), 1.0, 48.0);
+  // cada punto con su tamaño y su brillo, y luces que corren por las filas de la nube, cada una a su velocidad
+  float q3 = h1(float(id) * 2.17 + 5.0), lz = luz <= 0.0 ? 0.0 : luz * viaja(float(gy), gy % 2 == 0 ? uv.x : 1.0 - uv.x, lph, 2.0, 0.012);
+  gl_PointSize = clamp(psize * viewH / 900.0 * (1.6 / gl_Position.w) * (0.6 + 0.9 * q3 * q3 * q3 + 0.5 * min(lz, 1.5)), 1.0, 48.0);
   float lum = dot(c, vec3(0.299, 0.587, 0.114));
   vec3 pc = palette(p) * mix(1.0, 0.35 + 1.3 * lum, detail);
   vec3 col = mix(pc, c * 1.15, realMix);
   col *= mix(1.0, 0.25 + 0.75 * p, fog);
   if (h1(float(id) * 1.37 + floor(time * 24.0)) > 1.0 - sparkle) col *= 4.0;
-  vCol = col * bright; vA = 1.0;
+  vCol = (col * (0.22 + 1.1 * q3 * q3 * q3) + mix(col, vec3(dot(col, vec3(0.4))), 0.3) * lz * 1.6) * bright; vA = 1.0;
 }`;
 
 const FS_POINTS = HEAD + `
@@ -239,7 +247,7 @@ void main(){
     if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) { o = vec4(0, 0, 0, 1); return; }
     c = texture(V, q).rgb;
   } else {
-    c = texture(S, uv).rgb; c = 1.0 - exp(-c * exposure);
+    c = max(texture(S, uv).rgb, 0.0); float m = max(c.r, max(c.g, c.b)), k = 1.0 - exp(-m * exposure); c = mix(c / max(m, 1e-4) * k, vec3(k), 0.3 * k * k * k);   // la suma de puntos sube de luz sin perder el color
   }
   o = vec4(c, 1.0); }`;
 
@@ -405,6 +413,7 @@ export class Renderer {
     if (first) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.comp[0].fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return this.comp[0]; }
     return this.comp[(i - 1) % 2];
   }
+  luzU(u, P, t) { const U = this.puL ||= new Pulso(); U.paso(t, P.lv || undefined, P.barreV ?? 1, 1); this.gl.uniform1f(u.luz, (P.barre || 0) * 1.5); this.gl.uniform1f(u.lph, U.ph * 0.14); }
   post(P, W, H, t, srcT = this.outT, dst = null) {
     const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, srcT.t); if (P.bloom > 0) gl.generateMipmap(gl.TEXTURE_2D);
     const u = this.pPost.u; gl.useProgram(this.pPost.p); gl.disable(gl.BLEND);
@@ -415,6 +424,7 @@ export class Renderer {
     gl.uniform1f(u.grain, P.grain); gl.uniform1f(u.strobe, P.strobe * (P.lv ? P.lv[3] : 0)); gl.uniform1f(u.invert, P.invert);
     { const c = P.view === 'v3d' ? null : this.camFx(P, t), D = P.dir, dz = D ? D.zoom : 1; gl.uniform2f(u.dir, D ? D.luz : 1, D ? D.tunel : 0);
       gl.uniform4f(u.cam, c ? c.x : 0, c ? c.y : 0, (c ? c.r : 0) + (D ? D.giro / Math.max(W / H, H / W) : 0), (c ? c.z : 1) * (dz > 1.0005 ? dz : 1)); gl.uniform4f(u.cam2, c ? c.yaw : 0, c ? c.pit : 0, 0, 0); }
+    { const U = this.puB ||= new Pulso(); if ((P.barre || 0) > 0) U.paso(t, P.lv || undefined, P.barreV ?? 1, 0.7); const b = this.barU = [P.barre || 0, U.ph * 0.105, U.r, Math.exp(-U.r * 2.2)]; gl.uniform4f(u.bar, P.mesa ? 0 : b[0], b[1], b[2], b[3]); }   // la mesa lo aplica al final, en su pantalla
     gl.uniform1f(u.kaleido, Math.round(P.kaleido)); gl.uniform1f(u.master, P.master);
     this.quad(this.pPost, dst, W, H);
   }
@@ -698,7 +708,7 @@ export class Renderer {
       gl.uniform1f(u.mirror, P.mirror ? 1 : 0); gl.uniform3fv(u.pal, pal); gl.uniform4fv(u.lv, lv);
       gl.uniform1f(u.sep, P.sep); gl.uniform1f(u.lumAmt, P.detail); gl.uniform1f(u.cut, P.cut); gl.uniform1f(u.aspect, vAsp);
       gl.uniform1f(u.scan, P.scan); gl.uniform1f(u.edgeGlow, P.edgeGlow); gl.uniform1f(u.realMix, P.realMix); gl.uniform1f(u.expl, P.expl); gl.uniform1f(u.t, t);
-      gl.uniform1f(u.bright, P.bright * 0.6); gl.uniform1f(u.wave, P.wave); gl.uniform1f(u.waveFreq, P.waveFreq); gl.uniform1f(u.jitter, P.jitter);
+      gl.uniform1f(u.bright, P.bright * 0.6); this.luzU(u, P, t); gl.uniform1f(u.wave, P.wave); gl.uniform1f(u.waveFreq, P.waveFreq); gl.uniform1f(u.jitter, P.jitter);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
       gl.drawArrays(gl.LINES, 0, rows * segs * 2);
     } else if (P.view === 'voxel') {
@@ -726,7 +736,7 @@ export class Renderer {
       gl.uniform2i(u.grid, this.grid.w, this.grid.h); gl.uniformMatrix4fv(u.mvp, false, mvp);
       gl.uniform1f(u.sep, P.sep); gl.uniform1f(u.psize, P.size); gl.uniform1f(u.cut, P.cut); gl.uniform1f(u.edge, P.edge >= 0.99 ? 99 : 0.15 + P.edge * 2.5);
       gl.uniform1f(u.expl, P.expl); gl.uniform1f(u.time, t); gl.uniform1f(u.aspect, vAsp); gl.uniform1f(u.realMix, P.realMix);
-      gl.uniform1f(u.detail, P.detail); gl.uniform1f(u.sparkle, P.sparkle); gl.uniform1f(u.bright, P.bright * 0.9 * (520 / (160 + 360 * P.density)));
+      gl.uniform1f(u.detail, P.detail); gl.uniform1f(u.sparkle, P.sparkle); gl.uniform1f(u.bright, P.bright * 0.9 * (520 / (160 + 360 * P.density))); this.luzU(u, P, t);
       gl.uniform1f(u.fog, P.fog); gl.uniform1f(u.viewH, H); gl.uniform1f(u.mirror, P.mirror ? 1 : 0); gl.uniform1f(u.swirl, P.swirl);
       gl.uniform3fv(u.pal, pal); gl.uniform1f(u.wave, P.wave); gl.uniform1f(u.waveFreq, P.waveFreq); gl.uniform1f(u.jitter, P.jitter);
       if (P.blend === 'normal') { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); } else { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); }

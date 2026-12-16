@@ -61,18 +61,20 @@ fn lor(Q: vec3f, m: f32) -> vec3f { let x = Q.x; let y = Q.y; let z = Q.z;
 fn main(@builtin(global_invocation_id) gid: vec3u) {
   let ii = gid.x; if (ii >= u32(U.i.z)) { return; }
   if (U.i.w > 0.5) { spawn(ii, true); return; }
-  let m = U.a.z; let dt = U.a.y * U.a.w;
+  // cada partícula con su propio reloj (0,35 a 2,2 veces): unas pocas corren y la mayoría pasea
+  let own = 0.35 + 1.5 * hashu(ii + 91u) * hashu(ii + 92u) + 0.35 * hashu(ii + 93u);
+  let m = U.a.z; let dt = U.a.y * U.a.w * own;
   let isAtt = m > 0.5 && m < 4.5; let ages = m < 0.5 || isAtt || (m > 6.5 && m < 7.5) || m > 8.5;
   var lifeK = 0.0; if (ages) { lifeK = 1.0; if (isAtt) { lifeK = 0.35; } }
   var p = pos[ii]; var v = vel[ii];
   let age = p.w + U.a.y / (U.b.z * (0.6 + v.w * 0.8)) * lifeK; p.w = age; pos[ii].w = age;
   if (age >= 1.0 && (m < 0.5 || isAtt || m > 8.5)) { spawn(ii, false); p = pos[ii]; v = vel[ii]; }
-  var P3 = p.xyz; var V3 = v.xyz; let mus = 1.0 + U.d.w * 1.5;
+  var P3 = p.xyz; var V3 = v.xyz; let mus = 1.0 + U.d.w * 0.5;
   if (m < 0.5) {
     V3 += curl(P3 * U.b.y + vec3f(0.0, U.a.x * 0.07, 0.0)) * U.b.x * mus * dt * 0.9; V3.y += U.c.x * dt; V3 -= P3 * dt * 0.05;
     V3 *= max(0.0, 1.0 - U.b.w * dt * 6.0); P3 += V3 * dt;
   } else if (m < 4.5) {
-    let h = min(U.f.w * U.a.w * min(U.a.y * 60.0, 2.0), U.f.w * 3.0);
+    let h = min(U.f.w * U.a.w * min(U.a.y * 60.0, 2.0) * own, U.f.w * 3.0);
     let k1 = lor(P3, m); let k2 = lor(P3 + k1 * h * 0.5, m);
     V3 = k2 * h / U.a.y; P3 += k2 * h; P3 += nz3(P3 * 3.0 + U.a.x) * U.b.x * 0.0015 / U.C.w;
     if (!(length(P3 - U.C.xyz) * U.C.w < 3.0)) { spawn(ii, false); P3 = pos[ii].xyz; V3 = vel[ii].xyz; }
@@ -80,7 +82,7 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
     let r2 = dot(P3, P3) + 0.08; V3 += -P3 * (1.4 / (r2 * sqrt(r2))) * dt; V3.y += -P3.y * 2.5 * dt;
     V3 += curl(P3 * U.b.y * 0.8 + U.a.x * 0.05) * U.b.x * 0.25 * mus * dt; V3 *= 1.0 - U.b.w * dt * 0.5; P3 += V3 * dt;
   } else if (m < 6.5) {
-    let tgt = mix(shapeOf(ii, U.c.z), shapeOf(ii, U.c.w), smoothstep(0.0, 1.0, U.d.x)) * U.d.y * (1.0 + U.d.w * 0.35);
+    let tgt = mix(shapeOf(ii, U.c.z), shapeOf(ii, U.c.w), smoothstep(0.0, 1.0, U.d.x)) * U.d.y * (1.0 + U.d.w * 0.06);
     V3 += (tgt - P3) * dt * 9.0; V3 += curl(P3 * U.b.y * 1.6 + U.a.x * 0.2) * U.b.x * mus * dt * 0.6;
     V3 *= max(0.0, 1.0 - (U.b.w + 0.15) * dt * 10.0); P3 += V3 * dt;
   } else if (m < 7.5) {
@@ -109,7 +111,9 @@ fn look(ii: u32, wpos: vec3f, vz: f32) -> vec4f {   // rgb = color, a = tamaño
   let fades = m < 4.5 || (m > 6.5 && m < 7.5) || m > 8.5;
   var lf = 1.0; if (fades) { lf = smoothstep(0.0, 0.08, ageA) * (1.0 - smoothstep(0.65, 1.0, ageA)) * step(ageA, 0.999); }
   let coc = abs(vz - U.h.x) * U.h.y * 0.35; let bok = 1.0 + coc;
-  let sz = U.g.x * (0.45 + pr * 0.9) * (1.0 + U.e.y * 0.6) * pow(max(lf, 0.0001), 0.3);
+  // pocas grandes y pocas encendidas; un frente de luz sale del centro y las va encendiendo al pasar
+  let hb = hashu(ii + 78u); let fw = length(wpos) - fract(U.a.x * 0.11 + hb * 0.07) * 3.4; base *= 0.5 + 2.0 * hb * hb * hb * hb + 1.1 * exp(-fw * fw * 26.0);
+  let pr2 = pr * pr; let sz = U.g.x * (0.42 + 0.3 * pr + 1.5 * pr2 * pr2 * pr2) * (1.0 + U.e.y * 0.15) * pow(max(lf, 0.0001), 0.3);
   return vec4f(base * lf / (bok * bok), sz * bok); }
 `;
 
@@ -152,7 +156,7 @@ export function p3Params(st, P, W, H, t, dt, ext, U, V) {
     touch = [w[0] / S.s + S.c[0], w[1] / S.s + S.c[1], w[2] / S.s + S.c[2], 1]; }
   const pal = P.palette || ['#00f0ff', '#2f74ff', '#ff3df0', '#ffffff'], top = hexRGB(pal[3 % pal.length]).map(v => v + (1 - v) * 0.35);
   const rp = [hexRGB(pal[1 % pal.length]), hexRGB(pal[2 % pal.length]), hexRGB(pal[3 % pal.length]), top].map(srgb2lin);
-  const li = 14 * (1 + lv[0] * mu) * 0.08, c1 = srgb2lin(hexRGB(pal[1 % pal.length])), c2 = srgb2lin(hexRGB(pal[2 % pal.length]));
+  const li = 14 * (1 + lv[0] * mu * 0.35) * 0.08, c1 = srgb2lin(hexRGB(pal[1 % pal.length])), c2 = srgb2lin(hexRGB(pal[2 % pal.length]));
   const bright = (P.p3Bright ?? 1) * (rk >= 2 ? 1 : Math.min(1.6, Math.max(0.22, Math.sqrt(32768 / Math.max(1, st.N || 1)))));
   U.set([
     ...S.c, S.s, ...touch, ...(st.bpos || [0, 0, 0]), st.bseed || 0, ...rp[0], 0, ...rp[1], 0, ...rp[2], 0, ...rp[3], 0,

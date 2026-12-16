@@ -10,6 +10,7 @@
 // así el moiré es el del dibujo y no el de la pantalla.
 import { compile, FULLSCREEN_VS } from './depth.js';
 import { SYN_PARAMS } from './presets.js';
+import { Pulso, VIAJA } from './luces.js';
 
 const FS = `#version 300 es
 precision highp float;
@@ -22,8 +23,9 @@ uniform float lFreq, lAng, lDepth, lSharp, lSp, lAmt, fringe, mo, moDf, moAng, l
 uniform float key, keySoft, outAmt, outL, edge, shade;
 uniform vec3 c1, c2, c3, c4, bgc;
 uniform float hueOff, colS, colL, bright, gam, sat;
-uniform float fb, fbZoom, fbRot, fbHue, fbMode, scan, scanF, grain, kick;
+uniform float fb, fbZoom, fbRot, fbHue, fbMode, scan, scanF, grain, kick, luz, lph;
 out vec4 o;
+` + VIAJA + `
 #define PI 3.14159265
 #define TAU 6.2831853
 float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -49,7 +51,7 @@ void main(){
   p = mix(p, vec2(atan(p.y, p.x) / PI, length(p)), polar);
   p += warp * (vec2(fbm(p * warpSc + t * 0.03), fbm(p * warpSc + 7.1 - t * 0.027)) - 0.47);
   // FORMA
-  float ts = t * shSp, r = length(p);
+  float ts = t * shSp * 0.45, r = length(p);   // la forma respira despacio
   float S = shA.x * sin(TAU * shF.x * p.x + ts + skew * p.y * 3.0) + shA.y * sin(TAU * shF.y * p.y + ts * 0.73 + skew * p.x * 2.0)
           + shA.z * sin(TAU * shF.z * r - ts * 1.1) + shA.w * (fbm(p * shF.w + vec2(ts * 0.11, -ts * 0.07)) * 2.0 - 0.94);
   if (rdAmt > 0.0) S += rdAmt * (texture(RD, p * 0.25 + 0.5).g * 3.0 - 0.6);
@@ -57,8 +59,8 @@ void main(){
   // PORTADORA de líneas (fase doblada por la forma); por canal, un poco desfasada (arcoíris fino)
   vec2 dir = vec2(cos(lAng), sin(lAng)), dir2 = R2(moAng) * dir;
   float bend = lCurve * dot(p, p);
-  float base = lFreq * (dot(p, dir) + bend) + lDepth * S + t * lSp;
-  float base2 = lFreq * (1.0 + moDf) * (dot(p, dir2) + bend) + lDepth * S * 0.85 + t * lSp * 1.07;
+  float base = lFreq * (dot(p, dir) + bend) + lDepth * S + t * lSp * 0.4;
+  float base2 = lFreq * (1.0 + moDf) * (dot(p, dir2) + bend) + lDepth * S * 0.85 + t * lSp * 0.43;
   float ww = mix(0.25, 0.11, lSharp);
   vec3 L;
   for (int c = 0; c < 3; c++) { float off = fringe * (float(c) - 1.0) * 0.16;
@@ -78,6 +80,10 @@ void main(){
   col *= bright * (1.0 + kick * 0.25);
   col = pow(max(col, 0.0), vec3(gam));
   col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, sat);
+  // LUCES: cuentas que corren por cada línea de la portadora, cada una a su velocidad; el dibujo se queda y la luz viaja
+  if (luz > 0.0) { float ln = floor(base + 0.5), w0 = fwidth(base), al = dot(p, vec2(-dir.y, dir.x)) * 0.22 + 0.5, dl = (base - ln) / max(w0, 1e-4) / max(px * 2.2, 1.2);
+    float b = viaja(ln + 300.0, al, lph * (fract(ln * 0.37) > 0.5 ? 1.0 : -1.0) + 500.0, 2.0, 0.006) * exp(-dl * dl) * (1.0 - smoothstep(0.12, 0.4, w0)) * (0.15 + 0.85 * k);
+    col = col * 0.86 + mix(grad(u) / max(0.15, max(grad(u).r, max(grad(u).g, grad(u).b))), vec3(1.0), 0.55) * b * luz * 2.0; }
   // REALIMENTACIÓN
   if (fb > 0.0) { vec2 q = (uv - 0.5) * vec2(res.x / res.y, 1.0); q = R2(fbRot) * q / fbZoom + fbShift * 0.01;
     vec3 pv = hrot(texture(FB, q / vec2(res.x / res.y, 1.0) + 0.5).rgb, fbHue) * fb;
@@ -132,7 +138,8 @@ export class VideoSynth {
   mods(P, dt, defs) {
     const lv = P.lv || [0, 0, 0, 0], T = this.tt;
     this.drv[0] += (Math.random() - 0.5) * dt * 0.8; this.drv[0] *= Math.exp(-dt * 0.3); this.drv[1] += (this.drv[0] - this.drv[1]) * Math.min(1, dt * 0.8);
-    const src = [0, lv[0], lv[1], lv[2], this.kenv, 0.5 + 0.5 * Math.sin(T * 0.21), 0.5 + 0.5 * Math.sin(T * 1.3), Math.max(-1, Math.min(1, this.drv[1] * 3))];
+    const ev = this.ev ||= [0, 0, 0]; for (let i = 0; i < 3; i++) ev[i] += (lv[i] - ev[i]) * (1 - Math.exp(-dt / (lv[i] > ev[i] ? 0.03 : 0.45)));   // entra en el golpe, cae despacio y empuja menos
+    const src = [0, ev[0] * 0.65, ev[1] * 0.65, ev[2] * 0.65, this.kenv * 0.7, 0.5 + 0.5 * Math.sin(T * 0.21), 0.5 + 0.5 * Math.sin(T * 1.3), Math.max(-1, Math.min(1, this.drv[1] * 3))];
     const M = P.syMod || {}, e = this.eff;
     for (const d of defs) { let v = P[d.k] ?? d.d; const m = M[d.k]; if (m && m[0]) v += (m[1] || 0) * src[m[0]] * (d.max - d.min) * 0.5; e[d.k] = d.step ? v : Math.max(d.min, Math.min(d.max, v)); }
     return e;
@@ -158,7 +165,7 @@ export class VideoSynth {
     for (const [k, h] of [['c1', P.syC1], ['c2', P.syC2], ['c3', P.syC3], ['c4', P.syC4], ['bgc', P.syBg]]) gl.uniform3fv(u[k], hexv(h));
     f1('hueOff', e.syHue + this.tt * e.syHueSp); f1('colS', e.syColS); f1('colL', e.syColL); f1('bright', e.syBright); f1('gam', e.syGamma); f1('sat', e.sySat);
     f1('fb', e.syFb); f1('fbZoom', e.syFbZoom); f1('fbRot', e.syFbRot * D); f1('fbHue', e.syFbHue); f1('fbMode', Math.round(e.syFbMode)); gl.uniform2f(u.fbShift, e.syFbX, e.syFbY);
-    f1('scan', e.syScan); f1('scanF', e.syScanF); f1('grain', e.syGrain); f1('kick', this.kenv * (P.syKickFlash ?? 0.5));
+    f1('scan', e.syScan); f1('scanF', e.syScanF); f1('grain', e.syGrain); f1('kick', this.kenv * (P.syKickFlash ?? 0.5)); (this.pu ||= new Pulso()).paso(this.tt, lv, P.syLuzV ?? 1, 1); f1('lph', (this.pu.ph * 0.09) % 400); f1('luz', (P.syLuz ?? 1) * (1 + 0.8 * this.kenv));
     gl.bindVertexArray(this.qv); this.R.quad(this.p, d, W, H);
     this.cur = 1 - this.cur;
     gl.useProgram(this.pc.p); this.R.bind(0, d.t, this.pc.u.S); gl.uniform2f(this.pc.u.res, W, H); this.R.quad(this.pc, outT, W, H); gl.bindVertexArray(null);

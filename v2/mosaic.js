@@ -3,6 +3,7 @@
 // Réplica de un vídeo de referencia. Paso 1: la escena a la resolución de la rejilla de LEDs. Paso 2: cada LED
 // es un punto cuyo tamaño y halo dependen de su brillo.
 import { compile, FULLSCREEN_VS } from './depth.js';
+import { Pulso, VIAJA } from './luces.js';
 
 const HEAD = `#version 300 es
 precision highp float; precision highp int;
@@ -10,8 +11,9 @@ precision highp float; precision highp int;
 const FS_SCENE = HEAD + `
 uniform vec2 res; uniform float t, aspect, units, pCol, pRow, pDark, epoch, stagger, tEpoch, tStagger;
 uniform float colVar, pWave, fil, thick, warp, crawl, grad, flow, fade, spark, streak, fallS, tiles, tClus, waves, wLine, tBright, flick, gain, hue, sat, cam, mirror;
-uniform vec3 pal[8]; uniform float npal; uniform sampler2D V; uniform vec4 fit;
+uniform vec3 pal[8]; uniform float npal; uniform sampler2D V; uniform vec4 fit; uniform float ph, luz;
 out vec4 o;
+` + VIAJA + `
 float h1(float n){ return fract(sin(n * 12.9898) * 43758.5453); }
 float h2(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
@@ -66,12 +68,12 @@ void main(){
   float th = threads(p * vec2(1.0, 0.8), id, thick) * fil;
   float bead = step(0.58, h2(cell * vec2(1.0, 0.5) + id));   // las estelas se ven como cuentas sueltas
   float sp = 0.0;
-  float sy = floor((cell.y + t * fallS * 40.0) / max(1.0, streak));
-  if (h2(vec2(cell.x, sy) + id) < spark * 0.035 * (0.3 + colB)) sp = 0.6 + 0.4 * h2(cell + floor(t * 14.0));
+  float sy = floor((cell.y + t * fallS * 40.0 * (0.35 + 1.5 * h1(cell.x * 1.37) * h1(cell.x * 2.11 + 4.0))) / max(1.0, streak));   // cada gota cae a su velocidad
+  if (h2(vec2(cell.x, sy) + id) < spark * 0.035 * (0.3 + colB)) sp = 0.6 + 0.4 * h2(cell + floor(t * 4.0));
   vec3 warm = mix(colC, vec3(1.0, 0.92, 0.45), 0.75);
   bool wcol = h1(id * 6.6) < pWave;
   float th2 = threads(p * vec2(2.6, 0.95) + 4.0, id + 2.0, thick * 2.6) * fil;
-  th2 *= 0.4 + 0.6 * h2(cell * 1.31 + floor(t * 9.0 + h1(id) * 3.0));     // estelas rotas, hechas de partículas
+  th2 *= 0.4 + 0.6 * h2(cell * 1.31 + floor(t * 2.0 + h1(id) * 3.0));     // estelas rotas, hechas de partículas
   float wsel = h1(id * 2.2); vec3 wc = wsel < 0.6 ? pal[5] : wsel < 0.85 ? pal[6] : pal[7];
   float wz = smoothstep(0.42, 0.62, fbm(U * vec2(0.35, 0.22) + vec2(id, t * 0.03)));
   vec3 col = wcol ? wc * colB * (0.03 + 0.9 * waveTex(U, id) * wz) + colC * colB * 1.2 * th2 * (1.0 - wz) : colC * colB * (0.03 + 0.32 * cloud + 1.8 * th2 * (0.35 + cloud)) + warm * th * bead * smoothstep(0.08, 0.45, colB) * 0.95 + warm * sp * smoothstep(0.1, 0.5, colB);
@@ -98,7 +100,9 @@ void main(){
     float g = length(vec2(dot(texture(V, q + vec2(e.x, 0.0)).rgb - texture(V, q - vec2(e.x, 0.0)).rgb, vec3(0.33)), dot(texture(V, q + vec2(0.0, e.y)).rgb - texture(V, q - vec2(0.0, e.y)).rgb, vec3(0.33))));
     float m = clamp(smoothstep(0.12, 0.7, L) * 1.3 + smoothstep(0.04, 0.2, g) * 0.8, 0.0, 1.6);
     col *= mix(1.0, m * 1.4, cam); }
-  col *= 1.0 - flick * 0.45 * h2(cell * 0.71 + floor(t * 18.0));
+  col *= 1.0 - flick * 0.45 * h2(cell * 0.71 + floor(t * 2.5 + h2(cell) * 7.0));   // cada LED parpadea cuando le toca
+  // luces que bajan por algunas columnas de LED: lo que se mueve
+  if (luz > 0.0) { float cx = cell.x, on = step(0.72, h1(cx * 3.37 + 1.0)), b = on * viaja(cx, 1.0 - uv.y, ph, 1.0, 0.014); col = col * 0.82 + mix(colC, vec3(1.0), 0.45) * b * luz * 1.3; }
   col = hsvShift(col) * gain;
   o = vec4(col, max(max(col.r, col.g), col.b));
 }`;
@@ -138,8 +142,8 @@ export class Mosaic {
   draw(P, W, H, t, outT) {
     const gl = this.gl, R = this.R, dt = Math.min(0.1, Math.max(0, t - (this.lt || t))); this.lt = t;
     const lv = P.lv || [0, 0, 0, 0], edge = lv[3] > 0.5 && this.kick <= 0.5; this.kick = lv[3];
-    if (edge && P.mzKick) this.jump += 1;
-    this.epoch += dt * (P.mzRate ?? 0.12); this.tEpoch = (this.tEpoch || 0) + dt * (P.mzTRate ?? 0.35);
+    if (edge && P.mzKick) this.jump += 0.25;
+    this.epoch += dt * (P.mzRate ?? 0.12) * 0.5; this.tEpoch = (this.tEpoch || 0) + dt * (P.mzTRate ?? 0.35) * 0.4; (this.pu ||= new Pulso()).paso(t, lv, P.mzLuzV ?? 1, P.mzBass ?? 1);
     const cols = Math.round(P.mzLeds ?? 180), rows = Math.max(8, Math.round(cols * H / W));
     if (!this.S || this.S.w !== cols || this.S.h !== rows) {
       if (this.S) { gl.deleteTexture(this.S.t); gl.deleteFramebuffer(this.S.fb); }
@@ -154,11 +158,11 @@ export class Mosaic {
       gl.uniform2f(u.res, cols, rows); f('t', t); f('aspect', W / H); f('units', Math.round(P.mzUnits ?? 18));
       f('pCol', P.mzCols ?? 0.35); f('pRow', P.mzRows ?? 0.03); f('pDark', P.mzDark ?? 0.4);
       f('epoch', this.epoch); f('stagger', P.mzStagger ?? 4); f('tEpoch', this.tEpoch + this.jump); f('tStagger', P.mzTStag ?? 2);
-      f('fil', P.mzFil ?? 1); f('thick', (P.mzThick ?? 0.1) * (1 + lv[2] * (P.mzHigh ?? 1) * 0.6)); f('warp', P.mzWarp ?? 0.7); f('crawl', P.mzCrawl ?? 0.04);
-      f('grad', P.mzGrad ?? 0.8); f('flow', P.mzFlow ?? 0.025); f('fade', P.mzFade ?? 0.12);
+      f('fil', P.mzFil ?? 1); f('thick', (P.mzThick ?? 0.1) * (1 + lv[2] * (P.mzHigh ?? 1) * 0.1)); f('warp', P.mzWarp ?? 0.7); f('crawl', (P.mzCrawl ?? 0.04) * 0.5); f('ph', this.pu.ph * 0.16); f('luz', (P.mzLuz ?? 1) * (1 + 1.2 * Math.exp(-this.pu.r * 3)));
+      f('grad', P.mzGrad ?? 0.8); f('flow', (P.mzFlow ?? 0.025) * 0.6); f('fade', P.mzFade ?? 0.12);
       f('spark', (P.mzSpark ?? 1) * (1 + lv[2] * (P.mzHigh ?? 1))); f('streak', P.mzStreak ?? 2); f('fallS', P.mzFall ?? 0.3);
       f('colVar', P.mzColVar ?? 0.35); f('pWave', P.mzWaveCol ?? 0.2); f('tiles', P.mzTiles ?? 0.22); f('tClus', P.mzClus ?? 0.6); f('waves', P.mzWaves ?? 6); f('wLine', P.mzLine ?? 0.18); f('tBright', P.mzTB ?? 0.9);
-      f('flick', P.mzFlick ?? 0.4); f('gain', (P.mzGain ?? 1) * (1 + lv[0] * (P.mzBass ?? 1) * 0.6)); f('hue', (P.mzHue || 0) / 360); f('sat', P.mzSat ?? 1);
+      f('flick', P.mzFlick ?? 0.4); f('gain', (P.mzGain ?? 1) * (1 + lv[0] * (P.mzBass ?? 1) * 0.15)); f('hue', (P.mzHue || 0) / 360); f('sat', P.mzSat ?? 1);
       f('cam', P.mzCam || 0); f('mirror', P.mirror ? 1 : 0); gl.uniform4fv(u.fit, R.coverFit(W, H));
       const pal = MZ_PALS[P.mzPal] || MZ_PALS.Original; gl.uniform3fv(u.pal, pal.flatMap(hexc)); f('npal', 5);
       R.bind(0, R.video, u.V); R.quad(this.pS, this.S, cols, rows); }

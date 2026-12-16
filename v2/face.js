@@ -2,6 +2,7 @@
 // de unos segundos capturado de la cámara (al detectar un rostro a la distancia elegida), de una foto o de un vídeo,
 // reproducido en bucle infinito. Después, señal analógica: aberración cromática, iridiscencia, temblor y ruido VHS.
 import { compile, FULLSCREEN_VS } from './depth.js';
+import { Pulso, VIAJA } from './luces.js';
 
 const FS_CAP = `#version 300 es
 precision highp float;
@@ -18,7 +19,8 @@ precision highp float; precision highp sampler2DArray;
 layout(location=0) in vec3 a;                               // a.x a lo largo de la línea, a.y qué línea, a.z 0 abajo / 1 arriba
 uniform sampler2DArray S; uniform mat4 MVP; uniform vec2 texel;
 uniform float lA, lB, mAB, t, amp, gam, sm, depthMix, maskA, bgThr, wave, waveF, waveS, inv, dir, imgAsp, mirror, jitter, base, kickJ, slab;
-out float vS; out float vH; out float vM;
+out float vS; out float vH; out float vM; out float vL; uniform float ph, luz, nLin;
+` + VIAJA + `
 float h1(float n){ return fract(sin(n * 12.9898) * 43758.5453); }
 vec4 smp(vec2 st){ return mix(texture(S, vec3(st, lA)), texture(S, vec3(st, lB)), mAB); }
 void main(){
@@ -36,15 +38,17 @@ void main(){
   hv += wave * 0.3 * (1.0 - smoothstep(0.15, 0.6, L)) * (smoothstep(0.0, 1.0, tri) - 0.5);
   float zt = (base + max(hv, 0.0) * amp) * m;
   vec3 P = vec3((st.x - 0.5) * imgAsp, 0.5 - st.y, a.z > 0.5 ? zt : -slab * m);
-  P.x += (jitter * 0.004 + kickJ * 0.03) * (h1(floor(lw) + floor(t * 24.0)) - 0.5) * (dir < 0.5 ? 1.0 : 0.0);
-  P.y += (jitter * 0.004 + kickJ * 0.03) * (h1(floor(lw) + floor(t * 24.0)) - 0.5) * (dir < 0.5 ? 0.0 : 1.0);
+  P.x += (jitter * 0.0015 + kickJ * 0.012) * (h1(floor(lw) + floor(t * 24.0)) - 0.5) * (dir < 0.5 ? 1.0 : 0.0);
+  P.y += (jitter * 0.0015 + kickJ * 0.012) * (h1(floor(lw) + floor(t * 24.0)) - 0.5) * (dir < 0.5 ? 0.0 : 1.0);
   if (mirror > 0.5) P.x = -P.x;
   gl_Position = MVP * vec4(P, 1.0);
   vS = a.z; vH = clamp(hv, 0.0, 1.0); vM = m;
+  // luces que recorren la cresta de cada línea y encienden la cortina que cuelga de ellas
+  vL = luz <= 0.0 ? 0.0 : luz * viaja(floor(a.y * nLin), a.x, ph, 2.0, 0.013);
 }`;
 const FS_WALL = `#version 300 es
 precision highp float;
-in float vS; in float vH; in float vM;
+in float vS; in float vH; in float vM; in float vL; uniform float luz;
 uniform vec3 cBot, cTop, cLine; uniform float lineW, curt, fall, bright, dens;
 out vec4 o;
 void main(){
@@ -53,7 +57,7 @@ void main(){
   float line = exp(-d * d / (lineW * lineW)) + 0.12 * exp(-d * d / (lineW * lineW * 6.0));
   vec3 wall = mix(cBot, cTop, pow(vS, fall)) * (0.55 + 0.6 * vH);
   float aw = curt * vM * mix(0.06, 0.6, pow(vS, fall * 0.6));
-  vec3 col = wall * aw + cLine * line * vM * bright * dens;
+  vec3 col = (wall * aw + cLine * line * vM * bright * dens) * (luz > 0.0 ? 0.7 : 1.0) + vL * vM * (mix(cTop, cLine, 0.7) * line * 2.2 + cTop * pow(vS, 2.5) * 0.7 * aw);
   o = vec4(col, clamp(aw + line * vM, 0.0, 1.0));
 }`;
 const FS_POST = `#version 300 es
@@ -181,7 +185,7 @@ export class FaceScan {
     const lA = Math.floor(f) % n, lB = Math.min(n - 1, lA + 1), mAB = (P.faLoop || 0) < 0.5 || lA + 1 < n ? f - Math.floor(f) : 0;
     // 3) geometría y cámara
     const nL = Math.round(P.faLines ?? 110), nP = 300; this.mesh(nL, nP);
-    this.orb += dt * (P.faOrbit ?? 0.05) * (1 + lv[1] * 0.5);
+    this.orb += dt * (P.faOrbit ?? 0.05) * 0.8;
     const sway = (P.faSway ?? 0.2) * 0.12, D = Math.PI / 180;
     const yaw = (P.faYaw ?? -30) * D + this.orb + sway * Math.sin(t * 0.37), pitch = (P.faPitch ?? 50) * D + sway * 0.6 * Math.sin(t * 0.29 + 1), roll = (P.faRoll ?? 30) * D;
     const model = mul(rotZ(roll), mul(rotX(-pitch), rotY(yaw)));
@@ -200,7 +204,7 @@ export class FaceScan {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.arr); gl.uniform1i(u.S, 0);
     gl.uniformMatrix4fv(u.MVP, false, MVP); gl.uniform2f(u.texel, 1 / this.CW, 1 / this.CH);
     gl.uniform1f(u.lA, lA); gl.uniform1f(u.lB, lB); gl.uniform1f(u.mAB, mAB); gl.uniform1f(u.t, t);
-    gl.uniform1f(u.amp, (P.faAmp ?? 0.6) * (1 + lv[0] * (P.faBass ?? 1) * 0.5)); gl.uniform1f(u.gam, P.faGamma ?? 1.2); gl.uniform1f(u.sm, P.faSmooth ?? 1.2);
+    gl.uniform1f(u.amp, (P.faAmp ?? 0.6) * (1 + lv[0] * (P.faBass ?? 1) * 0.07)); (this.pu ||= new Pulso()).paso(t, lv, P.faLuzV ?? 1, P.faBass ?? 1); gl.uniform1f(u.ph, this.pu.ph * 0.17); gl.uniform1f(u.luz, (P.faLuz ?? 1) * (1 + 0.9 * this.kickG)); gl.uniform1f(u.nLin, this.mN || 100); gl.uniform1f(u.gam, P.faGamma ?? 1.2); gl.uniform1f(u.sm, P.faSmooth ?? 1.2);
     gl.uniform1f(u.depthMix, P.faDepth ?? 0.25); gl.uniform1f(u.maskA, P.faMask || 0); gl.uniform1f(u.bgThr, P.faBgThr || 0);
     gl.uniform1f(u.wave, P.faWave ?? 0.15); gl.uniform1f(u.waveF, P.faWaveF ?? 9); gl.uniform1f(u.waveS, P.faWaveS ?? 0.6); gl.uniform1f(u.inv, P.faInv ? 1 : 0);
     gl.uniform1f(u.dir, dir ? 1 : 0); gl.uniform1f(u.imgAsp, this.CW / this.CH); gl.uniform1f(u.mirror, P.mirror ? 1 : 0); gl.uniform1f(u.jitter, P.faJitter ?? 0.3);

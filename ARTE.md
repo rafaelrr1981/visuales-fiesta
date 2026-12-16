@@ -41,6 +41,18 @@ tipo TouchDesigner, estudios de percepción) y cómo se aplica aquí. Las fuente
 1. ¿Se entiende en una foto a tamaño de miniatura? 2. ¿Aguanta cinco minutos? 3. ¿Con los ojos en la imagen adivinas dónde cae el bombo?
 4. ¿Respira en las partes tranquilas? 5. ¿Vertical, horizontal y proyector? 6. ¿Qué sobra?
 
+## La receta, en números (aplicada a todos los presets)
+
+Por qué funciona Techotree: la forma se queda quieta y la mirada puede recorrerla; lo que se mueve es la luz, y se mueve por un camino.
+- **Una sola cosa en marcha.** Forma, cámara y giro, despacio (la cámara respira un 6 %, el giro tarda 20 s o más). Corre la luz.
+- **Cada partícula, la suya.** Velocidad de 0,35 a 2,2 veces la media; tamaño con cola (`q³` o más: muchas pequeñas, pocas grandes); brillo
+  igual (`q⁴`): de cada cien, tres encendidas. Todas iguales = ruido.
+- **La música empuja la luz, no la forma.** Forma: un 5-10 % como mucho. Luz: hasta el doble. Entra en 5-50 ms y cae en 0,3-0,9 s. El fallo
+  de señal, a la mitad en reposo; el golpe lo dispara.
+- **El color no se quema.** Lo que pasa de 1 conserva el tono y va a blanco poco a poco; las estelas se enfrían hacia su color. Entre lo viejo y
+  lo nuevo gana el píxel más luminoso entero, no canal a canal (eso acaba en blanco).
+- **Volumen por sombra.** La luz pasea (±25-70°) sobre la figura casi quieta; la sombra llega casi a negro.
+
 ## Calcar un vídeo en vectorial (receta de Techotree)
 Cámara quieta → percentil temporal = lo fijo; diferencia = partículas. Lo fijo se pasa a trazos (crestas a varias escalas) y se ajusta su
 luz por EM; las partículas se siguen una a una, se agrupan en caminos y se separa velocidad propia × perspectiva. Comparar siempre

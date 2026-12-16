@@ -30,6 +30,11 @@
   es un botón o un texto, en `OPC` de `v2/app.js`. Pixel FX y su galería solo salen en Mundos y en Lugares (`pfxHere`).
 - Cara · Coche en llamas (`v2/coche.js`): el vídeo no va en el repositorio; lo elige el usuario y se guarda en IndexedDB (`leafar2-coche`).
 - **Criterio artístico: lee `ARTE.md` antes de crear o cambiar un preset** (lo pidió el usuario para toda la app).
+- **Luces viajeras** (`v2/luces.js`): la receta de Techotree para cualquier efecto. La estructura se queda casi quieta y lo que se mueve es la luz.
+  `viaja()` (GLSL) y `cuentas()`/`Luces` (JS) reparten cuentas por un camino, cada una con su velocidad, tamaño y brillo; `Pulso` es la fase que
+  los graves empujan (ataque rápido, caída lenta) y la onda del bombo; `barre()` es el frente de luz del posprocesado (mando «Luz que barre»).
+  Cada motor tiene sus mandos `xxLuz` y `xxLuzV`. Los ajustes comunes a todos los presets (cuánto mueve la música la forma, `BARRE` por vista,
+  fallos de señal de la mesa) están en el bloque «LA RECETA», al final de `FACTORY` en `v2/presets.js`. Versión anterior a esto: `df37fbd`.
 - Techotree (`v2/techotree.js`, vista `techo`, familia Filamentos, mandos `TT_PARAMS`): curvas y cuentas de luz medidas de un vídeo. Los datos
   (`v2/techotree.bin`) los generan los guiones de `v2/tools/techotree/` en este orden: trk, fib, beads, strokes, export, synth, bin.
 - **Dope!** = el director automático; en la interfaz se llama siempre así, «Dope!» (`v2/director.js` + bloque «director» de `v2/app.js`): `Oido` reconoce tempo y parte de la canción (calma, subida,
