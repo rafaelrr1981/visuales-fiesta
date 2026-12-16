@@ -49,8 +49,9 @@ void main(){
   vec3 cf = useVC > 0.5 ? vC.rgb : hasF > 0.5 ? texture(TF, vUF).rgb : skin;
   vec3 cs = hasS > 0.5 ? texture(TS, vUS).rgb * sideGain : (mn.z < -0.1 ? backCol : cf);
   vec3 ph = mix(cs, cf, wF);
+  float pelo = useVC > 0.5 || hasF < 0.5 ? 0.0 : clamp((1.0 - texture(TF, vUF).a) / 0.37, 0.0, 1.0) * wF;
   float l = dot(ph, vec3(0.299, 0.587, 0.114)); ph = mix(vec3(l), ph, sat);
-  vec3 photoLit = ph * mix(1.0, lit * 1.15, relight) + spec * sp * 0.35;
+  vec3 photoLit = ph * mix(1.0, lit * 1.15, relight) + spec * sp * 0.35 * (1.0 - 0.85 * pelo);
   float hgt = clamp((vM.y - yBot) / max(yTop - yBot, 1e-3), 0.0, 1.0);
   vec3 c;
   if (mode < 0.5) c = photoLit;

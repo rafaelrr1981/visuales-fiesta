@@ -64,15 +64,16 @@ export async function fitHead(face, F, S, cv, opt = {}, status = () => {}) {
     const maskHW = Y => { if (!(F.inside(0, Y) > 0.5 || F.inside(0.06, Y) > 0.5 || F.inside(-0.06, Y) > 0.5)) return 0; let r = 0, l = 0; while (r < 1.6 && F.inside(r + 0.01, Y) > 0.5) r += 0.01; while (l > -1.6 && F.inside(l - 0.01, Y) > 0.5) l -= 0.01; return (r - l) / 2; };
     let tTop = -1e9; for (let k = 0; k < nv; k++) tTop = Math.max(tTop, P[k * 3 + 1]);
     let mTop = yHair; while (mTop < yHair + 1 && (F.inside(0, mTop + 0.01) > 0.5 || F.inside(0.08, mTop + 0.01) > 0.5 || F.inside(-0.08, mTop + 0.01) > 0.5)) mTop += 0.01;
-    const ky = Math.max(1, Math.min(1.35, (mTop + 0.02 - yBrow) / Math.max(0.1, tTop - yBrow)));
+    const ky = Math.max(1, Math.min(1.16, (mTop + 0.02 - yBrow) / Math.max(0.1, tTop - yBrow)));
     const NB = 40, fac = new Float32Array(NB);
     for (let b = 0; b < NB; b++) { const Y = yBrow + (tTop - yBrow) * (b + 0.5) / NB; let tw = 0; for (let k = 0; k < nv; k++) if (Math.abs(P[k * 3 + 1] - Y) < (tTop - yBrow) / NB) tw = Math.max(tw, Math.abs(P[k * 3]));
-      const mw = maskHW(yBrow + (Y - yBrow) * ky); fac[b] = tw > 0.05 && mw > 0 ? Math.max(1, Math.min(1.3, mw / tw)) : 1; }
-    for (let it = 0; it < 4; it++) { const t = Float32Array.from(fac); for (let b = 1; b < NB - 1; b++) fac[b] = (t[b - 1] + 2 * t[b] + t[b + 1]) / 4; }
+      const mw = maskHW(yBrow + (Y - yBrow) * ky); fac[b] = tw > 0.05 && mw > 0 ? Math.max(1, Math.min(1.12, mw / tw)) : 1; }
+    { const m = [...fac].sort((a, b) => a - b)[NB >> 1]; for (let b = 0; b < NB; b++) fac[b] = m + (fac[b] - m) * 0.35; }   // un mismo crecimiento para todo el cráneo: el pelo suelto de la foto no debe abombar una franja
+    for (let it = 0; it < 24; it++) { const t = Float32Array.from(fac); for (let b = 1; b < NB - 1; b++) fac[b] = (t[b - 1] + 2 * t[b] + t[b + 1]) / 4; }
     let zc = 0, zn = 0; for (let k = 0; k < nv; k++) if (Math.abs(P[k * 3 + 1] - yBrow) < 0.05) { zc += P[k * 3 + 2]; zn++; } zc = zn ? zc / zn : -0.5;
-    for (let k = 0; k < nv; k++) { const y = P[k * 3 + 1]; if (y <= yBrow) continue; const w = sm(yBrow, yBrow + 0.25, y), b = Math.min(NB - 1, Math.max(0, Math.floor((y - yBrow) / (tTop - yBrow) * NB)));
+    for (let k = 0; k < nv; k++) { const y = P[k * 3 + 1], y0 = yBrow - 0.35 * sm(0.05, -0.35, P[k * 3 + 2] - zc); if (y <= y0) continue; const w = sm(y0, y0 + 0.6, y), b = Math.min(NB - 1, Math.max(0, Math.floor((y - yBrow) / (tTop - yBrow) * NB)));
       const f = 1 + (fac[b] - 1) * w, z = P[k * 3 + 2], back = sm(0.0, -0.25, z - zc + 0.15);   // la frente se queda; el pelo crece hacia los lados, arriba y atrás
-      P[k * 3] *= f; P[k * 3 + 2] = zc + (z - zc) * (1 + (f - 1) * back); P[k * 3 + 1] = yBrow + (y - yBrow) * (1 + (ky - 1) * w); } }
+      P[k * 3] *= f; P[k * 3 + 2] = zc + (z - zc) * (1 + (f - 1) * back); if (y > yBrow) P[k * 3 + 1] = yBrow + (y - yBrow) * (1 + (ky - 1) * sm(yBrow, yBrow + 0.3, y)); } }
   // 3) deformación suave: cada rasgo de la plantilla va al de la foto (la z de la foto vale la mitad)
   const C = controls(), n = C.length, sg = 0.2, K = new Float64Array(n * n), B = new Float64Array(n * 3);
   const phi = d2 => Math.exp(-d2 / (sg * sg));
@@ -116,7 +117,7 @@ function bake(T, P, N, idx, face, F, cv) {
   // color del pelo: entre la frente y lo alto de la silueta, los píxeles que no son piel (si casi todo es piel: calvo o rapado)
   let hair = sP.map(v => v * 0.8), bald = true; { const hs = [[], [], []]; let tot = 0;
     for (let dy = 0.03; dy <= 0.4; dy += 0.025) for (let dx = -0.3; dx <= 0.3; dx += 0.04) { const X = dx, Y = face[10][1] + dy; if (F.inside && F.inside(X, Y) < 0.6) continue; const [u, v] = F.uv(X, Y), x = Math.round(u * (W - 1)), y = Math.round(v * (H - 1));
-      if (x < 0 || y < 0 || x >= W || y >= H) continue; const o = (y * W + x) * 4; tot++; if (Math.hypot(ph[o] - sP[0], ph[o + 1] - sP[1], ph[o + 2] - sP[2]) < 45) continue; for (let c = 0; c < 3; c++) hs[c].push(ph[o + c]); }
+      if (x < 0 || y < 0 || x >= W || y >= H) continue; const o = (y * W + x) * 4; tot++; if (Math.hypot(ph[o] - sP[0], ph[o + 1] - sP[1], ph[o + 2] - sP[2]) < 45) continue; { const lu = (ph[o] + ph[o + 1] + ph[o + 2]) / Math.max(1, sP[0] + sP[1] + sP[2]); if (lu > 0.6 && Math.hypot(ph[o] / lu - sP[0], ph[o + 1] / lu - sP[1], ph[o + 2] / lu - sP[2]) < 40) continue; }   /* la frente en sombra o con brillo no es pelo */ for (let c = 0; c < 3; c++) hs[c].push(ph[o + c]); }
     if (hs[0].length >= 6 && hs[0].length >= tot * 0.25) { hair = hs.map(med); bald = false; } }
   let cloth = null; { const cs = [[], [], []]; for (let dy = 0.45; dy <= 0.75; dy += 0.05) for (let dx = -0.35; dx <= 0.35; dx += 0.07) { const X = dx, Y = face[152][1] - dy; if (F.inside && F.inside(X, Y) < 0.6) continue;
       const [u, v] = F.uv(X, Y), x = Math.round(u * (W - 1)), y = Math.round(v * (H - 1)); if (x < 0 || y < 0 || x >= W || y >= H) continue; const o = (y * W + x) * 4; for (let c = 0; c < 3; c++) cs[c].push(ph[o + c]); }
@@ -130,8 +131,10 @@ function bake(T, P, N, idx, face, F, cv) {
       const l1 = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / den, l2 = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / den, l3 = 1 - l1 - l2; if (l1 < -0.01 || l2 < -0.01 || l3 < -0.01) continue;
       const z = l1 * P[A + 2] + l2 * P[Bq + 2] + l3 * P[Cq + 2], i = y * ZR + x; if (z > zb[i]) zb[i] = z; } }
   const zAt = (x, y) => { const xi = Math.round(gx(x)), yi = Math.round(gy(y)); return xi < 0 || yi < 0 || xi >= ZR || yi >= ZR ? -1e9 : zb[yi * ZR + xi]; };
-  const yHair = face[10][1] - 0.03, yNape = face[13][1] - 0.06, zEar = (face[234][2] + face[454][2]) / 2 - 0.05, yNeck = face[152][1] - 0.3;
+  const yHair = face[10][1] - 0.03, yNape = face[13][1] - 0.06, zEar = (face[234][2] + face[454][2]) / 2 - 0.05, zTemp = (face[54][2] + face[284][2]) / 2 + 0.02, yPat = (face[33][1] + face[263][1]) / 2 - 0.02, yNeck = face[152][1] - 0.3;
   const hash = (x, y) => { const s2 = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s2 - Math.floor(s2); };
+  const vn = a => { const i = Math.floor(a), f = a - i, w = f * f * (3 - 2 * f); return hash(i, 3) * (1 - w) + hash(i + 1, 3) * w; };
+  let oy = 0, oz = zEar, om = -1; for (const v of idx) { const y = P[v * 3 + 1], x = Math.abs(P[v * 3]); if (y < yPat + 0.1 && y > yPat - 0.4 && x > om && P[v * 3 + 2] < zEar + 0.15) { om = x; oy = y; oz = P[v * 3 + 2]; } } oy -= 0.05; oz += 0.03;   // centro de la oreja: lo que más sobresale a los lados
   const done = new Uint8Array(S * S), uv = T.uv;
   for (let t = 0; t < idx.length; t += 3) {
     const ia = idx[t], ib = idx[t + 1], ic = idx[t + 2], ax = uv[ia * 2] * S, ay = uv[ia * 2 + 1] * S, bx = uv[ib * 2] * S, by = uv[ib * 2 + 1] * S, cx = uv[ic * 2] * S, cy = uv[ic * 2 + 1] * S;
@@ -142,10 +145,14 @@ function bake(T, P, N, idx, face, F, cv) {
       const X = l1 * P[ia * 3] + l2 * P[ib * 3] + l3 * P[ic * 3], Y = l1 * P[ia * 3 + 1] + l2 * P[ib * 3 + 1] + l3 * P[ic * 3 + 1], Z = l1 * P[ia * 3 + 2] + l2 * P[ib * 3 + 2] + l3 * P[ic * 3 + 2];
       let nz = l1 * N[ia * 3 + 2] + l2 * N[ib * 3 + 2] + l3 * N[ic * 3 + 2];
       const o = (y * S + x) * 4;
-      // piel de la plantilla teñida + pelo arriba y en la nuca
-      let r = skin[o] * tint[0], gg = skin[o + 1] * tint[1], b = skin[o + 2] * tint[2];
-      if (!bald) { const hw = Math.max(sm(yHair - 0.05, yHair + 0.06, Y), sm(yNape - 0.06, yNape + 0.14, Y) * sm(zEar - 0.12, zEar - 0.4, Z));
-        if (hw > 0) { const st = 0.84 + 0.2 * hash(x >> 1, y) * hash(x, y >> 2) + 0.08 * hash(x >> 3, y >> 3); r += (hair[0] * st - r) * hw; gg += (hair[1] * st - gg) * hw; b += (hair[2] * st - b) * hw; } }
+      let pelo = 0;   // piel de la plantilla teñida + pelo arriba y en la nuca
+      // (de la piel de la plantilla solo queda un resto de textura: su barba y sus manchas no son de la persona de la foto)
+      const pk = 0.2; let r = (sT[0] + (skin[o] - sT[0]) * pk) * tint[0], gg = (sT[1] + (skin[o + 1] - sT[1]) * pk) * tint[1], b = (sT[2] + (skin[o + 2] - sT[2]) * pk) * tint[2];
+      if (!bald) { // nacimiento del pelo: de la frente baja por la sien hasta la patilla, rodea la oreja y cae hacia la nuca; el borde, irregular
+        const aS = sm(zTemp, zEar + 0.03, Z), bN = sm(zEar - 0.1, zEar - 0.34, Z), yL = yHair + (yPat - yHair) * Math.pow(aS, 1.4) * (1 - bN) + (yNape + 0.03 - yHair) * bN, nb = 0.05 * (hash(x >> 2, y >> 2) - 0.5) + 0.025 * Math.sin(X * 23 + Z * 17); let hw = sm(yL - 0.07, yL + 0.06, Y + nb); hw *= sm(0.8, 1.15, Math.hypot((Y - oy) / 0.175, (Z - oz) / 0.105));   // las orejas, sin pelo
+
+        if (hw > 0) { pelo = hw; const an = Math.atan2(X, Z - zEar) * 26 + Y * 5, st = 0.62 + 0.2 * hash(x >> 1, y) * hash(x, y >> 2) + 0.1 * hash(x >> 3, y >> 3) + 0.17 * vn(an * 2.1 + 1.3 * vn(Y * 7 + 40)) + 0.13 * vn(an * 5.3 + 1.7 * vn(Y * 11 + an * 0.3 + 80) + 9);   // mechones peinados hacia atrás
+           r += (hair[0] * st - r) * hw; gg += (hair[1] * st - gg) * hw; b += (hair[2] * st - b) * hw; } }
       // ropa en los hombros (el color del pecho de la foto, con la luz de la plantilla)
       if (cloth) { const cw = sm(yNeck, yNeck - 0.12, Y); if (cw > 0) { const lum = 0.7 + 0.6 * (skin[o] + skin[o + 1] + skin[o + 2]) / 765; r += (cloth[0] * lum - r) * cw; gg += (cloth[1] * lum - gg) * cw; b += (cloth[2] * lum - b) * cw; } }
       // foto de frente donde se ve
@@ -153,8 +160,11 @@ function bake(T, P, N, idx, face, F, cv) {
       if (wp > 0.002) { const [u, v] = F.uv(X, Y), fx = u * (W - 1), fy = v * (H - 1);
         if (fx >= 0 && fy >= 0 && fx < W - 1 && fy < H - 1) { const x0 = Math.floor(fx), y0 = Math.floor(fy), ax2 = fx - x0, ay2 = fy - y0, q = (y0 * W + x0) * 4;
           const s = c => (ph[q + c] * (1 - ax2) + ph[q + 4 + c] * ax2) * (1 - ay2) + (ph[q + W * 4 + c] * (1 - ax2) + ph[q + W * 4 + 4 + c] * ax2) * ay2;
-          r += (s(0) - r) * wp; gg += (s(1) - gg) * wp; b += (s(2) - b) * wp; } }
-      out[o] = Math.min(255, r); out[o + 1] = Math.min(255, gg); out[o + 2] = Math.min(255, b); out[o + 3] = 255; done[y * S + x] = 1;
+          // el borde de la foto se funde (si la foto corta la cabeza no queda una raya) y, por debajo de la mandíbula, solo entra lo que tiene color de piel
+          const m = Math.min(fx, W - 1 - fx, fy, H - 1 - fy) / Math.max(W, H), c0 = s(0), c1 = s(1), c2 = s(2), lu = (c0 + c1 + c2) / Math.max(1, sP[0] + sP[1] + sP[2]), dc = Math.hypot(c0 / Math.max(lu, 0.05) - sP[0], c1 / Math.max(lu, 0.05) - sP[1], c2 / Math.max(lu, 0.05) - sP[2]);
+          const ck = sm(face[152][1] + 0.02, face[152][1] - 0.08, Y) * sm(yNeck - 0.2, yNeck, Y), okp = sm(0.45, 0.75, lu) * sm(80, 45, dc), w2 = wp * sm(0, 0.07, m) * (1 - ck * (1 - okp));
+          r += (c0 - r) * w2; gg += (c1 - gg) * w2; b += (c2 - b) * w2; } }
+      out[o] = Math.min(255, r); out[o + 1] = Math.min(255, gg); out[o + 2] = Math.min(255, b); out[o + 3] = 255 - Math.round(95 * pelo); done[y * S + x] = 1;   // alfa: dónde hay pelo (no brilla como la piel)
     }
   }
   // rellena los huecos entre islas de la textura (evita costuras oscuras al filtrar)
