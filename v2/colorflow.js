@@ -73,8 +73,8 @@ void main(){
   col = mix(col, vec3(1.0), clamp(spk, 0.0, 1.0)) * dk * bright * (1.0 + w.b * 0.8);
   // cada punto con su brillo y su tamaño; por cada fila corren luces, cada una a su velocidad
   float q = h2(vec2(float(ix) * 1.7, float(iy) * 2.3)), lz = luz <= 0.0 ? 0.0 : luz * viaja(float(iy), mod(float(iy), 2.0) < 0.5 ? fx : 1.0 - fx, ph, 3.0, 0.009);
-  col = col * (0.3 + 0.95 * q * q) + mix(col / max(0.2, max(col.r, max(col.g, col.b))), vec3(1.0), 0.4) * lz * 1.5;
-  gl_PointSize = max(1.5, pointSz * viewH / 1000.0 * 1.6 * (0.7 + 0.55 * q * q + min(lz, 1.5) * 0.6));
+  col = col * (0.6 + 1.05 * q * q) + mix(col / max(0.2, max(col.r, max(col.g, col.b))), vec3(1.0), 0.4) * lz * 1.5;
+  gl_PointSize = max(1.5, pointSz * viewH / 1000.0 * 1.6 * (0.88 + 0.5 * q * q + min(lz, 1.5) * 0.6));
   vc = vec4(col, 1.0);
 }`;
 const FS_DOTS = HEAD + `in vec4 vc; out vec4 o; void main(){ vec2 d = gl_PointCoord - 0.5; float a = smoothstep(0.5, 0.25, length(d)); if (a < 0.01) discard; o = vec4(vc.rgb * a, 1.0); }`;

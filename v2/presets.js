@@ -1642,7 +1642,7 @@ export const FACTORY = [
   { name: 'Física · Erosión', ...BASE, view: 'phys', phMode: 'pits', vignette: 0.25 },
   { name: 'Física · Coral', ...BASE, view: 'phys', phMode: 'coral', vignette: 0.2 },
   { name: 'Física · Muelles', ...BASE, view: 'phys', phMode: 'springs', bloom: 0.2 },
-  { name: 'Física · Fibras y vainas', ...BASE, view: 'phys', phMode: 'memb', meFiber: 0.95, mePods: 2, meInvKick: 1, meCenters: 2, meRiver: 0.35, meShards: 0.25, meHaze: 0.15, bloom: 0.35 },
+  { name: 'Física · Fibras y vainas', ...BASE, view: 'phys', phMode: 'memb', meFiber: 0.95, mePods: 2, meInvKick: 0, meCenters: 2, meRiver: 0.35, meShards: 0.25, meHaze: 0.15, bloom: 0.35 },
   { name: 'Física · Pelo magnético', ...BASE, view: 'phys', phMode: 'fur', bloom: 0.2 },
   { name: 'Física · Tela', ...BASE, view: 'phys', phMode: 'cloth', bloom: 0.15 },
   // MOSAICO LED (columnas de filamentos y teselas en una pantalla de LEDs)
