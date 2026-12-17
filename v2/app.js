@@ -325,22 +325,58 @@ function moshSigue(p) { if (moshFijo && moshG && !(p.lq > 0) && !(p.mh > 0) && (
 function markMosh() { for (const [id, k] of [['lqon', 'lq'], ['mhon', 'mh']]) { const b = $(id); if (!b) return; const on = (cur[k] || 0) > 0.004; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (on) moshUlt[k] = cur[k]; }
   const f = $('moshfijo'); f.classList.toggle('on', moshFijo); f.setAttribute('aria-pressed', moshFijo); f.hidden = !((cur.lq || 0) > 0.004 || (cur.mh || 0) > 0.004); }
 function moshPon(k) { cur[k] = (cur[k] || 0) > 0.004 ? 0 : Math.max(0.15, moshUlt[k]); for (const q of MOSH_PARAMS) if (knobUI[q.k]) drawKnob(q.k); dirty(); syncSoon(0); if (cur[k] && $('p-mosh')) for (const s of $('p-mosh').querySelectorAll('.lr')) if (s.querySelector(`[data-k="${k}"]`) && !s.classList.contains('open')) s.setOpen(true); }
-// desplegable de presets (arriba): favoritos primero y después cada familia, con su miniatura
+// ---------- desplegable de presets (arriba, al tocar el nombre) ----------
+// Miniaturas grandes y fijas en 3 columnas; arriba, chips: Recientes, Favoritos y cada familia. Un toque cambia el preset de la capa que
+// se está editando; mantener el dedo añade ese preset como capa nueva encima. Familias tal como las ve el usuario (famUI): los
+// esqueletos y juegos van en «Fiesta», Rostro 3D y Manos dentro de Cara 3D, Vector 3D dentro de Vectors.
+const FAMS_UI = FAMS.flatMap(f => f === 'Cara 3D' ? ['Cara 3D', 'Fiesta'] : f === 'Rostro 3D' || f === 'Manos' || f === 'Vector 3D' ? [] : [f]);
+function famUI(p) { if (isSkel(p)) return 'Fiesta'; const f = famOf(p); return f === 'Rostro 3D' || f === 'Manos' ? 'Cara 3D' : f === 'Vector 3D' ? 'Vectors' : f; }
+const shortName = p => p.name.replace(/^(Nube|Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas|Vector 3D|Partículas3|Manos|Filamentos|Lugares) · /, '') + (p.factory ? '' : ' ★');
+let recientes = store.get('recientes', []), dropFam = null;
+function notaReciente(name) { recientes = [name, ...recientes.filter(n => n !== name)].slice(0, 12); store.set('recientes', recientes); }
+function dropGroups() { const list = all(), G = new Map();
+  const rc = recientes.map(n => list.findIndex(p => p.name === n)).filter(i => i >= 0); if (rc.length) G.set('Recientes', rc);
+  const fv = list.map((p, i) => i).filter(i => isFav(list[i].name)); if (fv.length) G.set('Favoritos', fv);
+  const byF = {}; list.forEach((p, i) => { if (!(p.view || '').startsWith('ar-') || inAR) (byF[famUI(p)] ||= []).push(i); });
+  for (const f of FAMS_UI) if (byF[f]) G.set(f, byF[f]); for (const f in byF) if (!G.has(f)) G.set(f, byF[f]);
+  return G; }
 function renderDrop() {
-  const box = $('pdrop'), list = all(); box.innerHTML = ''; const groups = [];
-  const fv = list.map((p, i) => [p, i]).filter(([p]) => isFav(p.name)); if (fv.length) groups.push(['Favoritos', fv]);
-  const byF = {}; list.forEach((p, i) => (byF[famOf(p)] ||= []).push([p, i])); for (const f of FAMS) if (byF[f]) groups.push([f, byF[f]]);
-  let onEl = null;
-  for (const [g, items] of groups) { const h = document.createElement('h4'); h.textContent = g; box.appendChild(h);
-    for (const [p, i] of items) { const b = document.createElement('button'); b.setAttribute('role', 'option'); b.setAttribute('aria-selected', i === curIdx ? 'true' : 'false'); if (i === curIdx && !onEl) { b.classList.add('on'); onEl = b; }
-      const th = thumbOf(p); if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; b.appendChild(im); } else { const x = document.createElement('i'); x.style.background = `linear-gradient(90deg,${(p.palette || ['#222', '#444']).join(',')})`; b.appendChild(x); }
-      const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas|Vector 3D|Partículas3|Manos|Filamentos) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
-      b.onclick = () => { closeDrop(); selectPreset(i); }; box.appendChild(b); } }
+  const box = $('pdrop'), G = dropGroups(); if (!dropFam || !G.has(dropFam)) dropFam = famUI(cur) && G.has(famUI(cur)) ? famUI(cur) : [...G.keys()][0];
+  box.innerHTML = '';
+  const head = document.createElement('div'); head.className = 'pdhead'; const chips = document.createElement('div'); chips.className = 'pdchips'; chips.setAttribute('role', 'tablist');
+  for (const g of G.keys()) { const c = document.createElement('button'); c.type = 'button'; c.textContent = g; c.setAttribute('role', 'tab'); c.setAttribute('aria-selected', g === dropFam);
+    if (g === dropFam) c.classList.add('on'); if (g === 'Recientes' || g === 'Favoritos') c.classList.add('fix');
+    c.onclick = () => { dropFam = g; renderDrop(); }; chips.appendChild(c); }
+  const x = document.createElement('button'); x.type = 'button'; x.className = 'pdx'; x.textContent = '×'; x.setAttribute('aria-label', 'Cerrar'); x.onclick = closeDrop;
+  head.append(chips, x);
+  const grid = document.createElement('div'); grid.className = 'pdgrid'; grid.setAttribute('role', 'listbox'); grid.setAttribute('aria-label', dropFam);
+  const list = all(); let onEl = null;
+  for (const i of G.get(dropFam)) { const p = list[i]; const b = document.createElement('button'); b.type = 'button'; b.className = 'pdc'; b.setAttribute('role', 'option');
+    const on = p.name === cur.name; b.setAttribute('aria-selected', on); if (on) { b.classList.add('on'); onEl = b; } if (isFav(p.name)) b.classList.add('isfav');
+    const th = thumbOf(p); if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.onerror = () => { im.replaceWith(swatch(p)); }; b.appendChild(im); } else b.appendChild(swatch(p));
+    const n = document.createElement('span'); n.textContent = shortName(p); b.appendChild(n);
+    dropHold(b, i); grid.appendChild(b); }
+  box.append(head, grid);
+  requestAnimationFrame(() => { chips.querySelector('.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); if (onEl) onEl.scrollIntoView({ block: 'center' }); });
   return onEl;
 }
+function swatch(p) { const x = document.createElement('i'); x.style.background = `linear-gradient(135deg,${(p.palette || ['#222', '#444']).join(',')})`; return x; }
+// un toque: este preset en la capa que se edita; mantener 0,55 s: capa nueva encima con este preset
+function dropHold(b, i) { let t = 0, x0 = 0, y0 = 0, held = false;
+  b.addEventListener('pointerdown', e => { held = false; x0 = e.clientX; y0 = e.clientY; clearTimeout(t); b.classList.add('press');
+    t = setTimeout(() => { held = true; b.classList.remove('press'); try { navigator.vibrate?.(15); } catch {} closeDrop(); notaReciente(all()[i].name); addPresetLayer(i); }, 550); });
+  b.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 10) { clearTimeout(t); b.classList.remove('press'); } });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { clearTimeout(t); b.classList.remove('press'); });
+  b.addEventListener('contextmenu', e => e.preventDefault());
+  b.onclick = () => { if (held) { held = false; return; } closeDrop(); notaReciente(all()[i].name); const L = activeL;
+    if (L && L.removed) unremoveMain(); selectPreset(i); }; }
+function addPresetLayer(i) {
+  const src = activeL || layers.find(x => x.kind === 'main'), type = src ? inputOf(src) : 'cam-back', file = src && src.kind === 'main' ? srcFile : src?.ctx?.input?.file;
+  makeFxLayer(type, file || null, i).then(L => { layers.unshift(L); activateLayer(L, true); renderLayers(); toast('Capa nueva encima: ' + layerTitle(L)); })
+    .catch(e => toast('No se pudo crear la capa: ' + (e.message || e)));
+}
 function closeDrop() { $('pdrop').hidden = true; $('pbtn').setAttribute('aria-expanded', 'false'); }
-$('pbtn').onclick = e => { e.stopPropagation(); const d = $('pdrop'); if (!d.hidden) { closeDrop(); return; } const on = renderDrop(); d.hidden = false; $('pbtn').setAttribute('aria-expanded', 'true');
-  if (on) on.scrollIntoView({ block: 'center' }); };
+$('pbtn').onclick = e => { e.stopPropagation(); const d = $('pdrop'); if (!d.hidden) { closeDrop(); return; } dropFam = null; renderDrop(); d.hidden = false; $('pbtn').setAttribute('aria-expanded', 'true'); };
 addEventListener('pointerdown', e => { const d = $('pdrop'); if (!d.hidden && !d.contains(e.target) && e.target !== $('pbtn') && !$('pbtn').contains(e.target)) closeDrop(); }, true);
 addEventListener('keydown', e => { if (e.key === 'Escape') closeDrop(); });
 // icono de la cámara: abre o cierra la segunda línea con objetivo, enfoque y exposición
