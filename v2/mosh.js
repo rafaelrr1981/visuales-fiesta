@@ -113,7 +113,8 @@ export class Mosh {
   mide(F, prog, o) { const sz = [this.fw, this.fh]; F.lum.reverse(); this.pasa(prog, F.lum[0], { ...o, sz }); this.mips(F.lum[0]); if (!F.n++) { this.pasa(prog, F.lum[1], { ...o, sz }); this.mips(F.lum[1]); }
     const K = this.prog('lk', FS_LK); LV.forEach((l, i) => this.pasa(K, F.py[i], { C: F.lum[0], A: F.lum[1], F: F.py[i ? i - 1 : 1], sz: [F.py[i].w, F.py[i].h], lod: l, first: i ? 0 : 1 }));
     this.pasa(this.prog('sm', FS_SM), F.flow, { F: F.py[3], C: F.lum[0], sz }); }
-  run(P, W, H, t, src, solo) {
+  // prep: música, flujo y mediana una vez por fotograma; stage: cada filtro sobre la imagen que le llegue, en el orden que pida la capa
+  prep(P, W, H, t, src, solo) {
     const gl = this.gl, R = this.R, lq = lim(P.lq || 0), mh = lim(P.mh || 0), lv = P.lv || [0, 0, 0, 0], now = performance.now(), vuelve = this.off > 0; this.off = 0;
     const dt = this.t == null ? 1 / 60 : lim(t - this.t, 0.002, 0.1), real = this.now ? lim((now - this.now) / 1000, 0.002, 0.1) : dt, f60 = dt * 60; this.t = t; this.now = now;
     // música: entra deprisa y cae despacio
@@ -130,25 +131,37 @@ export class Mosh {
     this.mide(E, this.prog('le', FS_LE), { S: src, lod: Math.max(0, Math.log2(Math.max(W, H) / 192)) });
     if (!cam && R._vidOwner || R.vidN !== this.vn) { if (this.vt) this.dtc += (lim((now - this.vt) / 1000, 0.008, 0.2) - this.dtc) * 0.2; this.vt = now; this.vn = R.vidN; this.mide(C, this.prog('lc', FS_LC), { V: vid, fit: R.coverFit(W, H), mirror: P.mirror ? 1 : 0 }); }
     const viva = this.vt && !R.vidFijo && now - this.vt < 350 ? Math.min(1, real / this.dtc) : 0, q = Math.round(P.lqSrc || 0), ke = q === 1 ? (viva ? 0 : 1) : q === 2 || !viva ? 1 : solo ? 0.4 : 0.75, kc = q === 2 ? 0 : viva * (q === 1 || solo ? 1 : 0.35), mv = { FE: E.flow, FC: C.flow, M, ke, kc };
-    let cur = src;
+    this._s = { P, W, H, t, src, solo, lq, mh, dt, f60, a, M, mv, vuelve };
+  }
+  stage(k, inp) {
+    const gl = this.gl, R = this.R, { P, W, H, t, src, solo, lq, mh, dt, f60, a, M, mv, vuelve } = this._s; let out = inp;
+    gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.SCISSOR_TEST); gl.colorMask(true, true, true, true); gl.bindVertexArray(this.va);
+    if (k === 'lq') {
     if (lq > CERCA) {
       // el estado va en coma flotante y al tamaño de la pantalla; si este cambia (calidad automática) se estira en vez de empezar de cero
-      if (!this.liq || this.liq[0].w !== W || this.liq[0].h !== H) { const old = this.liq; this.liq = [this.tex(W, H, gl.RGBA16F), this.tex(W, H, gl.RGBA16F)]; this.pasa(this.prog('cop', FS_COP), this.liq[0], { S: old && !vuelve ? old[0] : src, res: [W, H], k: 1 }); if (old) this.libre(old); }
-      else if (vuelve) this.pasa(this.prog('cop', FS_COP), this.liq[0], { S: src, res: [W, H], k: 1 });
+      if (!this.liq || this.liq[0].w !== W || this.liq[0].h !== H) { const old = this.liq; this.liq = [this.tex(W, H, gl.RGBA16F), this.tex(W, H, gl.RGBA16F)]; this.pasa(this.prog('cop', FS_COP), this.liq[0], { S: old && !vuelve ? old[0] : inp, res: [W, H], k: 1 }); if (old) this.libre(old); }
+      else if (vuelve) this.pasa(this.prog('cop', FS_COP), this.liq[0], { S: inp, res: [W, H], k: 1 });
       if (!this.sal || this.sal.w !== W || this.sal.h !== H) { this.libre(this.sal); this.sal = R.mipTarget(W, H); }
       const ag = lim(P.lqHold ?? 0.6), kk = this.k * (P.lqKick ?? 0.6), m = Math.pow(lq, 0.35), quieto = Math.exp(Math.log(2.5) + (Math.log(0.04) - Math.log(2.5)) * ag), ritmo = Math.exp(Math.log(45) * (1 - m) + Math.log(quieto) * m) * (1 - 0.8 * Math.min(1, kk));
-      this.liq.reverse(); this.pasa(this.prog('liq', FS_LIQ), this.liq[0], { S: src, A: this.liq[1], ...mv, res: [W, H], gain: lq * (P.lqForce ?? 1.2) * (1 + 0.35 * this.e + 0.9 * kk), a0: ritmo > 12 ? 1 - Math.exp(-dt * ritmo * 3) : 1 - Math.exp(-dt * 30), fr: this.fr = ((this.fr || 0) + dt * ritmo) % 1, anc: Math.max(0.1, Math.min(9, ritmo * 0.22)), sem: Math.floor(Math.random() * 997), aEsc: 1 - Math.exp(-dt * (1.1 + 2.4 * (1 - ag))), aMov: 1 - Math.exp(-dt * (0.5 + 5 * (1 - ag))), kick: kk, sw: (P.lqSwirl ?? 0.35) * 3 * lq, t, key: 0, f60 });
-      this.pasa(this.prog('pin', FS_PIN), this.sal, { S: this.liq[0], ...mv, res: [W, H], rel: (P.lqPaint ?? 0.45) * 1.6 * Math.min(1, lq * 2) }); cur = this.sal; }
+      this.liq.reverse(); this.pasa(this.prog('liq', FS_LIQ), this.liq[0], { S: inp, A: this.liq[1], ...mv, res: [W, H], gain: lq * (P.lqForce ?? 1.2) * (1 + 0.35 * this.e + 0.9 * kk), a0: ritmo > 12 ? 1 - Math.exp(-dt * ritmo * 3) : 1 - Math.exp(-dt * 30), fr: this.fr = ((this.fr || 0) + dt * ritmo) % 1, anc: Math.max(0.1, Math.min(9, ritmo * 0.22)), sem: Math.floor(Math.random() * 997), aEsc: 1 - Math.exp(-dt * (1.1 + 2.4 * (1 - ag))), aMov: 1 - Math.exp(-dt * (0.5 + 5 * (1 - ag))), kick: kk, sw: (P.lqSwirl ?? 0.35) * 3 * lq, t, key: 0, f60 });
+      this.pasa(this.prog('pin', FS_PIN), this.sal, { S: this.liq[0], ...mv, res: [W, H], rel: (P.lqPaint ?? 0.45) * 1.6 * Math.min(1, lq * 2) }); out = this.sal; }
+    } else if (k === 'mh') {
     if (mh > CERCA) {
       const N = Math.min(50000 * Math.pow(8, lim(P.mhDens ?? 0.6)), W * H / 2.5), gx = Math.round(Math.sqrt(N * a)), gy = Math.round(gx / a), esp = W / gx;
       if (!this.des || this.des[0].w !== gx || this.des[0].h !== gy) { this.libre(this.des); this.des = [this.tex(gx, gy, gl.RGBA16F), this.tex(gx, gy, gl.RGBA16F)]; }
       if (!this.vol || this.vol.w !== W || this.vol.h !== H) { this.libre(this.vol); const v = this.vol = R.mipTarget(W, H); v.rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, v.rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, W, H); gl.bindFramebuffer(gl.FRAMEBUFFER, v.fb); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, v.rb); }
-      if (cur !== src) this.mips(cur); const kk = this.k * (P.mhKick ?? 0.5);
-      this.des.reverse(); this.pasa(this.prog('des', FS_DES), this.des[0], { A: this.des[1], S: cur, ...mv, sz: [gx, gy], asp: a, brk: (P.mhBreak ?? 1) * (0.5 + 0.8 * mh) * (1 + 0.5 * this.e), kick: kk, vuelve: Math.exp(-dt * 4.3), f60, t });
+      if (inp !== src) this.mips(inp); const kk = this.k * (P.mhKick ?? 0.5);
+      this.des.reverse(); this.pasa(this.prog('des', FS_DES), this.des[0], { A: this.des[1], S: inp, ...mv, sz: [gx, gy], asp: a, brk: (P.mhBreak ?? 1) * (0.5 + 0.8 * mh) * (1 + 0.5 * this.e), kick: kk, vuelve: Math.exp(-dt * 4.3), f60, t });
       const ms = Math.round(P.mhSrc || 0), hasG = ms !== 1 && R.grid && !solo && (ms === 2 || PLANAS.has(P.view || 'cloud')) ? 1 : 0, K = this.prog('pts', FS_PTS, VS_PTS), am = Math.min(1, mh * 1.4), gi = (P.mhOrbit ?? 14) * Math.PI / 180 * am;
-      const base = 1 - lim((mh - 0.02) / 0.28); gl.bindFramebuffer(gl.FRAMEBUFFER, this.vol.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); if (base > 0.004) this.pasa(this.prog('cop', FS_COP), this.vol, { S: cur, res: [W, H], k: base });
-      this.pasa(K, null, { S: cur, D: this.des[0], G: hasG ? R.grid : this.des[0], M, res: [W, H], fit: R.coverFit(W, H), hasG, lod: Math.max(0, Math.log2(esp) - 0.4), rel: (P.mhDepth ?? 1) * 1.15 * am * (1 + 0.12 * this.e), ya: gi * Math.sin(t * 0.26), pi: gi * 0.36 * Math.sin(t * 0.19 + 1.1), psz: esp * 1.62 * (P.mhSize ?? 1), amt: am }); gl.uniform2i(K.u.gr, gx, gy);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, this.vol.fb); gl.viewport(0, 0, W, H); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.depthMask(true); gl.drawArrays(gl.POINTS, 0, gx * gy); gl.disable(gl.DEPTH_TEST); cur = this.vol; }
-    gl.bindVertexArray(R.vao); gl.activeTexture(gl.TEXTURE0); return cur;
+      const base = 1 - lim((mh - 0.02) / 0.28); gl.bindFramebuffer(gl.FRAMEBUFFER, this.vol.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); if (base > 0.004) this.pasa(this.prog('cop', FS_COP), this.vol, { S: inp, res: [W, H], k: base });
+      this.pasa(K, null, { S: inp, D: this.des[0], G: hasG ? R.grid : this.des[0], M, res: [W, H], fit: R.coverFit(W, H), hasG, lod: Math.max(0, Math.log2(esp) - 0.4), rel: (P.mhDepth ?? 1) * 1.15 * am * (1 + 0.12 * this.e), ya: gi * Math.sin(t * 0.26), pi: gi * 0.36 * Math.sin(t * 0.19 + 1.1), psz: esp * 1.62 * (P.mhSize ?? 1), amt: am }); gl.uniform2i(K.u.gr, gx, gy);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.vol.fb); gl.viewport(0, 0, W, H); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.depthMask(true); gl.drawArrays(gl.POINTS, 0, gx * gy); gl.disable(gl.DEPTH_TEST); out = this.vol; }
+    }
+    gl.bindVertexArray(R.vao); gl.activeTexture(gl.TEXTURE0); return out;
+  }
+  run(P, W, H, t, src, solo, ord) {
+    this.prep(P, W, H, t, src, solo); let cur = src;
+    for (const k of ord || ['lq', 'mh']) if (k === 'lq' || k === 'mh') cur = this.stage(k, cur);
+    return cur;
   }
 }

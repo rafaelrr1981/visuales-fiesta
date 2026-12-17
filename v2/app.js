@@ -23,7 +23,7 @@ import { PFX_CATS } from './pfxcat.js';
 import { DepthNet } from './depth.js';
 import { DetailDepth } from './detail.js';
 import { ARMode } from './ar.js';
-import { Renderer, P3_ENGINES, SOLOS } from './render.js';
+import { Renderer, P3_ENGINES, SOLOS, fxOrden } from './render.js';
 import { AudioEngine, SpectrumEditor, BAND_COLORS } from './audio.js';
 import { MOSH_PARAMS, MOD_INFO, PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, CIRC_PARAMS, WORLD_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, SY_PALS, CREATE_PARAMS, P3D_PARAMS, DIO_PARAMS, SKEL_PARAMS, RING_PARAMS, MESH_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
 import { SY_SRC } from './synth.js';
@@ -2090,6 +2090,7 @@ function renderLPanel() {
     ctl.append(sel, opr, opl, mk);
     if (depth) grip.style.visibility = 'hidden';   // va pegada a la capa que la procesa
     row.append(grip, th, nm, eye, del, ctl);
+    if (fxk) row.append(lpFiltros(L));
     if (L.kind === 'fx' && L.ctx.input.type === 'layer') { const v = document.createElement('div'); v.className = 'lpv'; const T = childOf(L);
       const b = document.createElement('button'); b.type = 'button'; b.className = 'lps'; b.textContent = '↳ Procesa: ' + (T ? layerTitle(T) : 'todo lo de debajo') + ' ▾';
       b.onclick = () => askLayerSrc(L); v.append(b); row.append(v); }
@@ -2103,6 +2104,29 @@ function renderLPanel() {
     lpDrag(row, grip, box);
     box.appendChild(row);
   }
+}
+// filtros de la capa como fichas: tocar enciende o apaga; arrastrar a los lados cambia el orden (de izquierda a derecha)
+const FX_NOM = { lq: 'Flujo líquido', mh: 'Mosh en 3D', img: 'Imagen' };
+function lpFiltros(L) {
+  const c = curOf(L), box = document.createElement('div'); box.className = 'lpf'; box.setAttribute('aria-label', 'Filtros de la capa, en orden');
+  for (const k of fxOrden(c)) { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.textContent = FX_NOM[k];
+    const on = k === 'img' || (c[k] || 0) > 0.004; b.className = on ? 'on' : ''; b.setAttribute('aria-pressed', on);
+    b.addEventListener('pointerdown', e => { const x0 = e.clientX; let drag = false;
+      // escucha en la ventana: al mover la ficha dentro de la fila se pierde la captura del puntero
+      const move = ev => { if (!drag && Math.abs(ev.clientX - x0) > 8) { drag = true; b.classList.add('drag'); }
+        if (!drag) return; const sib = [...box.children].filter(x => x !== b); let before = null;
+        for (const x of sib) { const r = x.getBoundingClientRect(); if (ev.clientX < r.left + r.width / 2) { before = x; break; } }
+        if (before) { if (b.nextSibling !== before) box.insertBefore(b, before); } else if (box.lastChild !== b) box.appendChild(b); };
+      const up = ev => { removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); b.classList.remove('drag');
+        if (ev.type === 'pointercancel') return;
+        if (drag) { c.fxOrd = [...box.children].map(x => x.dataset.k).join(','); if (L === activeL) dirty(); toast('Orden: ' + [...box.children].map(x => FX_NOM[x.dataset.k]).join(' → ')); return; }
+        if (k === 'img') { toast('Imagen: color, brillo, halo… en Ajustes de la capa'); return; }
+        c[k] = (c[k] || 0) > 0.004 ? 0 : Math.max(0.15, moshUlt[k] || 0.6);
+        if (L === activeL) { for (const q of MOSH_PARAMS) if (knobUI[q.k]) drawKnob(q.k); try { markMosh(); } catch {} dirty(); try { syncSoon(0); } catch {} }
+        renderLPanel(); };
+      addEventListener('pointermove', move, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true); });
+    box.appendChild(b); }
+  return box;
 }
 // arrastrar para ordenar; cada máscara viaja pegada encima de su capa
 function lpDrag(row, grip, box) {

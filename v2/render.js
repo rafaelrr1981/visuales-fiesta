@@ -264,6 +264,9 @@ function trans(x, y, z) { return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1
 const FS_COPYR = `#version 300 es
 precision highp float; uniform sampler2D S; uniform vec2 res; out vec4 o;
 void main(){ float d = clamp(texture(S, gl_FragCoord.xy / res).r, 0.0, 1.0); o = vec4(d, d, d, 1.0); }`;
+// orden de los filtros de una capa: Flujo líquido (lq), Mosh en 3D (mh) e Imagen (img, el posprocesado)
+export const FX_ORD = ['lq', 'mh', 'img'];
+export function fxOrden(P) { const o = String(P.fxOrd || '').split(',').filter(k => FX_ORD.includes(k)); for (const k of FX_ORD) if (!o.includes(k)) o.push(k); return o; }
 const NEUTRAL = { mirror: 0, bgReal: 0, contrast: 1, saturation: 1, hue: 0, temp: 0, gammaOut: 1, mesa: 0, mesa2: 0, black: 0, bloom: 0, chroma: 0, vignette: 0, grain: 0, strobe: 0, lv: null, invert: 0, kaleido: 0, master: 1 };
 
 // Visuales 2 · auras de los juegos: llamas (o electricidad) alrededor de la silueta de cada jugador. M = 4 siluetas en los
@@ -444,6 +447,11 @@ export class Renderer {
     return { x, y, r, yaw, pit, e, z: 1.0005 + zm * e * 0.13 + A * 0.075 }; }
   // Visuales 2 · capas anidadas: la imagen de otra capa (una textura del mismo contexto) entra como si fuera la cámara.
   // Se copia dándole la vuelta en vertical, porque las texturas de vídeo van con la fila de arriba primero.
+  copyTo(srcT, dst, W, H) { const gl = this.gl;
+    if (!this.pCopyN) this.pCopyN = compile(gl, FULLSCREEN_VS, `#version 300 es
+precision highp float; uniform sampler2D T; uniform vec2 res; out vec4 o;
+void main(){ o = vec4(texture(T, gl_FragCoord.xy / res).rgb, 1.0); }`);
+    const u = this.pCopyN.u; gl.useProgram(this.pCopyN.p); gl.disable(gl.BLEND); this.bind(0, srcT.t, u.T); gl.uniform2f(u.res, W, H); this.quad(this.pCopyN, dst, W, H); }
   uploadTex(tex, W, H) {
     const gl = this.gl;
     if (!this.pCopyF) this.pCopyF = compile(gl, FULLSCREEN_VS, `#version 300 es
@@ -551,8 +559,16 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
     if (this.grid || P.view === 'skel' || SOLOS.has(P.view)) this.drawScene(P, W, H, t);
     else { gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
     // Flujo líquido y Mosh en 3D (mosh.js): cualquier efecto, ya dibujado, pasa por ellos antes de las capas y del posprocesado
-    this.viewT = this.outT;
-    if (moshOn(P) && !this.moshErr) { try { this.viewT = (this.mosh ||= new Mosh(gl, this)).run(P, W, H, t, this.outT, SOLOS.has(P.view)); } catch (e) { this.moshErr = e; this.viewT = this.outT; console.warn('Flujo líquido / Mosh 3D', e); } }
+    // Visuales 2: el orden de los filtros es de cada capa (P.fxOrd: «lq,mh,img»); «img» es el posprocesado de imagen. Si algún filtro
+    // va después de «img», la imagen se procesa antes y al final solo se copia
+    this.viewT = this.outT; this.imgDone = false;
+    if (moshOn(P) && !this.moshErr) { try { const Mo = (this.mosh ||= new Mosh(gl, this)), ord = fxOrden(P), act = ord.filter(k => k === 'img' || (P[k] || 0) > 0.004);
+        if (act.indexOf('img') === act.length - 1) this.viewT = Mo.run(P, W, H, t, this.outT, SOLOS.has(P.view), act);
+        else { Mo.prep(P, W, H, t, this.outT, SOLOS.has(P.view)); let c = this.outT, n = 0;
+          for (const k of act) { if (k === 'img') { const pre = this.preT ||= []; if (!pre[n % 2] || pre[n % 2].w !== W || pre[n % 2].h !== H) { if (pre[n % 2]) this.free(pre[n % 2]); pre[n % 2] = this.mipTarget(W, H); }
+              this.post(P, W, H, t, c, pre[n % 2]); c = pre[n % 2]; n++; } else c = Mo.stage(k, c); }
+          this.viewT = c; this.imgDone = true; } }
+      catch (e) { this.moshErr = e; this.viewT = this.outT; this.imgDone = false; console.warn('Flujo líquido / Mosh 3D', e); } }
     else if (this.mosh) this.mosh.apaga();
     const useLayers = layers && layers.some(L => (L.kind === 'video' && L.visible) || (L.maskTex && L.visible)) || (layers && layers.some(L => L.kind === 'main' && (!L.visible || L.opacity < 1 || L.mode || (L.xf && (L.xf.x || L.xf.y || L.xf.r || L.xf.s !== 1)))));
     const src = useLayers ? this.composite([...layers].reverse(), W, H) : this.viewT;
@@ -560,7 +576,7 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
     if (P.mesa && !this.analog) this.analog = new Analog(this.gl, this);
     if (P.mesa2 && !this.mesa2) this.mesa2 = new Mesa2(this.gl, this);
     const aT = P.mesa ? this.analog.target(W, H) : null;
-    this.post(P, W, H, t, src, P.mesa2 ? this.mesa2.target(W, H) : aT);
+    if (this.imgDone) this.copyTo(src, P.mesa2 ? this.mesa2.target(W, H) : aT, W, H); else this.post(P, W, H, t, src, P.mesa2 ? this.mesa2.target(W, H) : aT);
     if (P.mesa2) this.mesa2.run(P, W, H, t, aT);
     if (P.mesa) this.analog.run(P, W, H, t);
   }
