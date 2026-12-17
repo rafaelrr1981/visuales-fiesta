@@ -25,7 +25,7 @@ import { DetailDepth } from './detail.js';
 import { ARMode } from './ar.js';
 import { Renderer, P3_ENGINES, SOLOS } from './render.js';
 import { AudioEngine, SpectrumEditor, BAND_COLORS } from './audio.js';
-import { MOD_INFO, PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, CIRC_PARAMS, WORLD_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, SY_PALS, CREATE_PARAMS, P3D_PARAMS, DIO_PARAMS, SKEL_PARAMS, RING_PARAMS, MESH_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
+import { MOSH_PARAMS, MOD_INFO, PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, CIRC_PARAMS, WORLD_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, SY_PALS, CREATE_PARAMS, P3D_PARAMS, DIO_PARAMS, SKEL_PARAMS, RING_PARAMS, MESH_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
 import { SY_SRC } from './synth.js';
 import { CR_STYLES } from './create.js';
 import { CH_STYLES } from './charstyle.js';
@@ -245,13 +245,13 @@ $('fav2').onclick = toggleFav;
 addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) toggleFav(); });
 function selectPreset(i) {
   if (activeL && activeL.removed) unremoveMain();
-  const list = all(); curIdx = (i + list.length) % list.length; cur = { ...clone(DEFAULTS), ...clone(list[curIdx]) };
+  const list = all(); curIdx = (i + list.length) % list.length; cur = { ...clone(DEFAULTS), ...clone(list[curIdx]) }; moshSigue(list[curIdx]);
   refreshUI(); if (cur.view === 'head' && cur.hdFx === 'coche') rideEnter(); else if (cur.view === 'head' && cur.hdFx) setTimeout(() => { try { applyFxSrc(); if (!headFront && !headGLB && !fxStill) toast('Sin foto: cabeza genérica. Sube la tuya en Efectos → Cara 3D (de frente o foto fija)'); } catch {} }, 300);
   if (cur.view === 'head' && cur.hdMode === 'busto') setTimeout(() => { try { if (!headFront && !headGLB) toast('Sube la foto de una cara: Efectos → Cara 3D → Foto de frente'); } catch {} }, 300);
   requestAnimationFrame(() => { const c = document.querySelector('.pane.on .tcard.on'); if (c && !$('sheet').classList.contains('closed')) c.scrollIntoView({ block: 'nearest' }); });
   if (cur.view.startsWith('ar-') && !inAR && typeof inAR !== 'undefined') toast('Efecto AR: pulsa «AR» y mueve el móvil por la sala'); store.set('last', curIdx);
 }
-function refreshUI() { thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; try { renderGestList(); } catch {} try { markSynth(); } catch {} try { syncFxPane(); } catch {} try { markRings(); } catch {} try { markMesh(); } catch {} try { renderLayers(); navSync(); } catch {} try { markP3D(); } catch {} try { markFil(); } catch {} try { markRide(); } catch {} try { markMn(); } catch {} try { markQ3(); } catch {} try { markV3(); if (isV3(cur)) v3Restore(); } catch {} try { markSkel(); } catch {} try { markDio(); } catch {} syncSoon(0); }
+function refreshUI() { moshB = moshSnap(); try { markMosh(); } catch {} thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; try { renderGestList(); } catch {} try { markSynth(); } catch {} try { syncFxPane(); } catch {} try { markRings(); } catch {} try { markMesh(); } catch {} try { renderLayers(); navSync(); } catch {} try { markP3D(); } catch {} try { markFil(); } catch {} try { markRide(); } catch {} try { markMn(); } catch {} try { markQ3(); } catch {} try { markV3(); if (isV3(cur)) v3Restore(); } catch {} try { markSkel(); } catch {} try { markDio(); } catch {} syncSoon(0); }
 // miniaturas: las de fábrica vienen hechas (thumbs/); las tuyas se capturan solas de la pantalla al usarlas
 const slug = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 let liveThumbs = store.get('thumbs', {});
@@ -314,7 +314,17 @@ function grabThumb() {
     x.drawImage(canvas, (canvas.width - sw) / 2, (canvas.height - sh) / 2, sw, sh, 0, 0, 192, 144);
     liveThumbs[cur.name] = c.toDataURL('image/jpeg', 0.7); store.set('thumbs', liveThumbs); renderPresetList(); } catch {}
 }
-function dirty() { cur.dirty = true; presetName(); }
+function dirty() { cur.dirty = true; presetName(); moshNota(); }
+// ---------- Flujo líquido y Mosh en 3D: filtros para cualquier preset (mosh.js) ----------
+// Lo que se pone a mano se queda puesto al cambiar de preset (con el botón «Fijo»), también cuando cambia Dope!. Un preset guardado
+// con su propio filtro conserva el suyo. Solo dura la sesión: lo que no se guarda en un preset o en un proyecto no vuelve al reabrir.
+var moshB, moshG = null, moshFijo = store.get('moshFijo', true), moshUlt = { lq: 0.7, mh: 0.6 };
+function moshSnap() { const o = {}; for (const q of MOSH_PARAMS) o[q.k] = cur[q.k] ?? q.d; return o; }
+function moshNota() { const s = moshSnap(); if (moshB && MOSH_PARAMS.some(q => moshB[q.k] !== s[q.k])) { moshB = s; if (!activeL || activeL.kind === 'main') moshG = s; markMosh(); } }
+function moshSigue(p) { if (moshFijo && moshG && !(p.lq > 0) && !(p.mh > 0) && (!activeL || activeL.kind === 'main')) Object.assign(cur, moshG); }
+function markMosh() { for (const [id, k] of [['lqon', 'lq'], ['mhon', 'mh']]) { const b = $(id); if (!b) return; const on = (cur[k] || 0) > 0.004; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (on) moshUlt[k] = cur[k]; }
+  const f = $('moshfijo'); f.classList.toggle('on', moshFijo); f.setAttribute('aria-pressed', moshFijo); f.hidden = !((cur.lq || 0) > 0.004 || (cur.mh || 0) > 0.004); }
+function moshPon(k) { cur[k] = (cur[k] || 0) > 0.004 ? 0 : Math.max(0.15, moshUlt[k]); for (const q of MOSH_PARAMS) if (knobUI[q.k]) drawKnob(q.k); dirty(); syncSoon(0); if (cur[k] && $('p-mosh')) for (const s of $('p-mosh').querySelectorAll('.lr')) if (s.querySelector(`[data-k="${k}"]`) && !s.classList.contains('open')) s.setOpen(true); }
 // desplegable de presets (arriba): favoritos primero y después cada familia, con su miniatura
 function renderDrop() {
   const box = $('pdrop'), list = all(); box.innerHTML = ''; const groups = [];
@@ -1126,9 +1136,10 @@ const OPC = {   // botones, textos y colores que dependen del modo
   m2wipe: () => Math.round(cur.m2mode || 0) === 1, m2bcol: () => Math.round(cur.m2mode || 0) === 1, m2kcol: () => Math.round(cur.m2mode || 0) === 3, m2kinv: () => [2, 3].includes(Math.round(cur.m2mode || 0)), m2vid: () => Math.round(cur.m2src || 0) === 0, wmode: () => cur.w1amt > 0 || cur.w2amt > 0, wmirror: () => cur.w1amt > 0 || cur.w2amt > 0, nTape: () => !!cur.ntsc, nLines: () => !!cur.ntsc, nVBlend: () => !!cur.ntsc,
   filkinds: () => !isTec(cur), filviews: () => !isTec(cur), filpals: () => !isTec(cur), filcam: () => !isTec(cur),
   bgcol: () => cur.bgFlat > 0, edgecol: () => cur.edges > 0 };
+const PADRES_MOSH = new Set(['lq', 'mh']);
 function syncKnobs() {
   const ids = paneIds('fx'), box = ids.map($).filter(Boolean), ok = new Set(famAll().map(q => q.k)), img = new Set([...$('p-params').querySelectorAll('.sl[data-k]')].map(e => e.dataset.k));
-  for (const p of box) for (const e of p.querySelectorAll('.sl[data-k]')) { const k = e.dataset.k, q = knobUI[k] && knobUI[k].p; e.hidden = (isRide(cur) && !!e.closest('#hdknobs')) || !((ok.has(k) || (p.id === 'p-params' && img.has(k))) && activa(k, cur, MESA_K) && !(e.dataset.sys && !e.dataset.sys.split(' ').includes(String(Math.round(cur.q3Sys || 0)))) && !(e.dataset.fx && !e.dataset.fx.split(' ').includes(String(Math.round(cur.lmFx || 0)))) && !(e.dataset.st && !e.dataset.st.split(' ').includes(String(Math.round(cur.v3Style || 0))))); }
+  for (const p of box) for (const e of p.querySelectorAll('.sl[data-k]')) { const k = e.dataset.k, q = knobUI[k] && knobUI[k].p; e.hidden = (isRide(cur) && !!e.closest('#hdknobs')) || !((ok.has(k) || p.id === 'p-mosh' && (PADRES_MOSH.has(k) ? (cur[k] || 0) > 0.004 : true) || (p.id === 'p-params' && img.has(k))) && activa(k, cur, MESA_K) && !(e.dataset.sys && !e.dataset.sys.split(' ').includes(String(Math.round(cur.q3Sys || 0)))) && !(e.dataset.fx && !e.dataset.fx.split(' ').includes(String(Math.round(cur.lmFx || 0)))) && !(e.dataset.st && !e.dataset.st.split(' ').includes(String(Math.round(cur.v3Style || 0))))); }
   for (const [id, f] of Object.entries(OPC)) { const el = $(id); if (!el || !box.some(p => p.contains(el))) continue; const t = el.closest('.dd') || el.closest('.row') || el.closest('.hdslot')?.parentElement || el; t.hidden = !f(); t.dataset.opc = 1; }
   // grupos sin nada dentro (de dentro afuera)
   const vis = e => !e.hidden && !(e.style && e.style.display === 'none');
@@ -1391,11 +1402,13 @@ function famAll(p = cur) { const f = famOf(p); let L = { 'Nube 3D': CLOUD_PARAMS
   if (p.view === 'long') L = L.filter(q => !q.fx || q.fx.includes(Math.round(p.lmFx || 0)));
   if (p.view === 'v3d') L = L.filter(q => !q.st || q.st.includes(Math.round(p.v3Style || 0)));
   return L.filter(q => q && q.min != null && q.max != null); }
-for (const L of [Q3_PARAMS, MN_PARAMS, TT_PARAMS, FL_PARAMS, V3_PARAMS, MESH_PARAMS, RING_PARAMS, DIO_PARAMS, PARAMS, CLOUD_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, LONG_PARAMS, HEAD_PARAMS, GROW_PARAMS, FACE_PARAMS, PHYS_PARAMS, MOSAIC_PARAMS, CFLOW_PARAMS, CIRC_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, P3D_PARAMS, SKEL_PARAMS])
+for (const L of [MOSH_PARAMS, Q3_PARAMS, MN_PARAMS, TT_PARAMS, FL_PARAMS, V3_PARAMS, MESH_PARAMS, RING_PARAMS, DIO_PARAMS, PARAMS, CLOUD_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, LONG_PARAMS, HEAD_PARAMS, GROW_PARAMS, FACE_PARAMS, PHYS_PARAMS, MOSAIC_PARAMS, CFLOW_PARAMS, CIRC_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, P3D_PARAMS, SKEL_PARAMS])
   for (const q of L || []) if (q && q.min != null && q.max != null && !MOD_INFO.has(q.k)) MOD_INFO.set(q.k, { r: (q.max - q.min) * 0.5, min: q.min, max: q.max, d: q.d, l: q.l });
 function modTargets() { const own = famParams(), ownK = new Set(own.map(q => q.k));
   const img = MOD_IMG.filter(k => !ownK.has(k)).map(k => { const T = TARGETS.find(t => t.k === k); const I = MOD_INFO.get(k); return { k, l: (T || I || { l: k }).l }; });
-  return [['Este efecto · ' + famOf(cur), own.map(q => ({ k: q.k, l: q.l, g: q.g }))], ['Imagen', img]]; }
+  return [['Este efecto · ' + famOf(cur), own.map(q => ({ k: q.k, l: q.l, g: q.g }))], ['Flujo líquido y Mosh 3D', moshLista()], ['Imagen', img]]; }
+// los dos filtros salen siempre (son de todos los presets); sus ajustes, solo con el filtro puesto
+function moshLista() { return MOSH_PARAMS.filter(q => !q.opts && (q.k === 'lq' || q.k === 'mh' || activa(q.k, cur, MESA_K))); }
 // ---------- franjas de audio de cada preset (bandas.js): bloque al final del panel de todos los efectos ----------
 var bandas; const gBands = audio.bands.map(b => [...b]);
 function useBands() { const b = cur && Array.isArray(cur.aBands) && cur.aBands.length === 3 ? cur.aBands : store.get('bands', gBands); audio.bands = b.map(x => [...x]); }
@@ -1497,12 +1510,16 @@ function mergeDup(pane) { const seen = {}; const tt = s => s.querySelector('.lrh
 const FXTAB = {}; document.querySelectorAll('.tabs button[data-sec="fx"]').forEach(b => FXTAB[b.textContent.trim()] = b.dataset.tab);
 for (const [fam, tab] of Object.entries(FXTAB)) { const p = $('p-' + tab); if (p) lrify(p, fam); }
 $('p-params').dataset.lr = 1;
+{ const pane = document.createElement('section'); pane.className = 'pane'; pane.id = 'p-mosh'; pane.dataset.lr = 1;
+  pane.innerHTML = '<div class="topact"><div class="btns"><button type="button" id="lqon">Flujo líquido</button><button type="button" id="mhon">Mosh en 3D</button><button type="button" id="moshfijo" title="Sigue puesto al cambiar de preset">Fijo</button></div></div><div id="moshknobs"></div>';
+  sheetBody.prepend(pane); buildKnobs('moshknobs', MOSH_PARAMS); $('lqon').onclick = () => moshPon('lq'); $('mhon').onclick = () => moshPon('mh');
+  $('moshfijo').onclick = () => { moshFijo = !moshFijo; store.set('moshFijo', moshFijo); markMosh(); toast(moshFijo ? 'El filtro sigue puesto al cambiar de preset' : 'El filtro se queda solo en este preset'); }; markMosh(); }
 lrify($('p-presets'), 'Presets'); lrify($('p-projects'), 'Proyectos'); lrify($('p-layers'), 'Capas'); lrify($('p-source'), 'Cámara', 'p-source', 1); lrify($('p-audio'), 'Audio', 'p-audio', 1);
 { const m = $('mods')?.closest('.lr'); if (m) m.hidden = true; }   // las asignaciones de música ya están en Efecto
 const MODS = { lib: ['p-presets', 'p-projects'], scene: ['p-layers', 'p-source', 'p-audio'] };
 const famPane = () => 'p-' + (FXTAB[famOf(cur)] || 'cloud');
 let curSec = null, lastFamPane = null; const secScroll = {};
-function paneIds(sec) { return sec === 'fx' ? [famPane(), ...(cur.view === 'rings' ? ['p-rings'] : []), 'p-params', ...(pfxHere() ? ['p-pfx'] : []), 'p-bake', 'p-music'] : MODS[sec] || []; }
+function paneIds(sec) { return sec === 'fx' ? [famPane(), 'p-mosh', ...(cur.view === 'rings' ? ['p-rings'] : []), 'p-params', ...(pfxHere() ? ['p-pfx'] : []), 'p-bake', 'p-music'] : MODS[sec] || []; }
 function showSec(sec) {
   if (curSec) secScroll[curSec] = sheetBody.scrollTop;
   curSec = sec; store.set('lrSec', sec); closeDD();
@@ -1570,7 +1587,7 @@ let idleT; function poke() { document.body.classList.remove('hidden'); clearTime
 
 // ---------- gestos táctiles sobre la imagen ----------
 const ALLP = {};
-for (const L of [Q3_PARAMS, MN_PARAMS, TT_PARAMS, FL_PARAMS, V3_PARAMS, MESH_PARAMS, RING_PARAMS, DIO_PARAMS, P3D_PARAMS, SKEL_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, CIRC_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
+for (const L of [MOSH_PARAMS, Q3_PARAMS, MN_PARAMS, TT_PARAMS, FL_PARAMS, V3_PARAMS, MESH_PARAMS, RING_PARAMS, DIO_PARAMS, P3D_PARAMS, SKEL_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, CIRC_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
   for (const p of L) if (!ALLP[p.k]) ALLP[p.k] = { ...p, d: p.d ?? DEFAULTS[p.k] };
 ALLP.tbar = { k: 'tbar', l: 'T-BAR', min: 0, max: 1, d: 1 }; ALLP.m2t = { k: 'm2t', l: 'T-BAR', min: 0, max: 1, d: 0 };
 let gestOn = store.get('gestures', true);
@@ -1705,6 +1722,7 @@ function snapList() {
   const add = q => { if (!q || seen.has(q.k)) return; seen.add(q.k); out.push(q); };
   if (sp.h1 && sp.h1.act === 'scrub') add({ k: '@scrub', l: 'Rebobinar / avanzar' });
   for (const q of famParams()) if ((!q.eng || q.eng === eng) && (!q.sys || q.sys.includes(Math.round(cur.q3Sys || 0)))) add(q);
+  for (const q of moshLista()) add(q);
   for (const k of SNAP_IMG) add(PIMG[k]);
   return out;
 }
@@ -2412,7 +2430,7 @@ const LTN = 48, ltCv = document.createElement('canvas'); ltCv.width = ltCv.heigh
 function ltGrid(L) {
   try {
     if (L.kind === 'video') { ltX.clearRect(0, 0, LTN, LTN); ltX.save(); ltX.translate(0, LTN); ltX.scale(1, -1); ltX.drawImage(L.el, 0, 0, LTN, LTN); ltX.restore(); return ltX.getImageData(0, 0, LTN, LTN).data; }
-    const RA = RM || R, tex = L.outTex || (L.kind === 'main' && RA.outT ? RA.outT.t : null); return tex ? RA.sampleGrid(tex, canvas.width, canvas.height, LTN) : null;
+    const RA = RM || R, tex = L.outTex || (L.kind === 'main' && RA.outT ? (RA.viewT || RA.outT).t : null); return tex ? RA.sampleGrid(tex, canvas.width, canvas.height, LTN) : null;
   } catch (e) { return null; }
 }
 // ¿se ve esa capa en ese punto? Depende del modo de fusión: en los que aclaran, el negro no se ve; en los que oscurecen, el blanco

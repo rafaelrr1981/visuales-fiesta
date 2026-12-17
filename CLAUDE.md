@@ -37,6 +37,10 @@
   fallos de señal de la mesa) están en el bloque «LA RECETA», al final de `FACTORY` en `v2/presets.js`. Versión anterior a esto: `df37fbd`.
 - Techotree (`v2/techotree.js`, vista `techo`, familia Filamentos, mandos `TT_PARAMS`): curvas y cuentas de luz medidas de un vídeo. Los datos
   (`v2/techotree.bin`) los generan los guiones de `v2/tools/techotree/` en este orden: trk, fib, beads, strokes, export, synth, bin.
+- **Flujo líquido y Mosh en 3D** (`v2/mosh.js`, `MOSH_PARAMS`: `lq*` y `mh*`): no son presets, son filtros para cualquiera. `Renderer.draw` los
+  aplica a la imagen ya dibujada (`outT`) y deja el resultado en `viewT`, que es lo que usan capas y posprocesado; un motor nuevo los tiene gratis
+  si dibuja en `outT`. Panel `p-mosh` (dos botones arriba de Efecto y «Fijo», que los mantiene al cambiar de preset: `moshSigue`). El flujo óptico
+  es piramidal (4 escalas) y mejor que el de `sim.js`. La imagen nueva entra entera (frentes y pinceladas), nunca con transparencia: si no, barro.
 - **Dope!** = el director automático; en la interfaz se llama siempre así, «Dope!» (`v2/director.js` + bloque «director» de `v2/app.js`): `Oido` reconoce tempo y parte de la canción (calma, subida,
   hueco, estallido, pleno); `Director` lo convierte en luz, cantidad (`DIR_DENS`), velocidad (reloj `dir.reloj`, por eso los efectos
   deben usar el `t` que reciben y no `performance.now()`), cámara y cambios de preset. Antes de tocar las reglas, pasa

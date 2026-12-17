@@ -1,4 +1,5 @@
 // Render de la nube de puntos de profundidad + estelas + presentación.
+import { Mosh, moshOn } from './mosh.js';
 import { compile, makeTarget, FULLSCREEN_VS } from './depth.js';
 import { Sim } from './sim.js';
 import { Analog } from './analog.js';
@@ -394,7 +395,7 @@ export class Renderer {
     for (const L of layers) {
       if (!L.visible || L.kind === 'mask') continue;
       let tex, fit, flip;
-      if (L.kind === 'main' || L.kind === 'fx') { tex = L.outTex || (L.kind === 'main' ? this.outT.t : null); if (!tex) continue; fit = [0, 0, 1, 1]; flip = 0; }
+      if (L.kind === 'main' || L.kind === 'fx') { tex = L.outTex || (L.kind === 'main' ? (this.viewT || this.outT).t : null); if (!tex) continue; fit = [0, 0, 1, 1]; flip = 0; }
       else {
         if (!L.tex || !L.w) continue;
         tex = L.tex; flip = 1;
@@ -445,7 +446,7 @@ export class Renderer {
     const gl = this.gl; this.video = this.vidRaw; gl.bindTexture(gl.TEXTURE_2D, this.vidRaw);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, el);
-    this.vw = w; this.vh = h; this._vidOwner = 'cam'; this.depthOverride = null;
+    this.vw = w; this.vh = h; this._vidOwner = 'cam'; this.depthOverride = null; this.vidN = (this.vidN || 0) + 1; this.vidFijo = !!el.naturalWidth;   // foto: no hay movimiento que medir
   }
   ensureGrid(density) {
     const longSide = Math.round(160 + 360 * density);
@@ -534,8 +535,12 @@ export class Renderer {
     this.ensureOut(W, H);
     if (this.grid || P.view === 'skel' || SOLOS.has(P.view)) this.drawScene(P, W, H, t);
     else { gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+    // Flujo líquido y Mosh en 3D (mosh.js): cualquier efecto, ya dibujado, pasa por ellos antes de las capas y del posprocesado
+    this.viewT = this.outT;
+    if (moshOn(P) && !this.moshErr) { try { this.viewT = (this.mosh ||= new Mosh(gl, this)).run(P, W, H, t, this.outT, SOLOS.has(P.view)); } catch (e) { this.moshErr = e; this.viewT = this.outT; console.warn('Flujo líquido / Mosh 3D', e); } }
+    else if (this.mosh) this.mosh.apaga();
     const useLayers = layers && layers.some(L => (L.kind === 'video' && L.visible) || (L.maskTex && L.visible)) || (layers && layers.some(L => L.kind === 'main' && (!L.visible || L.opacity < 1 || L.mode || (L.xf && (L.xf.x || L.xf.y || L.xf.r || L.xf.s !== 1)))));
-    const src = useLayers ? this.composite([...layers].reverse(), W, H) : this.outT;
+    const src = useLayers ? this.composite([...layers].reverse(), W, H) : this.viewT;
     // cadena: posprocesado → Mesa 2 (mezclador, realimentación, señal NTSC) → Mesa (CRT y glitch) → pantalla
     if (P.mesa && !this.analog) this.analog = new Analog(this.gl, this);
     if (P.mesa2 && !this.mesa2) this.mesa2 = new Mesa2(this.gl, this);

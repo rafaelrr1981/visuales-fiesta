@@ -56,6 +56,25 @@ export const PARAMS = [
   { g: 'Master', k: 'master', l: 'Intensidad general (fundido a negro)', min: 0, max: 1, step: 0.01 },
 ];
 
+// Flujo líquido y Mosh en 3D (mosh.js): no son presets, son filtros que se pueden poner en cualquiera
+export const MOSH_PARAMS = [
+  { g: 'Flujo líquido', k: 'lq', l: 'Flujo líquido', min: 0, max: 1, d: 0, step: 0.01 },
+  { g: 'Flujo líquido', k: 'lqSrc', l: 'Quién empuja', min: 0, max: 2, d: 0, step: 1, opts: ['Auto', 'La cámara', 'El efecto'] },
+  { g: 'Flujo líquido', k: 'lqHold', l: 'Cuánto aguanta', min: 0, max: 1, d: 0.6, step: 0.01 },
+  { g: 'Flujo líquido', k: 'lqForce', l: 'Fuerza del arrastre', min: 0, max: 3, d: 1.2, step: 0.01 },
+  { g: 'Flujo líquido', k: 'lqSwirl', l: 'Remolinos de pintura', min: 0, max: 1, d: 0.35, step: 0.01 },
+  { g: 'Flujo líquido', k: 'lqPaint', l: 'Relieve de pintura', min: 0, max: 1, d: 0.45, step: 0.01 },
+  { g: 'Flujo líquido', k: 'lqKick', l: 'Empuje del golpe', min: 0, max: 1, d: 0.6, step: 0.01 },
+  { g: 'Mosh en 3D', k: 'mh', l: 'Mosh en 3D', min: 0, max: 1, d: 0, step: 0.01 },
+  { g: 'Mosh en 3D', k: 'mhDepth', l: 'Relieve 3D', min: 0, max: 2.5, d: 1, step: 0.01 },
+  { g: 'Mosh en 3D', k: 'mhSrc', l: 'De dónde sale el relieve', min: 0, max: 2, d: 0, step: 1, opts: ['Auto', 'De la luz', 'De la cámara'] },
+  { g: 'Mosh en 3D', k: 'mhBreak', l: 'Rotura con el movimiento', min: 0, max: 3, d: 1, step: 0.01 },
+  { g: 'Mosh en 3D', k: 'mhKick', l: 'Estallido con el golpe', min: 0, max: 1, d: 0.5, step: 0.01 },
+  { g: 'Mosh en 3D', k: 'mhOrbit', l: 'Giro alrededor', min: 0, max: 60, d: 14, step: 1, u: '°' },
+  { g: 'Mosh en 3D', k: 'mhDens', l: 'Cantidad de puntos', min: 0, max: 1, d: 0.6, step: 0.01 },
+  { g: 'Mosh en 3D', k: 'mhSize', l: 'Tamaño del punto', min: 0.4, max: 3, d: 1, step: 0.01 },
+];
+
 // cuánto mueve cada objetivo una modulación al 100 %
 export const TARGETS = [
   { k: 'sep', l: 'Separación', r: 1.5 }, { k: 'zoom', l: 'Zoom', r: 0.8 }, { k: 'rotate', l: 'Giro', r: 40 },
@@ -1355,6 +1374,7 @@ const BASE = {
   flowForce: 1, vorticity: 0.4, persist: 0.7, life: 3, follow: 0.8, gravity: 0,
   mesa: false, keyOn: true, tbar: 1, bgColor: '', auto: {},
 };
+for (const p of MOSH_PARAMS) BASE[p.k] = p.d;
 for (const p of MESA_PARAMS) BASE[p.k] = p.d;
 for (const p of VEC_PARAMS) BASE[p.k] = p.d;
 for (const p of MESA2_PARAMS) BASE[p.k] = p.d;
