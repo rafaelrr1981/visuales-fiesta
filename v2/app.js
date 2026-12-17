@@ -1556,31 +1556,42 @@ $('p-params').dataset.lr = 1;
   $('moshfijo').onclick = () => { moshFijo = !moshFijo; store.set('moshFijo', moshFijo); markMosh(); toast(moshFijo ? 'El filtro sigue puesto al cambiar de preset' : 'El filtro se queda solo en este preset'); }; markMosh(); }
 lrify($('p-presets'), 'Presets'); lrify($('p-projects'), 'Proyectos'); lrify($('p-layers'), 'Capas'); lrify($('p-source'), 'Cámara', 'p-source', 1); lrify($('p-audio'), 'Audio', 'p-audio', 1);
 { const m = $('mods')?.closest('.lr'); if (m) m.hidden = true; }   // las asignaciones de música ya están en Efecto
-const MODS = { lib: ['p-presets', 'p-projects'], scene: ['p-layers', 'p-source', 'p-audio'] };
+// Visuales 2 · hoja de la capa: Fuente · Preset · Ajustes; el menú ☰ de la hoja lleva Proyectos, Audio, Salida y App
+{ const mkPane = id => { const p = document.createElement('section'); p.className = 'pane'; p.id = id; sheetBody.appendChild(p); return p; };
+  const sal = mkPane('p-salida'), ap = mkPane('p-app'), src = $('p-source');
+  for (const s of [...src.querySelectorAll(':scope > .lr')]) { const k = s.dataset.key || ''; if (/Proyector/.test(k)) sal.appendChild(s); else if (!/\/(Cámara|Cámaras de amigos)$/.test(k)) ap.appendChild(s); }
+  for (const s of [...sal.querySelectorAll('.lr'), ...ap.querySelectorAll(':scope > .lr')]) if (!s.classList.contains('open')) s.setOpen?.(true);
+  const s2 = document.createElement('section'); s2.className = 'pane'; s2.id = 'p-src2'; src.before(s2); }
+const MODS = { proy: ['p-projects'], audio: ['p-audio'], salida: ['p-salida'], app: ['p-app'] };
 const famPane = () => 'p-' + (FXTAB[famOf(cur)] || 'cloud');
 let curSec = null, lastFamPane = null; const secScroll = {};
-function paneIds(sec) { return sec === 'fx' ? [famPane(), 'p-mosh', ...(cur.view === 'rings' ? ['p-rings'] : []), 'p-params', ...(pfxHere() ? ['p-pfx'] : []), 'p-bake', 'p-music'] : MODS[sec] || []; }
+function paneIds(sec) { return sec === 'pre' ? [famPane()] : sec === 'aj' ? ['p-mosh', ...(cur.view === 'rings' ? ['p-rings'] : []), 'p-params', ...(pfxHere() ? ['p-pfx'] : []), 'p-music', 'p-bake'] : sec === 'src' ? ['p-src2', 'p-source'] : MODS[sec] || []; }
 function showSec(sec) {
   if (curSec) secScroll[curSec] = sheetBody.scrollTop;
-  curSec = sec; store.set('lrSec', sec); closeDD();
-  document.querySelectorAll('.secs button').forEach(x => { x.classList.toggle('on', x.dataset.sec === sec); x.setAttribute('aria-selected', x.dataset.sec === sec); });
+  if (!['src', 'pre', 'aj', ...Object.keys(MODS)].includes(sec)) sec = 'aj';
+  curSec = sec; store.set('lrSec', sec); closeDD(); $('smenulist').hidden = true; $('smenu').classList.toggle('on', !!MODS[sec]);
+  document.querySelectorAll('.secs button[data-sec], .smenu button').forEach(x => { x.classList.toggle('on', x.dataset.sec === sec); x.setAttribute('aria-selected', x.dataset.sec === sec); });
   const ids = paneIds(sec); document.querySelectorAll('#sheet .pane').forEach(p => p.classList.toggle('on', ids.includes(p.id)));
-  if (sec === 'lib') renderProjects();
-  if (sec === 'fx') { buildMods(); lastFamPane = ids[0] + (cur.view === 'rings' ? '+r' : '') + (pfxHere() ? '+p' : ''); if (cur.view === 'synth') setTimeout(() => { try { drawPad(); } catch {} }, 60); }
+  if (sec === 'proy') renderProjects();
+  if (sec === 'src') renderSrc2();
+  if (sec === 'pre' || sec === 'aj') { if (sec === 'aj') buildMods(); lastFamPane = sec + famPane() + (cur.view === 'rings' ? '+r' : '') + (pfxHere() ? '+p' : ''); if (cur.view === 'synth' && sec === 'pre') setTimeout(() => { try { drawPad(); } catch {} }, 60); }
   sheetBody.scrollTop = secScroll[sec] || 0;
 }
 // al cambiar de preset (desde arriba o con gestos) el módulo Efecto enseña el efecto nuevo
-function syncFxPane() { if (curSec !== 'fx') return; const id = famPane() + (cur.view === 'rings' ? '+r' : '') + (pfxHere() ? '+p' : ''); if (id === lastFamPane) return; lastFamPane = id; closeDD();
-  const ids = paneIds('fx'); document.querySelectorAll('#sheet .pane').forEach(p => p.classList.toggle('on', ids.includes(p.id))); sheetBody.scrollTop = 0;
+function syncFxPane() { if (curSec === 'src') { try { renderSrc2(); } catch {} return; } if (curSec !== 'pre' && curSec !== 'aj') return; const id = curSec + famPane() + (cur.view === 'rings' ? '+r' : '') + (pfxHere() ? '+p' : ''); if (id === lastFamPane) return; lastFamPane = id; closeDD();
+  const ids = paneIds(curSec); document.querySelectorAll('#sheet .pane').forEach(p => p.classList.toggle('on', ids.includes(p.id))); sheetBody.scrollTop = 0;
   if (cur.view === 'synth') setTimeout(() => { try { drawPad(); } catch {} }, 60); }
-function openTab(tab) { const b = document.querySelector(`.tabs button[data-tab="${tab}"]`); if (!b) return; showSec(b.dataset.sec);
-  if (b.dataset.sec === 'fx') return; const p = $('p-' + tab), sc = p && p.querySelector('.lr:not([hidden])');
+function openTab(tab) { if (tab === 'layers') { lpOpen(true); return; }
+  const sec = { source: 'src', audio: 'audio', projects: 'proy', presets: 'pre', favs: 'pre', params: 'aj' }[tab] || (document.querySelector(`.tabs button[data-tab="${tab}"]`)?.dataset.sec === 'fx' ? 'pre' : null); if (!sec) return; showSec(sec);
+  if (sec === 'pre' || sec === 'aj') return; const p = $('p-' + tab), sc = p && p.querySelector('.lr:not([hidden])');
   if (sc) { if (!sc.classList.contains('open')) sc.setOpen(true); requestAnimationFrame(() => p.scrollIntoView({ block: 'start' })); } }
 // sin los recuadros de presets, rememberTab sigue sabiendo cuál fue el último preset de cada efecto
 const tabPre = store.get('tabPre', {});
 function tabPresets(tab) { const pane = $('p-' + tab); if (!pane) return []; const out = []; all().forEach((p, i) => { const el = plistOf(p); if (el && pane.contains(el)) out.push(i); }); return out; }
-document.querySelectorAll('.secs button').forEach(b => b.onclick = () => showSec(b.dataset.sec));
-showSec(store.get('lrSec', 'fx'));
+document.querySelectorAll('.secs button[data-sec], .smenu button').forEach(b => b.onclick = () => showSec(b.dataset.sec));
+$('smenu').onclick = e => { e.stopPropagation(); const m = $('smenulist'); m.hidden = !m.hidden; $('smenu').setAttribute('aria-expanded', !m.hidden); };
+addEventListener('pointerdown', e => { if (!$('smenulist').hidden && !e.target.closest('#smenulist,#smenu')) $('smenulist').hidden = true; }, true);
+showSec(store.get('lrSec', 'aj'));
 // plegar o desplegar todos los grupos del módulo abierto
 $('lrfold').onclick = () => { const L = [...document.querySelectorAll('#sheet .pane.on .lr:not([hidden])')]; if (!L.length) return;
   const any = L.some(x => x.classList.contains('open')); L.forEach(x => x.setOpen(!any)); closeDD(); if (any) sheetBody.scrollTop = 0; };
@@ -2852,7 +2863,7 @@ function navGo(L, instant) {
 function navSync() { const b = $('navback'); if (!b) return; b.hidden = NV.L === 3 || !!$('start');
   b.setAttribute('aria-label', ['Atrás: elegir otro preset', 'Atrás: elegir otra entrada', 'Atrás: índice de capas', ''][NV.L]); b.title = b.getAttribute('aria-label'); }
 const tgtName = () => NV.target === 'new' ? 'Capa nueva' : NV.target ? layerTitle(NV.target) : '';
-function openPanelAt(sec) { $('sheet').classList.remove('closed'); syncPanel(); if (sec === 'layers') openTab('layers'); else showSec('fx'); }
+function openPanelAt(sec) { if (sec === 'layers') { lpOpen(true); return; } $('sheet').classList.remove('closed'); syncPanel(); showSec(sec === 'src' || sec === 'pre' ? sec : 'aj'); }
 // ← desde los visuales: presets de la capa que se está editando; ← otra vez: su entrada; ← otra vez: el índice
 $('navback').onclick = () => {
   if (NV.L === 0) { NV.target = activeL; NV.input = inputOf(activeL); NV.file = null; renderPresetsScreen(); }
@@ -2971,7 +2982,7 @@ function rcFrame(P) {
   if (!sameSet(live, RC.live)) { RC.setLive(live); renderRC(); }
   if (performance.now() - rcThumbT > 500 && rcPanelOpen()) { rcThumbT = performance.now(); rcThumbs(); }
 }
-function showRemotePanel() { $('sheet').classList.remove('closed'); syncPanel(); showSec('scene'); const lr = $('rcbox').closest('.lr'); if (lr && !lr.classList.contains('open')) lr.setOpen(true);
+function showRemotePanel() { $('sheet').classList.remove('closed'); syncPanel(); showSec('src'); const lr = $('rcbox').closest('.lr'); if (lr && !lr.classList.contains('open')) lr.setOpen(true);
   requestAnimationFrame(() => $('rcbox').scrollIntoView({ block: 'center', behavior: 'smooth' })); renderRC(); }
 $('rcon').onclick = () => { if (RC.state === 'off') { RC.start(); store.set('rcOn', true); } else { RC.stop(); store.set('rcOn', false); } renderRC(); };
 const rcBig = () => { if (RC.state === 'off') { RC.start(); store.set('rcOn', true); } const c = RC.qr(10), d = $('rcbigqr'); d.width = c.width; d.height = c.height; d.getContext('2d').drawImage(c, 0, 0); $('rcbigurl').textContent = RC.url; $('rcover').hidden = false; };
@@ -3112,12 +3123,18 @@ if (new URLSearchParams(location.search).has('test')) window.__pfx = { cfg: () =
 // ---------- ＋ arriba en el centro: entrada del preset en el que estás ----------
 // Foto fija, vídeo o cámara frontal, y se aplica a la capa que se está viendo y editando. Es el único sitio para adjuntar fotos
 // y vídeos.
-const SRC_OPTS = [['photo', 'Foto fija'], ['video', 'Vídeo'], ['cam-front', 'Cámara frontal']];
+const SRC_OPTS = [['cam-back', 'Cámara trasera'], ['cam-front', 'Cámara frontal'], ['remote', 'Cámaras de amigos'], ['photo', 'Foto fija'], ['video', 'Vídeo'], ['long', 'Long Movie'], ['head', 'Cabeza 3D']];
+function srcOpts(L) { return [...SRC_OPTS, ...(L && L.kind === 'fx' ? [['layer', 'Otra capa']] : [])]; }
+// pestaña Fuente de la hoja: las mismas entradas que el «+», para la capa que se edita
+function renderSrc2() { const box = $('p-src2'); if (!box) return; const L = srcTarget(), now = inputOf(L); box.innerHTML = '';
+  const t = document.createElement('p'); t.className = 'srct'; t.textContent = 'Entrada de «' + layerTitle(L) + '»'; const g = document.createElement('div'); g.className = 'srcg';
+  for (const [k, n] of srcOpts(L)) { const b = document.createElement('button'); b.type = 'button'; b.className = k === now ? 'on' : ''; b.innerHTML = icoSVG(k) + '<span></span>'; b.querySelector('span').textContent = n; b.onclick = () => srcPick(k); g.appendChild(b); }
+  box.append(t, g); }
 function srcTarget() { return activeL && (activeL.kind === 'main' || activeL.kind === 'fx') ? activeL : layers.find(L => L.kind === 'main'); }
 function closeSrcMenu() { $('srcmenu').hidden = true; $('addsrc').classList.remove('on'); $('addsrc').setAttribute('aria-expanded', 'false'); }
 function openSrcMenu() {
   const m = $('srcmenu'), L = srcTarget(), now = inputOf(L); m.innerHTML = '';
-  for (const [k, t] of [...SRC_OPTS, ...(L.kind === 'fx' ? [['layer', 'Otra capa']] : [])]) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.className = k === now ? 'on' : '';
+  for (const [k, t] of srcOpts(L)) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.className = k === now ? 'on' : '';
     b.innerHTML = icoSVG(k) + '<span></span>'; b.querySelector('span').textContent = t; b.onclick = () => { closeSrcMenu(); srcPick(k); }; m.appendChild(b); }
   m.hidden = false; $('addsrc').classList.add('on'); $('addsrc').setAttribute('aria-expanded', 'true');
 }
@@ -3125,8 +3142,16 @@ function srcPick(type) {
   unremoveMain(); const L = srcTarget(), name = curOf(L).name.replace(/^[^·]+ · /, '');
   if (type === 'layer') { if (L.kind === 'fx') askLayerSrc(L); return; }
   const wasLayer = L.kind === 'fx' && L.ctx.input.type === 'layer';
-  const done = async f => { await applyInput(L, type, f); if (wasLayer) autoBlend(L); toast(IN_LABEL[type] + ' en «' + name + '»'); };
-  if (type === 'cam-front') return done(null);
+  const fin = () => { if (wasLayer) autoBlend(L); toast(IN_LABEL[type] + ' en «' + name + '»'); renderLayers(); try { renderSrc2(); } catch {} };
+  // la capa principal deja el montaje o la cabeza 3D si se elige otra entrada
+  if (L.kind === 'main') { if (type !== 'long' && lm.src) { lm.src = false; try { markLong(); } catch {} } if (type !== 'head' && headSrc) setHeadSrc(false, true); }
+  const done = async f => { await applyInput(L, type, f); fin(); };
+  if (type === 'cam-back' || type === 'cam-front') return done(null);
+  if (type === 'remote') { done(null).then(() => { if (!RC.count) setTimeout(showRemotePanel, 300); }); return; }
+  if (type === 'long') { if (L.kind === 'main') { mainInput = 'long'; lm.src = true; try { markLong(); } catch {} } else setFxInput(L, 'long');
+    if (!lm.M && !lm.file) { $('lmf').click(); toast('Elige el vídeo largo para el montaje'); } fin(); return; }
+  if (type === 'head') { if (L.kind === 'main') { mainInput = 'head'; setHeadSrc(true); } else setFxInput(L, 'head');
+    if (!headFront && !headGLB) toast('Cabeza genérica: sube tu foto en Preset → Cara 3D'); fin(); return; }
   const f = $('nvfile'); f.accept = type === 'video' ? 'video/*' : 'image/*'; f.value = '';
   f.onchange = () => { const x = f.files[0]; if (x) done(x); }; f.click();
 }
