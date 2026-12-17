@@ -282,6 +282,19 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 .lprow .lpm{flex:0 0 auto;height:28px;padding:0 8px;box-shadow:var(--pxb);font:700 8px/1 var(--px);text-transform:uppercase}
 .lprow .lpm.on{background:var(--acc);color:#000}
 .lprow .lpv{grid-column:2/-1;display:flex;gap:8px;align-items:center}
+
+/* capas anidadas */
+.lprow.child{background:#020608;border-left:1px dashed rgba(0,240,255,.35)}
+.lprow .lps{height:26px;min-height:26px;padding:0 8px;box-shadow:var(--pxb);font:700 8px/1 var(--px);text-transform:uppercase;color:#ffd23f;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lask{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,92vw);max-height:80vh;overflow-y:auto;z-index:12;background:#000;box-shadow:var(--pxb),0 0 24px rgba(0,240,255,.35);padding:8px;display:flex;flex-direction:column;gap:6px}
+.lask p{margin:2px 4px 6px;font:700 10px/1.3 var(--px);text-transform:uppercase;letter-spacing:.05em;color:var(--acc)}
+.lask button{display:flex;align-items:center;gap:10px;width:100%;height:auto;min-height:48px;padding:6px 8px;text-align:left;border:0;border-radius:0;background:#050a10;box-shadow:var(--pxb)}
+.lask button.on{box-shadow:0 0 0 2px var(--acc)}
+.lask .lpt{flex:0 0 52px;width:52px;height:39px;overflow:hidden;background:#111}
+.lask .lpt img,.lask .lpt canvas,.lask .lpt i{width:100%;height:100%;object-fit:cover;display:block}
+.lask .tx{display:flex;flex-direction:column;gap:3px;min-width:0}
+.lask .tx b{font:700 9px/1.2 var(--px);text-transform:uppercase;color:var(--ink)}
+.lask .tx small{font:11px/1.2 var(--tx);color:var(--mute,#7fa)}
 </style>
 <style id="skin90">
 /* SKIN «videojuego HD de finales de los 90»: fondo negro, tinta y bordes turquesa / azul neón, tipografía de píxel,

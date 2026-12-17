@@ -442,8 +442,23 @@ export class Renderer {
     const b = Math.pow(Math.min(1, lv[0] || 0), 1.4); C.e += (b - C.e) * Math.min(1, dt * (b > C.e ? 22 : 5)); C.k += ((lv[3] || 0) - C.k) * Math.min(1, dt * ((lv[3] || 0) > C.k ? 30 : 7)); const e = C.e * 0.7 + C.k * 0.5; if (e < 0.004) return null;
     const n = (a, s) => Math.sin(t * a + s) * 0.6 + Math.sin(t * a * 1.73 + s * 2.1) * 0.4, A = sh * e, x = n(41, 0.3) * A * 0.011, y = n(47, 1.9) * A * 0.011, r = n(31, 4.2) * A * 0.009, yaw = n(13, 2.2) * A * 0.09, pit = n(11, 5.1) * A * 0.09;
     return { x, y, r, yaw, pit, e, z: 1.0005 + zm * e * 0.13 + A * 0.075 }; }
+  // Visuales 2 · capas anidadas: la imagen de otra capa (una textura del mismo contexto) entra como si fuera la cámara.
+  // Se copia dándole la vuelta en vertical, porque las texturas de vídeo van con la fila de arriba primero.
+  uploadTex(tex, W, H) {
+    const gl = this.gl;
+    if (!this.pCopyF) this.pCopyF = compile(gl, FULLSCREEN_VS, `#version 300 es
+precision highp float; uniform sampler2D T; uniform vec2 res; out vec4 o;
+void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0 - uv.y)).rgb, 1.0); }`);
+    if (!this.vidFb || this.vidFbW !== W || this.vidFbH !== H) {
+      gl.bindTexture(gl.TEXTURE_2D, this.vidRaw); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      this.vidFb ||= gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.vidFb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.vidRaw, 0);
+      this.vidFbW = W; this.vidFbH = H; }
+    const u = this.pCopyF.u; gl.useProgram(this.pCopyF.p); gl.disable(gl.BLEND); this.bind(0, tex, u.T); gl.uniform2f(u.res, W, H);
+    this.quad(this.pCopyF, { fb: this.vidFb }, W, H);
+    this.video = this.vidRaw; this.vw = W; this.vh = H; this._vidOwner = 'cam'; this.depthOverride = null; this.vidN = (this.vidN || 0) + 1; this.vidFijo = false;
+  }
   uploadVideo(el, w, h) {
-    const gl = this.gl; this.video = this.vidRaw; gl.bindTexture(gl.TEXTURE_2D, this.vidRaw);
+    const gl = this.gl; this.video = this.vidRaw; this.vidFbW = 0; gl.bindTexture(gl.TEXTURE_2D, this.vidRaw);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, el);
     this.vw = w; this.vh = h; this._vidOwner = 'cam'; this.depthOverride = null; this.vidN = (this.vidN || 0) + 1; this.vidFijo = !!el.naturalWidth;   // foto: no hay movimiento que medir
