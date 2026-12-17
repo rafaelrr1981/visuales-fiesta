@@ -252,7 +252,10 @@ function selectPreset(i) {
   requestAnimationFrame(() => { const c = document.querySelector('.pane.on .tcard.on'); if (c && !$('sheet').classList.contains('closed')) c.scrollIntoView({ block: 'nearest' }); });
   if (cur.view.startsWith('ar-') && !inAR && typeof inAR !== 'undefined') toast('Efecto AR: pulsa «AR» y mueve el móvil por la sala'); store.set('last', curIdx);
 }
-function refreshUI() { moshB = moshSnap(); try { markMosh(); } catch {} thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; try { renderGestList(); } catch {} try { markSynth(); } catch {} try { syncFxPane(); } catch {} try { markRings(); } catch {} try { markMesh(); } catch {} try { renderLayers(); navSync(); } catch {} try { markP3D(); } catch {} try { markFil(); } catch {} try { markRide(); } catch {} try { markMn(); } catch {} try { markQ3(); } catch {} try { markV3(); if (isV3(cur)) v3Restore(); } catch {} try { markSkel(); } catch {} try { markDio(); } catch {} syncSoon(0); }
+// fila «Variante» de Partículas 3D: el mismo atractor con otro motor u otra óptica
+function markVar() { const w = $('p3varw'), box = $('p3var'); if (!w || !box) return; const list = all(), g = cur.grupo; w.hidden = !g || !isP3D(cur); box.innerHTML = ''; if (w.hidden) return;
+  list.forEach((p, i) => { if (p.grupo !== g) return; const b = document.createElement('button'); b.type = 'button'; b.textContent = p.variante || p.name; b.className = p.name === cur.name ? 'on' : ''; b.onclick = () => selectPreset(i); box.appendChild(b); }); }
+function refreshUI() { try { markVar(); } catch {} moshB = moshSnap(); try { markMosh(); } catch {} thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; try { renderGestList(); } catch {} try { markSynth(); } catch {} try { syncFxPane(); } catch {} try { markRings(); } catch {} try { markMesh(); } catch {} try { renderLayers(); navSync(); } catch {} try { markP3D(); } catch {} try { markFil(); } catch {} try { markRide(); } catch {} try { markMn(); } catch {} try { markQ3(); } catch {} try { markV3(); if (isV3(cur)) v3Restore(); } catch {} try { markSkel(); } catch {} try { markDio(); } catch {} syncSoon(0); }
 // miniaturas: las de fábrica vienen hechas (thumbs/); las tuyas se capturan solas de la pantalla al usarlas
 const slug = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 let liveThumbs = store.get('thumbs', {});
@@ -288,7 +291,8 @@ function plistOf(p) { return isQ3(p) ? $('q3plist') : isMn(p) ? $('mnplist') : i
 function renderPresetList() {
   const list = all(), favCards = [], lib = {}; $('favlist').innerHTML = ''; $('v3plist').innerHTML = ''; $('q3plist').innerHTML = ''; $('mnplist').innerHTML = ''; $('filplist').innerHTML = ''; $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = ''; $('grplist').innerHTML = ''; $('hdplist').innerHTML = ''; $('lmplist').innerHTML = ''; $('crplist').innerHTML = ''; $('wplist').innerHTML = ''; $('sxplist').innerHTML = ''; $('dioplist').innerHTML = '';
   list.forEach((p, i) => {
-    const b = document.createElement('button'); b.className = 'tcard' + (i === curIdx ? ' on' : ''); b.setAttribute('aria-label', p.name);
+    if (p.oculto) return;   // variante de otro preset: se elige en su fila «Variante»
+    const b = document.createElement('button'); b.className = 'tcard' + (i === curIdx || (cur.grupo && p.grupo === cur.grupo) ? ' on' : ''); b.setAttribute('aria-label', p.name);
     const th = thumbOf(p);
     if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.onerror = () => im.remove(); b.appendChild(im); }
     else { const s = document.createElement('div'); s.className = 'tsw'; p.palette.forEach(c => { const x = document.createElement('b'); x.style.background = c; s.appendChild(x); }); b.appendChild(s); }
@@ -338,7 +342,7 @@ function notaReciente(name) { recientes = [name, ...recientes.filter(n => n !== 
 function dropGroups() { const list = all(), G = new Map();
   const rc = recientes.map(n => list.findIndex(p => p.name === n)).filter(i => i >= 0); if (rc.length) G.set('Recientes', rc);
   const fv = list.map((p, i) => i).filter(i => isFav(list[i].name)); if (fv.length) G.set('Favoritos', fv);
-  const byF = {}; list.forEach((p, i) => { if (!(p.view || '').startsWith('ar-') || inAR) (byF[famUI(p)] ||= []).push(i); });
+  const byF = {}; list.forEach((p, i) => { if (p.oculto) return; if (!(p.view || '').startsWith('ar-') || inAR) (byF[famUI(p)] ||= []).push(i); });
   for (const f of FAMS_UI) if (byF[f]) G.set(f, byF[f]); for (const f in byF) if (!G.has(f)) G.set(f, byF[f]);
   return G; }
 function renderDrop() {
@@ -353,7 +357,7 @@ function renderDrop() {
   const grid = document.createElement('div'); grid.className = 'pdgrid'; grid.setAttribute('role', 'listbox'); grid.setAttribute('aria-label', dropFam);
   const list = all(); let onEl = null;
   for (const i of G.get(dropFam)) { const p = list[i]; const b = document.createElement('button'); b.type = 'button'; b.className = 'pdc'; b.setAttribute('role', 'option');
-    const on = p.name === cur.name; b.setAttribute('aria-selected', on); if (on) { b.classList.add('on'); onEl = b; } if (isFav(p.name)) b.classList.add('isfav');
+    const on = p.name === cur.name || (!!cur.grupo && p.grupo === cur.grupo); b.setAttribute('aria-selected', on); if (on) { b.classList.add('on'); onEl = b; } if (isFav(p.name)) b.classList.add('isfav');
     const th = thumbOf(p); if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.onerror = () => { im.replaceWith(swatch(p)); }; b.appendChild(im); } else b.appendChild(swatch(p));
     const n = document.createElement('span'); n.textContent = shortName(p); b.appendChild(n);
     dropHold(b, i); grid.appendChild(b); }

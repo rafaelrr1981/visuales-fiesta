@@ -1429,6 +1429,13 @@ export const DEFAULTS = BASE;
 // base de los presets de efectos de vídeo de Cara 3D: la cámara la ponen las escenas (sin giro continuo)
 const FXB = { ...BASE, view: 'head', hdMode: 'foto', hdSpin: 0, hdSwing: 0, hdTilt: 0, hdSway: 0.6, hdKick: 0 };
 
+// Partículas 3D: las variantes de un mismo atractor (otro motor u otra óptica) son un solo preset en el desplegable, con su fila
+// «Variante» en el panel del preset. Las demás siguen existiendo (proyectos, Dope!), solo que no salen en la lista.
+const P3_VARS = { 'Humo curl': ['Humo', 'Básica'], 'Humo de cine': ['Humo', 'Cine'], 'Humo líquido': ['Humo', 'Líquida'],
+  'Lorenz': ['Lorenz', 'Básica'], 'Lorenz de cine': ['Lorenz', 'Cine'], 'Lorenz anamórfico': ['Lorenz', 'Anamórfica'],
+  'Aizawa': ['Aizawa', 'Básica'], 'Aizawa PlayCanvas': ['Aizawa', 'PlayCanvas'], 'Aizawa líquido': ['Aizawa', 'Líquida'],
+  'Galaxia': ['Galaxia', 'Básica'], 'Galaxia de cine': ['Galaxia', 'Cine'], 'Galaxia de película': ['Galaxia', 'Película'], 'Galaxia con destellos': ['Galaxia', 'Destellos'] };
+const P3_VAR = n => { const v = P3_VARS[n]; return v ? { grupo: v[0], variante: v[1], ...(v[1] === 'Básica' ? {} : { oculto: 1 }) } : {}; };
 export const FACTORY = [
   { name: 'Nube · Hielo', ...BASE,
     mods: [{ t: 'sep', s: 'low', a: 0.45 }, { t: 'expl', s: 'kick', a: 0.3 }, { t: 'bright', s: 'high', a: 0.4 }, { t: 'rotate', s: 'mid', a: 0.12 }, { t: 'wave', s: 'mid', a: 0.35 }] },
@@ -1841,7 +1848,7 @@ export const FACTORY = [
     ['Túnel de rayos', 'Hielo', { p3Mode: 8, p3Count: 4, p3Render: 1, p3Stretch: 4, p3Size: 0.35, p3Bright: 0.6, p3Bloom: 0.8, p3Spin: 1.2, p3ColorBy: 3, p3Fov: 70, p3tRadial: 0.9, p3tCA: 0.6, p3tFilm: 0.25 }],
     ['Galaxia con destellos', 'Orquídea', { p3Mode: 5, p3Count: 5, p3Size: 0.5, p3Bloom: 1.2, p3Dist: 8, p3Elev: 0.55, p3Orbit: 0.06, p3Spin: 1.1, p3Turb: 0.8, p3ColorBy: 2, p3tFlare: 1.2, p3tCA: 0.4, p3tFilm: 0.2 }],
     ['Tu cuerpo', 'Blanco', { p3Mode: 9, p3Count: 4, p3Size: 0.9, p3Life: 1.6, p3Turb: 0.7, p3Grav: 0.3, p3Bloom: 0.7, p3Dist: 4.2, p3Orbit: 0, p3Elev: 0.05, p3Trail: 0.35 }],
-  ].map(([n, pal, o]) => ({ name: 'Partículas · ' + n, ...BASE, view: 'p3d', palette: PALETTES[pal], bloom: 0, vignette: 0.15, grain: 0, ...o })),
+  ].map(([n, pal, o]) => ({ name: 'Partículas · ' + n, ...BASE, view: 'p3d', palette: PALETTES[pal], bloom: 0, vignette: 0.15, grain: 0, ...o, ...P3_VAR(n) })),
   ...[
     ['Paseo de verano', {}],
     ['Maqueta', { dioCam: 5, dioMove: 0.8, dioShade: 0.6 }],

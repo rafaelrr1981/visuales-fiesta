@@ -46,3 +46,15 @@
   deben usar el `t` que reciben y no `performance.now()`), cámara y cambios de preset. Antes de tocar las reglas, pasa
   `node v2/tools/director/evalua.mjs <carpeta>` (canciones anotadas, las crea `gen.py`). `v2/energia.js` sale de medir los presets
   (`tools/director/energia.py`). Efectos que funcionan sin cámara: solo la lista `SOLOS` de `v2/render.js`.
+- **Navegación de Visuales 2 (17-dic-2026):** sin pantallas a la izquierda ni flecha ←. El nombre de arriba abre el desplegable de presets
+  (`renderDrop`: miniaturas en 3 columnas, chips Recientes/Favoritos/familias; familias tal como las ve el usuario con `famUI`: «Fiesta» =
+  esqueletos y juegos, Rostro 3D y Manos dentro de Cara 3D, Vector 3D dentro de Vectors; toque = capa activa, mantener = capa nueva encima).
+  El icono de capas abre `#lpanel` por la derecha (`renderLPanel`), que sustituye a la hoja. La hoja (`#sheet`) tiene tres pestañas: Fuente
+  (`src`), Preset (`pre`, el panel de la familia) y Ajustes (`aj`); su ☰ lleva Proyectos, Audio, Salida (proyector) y App. El «+» de arriba y
+  la pestaña Fuente ofrecen todas las entradas (`srcOpts`).
+- **Capas anidadas:** una capa de efecto con entrada `layer` procesa otra capa (`input.src` = su id) o todo lo de debajo (`'below'`); la
+  procesada va justo debajo (`blockOf`, `setLayerSrc`) y se dibuja aunque esté oculta; `Renderer.uploadTex` mete su imagen como si fuera la
+  cámara. Filtros de cada capa en orden (`fxOrd`: `lq`, `mh`, `img`; `mosh.js` separa `prep` y `stage`).
+- **Máscaras (una por capa):** `type` = `people` (`personas.js`, MediaPipe selfie_multiclass por partes; de reserva, la silueta del detector de
+  cuerpos), `free` (trazos que se cierran al soltar; `follow` = se mueve con la capa) o `nodes`. Se editan sobre los visuales (`#mkedit`).
+- Partículas 3D: las variantes de un atractor (`grupo`, `variante`, `oculto` en `presets.js`) salen como un preset con su fila «Variante».
