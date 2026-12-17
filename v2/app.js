@@ -23,6 +23,7 @@ import { PFX_CATS } from './pfxcat.js';
 import { DepthNet } from './depth.js';
 import { DetailDepth } from './detail.js';
 import { ARMode } from './ar.js';
+import { Personas, PARTES, PARTE_NOM } from './personas.js';
 import { Renderer, P3_ENGINES, SOLOS, fxOrden } from './render.js';
 import { AudioEngine, SpectrumEditor, BAND_COLORS } from './audio.js';
 import { MOSH_PARAMS, MOD_INFO, PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, CIRC_PARAMS, WORLD_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, SY_PALS, CREATE_PARAMS, P3D_PARAMS, DIO_PARAMS, SKEL_PARAMS, RING_PARAMS, MESH_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
@@ -1899,7 +1900,7 @@ function layerSrcTex(F, W, H) {
   if (s === 'below') { const below = layers.slice(i + 1).filter(x => !x.removed); return below.length ? RA.composite([...below].reverse(), W, H).t : null; }
   const T = layers.find(x => x.id === s); if (!T || T === F) { F.ctx.input.src = 'below'; return null; }
   if ((T.kind === 'fx' || T.kind === 'main') && !T.outTex) return null;
-  return RA.composite([{ kind: T.kind, outTex: T.outTex, tex: T.tex, w: T.w, h: T.h, fit: T.fit, xf: T.xf, maskTex: T.maskTex, visible: true, opacity: 1, mode: 0 }], W, H).t;
+  return RA.composite([{ kind: T.kind, outTex: T.outTex, tex: T.tex, w: T.w, h: T.h, fit: T.fit, xf: T.xf, maskTex: T.maskTex, maskFollow: T.maskFollow, visible: true, opacity: 1, mode: 0 }], W, H).t;
 }
 function addLayerFromFile(f, quiet) {
   const url = URL.createObjectURL(f); const isImg = f.type.startsWith('image/');
@@ -2085,8 +2086,8 @@ function renderLPanel() {
     const opr = document.createElement('input'); opr.type = 'range'; opr.min = 0; opr.max = 1; opr.step = 0.01; opr.value = L.opacity; opr.setAttribute('aria-label', 'Opacidad');
     const opl = document.createElement('output'); opl.textContent = Math.round(L.opacity * 100) + '%';
     opr.oninput = () => { L.opacity = +opr.value; opl.textContent = Math.round(L.opacity * 100) + '%'; try { syncLayerOp(L); } catch {} };
-    const mk = document.createElement('button'); mk.type = 'button'; mk.className = 'lpm' + (M ? ' on' : ''); mk.textContent = M ? 'Máscara ✎' : '＋ Máscara';
-    mk.onclick = () => { lpOpen(false); if (M) editMask(M); else addMask(L); };
+    const mk = document.createElement('button'); mk.type = 'button'; mk.className = 'lpm' + (M ? ' on' : ''); mk.textContent = M ? (MK_NOM[M.type || 'nodes'] + ' ✎') : '＋ Máscara';
+    mk.onclick = () => { if (M) { lpOpen(false); editMask(M); } else askMaskType(L); };
     ctl.append(sel, opr, opl, mk);
     if (depth) grip.style.visibility = 'hidden';   // va pegada a la capa que la procesa
     row.append(grip, th, nm, eye, del, ctl);
@@ -2153,9 +2154,21 @@ new MutationObserver(() => { if (!$('sheet').classList.contains('closed') && !$(
 // ---------- máscaras de nodos (afectan a la capa de debajo) ----------
 let maskSeq = 0, mkEd = null;
 function maskTarget(M) { const i = layers.indexOf(M); for (let j = i + 1; j < layers.length; j++) if (layers[j].kind !== 'mask') return layers[j]; return null; }
-function addMask(target) {
-  const M = { id: 'M' + (++maskSeq), kind: 'mask', name: 'Máscara', visible: true, nodes: [], closed: false, invert: false, width: 24, feather: 0 };
+function addMask(target, type = 'nodes') {
+  const old = maskOf(target); if (old) layers = layers.filter(x => x !== old);   // una máscara por capa
+  const M = { id: 'M' + (++maskSeq), kind: 'mask', name: 'Máscara', type, visible: true, nodes: [], closed: false, invert: false, width: 24, feather: type === 'people' ? 6 : type === 'free' ? 4 : 0, strokes: [], follow: type === 'people', part: 'all' };
   layers.splice(layers.indexOf(target), 0, M); renderLayers(); editMask(M);
+}
+const MK_NOM = { people: 'Personas', free: 'A mano', nodes: 'Nodos' };
+// tipo de máscara nueva: personas, a mano alzada o nodos
+function askMaskType(L) {
+  $('lask')?.remove(); const box = document.createElement('div'); box.id = 'lask'; box.className = 'lask ui'; box.setAttribute('role', 'dialog');
+  const h = document.createElement('p'); h.textContent = 'Máscara de «' + layerTitle(L) + '»'; box.appendChild(h);
+  for (const [t, d] of [['people', 'Recorta a la gente de la imagen: entera, o solo el pelo, la piel o la ropa'], ['free', 'Dibuja sin levantar el dedo: al soltar se cierra la zona; cada trazo suma'], ['nodes', 'Toca para poner puntos; el primero cierra la forma']]) {
+    const b = document.createElement('button'); b.type = 'button'; const tx = document.createElement('span'); tx.className = 'tx'; const bb = document.createElement('b'); bb.textContent = MK_NOM[t];
+    const s = document.createElement('small'); s.textContent = d; tx.append(bb, s); b.appendChild(tx); b.onclick = () => { box.remove(); lpOpen(false); addMask(L, t); }; box.appendChild(b); }
+  document.body.appendChild(box);
+  setTimeout(() => addEventListener('pointerdown', function out(e) { if (!box.isConnected) { removeEventListener('pointerdown', out, true); return; } if (!box.contains(e.target)) { box.remove(); removeEventListener('pointerdown', out, true); } }, true), 50);
 }
 function maskRow(M) {
   const row = document.createElement('div'); row.className = 'layer mask'; row.dataset.id = M.id;
@@ -2184,20 +2197,57 @@ function drawMask(ctx, M, w, h, k) {
   ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
   if (M.feather > 0) ctx.filter = `blur(${M.feather * k}px)`;
   ctx.fillStyle = ctx.strokeStyle = '#fff'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1, M.width * k);
+  if (M.type === 'free') { for (const st of M.strokes || []) { if (st.length < 3) continue; ctx.beginPath(); ctx.moveTo(st[0][0] * w, st[0][1] * h); for (let i = 1; i < st.length; i++) ctx.lineTo(st[i][0] * w, st[i][1] * h); ctx.closePath(); ctx.fill(); }
+    ctx.restore(); return; }
   const P = M.nodes.map(([x, y]) => [x * w, y * h]);
   if (P.length) { ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length; i++) ctx.lineTo(P[i][0], P[i][1]);
     if (M.closed && P.length >= 3) { ctx.closePath(); ctx.fill(); } else { if (P.length === 1) ctx.lineTo(P[0][0] + 0.01, P[0][1]); ctx.stroke(); } }
   ctx.restore();
   if (M.invert) { ctx.save(); ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.restore(); }
 }
-let mkTmp = null;
+let mkTmp = null, mkTrazo = null;
+// ---------- máscara de personas (personas.js): se pinta en cada fotograma, a unas 15 veces por segundo ----------
+const personas = new Personas(); let segT = 0, segCv = null;
+function segSrcEl(L, d = 0) { if (!L || d > 6) return null;
+  if (L.kind === 'main') return hasSource ? (image || video) : null;
+  if (L.kind === 'video') return L.img ? (L.el.complete ? L.el : null) : (L.el.readyState >= 2 ? L.el : null);
+  if (L.kind === 'fx') return L.ctx.input.type === 'layer' ? segSrcEl(childOf(L), d + 1) : inputEl(L.ctx);
+  return null; }
+function segFrame(now) {
+  const ms = layers.filter(M => M.kind === 'mask' && M.type === 'people' && M.visible); if (!ms.length) return;
+  if (personas.state === 'off') { personas.start().then(() => { if (mkEd && mkEd.type === 'people') drawMkEdit(); }); return; }
+  if (personas.state !== 'ready' || now - segT < 66) return; segT = now;
+  for (const M of ms) { const L = maskTarget(M), el = segSrcEl(L); if (!L || !el) continue;
+    let r = null; try { r = personas.run(el); } catch (e) { console.warn('Personas', e); }
+    if (r) pintaPersonas(L, M, r, el); }
+}
+function pintaPersonas(L, M, r, el) {
+  const set = new Set(PARTES[personas.multi ? M.part || 'all' : 'all']), id = new ImageData(r.w, r.h), d = id.data;
+  for (let i = 0; i < r.a.length; i++) { const v = set.has(r.a[i]) ? 255 : 0; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
+  segCv ||= document.createElement('canvas'); if (segCv.width !== r.w || segCv.height !== r.h) { segCv.width = r.w; segCv.height = r.h; } segCv.getContext('2d').putImageData(id, 0, 0);
+  const cw = canvas.clientWidth || innerWidth, ch = canvas.clientHeight || innerHeight, k = Math.min(1, 640 / Math.max(cw, ch)), w = Math.max(2, Math.round(cw * k)), h = Math.max(2, Math.round(ch * k));
+  L.maskCv ||= document.createElement('canvas'); const cv = L.maskCv; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } const x = cv.getContext('2d');
+  x.save(); x.fillStyle = '#000'; x.fillRect(0, 0, w, h);
+  // la gente cae donde la pinta la capa: la imagen de la cámara llena la pantalla (o se encaja entera en los vídeos con «Ajustar»)
+  const a = r.w / r.h, c = w / h, cont = L.kind === 'video' && L.fit === 'contain'; let dw = w, dh = h;
+  if (cont ? a > c : a < c) dh = w / a; else dw = h * a;
+  if ((L.kind === 'main' || L.kind === 'fx') && curOf(L).mirror) { x.translate(w, 0); x.scale(-1, 1); }
+  if (M.feather > 0) x.filter = `blur(${M.feather * k * 0.8}px)`; x.imageSmoothingEnabled = true; x.drawImage(segCv, (w - dw) / 2, (h - dh) / 2, dw, dh); x.restore();
+  if (!L.maskTex) { L.maskTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, L.maskTex);
+    for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, v); }
+  gl.bindTexture(gl.TEXTURE_2D, L.maskTex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); L.maskFollow = true;
+}
 function updateMasks() {
   const cw = canvas.clientWidth || innerWidth, ch = canvas.clientHeight || innerHeight, k = Math.min(1, 1280 / Math.max(cw, ch)), w = Math.max(2, Math.round(cw * k)), h = Math.max(2, Math.round(ch * k));
   const by = new Map();
-  layers.forEach(M => { if (M.kind !== 'mask' || !M.visible || !M.nodes.length) return; const T = maskTarget(M); if (T) (by.get(T) || by.set(T, []).get(T)).push(M); });
+  const vivas = new Set();
+  layers.forEach(M => { if (M.kind !== 'mask' || !M.visible) return; const T = maskTarget(M); if (!T) return; if (M.type === 'people') { vivas.add(T); return; }
+    if (M.type === 'free' ? !(M.strokes || []).some(s => s.length >= 3) : !M.nodes.length) return; (by.get(T) || by.set(T, []).get(T)).push(M); });
   for (const L of layers) {
     const ms = by.get(L);
-    if (!ms) { if (L.maskTex) { gl.deleteTexture(L.maskTex); L.maskTex = null; } continue; }
+    if (vivas.has(L)) { L.maskFollow = true; continue; }   // la de personas la pinta segFrame en cada fotograma
+    if (!ms) { if (L.maskTex) { gl.deleteTexture(L.maskTex); L.maskTex = null; } L.maskFollow = false; continue; }
+    L.maskFollow = ms.length === 1 && ms[0].type === 'free' && !!ms[0].follow;
     L.maskCv ||= document.createElement('canvas'); const cv = L.maskCv; cv.width = w; cv.height = h; const x = cv.getContext('2d');
     if (ms.length === 1) drawMask(x, ms[0], w, h, k);
     else { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); mkTmp ||= document.createElement('canvas'); mkTmp.width = w; mkTmp.height = h; const tx = mkTmp.getContext('2d');
@@ -2209,15 +2259,26 @@ function updateMasks() {
 }
 addEventListener('resize', () => { if (layers.some(L => L.kind === 'mask')) updateMasks(); });
 // editor de nodos sobre la imagen: toca para poner nodos, toca el primero para cerrar, arrastra para mover
+// editor de máscaras sobre los visuales en vivo; una barra pequeña abajo: Listo, Deshacer y Suave (y lo propio de cada tipo)
 function editMask(M) {
-  mkEd = M; $('sheet').classList.add('closed'); document.body.classList.remove('hidden'); $('mkedit').hidden = false;
-  $('mkw').value = M.width; $('mkwv').textContent = M.width + ' px'; drawMkEdit(); updateMasks();
+  M.type ||= 'nodes'; mkEd = M; $('sheet').classList.add('closed'); try { lpOpen(false); } catch {} document.body.classList.remove('hidden'); const ed = $('mkedit'); ed.hidden = false;
+  ed.className = 'm-' + M.type; $('mkw').value = M.width; $('mkwv').textContent = M.width + ' px'; $('mkf').value = M.feather || 0; $('mkfv').textContent = (M.feather || 0) + ' px';
+  if (M.type === 'people') { const box = $('mkparts'); box.innerHTML = '';
+    for (const k of Object.keys(PARTE_NOM)) { const b = document.createElement('button'); b.type = 'button'; b.textContent = PARTE_NOM[k]; b.dataset.k = k; b.className = (M.part || 'all') === k ? 'on' : '';
+      b.onclick = () => { M.part = k; for (const x of box.children) x.classList.toggle('on', x.dataset.k === k); drawMkEdit(); }; box.appendChild(b); } }
+  drawMkEdit(); updateMasks();
 }
-function mkDone() { if (!mkEd) return; mkEd = null; $('mkedit').hidden = true; renderLayers(); $('sheet').classList.remove('closed');
-  openTab('layers'); }
+function mkDone() { if (!mkEd) return; mkEd = null; $('mkedit').hidden = true; updateMasks(); renderLayers(); lpOpen(true); }
 function drawMkEdit() {
   const M = mkEd; if (!M) return; const r = canvas.getBoundingClientRect(), svg = $('mksvg'), NS = 'http://www.w3.org/2000/svg';
   svg.setAttribute('viewBox', `0 0 ${innerWidth} ${innerHeight}`); svg.innerHTML = '';
+  $('mkfol').textContent = M.follow ? 'Se mueve con la capa' : 'Fija en la pantalla'; $('mkfol').classList.toggle('on', !!M.follow);
+  if (M.type === 'people') { const s = personas.state, nota = !personas.multi && M.part !== 'all' && s === 'ready' ? ' · sin el modelo de partes se recorta la persona entera' : '';
+    $('mkinfo').textContent = s === 'error' ? 'No se pudo arrancar: ' + personas.err : s !== 'ready' ? 'Preparando el detector de personas…' : 'Recortando: ' + PARTE_NOM[M.part || 'all'] + nota; return; }
+  if (M.type === 'free') { const mkp = (pts, fill) => { if (pts.length < 2) return; const e = document.createElementNS(NS, 'polygon'); e.setAttribute('points', pts.map(([x, y]) => (r.left + x * r.width) + ',' + (r.top + y * r.height)).join(' '));
+      e.setAttribute('fill', fill); e.setAttribute('stroke', '#00f0ff'); e.setAttribute('stroke-width', 2); e.setAttribute('stroke-dasharray', '6 4'); svg.appendChild(e); };
+    for (const st of M.strokes || []) mkp(st, 'rgba(0,240,255,.10)'); if (mkTrazo) mkp(mkTrazo, 'rgba(255,46,106,.12)');
+    $('mkinfo').textContent = (M.strokes || []).length ? (M.strokes.length + (M.strokes.length > 1 ? ' zonas' : ' zona') + ' · dibuja otra para sumarla') : 'Dibuja sin levantar el dedo: al soltar se cierra la zona'; return; }
   const P = M.nodes.map(([x, y]) => [r.left + x * r.width, r.top + y * r.height]), pts = P.map(p => p.join(',')).join(' ');
   const mk = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); svg.appendChild(e); return e; };
   if (P.length > 1) { const tag = M.closed ? 'polygon' : 'polyline';
@@ -2231,7 +2292,10 @@ function drawMkEdit() {
 { let drag = -1, raf = 0;
   const pos = e => { const r = canvas.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
   const refresh = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; drawMkEdit(); updateMasks(); }); };
-  $('mksvg').addEventListener('pointerdown', e => { const M = mkEd; if (!M) return; e.preventDefault(); const r = canvas.getBoundingClientRect(), p = pos(e);
+  $('mksvg').addEventListener('pointerdown', e => { const M = mkEd; if (!M) return; e.preventDefault();
+    if (M.type === 'free') { mkTrazo = [pos(e)]; $('mksvg').setPointerCapture(e.pointerId); refresh(); return; }
+    if (M.type === 'people') return;
+    const r = canvas.getBoundingClientRect(), p = pos(e);
     const px = n => [n[0] * r.width, n[1] * r.height], q = px(p); let hit = -1, bd = 26;
     M.nodes.forEach((n, i) => { const a = px(n), d = Math.hypot(a[0] - q[0], a[1] - q[1]); if (d < bd) { bd = d; hit = i; } });
     if (hit === 0 && !M.closed && M.nodes.length >= 3) { M.closed = true; refresh(); return; }
@@ -2241,9 +2305,13 @@ function drawMkEdit() {
         const t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(a[0] + t * dx - q[0], a[1] + t * dy - q[1]); if (d < bdist) { bdist = d; bs = i; } }
       if (bs >= 0) { M.nodes.splice(bs + 1, 0, p); drag = bs + 1; } }
     $('mksvg').setPointerCapture(e.pointerId); refresh(); });
-  $('mksvg').addEventListener('pointermove', e => { if (drag < 0 || !mkEd) return; mkEd.nodes[drag] = pos(e); refresh(); });
-  const end = () => { drag = -1; }; $('mksvg').addEventListener('pointerup', end); $('mksvg').addEventListener('pointercancel', end);
-  $('mkundo').onclick = () => { const M = mkEd; if (!M) return; if (M.closed) M.closed = false; else M.nodes.pop(); refresh(); };
+  $('mksvg').addEventListener('pointermove', e => { if (mkTrazo && mkEd) { const p = pos(e), l = mkTrazo.at(-1), r = canvas.getBoundingClientRect(); if (Math.hypot((p[0] - l[0]) * r.width, (p[1] - l[1]) * r.height) > 4) { mkTrazo.push(p); refresh(); } return; }
+    if (drag < 0 || !mkEd) return; mkEd.nodes[drag] = pos(e); refresh(); });
+  const end = () => { drag = -1; if (mkTrazo && mkEd) { if (mkTrazo.length >= 3) (mkEd.strokes ||= []).push(mkTrazo.map(([x, y]) => [+x.toFixed(4), +y.toFixed(4)])); mkTrazo = null; refresh(); } }; $('mksvg').addEventListener('pointerup', end); $('mksvg').addEventListener('pointercancel', end);
+  $('mkundo').onclick = () => { const M = mkEd; if (!M) return; if (M.type === 'free') { (M.strokes || []).pop(); refresh(); return; } if (M.closed) M.closed = false; else M.nodes.pop(); refresh(); };
+  $('mkf').oninput = () => { if (!mkEd) return; mkEd.feather = +$('mkf').value; $('mkfv').textContent = mkEd.feather + ' px'; refresh(); };
+  $('mkfol').onclick = () => { if (!mkEd) return; mkEd.follow = !mkEd.follow; refresh(); };
+  $('mkdel').onclick = () => { const M = mkEd; if (!M) return; const T = maskTarget(M); layers = layers.filter(x => x !== M); if (T && T.maskTex) { gl.deleteTexture(T.maskTex); T.maskTex = null; T.maskFollow = false; } mkDone(); };
   $('mkinv').onclick = () => { if (!mkEd) return; mkEd.invert = !mkEd.invert; refresh(); };
   $('mkw').oninput = () => { if (!mkEd) return; mkEd.width = +$('mkw').value; $('mkwv').textContent = mkEd.width + ' px'; refresh(); };
   $('mkok').onclick = mkDone;
@@ -2295,7 +2363,7 @@ async function captureState() {
   for (const L of layers) {
     if (L.kind === 'main') st.layers.push({ kind: 'main', mode: L.mode, opacity: L.opacity, visible: L.visible, xf: L.xf, removed: !!L.removed });
     else if (L.kind === 'video') st.layers.push({ kind: 'video', name: L.name, mode: L.mode, opacity: L.opacity, visible: L.visible, fit: L.fit, sound: L.sound, xf: L.xf, media: await put(L.file) });
-    else if (L.kind === 'mask') st.layers.push({ kind: 'mask', nodes: L.nodes, closed: L.closed, invert: L.invert, width: L.width, feather: L.feather, visible: L.visible });
+    else if (L.kind === 'mask') st.layers.push({ kind: 'mask', type: L.type || 'nodes', nodes: L.nodes, closed: L.closed, invert: L.invert, width: L.width, feather: L.feather, visible: L.visible, strokes: L.strokes || [], follow: !!L.follow, part: L.part || 'all' });
     else if (L.kind === 'fx') { const fc = clone(curOf(L)); delete fc.dirty; st.layers.push({ kind: 'fx', mode: L.mode, opacity: L.opacity, visible: L.visible, xf: L.xf, cur: fc, input: { type: L.ctx.input.type, media: L.ctx.input.file ? await put(L.ctx.input.file) : null, src: L.ctx.input.type === 'layer' ? (L.ctx.input.src === 'below' ? 'below' : layers.findIndex(x => x.id === L.ctx.input.src)) : undefined } }); }
   }
   if (lm.file && lm.A) st.long = { media: await put(lm.file), thumbs: await put(await bitmapBlob(lm.A.thumbs), 'tira.webp'), A: { ...lm.A, thumbs: null }, seed: lm.seed, order: lm.order, sync: lm.sync, src: lm.src };
@@ -2332,7 +2400,7 @@ async function openProject(id) {
       else if (d.kind === 'fx') { const f = d.input && d.input.media ? await media.get(d.input.media) : null; const L = await makeFxLayer(d.input.type, f, all().findIndex(p => p.name === d.cur.name), { ...clone(DEFAULTS), ...d.cur });
         Object.assign(L, { mode: d.mode, opacity: d.opacity, visible: d.visible, xf: d.xf }); layers.push(L); }
       else if (d.kind === 'video') { const f = await media.get(d.media); if (!f) continue; const L = addLayerFromFile(f, true); Object.assign(L, { name: d.name, mode: d.mode, opacity: d.opacity, visible: d.visible, fit: d.fit, sound: d.sound, xf: d.xf }); if (!L.img) { L.el.muted = !d.sound; } layers.push(L); }
-      else if (d.kind === 'mask') layers.push({ id: 'M' + (++maskSeq), kind: 'mask', name: 'Máscara', visible: d.visible, nodes: d.nodes, closed: d.closed, invert: d.invert, width: d.width, feather: d.feather });
+      else if (d.kind === 'mask') layers.push({ id: 'M' + (++maskSeq), kind: 'mask', name: 'Máscara', type: d.type || 'nodes', visible: d.visible, nodes: d.nodes || [], closed: d.closed, invert: d.invert, width: d.width, feather: d.feather, strokes: d.strokes || [], follow: !!d.follow, part: d.part || 'all' });
       nuevas.push(layers.length > n0 ? layers.at(-1) : null);
     }
     st.layers?.forEach((d, k) => { const L = nuevas[k]; if (L && d.kind === 'fx' && d.input && d.input.type === 'layer') L.ctx.input.src = typeof d.input.src === 'number' ? nuevas[d.input.src]?.id || 'below' : 'below'; });
@@ -2527,6 +2595,7 @@ function frame(now) {
   const tv = now / 1000 + dir.reloj;   // reloj de los efectos: el director lo acelera o lo frena sin saltos
   const P0 = tickParams(dt);
   if (!R) return;
+  try { segFrame(now); } catch (e) { if (!window.__segErr) { window.__segErr = 1; console.warn('Máscara de personas', e); } }
   // Mundos y Circuito siempre a la resolución nativa de la pantalla (píxeles y trazos nítidos); el resto, hasta 3× con la calidad elegida
   const dpr = cur.view === 'world' ? (devicePixelRatio || 1) : cur.view === 'circ' ? Math.min(devicePixelRatio || 1, 3) : Math.min(devicePixelRatio || 1, 2) * quality * (autoQ ? qAuto : 1);
   document.body.classList.toggle('pixelart', cur.view === 'world');

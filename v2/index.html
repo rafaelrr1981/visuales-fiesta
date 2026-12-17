@@ -300,6 +300,18 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 .lprow .lpf button{height:24px;min-height:24px;padding:0 8px;box-shadow:var(--pxb);font:700 8px/1 var(--px);text-transform:uppercase;color:var(--mute,#7fa);touch-action:none}
 .lprow .lpf button.on{color:var(--acc);box-shadow:var(--pxb),inset 0 0 0 1px var(--acc)}
 .lprow .lpf button.drag{background:var(--acc);color:#000}
+
+/* máscaras: a mano, personas y nodos, sobre los visuales en vivo */
+#mkedit.m-people #mksvg{pointer-events:none}
+#mkedit:not(.m-nodes) #mkinv,#mkedit:not(.m-nodes) #mkwrap{display:none}
+#mkedit:not(.m-free) #mkfol{display:none}
+#mkedit.m-nodes #mkundo{order:0}
+.mkparts{display:none;gap:6px;margin:0 0 8px;flex-wrap:wrap}
+#mkedit.m-people .mkparts{display:flex}
+#mkedit.m-people #mkundo{display:none}
+.mkparts button{height:30px;min-height:30px;padding:0 12px;font:700 9px/1 var(--px);text-transform:uppercase}
+.mkparts button.on,#mkfol.on{background:var(--acc);color:#000}
+#mkdel{color:#ff5c8a}
 </style>
 <style id="skin90">
 /* SKIN «videojuego HD de finales de los 90»: fondo negro, tinta y bordes turquesa / azul neón, tipografía de píxel,
@@ -1242,7 +1254,8 @@ body.innav .nlayers{display:none}
   <svg id="mksvg" aria-label="Editor de máscara: toca para poner nodos"></svg>
   <div class="mkbar">
     <p id="mkinfo"></p>
-    <div class="mkrow"><button id="mkundo">Deshacer</button><button id="mkinv">Invertir</button><label id="mkwrap">Ancho <input type="range" id="mkw" min="1" max="300" step="1"><output id="mkwv"></output></label><button id="mkok" class="primary">Listo</button></div>
+    <div class="mkparts" id="mkparts" role="group" aria-label="Partes de las personas"></div>
+    <div class="mkrow"><button id="mkundo">Deshacer</button><button id="mkinv">Invertir</button><label id="mkwrap">Ancho <input type="range" id="mkw" min="1" max="300" step="1"><output id="mkwv"></output></label><label id="mksoft">Suave <input type="range" id="mkf" min="0" max="60" step="1"><output id="mkfv"></output></label><button id="mkfol">Fija</button><button id="mkdel">Quitar</button><button id="mkok" class="primary">Listo</button></div>
   </div>
 </div>
 <div class="toast" id="toast"></div>

@@ -43,6 +43,10 @@ jobs:
             mkdir -p "$d/wasm" && cp tv/package/vision_bundle.mjs md/package/pose_landmarker_lite.task md/package/hand_landmarker.task md/package/face_landmarker.task "$d/" \
               && cp tv/package/wasm/vision_wasm_internal.js tv/package/wasm/vision_wasm_internal.wasm "$d/wasm/" && cp tv/package/LICENSE "$d/LICENSE-tasks-vision.txt"
           done
+          # Máscara de personas: selfie_multiclass_256x256 (Google, Apache 2.0) desde su sitio oficial; si no llega, la app lo pide ella misma
+          if curl -fsSL --retry 3 -o seg.tflite https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite && [ "$(stat -c%s seg.tflite)" -gt 1000000 ]; then
+            for d in "$GITHUB_WORKSPACE/_site/lib/mpt" "$GITHUB_WORKSPACE/_site/v2/lib/mpt"; do cp seg.tflite "$d/selfie_multiclass_256x256.tflite"; done
+          fi
           cd "$GITHUB_WORKSPACE"
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5

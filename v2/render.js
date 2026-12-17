@@ -92,7 +92,7 @@ void main(){
 }`;
 const FS_BLEND = `#version 300 es
 precision highp float;
-uniform sampler2D B; uniform sampler2D T; uniform sampler2D M; uniform vec2 res; uniform vec4 fit; uniform float flipY, opacity, first, hasM; uniform int mode;
+uniform sampler2D B; uniform sampler2D T; uniform sampler2D M; uniform vec2 res; uniform vec4 fit; uniform float flipY, opacity, first, hasM, mfol; uniform int mode;
 uniform vec4 xf; uniform float asp;   // capa movida con los dedos: desplazamiento (x, y), giro y tamaño
 out vec4 o;
 float ov(float b, float s){ return b < 0.5 ? 2.0 * b * s : 1.0 - 2.0 * (1.0 - b) * (1.0 - s); }
@@ -120,7 +120,8 @@ void main(){
   vec2 q = (p + 0.5 - fit.xy) / fit.zw; if (flipY > 0.5) q.y = 1.0 - q.y;
   float inside = step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0);
   vec3 s = texture(T, clamp(q, 0.0, 1.0)).rgb;
-  float mk = hasM > 0.5 ? texture(M, vec2(uv.x, 1.0 - uv.y)).r : 1.0;   // máscara de nodos de la capa
+  vec2 mu = mfol > 0.5 ? p + 0.5 : uv;   // máscara fija en la pantalla o que se mueve con la capa (la de personas, siempre con la capa)
+  float mk = hasM > 0.5 ? texture(M, vec2(mu.x, 1.0 - mu.y)).r : 1.0;   // máscara de la capa
   o = vec4(mix(b, blend(b, s), opacity * inside * mk), 1.0);
 }`;
 const FX_MODES = { sculpt: 3, kinect: 4, dash: 5, liquid: 6, dots: 7, code: 8 };
@@ -411,7 +412,7 @@ export class Renderer {
       gl.uniform2f(u.res, W, H); gl.uniform4fv(u.fit, fit); gl.uniform1f(u.flipY, flip); gl.uniform1f(u.opacity, L.opacity);
       const X = L.xf; gl.uniform4f(u.xf, X ? X.x : 0, X ? X.y : 0, X ? X.r : 0, X ? X.s : 1); gl.uniform1f(u.asp, W / H);
       gl.uniform1f(u.first, first ? 1 : 0); gl.uniform1i(u.mode, L.mode || 0);
-      this.bind(2, L.maskTex || tex, u.M); gl.uniform1f(u.hasM, L.maskTex ? 1 : 0);
+      this.bind(2, L.maskTex || tex, u.M); gl.uniform1f(u.hasM, L.maskTex ? 1 : 0); gl.uniform1f(u.mfol, L.maskFollow ? 1 : 0);
       this.quad(this.pBlend, dst, W, H); first = false; i++;
     }
     if (first) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.comp[0].fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return this.comp[0]; }
