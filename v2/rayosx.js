@@ -99,8 +99,8 @@ export class RayosX {
     const vid = typeof src.currentTime === 'number', vt = vid ? src.currentTime : now; if (vid && vt === this.srcT && now - this.lastF < 300) return;
     const wantH = Math.round(P.rxBox ?? 0) === 0;
     // cara en casi todos los fotogramas; manos uno de cada tres (con la lente de pinza)
-    this.flip = (this.flip + 1) % 3;
-    if (wantH && D.hands && this.flip === 2 && now - this.lastH > 60) { const r = D.detectHands(src); this.lastH = now; this.srcT = vt; this.hands = (r && r.landmarks || []).map(l => l); this.handsT = now; return; }
+    this.flip = (this.flip + 1) % 2;
+    if (wantH && D.hands && this.flip === 1 && now - this.lastH > 45) { const r = D.detectHands(src); this.lastH = now; this.srcT = vt; this.hands = (r && r.landmarks || []).map(l => l); this.handsT = now; return; }
     if (D.face && now - this.lastF > (vid ? 30 : 200)) { const r = D.detectFace(src); this.lastF = now; this.srcT = vt;
       const L = r && r.faceLandmarks && r.faceLandmarks[0]; if (L) { this.face = L; this.lost = 0; const bs = r.faceBlendshapes && r.faceBlendshapes[0]; let jo = 0; if (bs) for (const c of bs.categories) if (c.categoryName === 'jawOpen') jo = c.score; this.jawRaw = jo; this.fresh = true; } else this.lost += Math.max(dt, 0.03); } }
 
@@ -126,11 +126,38 @@ export class RayosX {
     const lm = i => { const p = D(i); return [mir ? W - p[0] : p[0], p[1]]; };
     return { MVP, M: Rm, s, s1, proj, lm, jaw: f[9], ang: [rx, ry, rz] }; }
 
+  // rasgos de cada mano (en píxeles de pantalla, y arriba): pinza, dedos doblados, punta del índice
   hand(W, H, vw, vh, mir) { const s0 = Math.max(W / vw, H / vh), ox = (W - vw * s0) / 2, oy = (H - vh * s0) / 2, out = [];
     const old = this.hp || []; for (const l of this.hands) { const g = i => { const x = ox + l[i].x * vw * s0; return [mir ? W - x : x, H - (oy + l[i].y * vh * s0)]; };
-      const a = g(4), b = g(8), w = g(0), m = g(9), size = Math.max(10, Math.hypot(m[0] - w[0], m[1] - w[1])), d = Math.hypot(a[0] - b[0], a[1] - b[1]) / size, pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      const prev = old.find(o => Math.hypot(o.pt[0] - pt[0], o.pt[1] - pt[1]) < size * 1.5); const pin = prev && prev.pin ? d < 0.5 : d < 0.32; out.push({ pt, pin, size, a, b }); }
+      const a = g(4), b = g(8), w = g(0), m = g(9), size = Math.max(10, Math.hypot(m[0] - w[0], m[1] - w[1])), sp = Math.hypot(a[0] - b[0], a[1] - b[1]), d = sp / size, pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const dw = i => { const p = g(i); return Math.hypot(p[0] - w[0], p[1] - w[1]); }, curl = (tip, pip) => dw(tip) < dw(pip) * 1.12;
+      const others = curl(12, 10) && curl(16, 14) && curl(20, 18), idx = dw(8) > dw(6) * 1.15;
+      const prev = old.find(o => Math.hypot(o.w[0] - w[0], o.w[1] - w[1]) < size * 1.6); const pin = prev && prev.pin ? d < 0.42 : d < 0.26;
+      out.push({ pt, pin, size, a, b, d, sp, w, tip: b, others, idx, prev }); }
     this.hp = out; return out; }
+
+  // la lente con gestos: pellizco que se abre = se crea; abrir o cerrar los dedos = tamaño; un golpe rápido con el índice = sale volando
+  gestos(P, W, H, t, pz, k) { const L = this.lens, now = this.handsT || 0, fresh = now !== this.gT; this.gT = now; const hs = this.hp || [];
+    if (fresh) for (const h of hs) { const q = h.prev; h.closedAt = h.pin ? t : q ? q.closedAt : -9; h.tips = [...(q && q.tips || []), [t, h.tip[0], h.tip[1]]].filter(x => t - x[0] < 0.25); h.wh = [...(q && q.wh || []), [t, h.w[0], h.w[1]]].filter(x => t - x[0] < 0.25); h.pts = [...(q && q.pts || []), [t, h.pt[0], h.pt[1]]].filter(x => t - x[0] < 0.25); }
+    else for (const h of hs) if (h.prev) { h.closedAt ??= h.prev.closedAt; h.tips ??= h.prev.tips; h.wh ??= h.prev.wh; h.pts ??= h.prev.pts; }
+    const vel = a => { if (!a || a.length < 2) return [0, 0, 0]; const p = a[0], q = a[a.length - 1], dt = Math.max(0.03, q[0] - p[0]); return [(q[1] - p[1]) / dt, (q[2] - p[2]) / dt, Math.hypot(q[1] - p[1], q[2] - p[2])]; };
+    const hc = pz ? pz.proj([0, 1.5, -2.2]) : null, s = pz ? pz.s : 1;
+    // volar: la lente se mueve sola hasta salir de la pantalla
+    if (L && L.fly) { L.x += L.vx * this.dtL; L.y += L.vy * this.dtL; L.vx *= 1 + this.dtL * 0.6; L.vy *= 1 + this.dtL * 0.6;
+      if (L.x + L.w / 2 < 0 || L.x - L.w / 2 > W || L.y + L.h / 2 < 0 || L.y - L.h / 2 > H) this.lens = null; return; }
+    for (const h of hs) { if (!h.tips) continue; const [vx, vy, dist] = vel(h.tips), sp = Math.hypot(vx, vy), [wx, wy] = vel(h.wh), ws = Math.hypot(wx, wy), [px, py] = vel(h.pts), ps = Math.hypot(px, py);
+      // crear: pinza cerrada y, en menos de un segundo, abierta (como ampliar en la pantalla)
+      if (!L && pz && h.d > 0.5 && t - h.closedAt < 0.9 && t - h.closedAt > 0.05) { const side = Math.max(90 * k, h.sp * 1.9);
+        this.lens = { ox: (h.pt[0] - hc[0]) / s, oy: (h.pt[1] - hc[1]) / s, w: side * 0.86 / s, h: side / s, tw: side * 0.86 / s, th: side / s, born: t }; this.open = 0; h.closedAt = -9; return; }
+      if (!L) continue;
+      const bx = hc[0] + L.ox * s, by = hc[1] + L.oy * s, hw = L.w * s / 2, hh = L.h * s / 2;
+      // golpe con el índice: punta rápida, el resto de dedos doblados, cerca de la lente
+      const near = Math.max(Math.abs(h.tip[0] - bx) - hw, Math.abs(h.tip[1] - by) - hh) < h.size * 1.4;
+      if (h.idx && sp > h.size * 7 && dist > h.size * 0.7 && near && t - L.born > 0.6) { const v = Math.max(sp * 2.2, 2400 * k);
+        this.lens = { fly: true, x: bx, y: by, w: hw * 2, h: hh * 2, vx: vx / sp * v, vy: vy / sp * v }; return; }
+      // tamaño: abrir o cerrar pulgar e índice con la mano quieta (no mientras golpea)
+      if (sp < h.size * 7 && ps < h.size * 5 && ws < h.size * 3 && t - L.born > 0.25 && h.others) { const side = Math.max(70 * k, h.sp * 1.9); L.tw = side * 0.86 / s; L.th = side / s; } }
+    if (L && !L.fly) { const e = Math.min(1, this.dtL * 7); L.w += (L.tw - L.w) * e; L.h += (L.th - L.h) * e; } }
 
   draw(P, W, H, t, out) { const gl = this.gl, R = this.R, dt = Math.min(0.1, Math.max(0.001, t - (this.lt ?? t))), lv = P.lv || [0, 0, 0, 0], src = P.srcEl; this.lt = t;
     const vw = src ? src.videoWidth || src.naturalWidth || src.width || 0 : 0, vh = src ? src.videoHeight || src.naturalHeight || src.height || 0 : 0, has = vw > 0 && vh > 0 && !(src.readyState < 2), mir = !!P.mirror;
@@ -151,17 +178,21 @@ export class RayosX {
     const mode = Math.round(P.rxBox ?? 0); let target = null;
     if (pz) { const hc = pz.proj([0, 1.5, -2.2]); const hr = pz.s * 11.6 * (P.rxSize ?? 1); const H2 = this.hand(W, H, vw, vh, mir), pin = H2.filter(h => h.pin);
       this.pinch = pin.length ? pin : null;
-      if (mode === 0 && pin.length >= 2) { const a = pin[0].pt, b = pin[1].pt; target = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; this.rel = null; }
-      else if (mode === 0 && pin.length === 1) { const p = pin[0].pt, hx = Math.max(hr * 0.3, Math.abs(p[0] - hc[0])), hy = Math.max(hr * 0.3, Math.abs(p[1] - hc[1])); target = [hc[0] - hx, hc[1] - hy, hc[0] + hx, hc[1] + hy]; this.rel = [hx / pz.s, hy / pz.s]; }
-      else if (mode === 0 && this.rel) { const hx = this.rel[0] * pz.s, hy = this.rel[1] * pz.s; target = [hc[0] - hx, hc[1] - hy, hc[0] + hx, hc[1] + hy]; }
+      if (mode === 0) { this.dtL = dt; this.gestos(P, W, H, t, pz, k); const L = this.lens;
+        if (L && !L.fly) { const cx = hc[0] + L.ox * pz.s, cy = hc[1] + L.oy * pz.s, hx = L.w * pz.s / 2, hy = L.h * pz.s / 2; target = [cx - hx, cy - hy, cx + hx, cy + hy]; } }
       else { const hx = hr * 0.8, hy = hr * 1.02; target = [hc[0] - hx, hc[1] - hy, hc[0] + hx, hc[1] + hy]; } }
-    if (target) { if (!this.box) this.box = target.slice(); const e = Math.min(1, dt * 14); for (let i = 0; i < 4; i++) this.box[i] += (target[i] - this.box[i]) * e; }
-    this.open += ((ok ? 1 : 0) - this.open) * Math.min(1, dt * (ok ? 3.2 : 4));
+    if (mode === 0 && !pz) { this.dtL = dt; if (this.lens && this.lens.fly) this.gestos(P, W, H, t, null, k); }
+    const fl = mode === 0 && this.lens && this.lens.fly;
+    if (fl) { const L = this.lens; this.box = [L.x - L.w / 2, L.y - L.h / 2, L.x + L.w / 2, L.y + L.h / 2]; }
+    else if (target) { if (!this.box || (mode === 0 && this.open < 0.02)) this.box = target.slice(); const e = Math.min(1, dt * 14); for (let i = 0; i < 4; i++) this.box[i] += (target[i] - this.box[i]) * e; }
+    const want = mode === 0 ? (this.lens ? (fl ? 1 : ok ? 1 : 0) : 0) : ok ? 1 : 0;
+    this.open += (want - this.open) * Math.min(1, dt * (want ? 3.2 : 5)); if (fl) this.open = 1;
+    this.hint = mode === 0 && !this.lens && ok;
     const full = mode === 2; let B = this.box || [W * 0.3, H * 0.3, W * 0.7, H * 0.7];
     { const o = 0.15 + 0.85 * (1 - Math.pow(1 - this.open, 3)), cx = (B[0] + B[2]) / 2, cy = (B[1] + B[3]) / 2; B = [cx + (B[0] - cx) * o, cy + (B[1] - cy) * o, cx + (B[2] - cx) * o, cy + (B[3] - cy) * o]; }
     // ---------- cráneo ----------
     const S = this.S(W, H); gl.bindFramebuffer(gl.FRAMEBUFFER, S.fb); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    if (pz && this.vis > 0.01 && dis < 1.07) { const jaw = Math.max(0, (pz.jaw - 0.04) * 1.2) * 0.55 * (P.rxJaw ?? 1);
+    if (pz && this.vis > 0.01 && dis < 1.07 && (mode === 2 || this.open > 0.01)) { const jaw = Math.max(0, (pz.jaw - 0.04) * 1.2) * 0.55 * (P.rxJaw ?? 1);
       const sw = this.pu.r < 0.7 ? -9.5 + this.pu.r / 0.62 * 24 : -99;
       this.cr.draw({ MVP: pz.MVP, M: pz.M, jaw, t, glow: (P.rxGlow ?? 1) * this.vis * (1 + 0.55 * kick), lines: P.rxLines ?? 0.7, edge: P.rxEdge ?? 1, teeth: P.rxTeeth ?? 1, dust: (P.rxDust ?? 1) * (1 + 2.5 * hi),
         sweep: (P.rxSweep ?? 1) > 0.01 ? sw : -99, sweepW: 1.6, dis: Math.min(1.08, dis), colA: [1, 0.98, 1], colB: hueCol(P.rxHue ?? 0) }); }
@@ -225,6 +256,12 @@ export class RayosX {
   // lecturas: se pintan en un lienzo pequeño y se colocan como texturas (barato: solo se sube lo que ocupa el texto)
   texts(P, W, H, t, pz, B, full, k, lv) { const c = this.txt, x = this.tx, fs = Math.round(Math.max(6, 9.5 * k)), lh = Math.round(fs * 1.35), cw = Math.round(fs * 0.62);
     const blocks = []; const a = (P.rxHud ?? 1) * Math.max(full ? 1 : this.open, 0.0);
+    if (this.hint && pz) { // sin lente: una indicación bajo la barbilla
+      const msg = 'PELLIZCA Y ABRE LOS DEDOS · LENTE', w = Math.ceil(cw * (msg.length + 1)), h = lh + 2; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      x.clearRect(0, 0, w, h); x.font = `${fs}px ui-monospace, "DejaVu Sans Mono", Menlo, monospace`; x.textBaseline = 'top'; x.fillStyle = `rgba(255,255,255,${0.55 + 0.35 * Math.sin(t * 3)})`; x.fillText(msg, 0, 1);
+      const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, this.ttex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      const ch = pz.lm(152), X = Math.max(4, Math.min(W - w - 4, ch[0] - w / 2)), Y = Math.min(H - h - 4, H - ch[1] + 24 * k);
+      this.tq = [X, H - Y, 0, 0, X, H - Y - h, 0, 1, X + w, H - Y, 1, 0, X + w, H - Y, 1, 0, X, H - Y - h, 0, 1, X + w, H - Y - h, 1, 1]; return; }
     if (a < 0.02) { this.tq = []; return; }
     const f3 = v => (v >= 0 ? '+' : '-') + Math.abs(v).toFixed(1).padStart(5, '0'), n3 = v => v.toFixed(3);
     const hc = pz ? pz.proj([0, 2.6, -2.2]) : [W / 2, H / 2]; this.tAcc += 1 / 60;
