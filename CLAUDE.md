@@ -58,3 +58,7 @@
 - **Máscaras (una por capa):** `type` = `people` (`personas.js`, MediaPipe selfie_multiclass por partes; de reserva, la silueta del detector de
   cuerpos), `free` (trazos que se cierran al soltar; `follow` = se mueve con la capa) o `nodes`. Se editan sobre los visuales (`#mkedit`).
 - Partículas 3D: las variantes de un atractor (`grupo`, `variante`, `oculto` en `presets.js`) salen como un preset con su fila «Variante».
+- **Long Movie de Cara 3D** (botón arriba del panel de todos los presets de la cabeza, y en Fuente cuando la cabeza es la entrada de otro
+  efecto): secuencia de planos con cortes secos, `HD_SHOTS` en `v2/head3d.js` (los 4 primeros medidos de un vídeo de referencia, 8 en total),
+  `Head3D.plano()`; la usan `matrices()` y la cámara de `FaceFX`. Mandos `hdLM` (encendido), `hdLMN` (planos, 1-8) y `hdLMT` (duración total, s).
+

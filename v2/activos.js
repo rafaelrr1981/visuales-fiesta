@@ -18,9 +18,11 @@ const PADRE = { lqSrc: 'lq', lqHold: 'lq', lqForce: 'lq', lqSwirl: 'lq', lqPaint
   mzClus: 'mzTiles', mzTB: 'mzTiles', mzTRate: 'mzTiles', mzTStag: 'mzTiles', mzThick: 'mzFil', mzWarp: 'mzFil', mzCrawl: 'mzFil', mzStreak: 'mzSpark', faWaveF: 'faWave', faWaveS: 'faWave', faFall: 'faCurt', lmBlock: 'lmMosh', lmDrop: 'lmMosh',
   syWarpSc: 'syWarp', syNs: 'syAn', syMoDf: 'syMo', syMoAng: 'syMo', syScanF: 'syScan', syFbMode: 'syFb', syFbZoom: 'syFb', syFbRot: 'syFb', syFbX: 'syFb', syFbY: 'syFb', syFbHue: 'syFb', syRdF: 'syRd', syRdK: 'syRd', syRdSp: 'syRd',
   v3WaveN: 'v3Wave', v3SpkH: 'v3Spk', v3SpkR: 'v3Spk', v3SpkZ: 'v3Spk', mnSpin: 'mnCube', q3Focus: 'q3Dof', p3Focus: 'p3Dof', p3BloomR: 'p3Bloom', p3oFlowR: 'p3oFlow', p3oRGB: 'p3oFlow', skCoolSens: 'skCool', rgWSize: 'rgWhite', rgWSpeed: 'rgWhite', rgWRate: 'rgWhite', rgWRep: 'rgWhite', rgHole: 'rgWRep', rgLobA: 'rgLobes',
-  hdWireN: 'hdWire', hdGlassMv: 'hdGlass', hdGlassSp: 'hdGlass', hdGlassH: 'hdGlass', fNFreq: 'fNoise', fNSpeed: 'fNoise' };
+  hdLMN: 'hdLM', hdLMT: 'hdLM', hdWireN: 'hdWire', hdGlassMv: 'hdGlass', hdGlassSp: 'hdGlass', hdGlassH: 'hdGlass', fNFreq: 'fNoise', fNSpeed: 'fNoise' };
 const JUEGO = { skPoses: S('1 7 8 9 15'), skPoseT: S('1 7 8 15'), skFreezes: S('2 15') };   // 0 libre · 1 pose · 2 congelados · 3 limbo … (MODE_IDS de batalla.js)
 const REGLA = {
+  // Cara 3D con Long Movie: la secuencia de planos manda sobre el giro, el zoom y la altura
+  hdSpin: P => !on(P, 'hdLM'), hdSwing: P => !on(P, 'hdLM'), hdYaw: P => !on(P, 'hdLM'), hdTilt: P => !on(P, 'hdLM'), hdRoll: P => !on(P, 'hdLM'), hdZoom: P => !on(P, 'hdLM'), hdY: P => !on(P, 'hdLM'),
   // Mesa 2: 1 cortinilla, 2 luma key, 3 chroma key; fuente B 2 = oscilador
   m2soft: P => R(P.m2mode) === 1, m2border: P => R(P.m2mode) === 1, m2kthr: P => R(P.m2mode) === 2, m2ksoft: P => R(P.m2mode) === 2 || R(P.m2mode) === 3, m2ksim: P => R(P.m2mode) === 3, wthr: P => (on(P, 'w1amt') || on(P, 'w2amt')) && (R(P.wmode) === 1 || R(P.wmode) === 2),
   foldFreq: P => on(P, 'fold') || on(P, 'rainbow'), foldSpeed: P => on(P, 'fold') || on(P, 'rainbow'), foldX: P => on(P, 'fold') || on(P, 'rainbow'), foldY: P => on(P, 'fold') || on(P, 'rainbow'), rSpace: P => on(P, 'raster') || on(P, 'hatch') || on(P, 'htone'), rAmp: P => on(P, 'raster') || on(P, 'hatch'),

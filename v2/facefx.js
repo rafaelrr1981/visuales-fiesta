@@ -979,8 +979,12 @@ export class FaceFX {
     const tgt = { yaw: (P.hdYaw || 0) + (c.yaw || 0) + (c.yawV || 0) * this.st + (sw > 0 ? sw * Math.sin(T * 0.5) : this.ang), tilt: (P.hdTilt ?? 0) + (c.tilt || 0) + 2.5 * Math.sin(T * 0.4) * (P.hdSway ?? 1),
       roll: (P.hdRoll || 0) + (c.roll || 0), zoom: (P.hdZoom ?? 1) * (c.zoom || 1), y: (P.hdY || 0) + (c.y || 0), sx: c.sx || 0, sy: c.sy || 0 };
     if (def.split) { const sp = P.hdSpin ?? 0; tgt.yaw = (P.hdYaw || 0) - 35 + 40 * Math.sin(T * 0.45) + (sp ? this.ang : 0); }
+    // Long Movie (Cara 3D): la secuencia de planos manda sobre el giro y las escenas, con cortes secos
+    const sh = P.hdLM && !ph ? this.head.plano(P, dt) : null;
+    if (sh) Object.assign(tgt, { yaw: sh.yaw, tilt: sh.tilt + 0.7 * Math.sin(T * 0.4) * (P.hdSway ?? 1), roll: sh.roll, zoom: sh.zoom, y: 0, sx: 0, sy: 0 });
+    else if (this.head) this.head.lmOn = false;
     // transición suave (escenas con ease) o corte seco
-    if (!this.cv || !S.ease) this.cv = { ...tgt }; else { const k = 1 - Math.exp(-dt / Math.max(0.05, S.ease * 0.4)); for (const q of CAMK) this.cv[q] += (tgt[q] - this.cv[q]) * k; }
+    if (!this.cv || !S.ease || sh) this.cv = { ...tgt }; else { const k = 1 - Math.exp(-dt / Math.max(0.05, S.ease * 0.4)); for (const q of CAMK) this.cv[q] += (tgt[q] - this.cv[q]) * k; }
     const v = this.cv; let yaw = v.yaw, tilt = v.tilt;
     if (ph) { yaw = Math.max(-26, Math.min(26, yaw * 0.3)); tilt = Math.max(-14, Math.min(14, tilt * 0.4)); }
     const bounce = def.bounce ? this.kenv * 0.06 : 0, sc = v.zoom * (ph && def.phZ ? def.phZ : 1) * (1 + lv[0] * (P.hdBass ?? 1) * 0.015 + this.kenv * 0.012 * (P.fxKick ?? 1));
@@ -989,6 +993,8 @@ export class FaceFX {
     const ph0 = this.photo, pv = ph ? [ph0.center[0], ph0.center[1] - 0.12 * ph0.unit, 0] : this.head.m.pivot;
     let M = mul4([sc, 0, 0, 0, 0, sc, 0, 0, 0, 0, sc, 0, 0, 0, 0, 1], mul4(Rz, mul4(Rx, Ry))); M = mul4(M, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -pv[0], -pv[1], -pv[2], 1]);
     M[13] += v.y * 0.6 * (ph && def.phZ ? 0.25 : 1) + bounce;
+    if (sh) { const m = this.head.m, yC = m.yChin ?? (m.yBot + (m.yTop - m.yBot) * 0.3), Hh = Math.max(0.3, m.yTop - yC), q = [sh.fx * Hh, yC + sh.fy * Hh, pv[2] + sh.fz * Hh];
+      M[12] -= M[0] * q[0] + M[4] * q[1] + M[8] * q[2] + M[12]; M[13] -= M[1] * q[0] + M[5] * q[1] + M[9] * q[2] + M[13] - 0.05 - bounce; }
     const fov = (P.hdFov ?? 30) * D2R, tn = Math.tan(fov / 2), asp = W / H;
     // foto fija: encuadre de cabeza y hombros alrededor de la cara (sin salirse de la foto)
     const hH = ph ? Math.min(1.06, Math.max(0.3, 1.45 * ph0.unit)) : 0, dist = ph ? hH / tn * Math.max(1, 0.62 * (H / W)) : 1.45 / tn * Math.max(1, 0.62 * (H / W)), eye = [0, ph ? 0 : 0.05, dist];

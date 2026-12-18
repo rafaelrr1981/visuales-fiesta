@@ -255,7 +255,7 @@ function selectPreset(i) {
 // fila «Variante» de Partículas 3D: el mismo atractor con otro motor u otra óptica
 function markVar() { const w = $('p3varw'), box = $('p3var'); if (!w || !box) return; const list = all(), g = cur.grupo; w.hidden = !g || !isP3D(cur); box.innerHTML = ''; if (w.hidden) return;
   list.forEach((p, i) => { if (p.grupo !== g) return; const b = document.createElement('button'); b.type = 'button'; b.textContent = p.variante || p.name; b.className = p.name === cur.name ? 'on' : ''; b.onclick = () => selectPreset(i); box.appendChild(b); }); }
-function refreshUI() { try { markVar(); } catch {} moshB = moshSnap(); try { markMosh(); } catch {} thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; try { renderGestList(); } catch {} try { markSynth(); } catch {} try { syncFxPane(); } catch {} try { markRings(); } catch {} try { markMesh(); } catch {} try { renderLayers(); navSync(); } catch {} try { markP3D(); } catch {} try { markFil(); } catch {} try { markRide(); } catch {} try { markMn(); } catch {} try { markQ3(); } catch {} try { markV3(); if (isV3(cur)) v3Restore(); } catch {} try { markSkel(); } catch {} try { markDio(); } catch {} syncSoon(0); }
+function refreshUI() { try { markVar(); } catch {} try { markHdLM(); } catch {} moshB = moshSnap(); try { markMosh(); } catch {} thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; try { renderGestList(); } catch {} try { markSynth(); } catch {} try { syncFxPane(); } catch {} try { markRings(); } catch {} try { markMesh(); } catch {} try { renderLayers(); navSync(); } catch {} try { markP3D(); } catch {} try { markFil(); } catch {} try { markRide(); } catch {} try { markMn(); } catch {} try { markQ3(); } catch {} try { markV3(); if (isV3(cur)) v3Restore(); } catch {} try { markSkel(); } catch {} try { markDio(); } catch {} syncSoon(0); }
 // miniaturas: las de fábrica vienen hechas (thumbs/); las tuyas se capturan solas de la pantalla al usarlas
 const slug = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 let liveThumbs = store.get('thumbs', {});
@@ -565,7 +565,19 @@ $('fmutk').onclick = () => { cur.fMutKick = !cur.fMutKick; markFlor(); dirty(); 
 $('freset').onclick = () => { if (R && R.flower) { R.flower.off = {}; R.flower.mut = null; } };
 // ---------- pestaña Cara 3D ----------
 buildKnobs('cloudknobs', CLOUD_PARAMS);
-buildKnobs('hdknobs', HEAD_PARAMS);
+buildKnobs('hdknobs', HEAD_PARAMS.filter(q => q.g !== 'Long Movie'));
+buildKnobs('hdlmknobs', HEAD_PARAMS.filter(q => q.g === 'Long Movie'));
+// Long Movie de Cara 3D: botón arriba del panel en todos los presets de la cabeza 3D
+// también sale en la pestaña Fuente cuando la cabeza 3D es la entrada de otro efecto
+const HDLM = $('hdlmtop'); let HDLM_HOME = null;
+function markHdLM() { const w = HDLM, want = cur.view === 'head' ? 'head' : headSrc ? 'src' : null; w.hidden = !want;
+  if (want === 'src') { const box = $('p-src2'); if (box && w.parentElement !== box) { if (w.parentElement) HDLM_HOME = { p: w.parentElement, n: w.nextSibling }; box.appendChild(w); } }
+  else if (want === 'head' && HDLM_HOME && w.parentElement !== HDLM_HOME.p) HDLM_HOME.p.insertBefore(w, HDLM_HOME.n && HDLM_HOME.n.parentElement === HDLM_HOME.p ? HDLM_HOME.n : HDLM_HOME.p.firstChild);
+  const on = !!cur.hdLM, b = w.querySelector('#hdlm');
+  b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.textContent = on ? '🎬 Long Movie · encendido' : '🎬 Long Movie';
+  w.querySelector('#hdlmknobs').hidden = !on; const n = Math.round(cur.hdLMN ?? 4), T = Math.round(cur.hdLMT ?? 14);
+  w.querySelector('#hdlmnote').textContent = on ? `${n} ${n > 1 ? 'planos' : 'plano'} en ${T} s, con cortes secos; la secuencia se repite. Más tiempo = más tiempo en cada plano.` : 'Secuencia de planos de cámara sobre la cabeza, con cortes secos.'; }
+$('hdlm').onclick = () => { cur.hdLM = cur.hdLM ? 0 : 1; dirty(); markHdLM(); try { refreshKnobs?.(); } catch {} try { syncSoon(0); } catch {} toast(cur.hdLM ? 'Long Movie: ' + Math.round(cur.hdLMN ?? 4) + ' planos en ' + Math.round(cur.hdLMT ?? 14) + ' s' : 'Long Movie apagado: vuelve el giro del preset'); };
 HD_MODES.forEach(([m, l]) => { const b = document.createElement('button'); b.textContent = l; b.dataset.m = m; b.onclick = () => { cur.hdMode = m; if (cur.view !== 'head') { const i = all().findIndex(isHead); if (i >= 0) selectPreset(i); cur.hdMode = m; } markHead(); dirty(); }; $('hdmodes').appendChild(b); });
 Object.keys(HD_PALS).forEach(name => { const b = document.createElement('button'); b.dataset.p = name;
   b.innerHTML = HD_PALS[name].map(c => `<i style="display:inline-block;width:8px;height:12px;background:${c}"></i>`).join('') + ' ' + name;
@@ -622,7 +634,7 @@ async function loadHeadGLB() {
   } catch (e) { headStatus(e.message || String(e)); console.warn(e); }
   headBusy = false; markHead(); if (headQueued) { headQueued = false; buildHead(); }
 }
-function setHeadSrc(on, quiet) { headSrc = on; kv.set('hdSrc', on); markHead();
+function setHeadSrc(on, quiet) { headSrc = on; kv.set('hdSrc', on); markHead(); try { markHdLM(); } catch {}
   if (!quiet) toast(on ? 'La cabeza 3D sustituye a la cámara en todos los efectos' : 'Vuelve la cámara'); }
 for (const [id, key] of [['hdfront', 'front'], ['hdside', 'side']]) $(id).querySelector('input').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -1569,7 +1581,8 @@ lrify($('p-presets'), 'Presets'); lrify($('p-projects'), 'Proyectos'); lrify($('
 const MODS = { proy: ['p-projects'], audio: ['p-audio'], salida: ['p-salida'], app: ['p-app'] };
 const famPane = () => 'p-' + (FXTAB[famOf(cur)] || 'cloud');
 let curSec = null, lastFamPane = null; const secScroll = {};
-function paneIds(sec) { return sec === 'pre' ? [famPane()] : sec === 'aj' ? ['p-mosh', ...(cur.view === 'rings' ? ['p-rings'] : []), 'p-params', ...(pfxHere() ? ['p-pfx'] : []), 'p-music', 'p-bake'] : sec === 'src' ? ['p-src2', 'p-source'] : MODS[sec] || []; }
+function paneIds(sec) { if (sec === 'fx') return [...paneIds('pre'), ...paneIds('aj')];   // todo lo del efecto (Preset y Ajustes)
+  return sec === 'pre' ? [famPane()] : sec === 'aj' ? ['p-mosh', ...(cur.view === 'rings' ? ['p-rings'] : []), 'p-params', ...(pfxHere() ? ['p-pfx'] : []), 'p-music', 'p-bake'] : sec === 'src' ? ['p-src2', 'p-source'] : MODS[sec] || []; }
 function showSec(sec, boot) {
   if (curSec) secScroll[curSec] = sheetBody.scrollTop;
   if (!['src', 'pre', 'aj', ...Object.keys(MODS)].includes(sec)) sec = 'aj';
@@ -2584,7 +2597,7 @@ let last = performance.now(), fpsAcc = 0, fpsN = 0, depthN = 0, fpsT = 0;
 function tickParams(dt) {
   audio.update(dt);
   if (!$('sheet').classList.contains('closed') && document.querySelector('#p-audio.on')) spec.draw();
-  const src0 = audio.sources; if (bandas && curSec === 'fx') bandas.tick(src0); meters.forEach((m, i) => m.style.height = (2 + 20 * audio.levels[i]) + 'px'); $('kickdot').style.background = src0.kick > 0.3 ? '#fff' : '#333';
+  const src0 = audio.sources; if (bandas && (curSec === 'aj' || curSec === 'audio')) bandas.tick(src0); meters.forEach((m, i) => m.style.height = (2 + 20 * audio.levels[i]) + 'px'); $('kickdot').style.background = src0.kick > 0.3 ? '#fff' : '#333';
   return paramsFor(cur, dt);
 }
 // parámetros de este fotograma para el preset de una capa (la que se edita o cualquier otra capa de efecto)
@@ -3130,10 +3143,10 @@ if (new URLSearchParams(location.search).has('test')) window.__pfx = { cfg: () =
 const SRC_OPTS = [['cam-back', 'Cámara trasera'], ['cam-front', 'Cámara frontal'], ['remote', 'Cámaras de amigos'], ['photo', 'Foto fija'], ['video', 'Vídeo'], ['long', 'Long Movie'], ['head', 'Cabeza 3D']];
 function srcOpts(L) { return [...SRC_OPTS, ...(L && L.kind === 'fx' ? [['layer', 'Otra capa']] : [])]; }
 // pestaña Fuente de la hoja: las mismas entradas que el «+», para la capa que se edita
-function renderSrc2() { const box = $('p-src2'); if (!box) return; const L = srcTarget(), now = inputOf(L); box.innerHTML = '';
+function renderSrc2() { const box = $('p-src2'); if (!box) return; const L = srcTarget(), now = inputOf(L); if (HDLM.parentElement === box) HDLM.remove(); box.innerHTML = '';
   const t = document.createElement('p'); t.className = 'srct'; t.textContent = 'Entrada de «' + layerTitle(L) + '»'; const g = document.createElement('div'); g.className = 'srcg';
   for (const [k, n] of srcOpts(L)) { const b = document.createElement('button'); b.type = 'button'; b.className = k === now ? 'on' : ''; b.innerHTML = icoSVG(k) + '<span></span>'; b.querySelector('span').textContent = n; b.onclick = () => srcPick(k); g.appendChild(b); }
-  box.append(t, g); }
+  box.append(t, g); if (headSrc && cur.view !== 'head') box.appendChild(HDLM); try { markHdLM(); } catch {} }
 function srcTarget() { return activeL && (activeL.kind === 'main' || activeL.kind === 'fx') ? activeL : layers.find(L => L.kind === 'main'); }
 function closeSrcMenu() { $('srcmenu').hidden = true; $('addsrc').classList.remove('on'); $('addsrc').setAttribute('aria-expanded', 'false'); }
 function openSrcMenu() {

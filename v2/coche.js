@@ -37,7 +37,7 @@ export class Ride {
   draw(P, W, H, t, outT) { const gl = this.gl, hd = this.head, R = this.R, v = ride.el; if (!v) return false; ride.tick((P.rdSound ?? 1) > 0.5);
     if (this.vn !== ride.n && v.readyState >= 2) { this.vn = ride.n; gl.bindTexture(gl.TEXTURE_2D, this.tv); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, v); this.pf = ride.f; }
     if (this.vn < 0) return false; const K = ridePose(this.pf), N = this.N, lv = P.lv || [0, 0, 0, 0]; let sp = [0.5, 0.5, 1, 0], S = null;
-    if (K) { const Q = { ...P, hdSpin: 0, hdSwing: 0, hdSway: 0, hdZoom: 1, hdY: 0, hdBass: 0, hdKick: 0, hdFov: 22, hdMode: 'foto', hdWire: 0, hdPuff: P.hdPuff || 0, hdYaw: K.p[3] + (P.rdYaw || 0), hdTilt: K.p[4] + (P.rdTilt || 0), hdRoll: K.p[5] };
+    if (K) { const Q = { ...P, hdLM: 0, hdSpin: 0, hdSwing: 0, hdSway: 0, hdZoom: 1, hdY: 0, hdBass: 0, hdKick: 0, hdFov: 22, hdMode: 'foto', hdWire: 0, hdPuff: P.hdPuff || 0, hdYaw: K.p[3] + (P.rdYaw || 0), hdTilt: K.p[4] + (P.rdTilt || 0), hdRoll: K.p[5] };
       hd.ang = 0; hd.kickV = 0; const mt = hd.matrices(Q, N, N, 0, 0, [0, 0, 0, 0]), m = hd.m, ey = m.eyes || [[-0.17, -0.03, -0.08], [0.17, -0.03, -0.08]], em = [0, (ey[0][1] + ey[1][1]) / 2, (ey[0][2] + ey[1][2]) / 2], ch = m.yChin ?? -0.7;
       S = hd.rt('rdHead', N, N, 'b'); hd.pass(hd.pC, Q, mt, t, S.fb, N, N, 1, [0, 0, 0, 0]); gl.bindTexture(gl.TEXTURE_2D, S.t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D);
       const a = hd.proj(mt, em, 1, 1), f = 1 / Math.tan(11 * Math.PI / 180), unit = f / mt.eye[2] / 2; sp = [a[0], a[1], (em[1] - ch) * unit / (P.rdSize ?? 1), 0]; }

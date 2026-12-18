@@ -849,7 +849,7 @@ export const GROW_PARAMS = [
   { g: GRG.s, k: 'grCamSpeed', l: 'Vel. cámara', min: 0, max: 3, d: 1 },
 ];
 // CARA 3D: avatar 3D de la cabeza (foto de frente + perfil) que gira; también sirve de fuente para todos los efectos
-const HDG = { g: 'Giro', l: 'Luz', c: 'Color y malla', s: 'Escaneo', f: 'Forma', x: 'Efecto de vídeo', p: 'Fluido, partículas y glitch', m: 'Música' };
+const HDG = { lm: 'Long Movie', g: 'Giro', l: 'Luz', c: 'Color y malla', s: 'Escaneo', f: 'Forma', x: 'Efecto de vídeo', p: 'Fluido, partículas y glitch', m: 'Música' };
 // CARA · RED DE COLORES (facefx.js, look «mesh»): mandos propios (salen solo con ese efecto)
 const FMG = { r: 'Red', c: 'Color', x: 'Rayos de explosión', a: 'Audio (fuerza de cada banda)' };
 export const MESH_PARAMS = [
@@ -872,6 +872,9 @@ export const MESH_PARAMS = [
   { g: FMG.a, k: 'fmAHighK', l: 'Agudos', min: 0, max: 3, d: 1 },
 ];
 export const HEAD_PARAMS = [
+  // Long Movie (botón «Long Movie» arriba del panel de Cara 3D): cuántos planos y cuánto dura la secuencia entera
+  { g: HDG.lm, k: 'hdLMN', l: 'Planos de la secuencia', min: 1, max: 8, d: 4, step: 1 },
+  { g: HDG.lm, k: 'hdLMT', l: 'Duración total (s)', min: 4, max: 40, d: 14, step: 1 },
   { g: HDG.g, k: 'hdSpin', l: 'Velocidad giro', min: -120, max: 120, d: 25 },
   { g: HDG.g, k: 'hdSwing', l: 'Vaivén (°)', min: 0, max: 90, d: 0 },
   { g: HDG.g, k: 'hdYaw', l: 'Ángulo (°)', min: -180, max: 180, d: 0 },
@@ -1393,6 +1396,7 @@ Object.assign(BASE, { phMode: 'memb' });
 for (const p of FACE_PARAMS) BASE[p.k] = p.d;
 for (const p of GROW_PARAMS) BASE[p.k] = p.d;
 for (const p of HEAD_PARAMS) BASE[p.k] = p.d;
+BASE.hdLM = 0;   // Long Movie de Cara 3D, apagado
 for (const p of LONG_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { lmPal: 'Noche magenta', lmFx: 0 });
 Object.assign(BASE, { hdMode: 'foto', hdPal: 'Mármol', hdBg: '#000000' });

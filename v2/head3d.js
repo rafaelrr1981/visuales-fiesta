@@ -540,6 +540,20 @@ export async function parseGLB(buf) {
   return { pos: new Float32Array(P), nrm: hasN ? new Float32Array(N) : null, uv: hasU ? new Float32Array(U) : null, col: hasC && !image ? new Float32Array(C) : null, idx: new Uint32Array(I), image };
 }
 
+// Long Movie de Cara 3D: planos medidos de un vídeo de referencia (los 4 primeros, con sus duraciones 4,5 · 2,5 · 3,5 · 3 s de 13,5 s)
+// y 4 más del mismo estilo. Cada plano va de «a» a «b»: giro (yaw, °, + = la cara mira a la derecha de la imagen), inclinación (tilt, °,
+// + = cámara desde arriba), ladeo (roll, °), zoom, y el punto que queda en el centro (fx, fy, fz, en alturas de cara: fy 0 = barbilla,
+// 1 = coronilla; fz hacia delante). w = peso en la duración total.
+export const HD_SHOTS = [
+  { n: 'Plano medio de tres cuartos', w: 4.5, a: { yaw: 12, tilt: 6, roll: 0, zoom: 1.28, fx: 0, fy: 0.36, fz: 0 }, b: { yaw: 30, tilt: 8, roll: -2, zoom: 1.32, fx: 0, fy: 0.5, fz: 0 } },
+  { n: 'Primerísimo plano en contrapicado', w: 2.5, a: { yaw: 40, tilt: -18, roll: -5, zoom: 3.05, fx: 0, fy: 0.22, fz: 0.25 }, b: { yaw: 12, tilt: -20, roll: -2, zoom: 3.25, fx: 0, fy: 0.17, fz: 0.25 } },
+  { n: 'Primer plano de perfil desde arriba', w: 3.5, a: { yaw: -62, tilt: 16, roll: -9, zoom: 2.1, fx: 0, fy: 0.5, fz: 0.05 }, b: { yaw: -32, tilt: 14, roll: -6, zoom: 2.3, fx: 0, fy: 0.46, fz: 0.05 } },
+  { n: 'Frontal desde arriba', w: 3.0, a: { yaw: 0, tilt: 11, roll: 0, zoom: 1.5, fx: 0, fy: 0.5, fz: 0 }, b: { yaw: 0, tilt: 12, roll: 0, zoom: 1.75, fx: 0, fy: 0.47, fz: 0 } },
+  { n: 'Detalle del ojo', w: 2.5, a: { yaw: 28, tilt: 4, roll: 3, zoom: 3.3, fx: 0.16, fy: 0.55, fz: 0.25 }, b: { yaw: 16, tilt: 3, roll: 1, zoom: 3.6, fx: 0.16, fy: 0.55, fz: 0.25 } },
+  { n: 'Nuca y oreja', w: 3.0, a: { yaw: 125, tilt: 8, roll: 0, zoom: 1.5, fx: 0, fy: 0.45, fz: -0.1 }, b: { yaw: 98, tilt: 6, roll: 0, zoom: 1.7, fx: 0, fy: 0.45, fz: -0.05 } },
+  { n: 'Plano americano en contrapicado', w: 3.5, a: { yaw: -24, tilt: -15, roll: 2, zoom: 1.02, fx: 0, fy: 0.12, fz: 0 }, b: { yaw: -8, tilt: -11, roll: 0, zoom: 1.12, fx: 0, fy: 0.18, fz: 0 } },
+  { n: 'Cenital que baja a la cara', w: 3.0, a: { yaw: 10, tilt: 38, roll: 4, zoom: 1.3, fx: 0, fy: 0.65, fz: 0 }, b: { yaw: -6, tilt: 24, roll: 0, zoom: 1.5, fx: 0, fy: 0.55, fz: 0.05 } },
+];
 export class Head3D {
   constructor(gl, R) {
     this.gl = gl; this.R = R; this.pC = compile(gl, VS, FS); this.pD = compile(gl, VS, FS_DEPTH); this.pK = compile(gl, FULLSCREEN_VS, FS_COPY); this.pG = compile(gl, FULLSCREEN_VS, FS_GLASS); this.qv = gl.createVertexArray();
@@ -618,19 +632,38 @@ export class Head3D {
     const D = Math.PI / 180, spin = P.hdSpin ?? 25, swing = P.hdSwing ?? 0;
     const edge = lv[3] > 0.5 && this.kick <= 0.5; this.kick = lv[3]; if (edge) this.kickV += (P.hdKick ?? 1) * 26;
     this.kickV *= Math.exp(-dt * 3); this.ang += (spin + this.kickV) * dt;
-    const yaw = ((P.hdYaw || 0) + (swing > 0 ? swing * Math.sin(this.ang * D * 2) : this.ang)) * D, tilt = (P.hdTilt ?? 4) * D + 0.04 * Math.sin(t * 0.4) * (P.hdSway ?? 1), roll = (P.hdRoll || 0) * D;
-    const sc = (P.hdZoom ?? 1) * (1 + lv[0] * (P.hdBass ?? 1) * 0.02), pv = this.m.pivot;
+    let yaw = ((P.hdYaw || 0) + (swing > 0 ? swing * Math.sin(this.ang * D * 2) : this.ang)) * D, tilt = (P.hdTilt ?? 4) * D + 0.04 * Math.sin(t * 0.4) * (P.hdSway ?? 1), roll = (P.hdRoll || 0) * D;
+    let sc = (P.hdZoom ?? 1) * (1 + lv[0] * (P.hdBass ?? 1) * 0.02); const pv = this.m.pivot;
+    // Long Movie: secuencia de planos con cortes secos (planoDe); sustituye al giro, el zoom y la altura
+    const sh = P.hdLM ? this.plano(P, dt) : null;
+    if (sh) { yaw = sh.yaw * D; tilt = sh.tilt * D + 0.012 * Math.sin(t * 0.4) * (P.hdSway ?? 1); roll = sh.roll * D; sc = sh.zoom * (1 + lv[0] * (P.hdBass ?? 1) * 0.02); this.lmLuz = [yaw, tilt]; }
+    else { this.lmOn = false; this.lmLuz = null; }
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cx = Math.cos(tilt), sx = Math.sin(tilt), cr = Math.cos(roll), sr = Math.sin(roll);
     // M = escala · Rz · Rx · Ry · T(−pivote)
     const Ry = [cy, 0, -sy, 0, 0, 1, 0, 0, sy, 0, cy, 0, 0, 0, 0, 1], Rx = [1, 0, 0, 0, 0, cx, sx, 0, 0, -sx, cx, 0, 0, 0, 0, 1], Rz = [cr, sr, 0, 0, -sr, cr, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
     const mul = (a, b) => { const r = new Array(16).fill(0); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) r[i * 4 + j] += a[k * 4 + j] * b[i * 4 + k]; return r; };
     let M = mul(Rz, mul(Rx, Ry)); M = mul([sc, 0, 0, 0, 0, sc, 0, 0, 0, 0, sc, 0, 0, 0, 0, 1], M); M = mul(M, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -pv[0], -pv[1], -pv[2], 1]);
-    M[13] += (P.hdY || 0) * 0.6;
+    if (sh) { // el punto que mira el plano (en la cara) queda en el centro de la imagen
+      const m = this.m, yC = m.yChin ?? (m.yBot + (m.yTop - m.yBot) * 0.3), Hh = Math.max(0.3, m.yTop - yC), q = [sh.fx * Hh, yC + sh.fy * Hh, pv[2] + sh.fz * Hh];
+      const wx = M[0] * q[0] + M[4] * q[1] + M[8] * q[2] + M[12], wy = M[1] * q[0] + M[5] * q[1] + M[9] * q[2] + M[13];
+      M[12] -= wx; M[13] -= wy - 0.05; }
+    else M[13] += (P.hdY || 0) * 0.6;
     const fov = (P.hdFov ?? 30) * D, dist = 1.45 / Math.tan(fov / 2) * Math.max(1, 0.62 * (h / w)), eye = [0, 0.05, dist];
     const f = 1 / Math.tan(fov / 2), n = 0.05, fa = 30, asp = w / h;
     const Pm = [f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0];
     const V = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -eye[0], -eye[1], -eye[2], 1];
     return { M: new Float32Array(M), VP: new Float32Array(mul(Pm, V)), eye };
+  }
+  // plano actual de la secuencia: la duración total se reparte entre los planos según su peso; dentro de cada plano la cámara se
+  // desliza despacio de «a» a «b» (arranque y frenada suaves) y entre planos hay corte seco
+  plano(P, dt) {
+    if (!this.lmOn) { this.lmOn = true; this.lmT = 0; }
+    const n = Math.max(1, Math.min(HD_SHOTS.length, Math.round(P.hdLMN ?? 4))), T = Math.max(2, P.hdLMT ?? 14), S = HD_SHOTS.slice(0, n), W = S.reduce((s, x) => s + x.w, 0);
+    this.lmT = ((this.lmT || 0) + dt) % T; let u = this.lmT / T * W, i = 0;
+    while (i < n - 1 && u >= S[i].w) { u -= S[i].w; i++; }
+    const k = Math.min(1, u / S[i].w), e = k * 0.6 + 0.4 * (0.5 - 0.5 * Math.cos(Math.PI * k)), a = S[i].a, b = S[i].b, o = { i, n };
+    for (const key of ['yaw', 'tilt', 'roll', 'zoom', 'fx', 'fy', 'fz']) o[key] = a[key] + (b[key] - a[key]) * e;
+    this.lmShot = i; return o;
   }
   uniforms(p, P, mt, t) {
     const gl = this.gl, u = p.u, pal = (HD_PALS[P.hdPal] || HD_PALS['Mármol']).map(hexc), D = Math.PI / 180;
@@ -638,7 +671,7 @@ export class Head3D {
     if (u.eye) gl.uniform3fv(u.eye, mt.eye);
     if (p === this.pD) return;
     // la cabeza casi quieta; lo que se mueve es la luz, que pasea despacio y descubre el relieve
-    const pl = P.hdLMv ?? 26, az = ((P.hdLAz ?? -35) + pl * Math.sin(t * 0.27)) * D, el = ((P.hdLEl ?? 25) + pl * 0.4 * Math.sin(t * 0.19 + 1)) * D;
+    const pl = P.hdLMv ?? 26, lz = this.lmLuz, az = ((P.hdLAz ?? -35) + pl * Math.sin(t * 0.27)) * D + (lz ? lz[0] : 0), el = ((P.hdLEl ?? 25) + pl * 0.4 * Math.sin(t * 0.19 + 1)) * D - (lz ? lz[1] : 0);
     gl.uniform3f(u.L, Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
     const mode = Math.max(0, HD_MODES.findIndex(m => m[0] === (P.hdMode || 'foto')));
     gl.uniform1f(u.mode, mode); gl.uniform1f(u.photo, P.hdPhoto || 0); gl.uniform1f(u.relight, P.hdRelight ?? 0.5); gl.uniform1f(u.wire, P.hdWire || 0); gl.uniform1f(u.wireN, P.hdWireN ?? 40);
