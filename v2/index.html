@@ -1334,6 +1334,14 @@ body.innav .nlayers{display:none}
     if (b) b.style.width = v.toFixed(1) + '%'; if (t) t.textContent = 'CARGANDO ' + p + ' %'; if (bar) bar.setAttribute('aria-valuenow', p);
     if (v >= 100) { st.classList.add('ok'); return; } requestAnimationFrame(tick); };
   requestAnimationFrame(tick); })();
+// red de seguridad: si la app falla al arrancar (por algo guardado de la última vez), se olvida dónde estaba (pestaña, sesión,
+// último preset) y se recarga sola una vez; si vuelve a fallar, la portada dice el motivo en vez de quedarse muda
+addEventListener('error', e => { if (window.__appOK || !document.getElementById('start') || !e.error) return;
+  let n = 0; try { n = +sessionStorage.getItem('vf2.rescate') || 0; } catch {}
+  if (n < 1) { try { sessionStorage.setItem('vf2.rescate', 1); for (const k of ['lrSec', 'lrOpen', 'session', 'camopen', 'snapMenu', 'snapSel', 'tabPre', 'last']) localStorage.removeItem('vf2.' + k); } catch {}
+    location.reload(); return; }
+  const el = document.getElementById('err'); if (el) el.textContent = 'La app no ha podido arrancar: ' + (e.message || e.error.message || e.error);
+  window.__ld?.done(); });
 </script>
 <script type="module" src="app.js"></script>
 </body>

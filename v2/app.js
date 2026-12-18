@@ -1570,14 +1570,14 @@ const MODS = { proy: ['p-projects'], audio: ['p-audio'], salida: ['p-salida'], a
 const famPane = () => 'p-' + (FXTAB[famOf(cur)] || 'cloud');
 let curSec = null, lastFamPane = null; const secScroll = {};
 function paneIds(sec) { return sec === 'pre' ? [famPane()] : sec === 'aj' ? ['p-mosh', ...(cur.view === 'rings' ? ['p-rings'] : []), 'p-params', ...(pfxHere() ? ['p-pfx'] : []), 'p-music', 'p-bake'] : sec === 'src' ? ['p-src2', 'p-source'] : MODS[sec] || []; }
-function showSec(sec) {
+function showSec(sec, boot) {
   if (curSec) secScroll[curSec] = sheetBody.scrollTop;
   if (!['src', 'pre', 'aj', ...Object.keys(MODS)].includes(sec)) sec = 'aj';
   curSec = sec; store.set('lrSec', sec); closeDD(); $('smenulist').hidden = true; $('smenu').classList.toggle('on', !!MODS[sec]);
   document.querySelectorAll('.secs button[data-sec], .smenu button').forEach(x => { x.classList.toggle('on', x.dataset.sec === sec); x.setAttribute('aria-selected', x.dataset.sec === sec); });
   const ids = paneIds(sec); document.querySelectorAll('#sheet .pane').forEach(p => p.classList.toggle('on', ids.includes(p.id)));
   if (sec === 'proy') renderProjects();
-  if (sec === 'src') renderSrc2();
+  if (sec === 'src' && !boot) renderSrc2();   // al arrancar se pinta al final del módulo: necesita las capas, que se crean más abajo
   if (sec === 'pre' || sec === 'aj') { if (sec === 'aj') buildMods(); lastFamPane = sec + famPane() + (cur.view === 'rings' ? '+r' : '') + (pfxHere() ? '+p' : ''); if (cur.view === 'synth' && sec === 'pre') setTimeout(() => { try { drawPad(); } catch {} }, 60); }
   sheetBody.scrollTop = secScroll[sec] || 0;
 }
@@ -1595,7 +1595,7 @@ function tabPresets(tab) { const pane = $('p-' + tab); if (!pane) return []; con
 document.querySelectorAll('.secs button[data-sec], .smenu button').forEach(b => b.onclick = () => showSec(b.dataset.sec));
 $('smenu').onclick = e => { e.stopPropagation(); const m = $('smenulist'); m.hidden = !m.hidden; $('smenu').setAttribute('aria-expanded', !m.hidden); };
 addEventListener('pointerdown', e => { if (!$('smenulist').hidden && !e.target.closest('#smenulist,#smenu')) $('smenulist').hidden = true; }, true);
-showSec(store.get('lrSec', 'aj'));
+showSec(store.get('lrSec', 'aj'), true);
 // plegar o desplegar todos los grupos del módulo abierto
 $('lrfold').onclick = () => { const L = [...document.querySelectorAll('#sheet .pane.on .lr:not([hidden])')]; if (!L.length) return;
   const any = L.some(x => x.classList.contains('open')); L.forEach(x => x.setOpen(!any)); closeDD(); if (any) sheetBody.scrollTop = 0; };
@@ -3284,3 +3284,8 @@ rgBtns('fmabass', FM_AUD, 'fmABass'); rgBtns('fmamid', FM_AUD, 'fmAMid'); rgBtns
 buildKnobs('fmknobs', MESH_PARAMS);
 function markMesh() { const on = cur.view === 'head' && cur.hdFx === 'mesh'; $('fmbox').hidden = !on; if (!on) return;
   for (const [id, k, d] of [['fmabass', 'fmABass', 1], ['fmamid', 'fmAMid', 5], ['fmahigh', 'fmAHigh', 4]]) [...$(id).children].forEach(b => b.classList.toggle('on', String(b.dataset.v) === String(cur[k] ?? d))); }
+
+// ---------- arranque terminado ----------
+// la pestaña Fuente guardada se pinta ahora, con las capas ya creadas; la portada sabe que la app ha arrancado entera
+try { if (curSec === 'src') renderSrc2(); } catch (e) { console.warn('Fuente', e); }
+window.__appOK = true; try { sessionStorage.removeItem('vf2.rescate'); } catch {}
