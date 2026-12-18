@@ -81,7 +81,7 @@ export class Detector {
       if (!cdn) { try { V = this.Vl || (this.Vl = await import(abs(MPT + 'vision_bundle.mjs'))); base = abs(MPT); } catch (e) { console.warn('Esqueletos: uso MediaPipe de su web', e); } }
       if (!V) { V = this.Vc || (this.Vc = await import(MPT_CDN + 'vision_bundle.mjs')); base = MPT_CDN; }
       this.V = V; this.base = base;
-      const want = [['wasm/vision_wasm_internal.wasm', 15], ['pose_landmarker_lite.task', 6], ['hand_landmarker.task', 8]].filter(w => !this.onlyHands || !w[0].startsWith('pose')), tot = want.reduce((a, w) => a + w[1], 0), got = {};
+      const want = (this.onlyFace ? [['wasm/vision_wasm_internal.wasm', 15], ['face_landmarker.task', 4], ...(this.faceHands ? [['hand_landmarker.task', 8]] : [])] : [['wasm/vision_wasm_internal.wasm', 15], ['pose_landmarker_lite.task', 6], ['hand_landmarker.task', 8]].filter(w => !this.onlyHands || !w[0].startsWith('pose'))), tot = want.reduce((a, w) => a + w[1], 0), got = {};
       const bytes = this.bytes || (this.bytes = {});
       await Promise.all(want.map(async ([name, wt]) => { if (bytes[name]) { got[name] = wt; return; }
         const off = name.endsWith('.wasm') ? MPT_CDN + name : MODEL_CDN[name], urls = cdn ? [off, abs(MPT + name)] : [abs(MPT + name), off];
@@ -97,6 +97,12 @@ export class Detector {
       // la tarjeta gráfica, con tiempo límite (en algunos móviles nunca termina de arrancar); si no, el procesador
       const mkT = (Cls, m, o, d) => { const p = mk(Cls, m, o, d); return d === 'GPU' ? tmo(p, 20000, 'tarjeta gráfica').catch(e => { p.then(x => x.close()).catch(() => {}); throw e; }) : p; };
       if (dlg === 'GPU') globalThis.__mpGpuAt = performance.now();
+      // solo cara (Rayos X): la cara es imprescindible (tarjeta gráfica y, si no, procesador); las manos, si arrancan
+      if (this.onlyFace) { const fo = { numFaces: 1, outputFaceBlendshapes: true, minFaceDetectionConfidence: 0.45, minFacePresenceConfidence: 0.45, minTrackingConfidence: 0.45 };
+        let face; try { face = await mkT(V.FaceLandmarker, 'face_landmarker.task', fo, dlg); } catch (e) { const other = dlg === 'CPU' ? 'GPU' : 'CPU'; console.warn('Caras: no arranca con', dlg, '→', other, e); face = await mkT(V.FaceLandmarker, 'face_landmarker.task', fo, other); dlg = other; lsSet(DLG_KEY, dlg); }
+        if (gen !== this.gen) { face.close(); return; }
+        let hands = null; if (this.faceHands) { try { hands = await mkT(V.HandLandmarker, 'hand_landmarker.task', ho, dlg); } catch (e) { console.warn('Caras: manos no disponibles', e); } }
+        this.face = face; this.faceState = 'ready'; this.hands = hands; this.pose = null; this.dlg = dlg; this.np = maxP; this.fails = 0; this.readyAt = performance.now(); this.state = 'ready'; this.tries = 0; this.err = null; return; }
       // solo manos (preset «Manos»): sin el modelo de cuerpo, así va más rápido
       let pose = null; if (this.onlyHands) { try { const h = await mkT(V.HandLandmarker, 'hand_landmarker.task', ho, dlg); if (gen !== this.gen) { h.close(); return; } this.hands = h; } catch (e) { const other = dlg === 'CPU' ? 'GPU' : 'CPU'; this.hands = await mkT(V.HandLandmarker, 'hand_landmarker.task', ho, other); dlg = other; lsSet(DLG_KEY, dlg); } this.pose = null; this.dlg = dlg; this.np = maxP; this.fails = 0; this.readyAt = performance.now(); this.state = 'ready'; this.tries = 0; this.err = null; return; }
       try { pose = await mkT(V.PoseLandmarker, 'pose_landmarker_lite.task', po, dlg); }
@@ -125,7 +131,7 @@ export class Detector {
     try { const fn = 'face_landmarker.task'; if (this.bytes && !this.bytes[fn]) this.bytes[fn] = await getBytes([abs(MPT + fn), MODEL_CDN[fn]], () => {});
       this.face = await this.mk(this.V.FaceLandmarker, 'face_landmarker.task', { numFaces: Math.max(1, Math.min(6, n)), outputFaceBlendshapes: true, minFaceDetectionConfidence: 0.45, minFacePresenceConfidence: 0.45, minTrackingConfidence: 0.45 }, this.dlg); this.faceState = 'ready'; }
     catch (e) { console.warn('Esqueletos: caras no disponibles', e); this.faceState = 'error'; } }
-  detectFace(src) { if (!this.face) return null; try { return this.face.detectForVideo(src, this.stamp()); } catch (e) { console.warn(e); return null; } }
+  detectFace(src) { if (!this.face) return null; try { const r = this.face.detectForVideo(src, this.stamp()); if (this.onlyFace) this.ok(); return r; } catch (e) { if (this.onlyFace) this.bad(e); else console.warn(e); return null; } }
   detectHands(src) { if (!this.hands) return null; try { const r = this.hands.detectForVideo(src, this.stamp()); this.ok(); return r; } catch (e) { this.bad(e); return null; } }
 }
 

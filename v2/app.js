@@ -354,26 +354,36 @@ function dropGroups() { const list = all(), G = new Map();
 function renderDrop() {
   const box = $('pdrop'), G = dropGroups(); if (!dropFam || !G.has(dropFam)) dropFam = famUI(cur) && G.has(famUI(cur)) ? famUI(cur) : [...G.keys()][0];
   box.innerHTML = '';
-  // familias como iconos, todos en una sola línea; debajo, el nombre de la que se ve
+  // familias como iconos en una sola línea; debajo, todas las familias seguidas, cada una con su título. Al deslizar, el icono de la
+  // familia que se está viendo se enciende en amarillo; tocar un icono lleva a su familia.
   const head = document.createElement('div'); head.className = 'pdhead'; const chips = document.createElement('div'); chips.className = 'pdchips pdicons'; chips.setAttribute('role', 'tablist');
-  for (const g of G.keys()) { const c = document.createElement('button'); c.type = 'button'; c.innerHTML = icoSVG(FAM_ICO[g] || 'fOtro'); c.setAttribute('role', 'tab'); c.setAttribute('aria-selected', g === dropFam);
-    c.setAttribute('aria-label', g); c.title = g; if (g === dropFam) c.classList.add('on'); if (g === 'Recientes' || g === 'Favoritos') c.classList.add('fix');
-    c.onclick = () => { dropFam = g; renderDrop(); }; chips.appendChild(c); }
+  const ico = new Map(), secs = [];
+  const grid = document.createElement('div'); grid.className = 'pdgrid'; grid.setAttribute('role', 'listbox'); grid.setAttribute('aria-label', 'Presets');
+  const nom = document.createElement('p'); nom.className = 'pdname';
+  const mark = g => { if (g === dropFam && nom.textContent) return; dropFam = g; for (const [k, c] of ico) { const on = k === g; c.classList.toggle('on', on); c.setAttribute('aria-selected', on); } nom.textContent = g + ' · ' + G.get(g).length; };
+  for (const g of G.keys()) { const c = document.createElement('button'); c.type = 'button'; c.innerHTML = icoSVG(FAM_ICO[g] || 'fOtro'); c.setAttribute('role', 'tab');
+    c.setAttribute('aria-label', g); c.title = g; if (g === 'Recientes' || g === 'Favoritos') c.classList.add('fix');
+    c.onclick = () => { const h = secs.find(x => x.g === g); if (!h) return; lock = performance.now() + 700; mark(g); grid.scrollTo({ top: h.el.offsetTop - 2, behavior: 'smooth' }); }; chips.appendChild(c); ico.set(g, c); }
   const x = document.createElement('button'); x.type = 'button'; x.className = 'pdx'; x.textContent = '×'; x.setAttribute('aria-label', 'Cerrar'); x.onclick = closeDrop;
   head.append(chips, x);
-  const nom = document.createElement('p'); nom.className = 'pdname'; nom.textContent = dropFam + ' · ' + G.get(dropFam).length;
-  const grid = document.createElement('div'); grid.className = 'pdgrid'; grid.setAttribute('role', 'listbox'); grid.setAttribute('aria-label', dropFam);
-  const list = all(); let onEl = null;
-  for (const i of G.get(dropFam)) { const p = list[i]; const b = document.createElement('button'); b.type = 'button'; b.className = 'pdc'; b.setAttribute('role', 'option');
-    const on = p.name === cur.name || (!!cur.grupo && p.grupo === cur.grupo); b.setAttribute('aria-selected', on); if (on) { b.classList.add('on'); onEl = b; } if (isFav(p.name)) b.classList.add('isfav');
-    const th = thumbOf(p); if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.onerror = () => { im.replaceWith(swatch(p)); }; b.appendChild(im); } else b.appendChild(swatch(p));
-    const n = document.createElement('span'); n.textContent = shortName(p); b.appendChild(n);
-    dropHold(b, i); grid.appendChild(b); }
+  const list = all(); let onEl = null, famEl = null;
+  for (const [g, ids] of G) { const h = document.createElement('h4'); h.className = 'pdsec'; h.textContent = g + ' · ' + ids.length; grid.appendChild(h); secs.push({ g, el: h });
+    for (const i of ids) { const p = list[i]; const b = document.createElement('button'); b.type = 'button'; b.className = 'pdc'; b.setAttribute('role', 'option');
+      const on = p.name === cur.name || (!!cur.grupo && p.grupo === cur.grupo); b.setAttribute('aria-selected', on); if (on) { b.classList.add('on'); if (!onEl) onEl = b; if (g === famUI(cur)) famEl = b; } if (isFav(p.name)) b.classList.add('isfav');
+      const th = thumbOf(p); if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.onerror = () => { im.replaceWith(swatch(p)); }; b.appendChild(im); } else b.appendChild(swatch(p));
+      const n = document.createElement('span'); n.textContent = shortName(p); b.appendChild(n);
+      dropHold(b, i); grid.appendChild(b); } }
+  let lock = 0, raf = 0;
+  const spy = () => { raf = 0; if (performance.now() < lock) return; const y = grid.scrollTop + 8; let g = secs[0] && secs[0].g; for (const s of secs) { if (s.el.offsetTop <= y) g = s.g; else break; }
+    if (grid.scrollTop + grid.clientHeight >= grid.scrollHeight - 2 && secs.length) { const last = secs[secs.length - 1]; if (last.el.offsetTop > y) g = last.g; }
+    if (g) mark(g); };
+  grid.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(spy); }, { passive: true });
   box.classList.toggle('adding', dropMode === 'add');
   if (dropMode === 'add') { const t = document.createElement('p'); t.className = 'pdtitle'; t.textContent = 'Capa nueva encima: elige su preset'; box.append(t); }
   box.append(head, nom, grid);
-  requestAnimationFrame(() => { chips.querySelector('.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); if (onEl) onEl.scrollIntoView({ block: 'center' }); });
-  return onEl;
+  const el = famEl || onEl; mark(dropFam);
+  requestAnimationFrame(() => { if (el) { grid.scrollTop = Math.max(0, el.offsetTop - grid.clientHeight / 2 + el.offsetHeight / 2); } else { const h = secs.find(s => s.g === dropFam); if (h) grid.scrollTop = h.el.offsetTop - 2; } spy(); });
+  return el;
 }
 function swatch(p) { const x = document.createElement('i'); x.style.background = `linear-gradient(135deg,${(p.palette || ['#222', '#444']).join(',')})`; return x; }
 // un toque: este preset en la capa que se edita; mantener 0,55 s: capa nueva encima con este preset

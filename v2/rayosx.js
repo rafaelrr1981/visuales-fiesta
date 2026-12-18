@@ -72,7 +72,7 @@ class Trazos {
 }
 
 export class RayosX {
-  constructor(gl, R) { this.gl = gl; this.R = R; this.cr = new Craneo(gl); this.cr.load(); this.det = new Detector(); this.det.onlyHands = true;
+  constructor(gl, R) { this.gl = gl; this.R = R; this.cr = new Craneo(gl); this.cr.load(); this.det = new Detector(); this.det.onlyFace = true; this.det.faceHands = true;
     this.pC = compile(gl, FULLSCREEN_VS, FS_COMP); this.pL = compile(gl, VS_L, FS_L); this.pT = compile(gl, VS_T, FS_T);
     this.tr = new Trazos(); this.eu = new Euro(10, 1.1, 0.45); this.face = null; this.lost = 9; this.vis = 0; this.jaw = 0; this.hands = []; this.lastF = 0; this.lastH = 0; this.srcT = -1; this.flip = 0;
     this.box = null; this.rel = null; this.open = 0; this.pinch = null; this.frag = []; this.disS = 0; this.disT = -99; this.slow = 0; this.fast = 0; this.coolT = -99; this.hist = [[], [], [], []]; this.tAcc = 0; this.pu = new Pulso();
@@ -80,7 +80,7 @@ export class RayosX {
     this.vb = gl.createBuffer(); this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.vb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16); gl.bindVertexArray(null);
     this.tb = gl.createBuffer(); this.tvao = gl.createVertexArray(); gl.bindVertexArray(this.tvao); gl.bindBuffer(gl.ARRAY_BUFFER, this.tb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 16, 0); gl.bindVertexArray(null);
     this.ttex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.ttex); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
-  status() { const d = this.det; if (this.cr.state === 'error') return 'No se pudo cargar el cráneo'; return d.state === 'error' ? 'No arranca el detector de caras: ' + ((d.err && d.err.message) || d.err || '') : d.state !== 'ready' || !d.face ? 'Cargando el detector de caras y manos… ' + Math.round((d.prog || 0) * 100) + ' %' : this.lost < 0.3 ? 'Cara encontrada' + (this.hands.some(h => h.pin) ? ' · pinza' : this.hands.length ? ' · mano' : '') : 'Busca una cara: ponte delante de la cámara'; }
+  status() { const d = this.det; if (this.cr.state === 'error') return 'No se pudo cargar el cráneo'; return d.state === 'error' ? 'No arranca el detector de caras (reintentando): ' + ((d.err && d.err.message) || d.err || '') : d.state !== 'ready' || !d.face ? 'Cargando el detector de caras y manos… ' + Math.round((d.prog || 0) * 100) + ' %' : this.lost < 0.3 ? 'Cara encontrada' + (this.hands.some(h => h.pin) ? ' · pinza' : this.hands.length ? ' · mano' : '') : 'Busca una cara: ponte delante de la cámara'; }
   // búfer de acumulación del cráneo (coma flotante, con mipmaps para la silueta borrosa)
   S(W, H) { const o = this.sb; if (o && o.w === W && o.h === H) return o; const gl = this.gl; if (o) { gl.deleteTexture(o.t); gl.deleteFramebuffer(o.fb); }
     gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float');
@@ -95,7 +95,7 @@ export class RayosX {
   // ---------- seguimiento ----------
   detect(P, src, vw, vh, dt) { const D = this.det, now = performance.now();
     if (D.state === 'off') D.init(1, false, D.force || null); else if (D.state === 'error' && (D.tries || 0) < 4 && now - D.errAt > 4000) D.init(1, false);
-    if (D.state !== 'ready') return; if (!D.faceState) D.initFace(1);
+    if (D.state !== 'ready') return;
     const vid = typeof src.currentTime === 'number', vt = vid ? src.currentTime : now; if (vid && vt === this.srcT && now - this.lastF < 300) return;
     const wantH = Math.round(P.rxBox ?? 0) === 0;
     // cara en casi todos los fotogramas; manos uno de cada tres (con la lente de pinza)
