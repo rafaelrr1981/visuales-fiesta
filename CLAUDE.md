@@ -61,4 +61,8 @@
 - **Long Movie de Cara 3D** (botón arriba del panel de todos los presets de la cabeza, y en Fuente cuando la cabeza es la entrada de otro
   efecto): secuencia de planos con cortes secos, `HD_SHOTS` en `v2/head3d.js` (los 4 primeros medidos de un vídeo de referencia, 8 en total),
   `Head3D.plano()`; la usan `matrices()` y la cámara de `FaceFX`. Mandos `hdLM` (encendido), `hdLMN` (planos, 1-8) y `hdLMT` (duración total, s).
-
+- **Rayos X** (`v2/rayosx.js`, vista `rx`, familia «Rayos X» que en la interfaz va dentro de Cara 3D, mandos `RX_PARAMS`): lente de escáner con
+  cráneo de cristal que sigue la cara (pose por ejes de puntos rígidos de MediaPipe FaceLandmarker, mandíbula con `jawOpen`) y se estira con la
+  pinza (HandLandmarker). El cráneo (`v2/craneo.js` + `v2/craneo.bin`) es la malla «skull» de Babylon.js Assets, CC BY 4.0
+  (`third_party/babylon-skull-CC-BY-4.0.txt`), encajada en la cara canónica con `v2/tools/rayosx/convierte.py` (escala 0.315,0.358,0.34 y
+  desplazamiento 0,2.0,-3.0). HUD (trazos y textos) dibujado en GL, sin subir lienzos grandes.

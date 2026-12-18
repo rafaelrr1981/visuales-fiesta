@@ -1,0 +1,8 @@
+Cráneo de «Rayos X» (v2/craneo.bin)
+
+Origen: modelo «skull.babylon» de Babylon.js Assets (https://github.com/BabylonJS/Assets, carpeta meshes).
+Licencia: Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
+Autoría: Babylon.js Assets y sus colaboradores.
+
+Cambios: se quitaron las piezas sueltas, se separó la mandíbula, se cambió la escala por ejes y la posición para encajarlo en la
+cara canónica de MediaPipe, y se cuantizó (posiciones de 16 bits, normales de 8 bits) con v2/tools/rayosx/convierte.py.

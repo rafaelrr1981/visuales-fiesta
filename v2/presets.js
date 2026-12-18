@@ -1264,6 +1264,30 @@ export const FL_PARAMS = [
   { g: FLG.a, k: 'flHigh', l: 'Agudos → destello', min: 0, max: 3, d: 1 },
   { g: FLG.a, k: 'flKick', l: 'Bombo → trazos nuevos', min: 0, max: 3, d: 1 },
 ];
+// RAYOS X (rayosx.js + craneo.js): lente de escáner que convierte la cabeza en un cráneo de cristal; la pinza de los dedos estira la lente
+const RXG = { l: 'Lente', c: 'Cráneo', h: 'HUD', m: 'Música' };
+export const RX_PARAMS = [
+  { g: RXG.l, k: 'rxBox', l: 'Lente', min: 0, max: 2, d: 0, step: 1, opts: ['Con la pinza', 'Sigue la cara', 'Pantalla entera'] },
+  { g: RXG.l, k: 'rxSize', l: 'Tamaño (sin pinza)', min: 0.5, max: 1.8, d: 1 },
+  { g: RXG.l, k: 'rxDim', l: 'Oscurecer dentro', min: 0, max: 0.9, d: 0.3 },
+  { g: RXG.l, k: 'rxDesat', l: 'Quitar color dentro', min: 0, max: 1, d: 0.55 },
+  { g: RXG.l, k: 'rxHide', l: 'Tapar la cara', min: 0, max: 1, d: 0.55 },
+  { g: RXG.c, k: 'rxScale', l: 'Tamaño del cráneo', min: 0.8, max: 1.6, d: 1.18 },
+  { g: RXG.c, k: 'rxGlow', l: 'Brillo', min: 0, max: 3, d: 1 },
+  { g: RXG.c, k: 'rxEdge', l: 'Contornos', min: 0, max: 2.5, d: 1 },
+  { g: RXG.c, k: 'rxLines', l: 'Grabado', min: 0, max: 2, d: 0.7 },
+  { g: RXG.c, k: 'rxTeeth', l: 'Dientes', min: 0, max: 2.5, d: 1 },
+  { g: RXG.c, k: 'rxDust', l: 'Polvo que brilla', min: 0, max: 3, d: 1 },
+  { g: RXG.c, k: 'rxJaw', l: 'Mandíbula con la boca', min: 0, max: 2, d: 1 },
+  { g: RXG.c, k: 'rxHue', l: 'Tono', min: 0, max: 1, d: 0 },
+  { g: RXG.c, k: 'rxDis', l: 'Desintegrar', min: 0, max: 1.1, d: 0 },
+  { g: RXG.h, k: 'rxHud', l: 'HUD', min: 0, max: 1.5, d: 1 },
+  { g: RXG.h, k: 'rxFrag', l: 'Esquirlas', min: 0, max: 3, d: 1 },
+  { g: RXG.h, k: 'rxSmooth', l: 'Suavizar el seguimiento', min: 0, max: 1, d: 0.5 },
+  { g: RXG.m, k: 'rxMusic', l: 'Cuánto mueve la música', min: 0, max: 2, d: 1 },
+  { g: RXG.m, k: 'rxSweep', l: 'Barrido con el bombo', min: 0, max: 1, d: 1, step: 1, opts: ['No', 'Sí'] },
+  { g: RXG.m, k: 'rxDisAuto', l: 'Desintegrar en los subidones', min: 0, max: 1, d: 1, step: 1, opts: ['No', 'Sí'] },
+];
 // MANOS (manos.js): las manos que ve la cámara, en rayos X o en líneas arcoíris
 const MNG = { m: 'Manos', l: 'Líneas y huesos', c: 'Poliedro', i: 'Imagen' };
 export const MN_PARAMS = [
@@ -1419,6 +1443,7 @@ for (const p of FL_PARAMS) BASE[p.k] = p.d;
 for (const p of TT_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { flKind: 0, flView: 0, flPal: 'Arcoíris' });
 for (const p of MN_PARAMS) BASE[p.k] = p.d;
+for (const p of RX_PARAMS) BASE[p.k] = p.d;
 for (const p of RIDE_PARAMS) if (p.k.startsWith('rd')) BASE[p.k] = p.d;
 for (const p of Q3_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { q3Sys: 0, q3Pal: 'Original' });
@@ -1871,6 +1896,12 @@ export const FACTORY = [
     ['Rayos X', { mnStyle: 1, mnCube: 0, mnCam: 0.12, mods: [{ t: 'bloom', s: 'low', a: 0.2 }, { t: 'mnThick', s: 'kick', a: 0.12 }] }],
     ['Arcoíris', { mnStyle: 2, mnCube: 0.9, mnLines: 1.3, mods: [{ t: 'mnRel', s: 'low', a: 0.5 }, { t: 'mnHue', s: 'mid', a: 0.3 }, { t: 'mnLw', s: 'high', a: 0.35 }] }],
   ].map(([n, o]) => ({ name: 'Manos · ' + n, ...BASE, view: 'manos', bloom: 0.16, vignette: 0, grain: 0, chroma: 0, palette: ['#000000', '#8a80ff', '#20e0a0', '#ff30c0'], ...o })),
+  // RAYOS X: la lente del vídeo (pinza), la cara entera y la pantalla entera; y una versión fría
+  ...[['Lente', {}],
+    ['Cara entera', { rxBox: 1, rxSize: 1.1 }],
+    ['Pantalla entera', { rxBox: 2, rxDim: 0.45, rxHide: 0.7 }],
+    ['Hielo', { rxHue: 0.85, rxGlow: 1.2, rxDust: 1.6, rxLines: 1 }],
+  ].map(([n, o]) => ({ name: 'Rayos X · ' + n, ...BASE, view: 'rx', bloom: 0.32, vignette: 0.08, grain: 0, chroma: 0.15, camShake: 0, camZoom: 0, mods: [], ...o })),
   // FILAMENTOS: el del vídeo y cinco variaciones que cambian la materia, la forma, la corriente y el color
   ...[['Hilos vivos', { flSwirl: 1.4, flFill: 0.68, flLine: 1.4, mods: [{ t: 'flSwirl', s: 'low', a: 0.5 }, { t: 'flCurl', s: 'mid', a: 0.35 }, { t: 'flLine', s: 'high', a: 0.2 }] }],
     ['Mandala de coral', { flKind: 1, flView: 1, flSym: 10, flPal: 'Neón', flNest: 3, flSwirl: 0.5, flSpin: 0.2, flInner: 0.25, mods: [{ t: 'flZoom', s: 'low', a: 0.1 }, { t: 'flSpin', s: 'mid', a: 0.3 }, { t: 'flGlow', s: 'high', a: 0.5 }] }],
