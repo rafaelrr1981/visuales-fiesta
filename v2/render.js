@@ -427,8 +427,8 @@ export class Renderer {
     gl.uniform1f(u.contrast, P.contrast); gl.uniform1f(u.sat, P.saturation); gl.uniform1f(u.hue, P.hue * Math.PI / 180); gl.uniform1f(u.temp, P.temp);
     gl.uniform1f(u.gammaOut, P.gammaOut); gl.uniform1f(u.black, P.mesa || P.mesa2 ? 0 : P.black || 0); gl.uniform1f(u.bloom, P.bloom); gl.uniform1f(u.chroma, P.chroma); gl.uniform1f(u.vignette, P.vignette);
     gl.uniform1f(u.grain, P.grain); gl.uniform1f(u.strobe, P.strobe * (P.lv ? P.lv[3] : 0)); gl.uniform1f(u.invert, P.invert);
-    { const c = P.view === 'v3d' ? null : this.camFx(P, t), D = P.dir, dz = D ? D.zoom : 1; gl.uniform2f(u.dir, D ? D.luz : 1, D ? D.tunel : 0);
-      gl.uniform4f(u.cam, c ? c.x : 0, c ? c.y : 0, (c ? c.r : 0) + (D ? D.giro / Math.max(W / H, H / W) : 0), (c ? c.z : 1) * (dz > 1.0005 ? dz : 1)); gl.uniform4f(u.cam2, c ? c.yaw : 0, c ? c.pit : 0, 0, 0); }
+    { const c = P.view === 'v3d' ? null : this.camFx(P, t), D = P.dir, dz = D ? D.zoom : 1; gl.uniform2f(u.dir, (D ? D.luz : 1) * (P.dirExp || 1), D ? D.tunel : 0); const pz = 1 + (P.dirPunch || 0);
+      gl.uniform4f(u.cam, c ? c.x : 0, c ? c.y : 0, (c ? c.r : 0) + (D ? D.giro / Math.max(W / H, H / W) : 0), (c ? c.z : 1) * (dz > 1.0005 ? dz : 1) * pz); gl.uniform4f(u.cam2, c ? c.yaw : 0, c ? c.pit : 0, 0, 0); }
     { const U = this.puB ||= new Pulso(); if ((P.barre || 0) > 0) U.paso(t, P.lv || undefined, P.barreV ?? 1, 0.7); const b = this.barU = [P.barre || 0, U.ph * 0.105, U.r, Math.exp(-U.r * 2.2)]; gl.uniform4f(u.bar, P.mesa ? 0 : b[0], b[1], b[2], b[3]); }   // la mesa lo aplica al final, en su pantalla
     gl.uniform1f(u.kaleido, Math.round(P.kaleido)); gl.uniform1f(u.master, P.master);
     this.quad(this.pPost, dst, W, H);

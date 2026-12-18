@@ -657,13 +657,16 @@ export class Head3D {
   // plano actual de la secuencia: la duración total se reparte entre los planos según su peso; dentro de cada plano la cámara se
   // desliza despacio de «a» a «b» (arranque y frenada suaves) y entre planos hay corte seco
   plano(P, dt) {
-    if (!this.lmOn) { this.lmOn = true; this.lmT = 0; }
-    const n = Math.max(1, Math.min(HD_SHOTS.length, Math.round(P.hdLMN ?? 4))), T = Math.max(2, P.hdLMT ?? 14), S = HD_SHOTS.slice(0, n), W = S.reduce((s, x) => s + x.w, 0);
+    const n = Math.max(1, Math.min(HD_SHOTS.length, Math.round(P.hdLMN ?? 4))), T = Math.max(2, P.hdLMT ?? 14);
+    // cada vez que se enciende, se abre o se reinicia el preset (o cambia el número de planos), los planos se barajan
+    if (!this.lmOn || !this.lmOrd || this.lmOrd.length !== n) { this.lmOn = true; this.lmT = 0; const o = [...Array(n).keys()];
+      for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } this.lmOrd = o; }
+    const S = this.lmOrd.map(k => HD_SHOTS[k]), W = S.reduce((s, x) => s + x.w, 0);
     this.lmT = ((this.lmT || 0) + dt) % T; let u = this.lmT / T * W, i = 0;
     while (i < n - 1 && u >= S[i].w) { u -= S[i].w; i++; }
     const k = Math.min(1, u / S[i].w), e = k * 0.6 + 0.4 * (0.5 - 0.5 * Math.cos(Math.PI * k)), a = S[i].a, b = S[i].b, o = { i, n };
     for (const key of ['yaw', 'tilt', 'roll', 'zoom', 'fx', 'fy', 'fz']) o[key] = a[key] + (b[key] - a[key]) * e;
-    this.lmShot = i; return o;
+    this.lmShot = this.lmOrd[i]; return o;
   }
   uniforms(p, P, mt, t) {
     const gl = this.gl, u = p.u, pal = (HD_PALS[P.hdPal] || HD_PALS['Mármol']).map(hexc), D = Math.PI / 180;

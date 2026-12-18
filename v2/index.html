@@ -338,6 +338,16 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 .srcmenu button{width:auto}
 
 #hdlm.on{background:#ffd23f;color:#000;box-shadow:var(--pxb),0 0 12px rgba(255,210,63,.5)}
+
+/* familias del desplegable como iconos, todos en una línea */
+.pdicons{gap:0;overflow:hidden;flex-wrap:nowrap!important}
+.pdicons button{margin:0!important;flex:1 1 0!important;min-width:0!important;max-width:44px;width:auto!important;height:32px;min-height:32px;padding:0!important;display:grid;place-items:center;box-shadow:none!important;border:0!important;border-radius:0;background:transparent!important;color:var(--acc)}
+.pdicons button svg{display:block;width:18px;height:18px;shape-rendering:crispEdges}
+@media (max-width:480px){.pdicons button svg{width:12px;height:12px}.pdicons button{overflow:hidden}.pdx{flex:0 0 26px!important;min-width:26px!important}}
+.pdicons button.fix{color:#ffd23f}
+.pdicons button.on{background:var(--acc)!important;color:#000}
+.pdname{margin:0;padding:4px 10px 2px;font:700 9px/1.2 var(--px);text-transform:uppercase;letter-spacing:.06em;color:var(--acc)}
+@media (min-width:700px){.pdicons{flex-wrap:nowrap}}
 </style>
 <style id="skin90">
 /* SKIN «videojuego HD de finales de los 90»: fondo negro, tinta y bordes turquesa / azul neón, tipografía de píxel,
