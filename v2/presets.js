@@ -1293,6 +1293,28 @@ export const FO_PARAMS = [
   { g: FOG.k, k: 'foOnda', l: 'Onda del bombo por la profundidad', min: 0, max: 2.5, d: 1 },
   { g: FOG.k, k: 'foChispa', l: 'Chispas con los agudos', min: 0, max: 3, d: 1 },
 ];
+// MULTICÁMARA (multicam.js): hasta cuatro cámaras en una escena con un realizador que las pincha
+const MCG = { d: 'Director', p: 'Pantalla', i: 'Imagen' };
+export const MC_PARAMS = [
+  { g: MCG.d, k: 'mcDir', l: 'Quién pincha', min: 0, max: 3, d: 3, step: 1, opts: ['Yo pincho', 'Duración fija', 'Al azar', 'Dope!'] },
+  { g: MCG.d, k: 'mcDur', l: 'Cada plano dura (s)', min: 0.3, max: 30, d: 4 },
+  { g: MCG.d, k: 'mcMin', l: 'Al azar: el más corto (s)', min: 0.3, max: 20, d: 1 },
+  { g: MCG.d, k: 'mcMax', l: 'Al azar: el más largo (s)', min: 0.5, max: 40, d: 7 },
+  { g: MCG.d, k: 'mcCompas', l: 'Cortar al compás', min: 0, max: 1, d: 1, step: 1 },
+  { g: MCG.d, k: 'mcQuien', l: 'Qué cámara elige', min: 0, max: 2, d: 2, step: 1, opts: ['Por turnos', 'Al azar', 'La que más se mueve'] },
+  { g: MCG.d, k: 'mcPaso', l: 'Paso de una a otra', min: 0, max: 8, d: 8, step: 1, opts: ['Corte', 'Fundido', 'Destello', 'Barrido', 'Zoom', 'Fallo', 'Por la luz', 'Persianas', 'Mezcla'] },
+  { g: MCG.d, k: 'mcPasoT', l: 'Lentitud del paso', min: 0.3, max: 4, d: 1 },
+  { g: MCG.p, k: 'mcVis', l: 'Reparto', min: 0, max: 6, d: 6, step: 1, opts: ['Una', 'Partida', 'Mosaico', 'Ventanas', 'Franjas', 'Doble', 'Decide el director'] },
+  { g: MCG.p, k: 'mcMarco', l: 'Línea entre cámaras', min: 0, max: 4, d: 1 },
+  { g: MCG.p, k: 'mcInc', l: 'Inclinación del corte', min: -1.5, max: 1.5, d: 0.5 },
+  { g: MCG.p, k: 'mcFr', l: 'Número de franjas', min: 2, max: 40, d: 7, step: 1 },
+  { g: MCG.p, k: 'mcDoble', l: 'Fuerza de la doble exposición', min: 0, max: 1.5, d: 0.9 },
+  { g: MCG.p, k: 'mcEntera', l: 'Ver la cámara entera', min: 0, max: 1, d: 0, step: 1 },
+  { g: MCG.i, k: 'mcIgual', l: 'Igualar la luz de las cámaras', min: 0, max: 1, d: 0.5 },
+  { g: MCG.i, k: 'mcEmpuje', l: 'Acercamiento lento', min: 0, max: 2, d: 0.6 },
+  { g: MCG.i, k: 'mcGolpe', l: 'Salto con el bombo', min: 0, max: 2, d: 0.4 },
+  { g: MCG.i, k: 'mcEco', l: 'Estela', min: 0, max: 1, d: 0 },
+];
 // APARICIONES (apariciones.js): nube de puntos de la persona (o de una figura inventada) con la luz mandada por el golpe
 const APG = { e: 'Escena', p: 'Puntos', k: 'El golpe', c: 'Cámara', l: 'Luz y color' };
 export const AP_PARAMS = [
@@ -1555,6 +1577,7 @@ for (const p of RX_PARAMS) BASE[p.k] = p.d;
 for (const p of MD_PARAMS) BASE[p.k] = p.d;
 for (const p of FO_PARAMS) BASE[p.k] = p.d;
 for (const p of AP_PARAMS) BASE[p.k] = p.d;
+for (const p of MC_PARAMS) BASE[p.k] = p.d;
 for (const p of RIDE_PARAMS) if (p.k.startsWith('rd')) BASE[p.k] = p.d;
 for (const p of Q3_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { q3Sys: 0, q3Pal: 'Original' });
@@ -2019,6 +2042,9 @@ export const FACTORY = [
   ...[['Viaje', { foMode: 4 }], ['Muro de recuerdos', { foMode: 0, foVel: 0.9 }], ['Dentro de la foto', { foMode: 1, foLleno: 1, foRompe: 0.75, foRel: 1.15 }], ['Esfera', { foMode: 2, foLleno: 1, foRompe: 0.7, foHalo: 0.8 }],
     ['Alrededor', { foMode: 3, foLleno: 0.35, foN: 120, foRompe: 0.3 }], ['Cámara viva', { foMode: 0, foSrc: 1, foN: 120, foMomento: 0.9 }]
   ].map(([n, o]) => ({ name: 'Foto 3D · ' + n, ...BASE, view: 'foto', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
+  // MULTICÁMARA: la misma mesa con distinto reparto y ritmo de partida
+  ...[['Directo', {}], ['Partida', { mcVis: 1, mcPaso: 0, mcGolpe: 0.7 }], ['Franjas', { mcVis: 4, mcPaso: 7, mcFr: 9, mcInc: 0.4, mcEmpuje: 1 }], ['Doble exposición', { mcVis: 5, mcPaso: 1, mcPasoT: 2, mcDoble: 1.1, contrast: 1.15, saturation: 0.75 }], ['Mosaico', { mcVis: 2, mcPaso: 0, mcMarco: 1.4 }], ['Sala de control', { mcVis: 3, mcPaso: 0, mcIgual: 0.8 }]
+  ].map(([n, o]) => ({ name: 'Multicámara · ' + n, ...BASE, view: 'mc', bloom: 0.12, vignette: 0.15, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // APARICIONES: cinco vídeos de nubes de puntos medidos fotograma a fotograma (notas/apariciones.md)
   ...[['Talla', { apPal: 0, apSolido: 1, apN: 70, apTam: 1.25, apRaya: 1.1, apDesl: 0.85, apVuela: 1, apMarco: 1, apRej: 0, apNegro: 0, apFlash: 0, apBlur: 0, apSalto: 0.25, apPlanos: 0.25, apCorteN: 8, apPelo: 0.05, apCerco: 0, apGrano: 0, apEntre: 0.15, apRel: 1.5, apHalo: 0.5 }],
     ['Exposición múltiple', { apPal: 1, apN: 90, apMult: 0.95, apPlanos: 0.85, apCorteN: 1, apBorde: 1.4, apRej: 0.8, apFlash: 0.6, apBlur: 0.55, apSalto: 0.35, apPelo: 0.12, apNegro: 0.3, apCalor: 0.8, apFran: 0.4, apEntre: 0.2, apFund: 0.85 }],

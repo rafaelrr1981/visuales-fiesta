@@ -87,3 +87,8 @@
   OPFS), `bucle.js` (vídeo + copia al revés, 2N−2 fotogramas), `analiza.js` (mira cada clip: luz, nitidez, temblor, acción, sonido, personas), `director.js` (`CARACTERES` y `monta()`: qué
   planos, cuánto duran y cómo se pasa de uno a otro), `musica.js` (compone la música y saca el compás de la canción del usuario), `render.js` (dibuja, mezcla y codifica), `cerebro.js`
   (opcional: modelo de visión abierto por Hugging Face con la clave del usuario, solo fotogramas pequeños). El botón «Alargar» espera a que el usuario confirme el motor de interpolación.
+- **Multicámara** (`v2/multicam.js`, `v2/multicam-ui.js`, vista `mc`, mandos `MC_PARAMS`, prefijo `mc`): hasta cuatro cámaras (amigos por QR, las del móvil o vídeos). `MC` (clase `MultiCam`) guarda
+  los huecos y decide los cortes (`tick`: fija, al azar o Dope!, con el oído de `director.js` aunque Dope! esté apagado); `MultiCamFX` dibuja (una pasada; tres mientras dura el paso de una cámara a
+  otra). El preset de cada cámara es una capa `fx` escondida con `mcP` (id de la escena), `mcS` (hueco) y entrada `mc`: al recorrer `layers`, cuéntala o sáltala a propósito. Solo se dibujan las
+  cámaras que se ven. El preset de toda la escena es una capa anidada normal encima. Los huecos se guardan en `vf2.mc` y, en los proyectos, en `st.mc`. Decisiones del realizador sin navegador:
+  importa `multicam.js` en node con un `document` de mentira y llama a `tick`. No metas todos los repartos y pasos en un solo sombreador: al compilarlo se comía la memoria.

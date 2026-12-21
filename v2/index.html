@@ -791,7 +791,7 @@ body.innav .nlayers{display:none}
   </div>
   <div class="tabs" role="tablist">
     <button class="ib" data-sec="lib" data-tab="projects" data-ico="folder" aria-label="Proyectos"></button><button class="ib" data-sec="lib" data-tab="favs" data-ico="heart" aria-label="Favoritos"></button><button class="ib on" data-sec="lib" data-tab="presets" data-ico="grid" aria-label="Presets"></button>
-    <button data-sec="fx" data-tab="cloud">Nube 3D</button><button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button><button data-sec="fx" data-tab="circ">Circuito</button><button data-sec="fx" data-tab="create">Create</button><button data-sec="fx" data-tab="world">Mundos</button><button data-sec="fx" data-tab="spectro">Espectro</button><button data-sec="fx" data-tab="synth">Sintetizador</button><button data-sec="fx" data-tab="p3d">Partículas 3D</button><button data-sec="fx" data-tab="dio">Lugares</button><button data-sec="fx" data-tab="v3d">Vector 3D</button><button data-sec="fx" data-tab="q3">Partículas3</button><button data-sec="fx" data-tab="mn">Manos</button><button data-sec="fx" data-tab="rx">Rayos X</button><button data-sec="fx" data-tab="apar">Apariciones</button><button data-sec="fx" data-tab="foto">Foto 3D</button><button data-sec="fx" data-tab="mdfx">Motion Detect</button><button data-sec="fx" data-tab="fil">Filamentos</button>
+    <button data-sec="fx" data-tab="cloud">Nube 3D</button><button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button><button data-sec="fx" data-tab="circ">Circuito</button><button data-sec="fx" data-tab="create">Create</button><button data-sec="fx" data-tab="world">Mundos</button><button data-sec="fx" data-tab="spectro">Espectro</button><button data-sec="fx" data-tab="synth">Sintetizador</button><button data-sec="fx" data-tab="p3d">Partículas 3D</button><button data-sec="fx" data-tab="dio">Lugares</button><button data-sec="fx" data-tab="v3d">Vector 3D</button><button data-sec="fx" data-tab="q3">Partículas3</button><button data-sec="fx" data-tab="mn">Manos</button><button data-sec="fx" data-tab="rx">Rayos X</button><button data-sec="fx" data-tab="mc">Multicámara</button><button data-sec="fx" data-tab="apar">Apariciones</button><button data-sec="fx" data-tab="foto">Foto 3D</button><button data-sec="fx" data-tab="mdfx">Motion Detect</button><button data-sec="fx" data-tab="fil">Filamentos</button>
     <button class="ib" data-sec="scene" data-tab="layers" data-ico="layers" aria-label="Capas"></button><button class="ib" data-sec="scene" data-tab="source" data-ico="camera" aria-label="Fuente"></button><button class="ib" data-sec="scene" data-tab="audio" data-ico="speaker" aria-label="Audio"></button><button class="ib" data-sec="scene" data-tab="params" data-ico="sliders" aria-label="Ajustes"></button>
   </div>
   <div class="body">
@@ -1134,6 +1134,14 @@ body.innav .nlayers{display:none}
       <div id="mnknobs"></div>
       <p class="note">Enseña las manos a la cámara (hasta cuatro a la vez) y se dibujan al momento donde están: en rayos X, con cada hueso sobre sus articulaciones de verdad, o hechas de líneas arcoíris con relieve. Con «Una de cada», la primera mano sale de una forma y la segunda de la otra, y el poliedro flota entre las dos: crece al separarlas. Los 21 puntos de cada mano los encuentra MediaPipe (Google, Apache 2.0) en el propio teléfono.</p>
     </section>
+    <section class="pane" id="p-mc">
+      <h3>Presets de Multicámara</h3>
+      <div class="tgrid" id="mcplist"></div>
+      <div class="btns"><button id="mcabre" class="primary">Abrir la mesa de cámaras</button></div>
+      <div class="btns" id="mcdirs"></div><div class="btns" id="mcviss"></div><div class="btns" id="mcpasos"></div><div class="btns" id="mcquiens"></div>
+      <div id="mcknobs"></div>
+      <p class="note">Hasta cuatro cámaras a la vez: los móviles de tus amigos (escanean el QR), las de este teléfono o vídeos. El director las pincha solo: con la duración que tú pongas, al azar o con Dope!, que escucha la canción y mira cuánto se mueve la gente. Arrastra un preset a una cámara o a la imagen entera.</p>
+    </section>
     <section class="pane" id="p-apar">
       <h3>Presets de Apariciones</h3>
       <div class="tgrid" id="applist"></div>
@@ -1322,6 +1330,9 @@ body.innav .nlayers{display:none}
         <div class="btns"><button id="rcmain" class="primary">Ver el programa en la capa principal</button></div>
         <p class="note">Todos en la misma wifi (si la de la fiesta no deja que los móviles se vean, comparte la conexión desde este móvil y que se conecten a ella). El vídeo va cifrado y directo de móvil a móvil; un servidor gratuito (PeerJS) solo los presenta al principio. El <b>realizador</b> cambia de cámara al ritmo del bombo (sin música, cada 6 s); el <b>mosaico</b> las pone todas a la vez. Cuando la imagen de un amigo está en pantalla, en su móvil se enciende un piloto rojo «EN DIRECTO». Cada capa de efecto puede usar el programa o la cámara de un amigo (botón «Capa» de cada cámara). Van bien 3 o 4 cámaras a la vez.</p>
       </div>
+      <h3>LEA-FAR Vídeo</h3>
+      <div class="btns"><button id="irvideo">Abrir la app de vídeo</button></div>
+      <p class="note">Otra app: convierte un vídeo en un bucle infinito o monta tus vídeos con un director de cinco caracteres.</p>
       <h3>Proyector por cable</h3>
       <p class="note" id="projnote"></p>
       <h3>Gestos sobre la imagen</h3>

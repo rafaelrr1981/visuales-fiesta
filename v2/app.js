@@ -6,7 +6,8 @@ import { CLIMAS } from './diorama.js';
 import { Bandas } from './bandas.js';
 import { LM_FX } from './longfx.js';
 import { V3, V3_STYLES, V3_DIRS, V3_SRCS, V3_PALS, V3_PAL_NAMES, v3SetPhoto, v3SetGLB } from './vec3d.js';
-import { V3_PARAMS, V3_LOOKS, FL_PARAMS, TT_PARAMS, MN_PARAMS, Q3_PARAMS, RX_PARAMS, MD_PARAMS, FO_PARAMS, AP_PARAMS } from './presets.js';
+import { V3_PARAMS, V3_LOOKS, FL_PARAMS, TT_PARAMS, MN_PARAMS, Q3_PARAMS, RX_PARAMS, MD_PARAMS, FO_PARAMS, AP_PARAMS, MC_PARAMS } from './presets.js';
+import { montaMC } from './multicam-ui.js';
 import { montaMotion } from './motion-ui.js';
 import { Q3_SYS, Q3_PALS, Q3_SYSPAL } from './part3.js';
 import { MN_STYLES } from './manos.js';
@@ -225,14 +226,14 @@ showFocus(); showExpo();
 // iconos de píxel (estándar reconocibles), dibujados como SVG nítido
 const ICONS = {"books":["##.##....","##.##.##.","##.##.##.","#..#..##.","##.##.##.","##.##.##.","##.##.##.","##.##.##.","#########"],"spark":["...#.....","...#.....","..###....","#######..","..###....","...#...#.","...#..###",".......#.","........."],"clap":["#..#..#..","##.##.##.","#########",".........","#########","#.......#","#.......#","#.......#","#########"],"folder":[".........","####.....","#...####.","#########","#.......#","#.......#","#.......#","#########","........."],"heart":[".##.##.","#######","#######",".#####.","..###..","...#..."],"grid":["####.####","####.####","####.####","####.####",".........","####.####","####.####","####.####","####.####"],"sliders":["..##.....","#########","..##.....",".....##..","#########",".....##..",".##......","#########",".##......"],"layers":["....#....","..##.##..","##.....##","..##.##..","##..#..##","..##.##..","##..#..##","..##.##..","....#...."],"camera":[".........","######...","#....#..#","#....#.##","#....####","#....#.##","#....#..#","######...","........."],"speaker":["...#.....","..##...#.","###.#...#","#...#.#.#","#...#.#.#","#...#.#.#","###.#...#","..##...#.","...#....."],"close":["#.......#",".#.....#.","..#...#..","...#.#...","....#....","...#.#...","..#...#..",".#.....#.","#.......#"],"save":["##....#.","##..#.##","##....##","########","########","#......#","#.####.#","#......#"],"saveas":["##....#.","##..#.##","##....##","########","########","#..#...#","#.###..#","#..#...#"],"new":["#####...","#...##..","#...#.#.","#...####","#..#...#","#.###..#","#..#...#","#......#","########"],"import":["....#....","....#....","....#....","..#####..","...###...","....#....","#.......#","#.......#","#########"],"export":["....#....","...###...","..#####..","....#....","....#....","....#....","#.......#","#.......#","#########"],"pencil":["......##.",".....#..#","....#..#.","...#..#..","..#..#...",".#..#....","##.#.....","###......","........."],"copy":["...######","...#....#","######..#","#....#..#","#....#..#","#....####","#....#...","#....#...","######..."],"trash":["...###...","#########",".#.....#.",".#.#.#.#.",".#.#.#.#.",".#.#.#.#.",".#.#.#.#.",".#.....#.",".#######."],"invert":["..#####..",".#..####.","#...#####","#...#####","#...#####","#...#####","#...#####",".#..####.","..#####.."],"play":["##.......","####.....","######...","########.","#########","########.","######...","####.....","##......."],"fold":["#########",".........","....#....","...###...","..#####..",".........","..#####..","...###...","....#...."],"plus":["....#....","....#....","....#....","....#....","#########","....#....","....#....","....#....","....#...."]};
 // iconos de las familias del desplegable de presets (9 × 9, como los demás)
-Object.assign(ICONS, {"fRecientes": ["..#####..", ".#.....#.", "#...#...#", "#...#...#", "#...###.#", "#.......#", "#.......#", ".#.....#.", "..#####.."], "fFavoritos": [".##...##.", "#########", "#########", "#########", ".#######.", "..#####..", "...###...", "....#....", "........."], "fNube": [".........", "...#.#...", "..#.#.#..", ".#.#.#.#.", "#.#.#.#.#", ".#.#.#.#.", "#.#.#.#.#", ".#.#.#.#.", "........."], "fMesa": [".#.....#.", "..#...#..", "#########", "#.......#", "#.#####.#", "#.......#", "#.#####.#", "#.......#", "#########"], "fMesa2": ["#########", "#.......#", "#..###..#", "#....#..#", "#..###..#", "#..#....#", "#..###..#", "#.......#", "#########"], "fVectors": [".........", "#...#...#", "#..#.#..#", ".#.#.#.#.", ".#.#.#.#.", "..#...#..", "..#...#..", ".........", "........."], "fApar": ["..#.#.#..", ".#.#.#.#.", "..#.#.#..", "....#....", ".#.#.#.#.", "#.#.#.#.#", ".#.#.#.#.", "#.#.#.#.#", ".#.#.#.#."], "fFoto": ["#########", "#.......#", "#.#.#.#.#", "#.......#", "#.#.###.#", "#...###.#", "#.#.###.#", "#.......#", "#########"], "fMotion": ["#...#...#", ".#.###.#.", "..#####..", "...###...", "#..###..#", ".#.###.#.", "...#.#...", "..##.##..", "#.#...#.#"], "fCuerpo": ["...###...", "...###...", "....#....", ".#######.", "....#....", "....#....", "...#.#...", "..#...#..", ".#.....#."], "fFlor": ["...###...", "..#####..", "##..#..##", "###...###", "##..#..##", "..#####..", "...###...", "....#....", "...###..."], "fEstratos": ["#########", ".........", ".########", ".........", "#######..", ".........", ".########", ".........", "#########"], "fFiesta": [".........", "#...#...#", "##.###.##", "#########", "#########", "#.......#", "#########", ".........", "........."], "fCrecer": [".......##", ".##...###", "###...##.", ".###.##..", "..####...", "....#....", "....#....", "....#....", "..#####.."], "fFisica": ["....#....", "....#....", "...###...", "..#####..", ".#######.", ".#####.#.", ".####..#.", "..#...#..", "...###..."], "fMosaico": ["#.#.#.#.#", ".........", "#.#.#.#.#", ".........", "#.#.#.#.#", ".........", "#.#.#.#.#", ".........", "#.#.#.#.#"], "fFlujo": [".........", ".##...##.", "#..#.#..#", "....#....", ".........", ".##...##.", "#..#.#..#", "....#....", "........."], "fCircuito": [".#.#.#.#.", "#########", ".#.....#.", "##.###.##", ".#.#.#.#.", "##.###.##", ".#.....#.", "#########", ".#.#.#.#."], "fCreate": [".......##", "......###", ".....###.", "....###..", "...###...", "..###....", ".###.....", ".##......", "#........"], "fMundos": ["..#####..", ".#..#..#.", "#..#.#..#", "#########", "#..#.#..#", "#########", "#..#.#..#", ".#..#..#.", "..#####.."], "fEspectro": ["........#", "......#.#", "....#.#.#", "..#.#.#.#", "..#.#.#.#", "#.#.#.#.#", "#.#.#.#.#", "#.#.#.#.#", "#########"], "fSinte": ["#########", "##.#.##.#", "##.#.##.#", "##.#.##.#", "#.#.#.#.#", "#.#.#.#.#", "#.#.#.#.#", "#.#.#.#.#", "#########"], "fP3D": ["...###...", "..#...#..", ".#.....#.", "#...#...#", "#..###..#", "#...#...#", ".#.....#.", "..#...#..", "...###..."], "fQ3": ["#.......#", ".........", "...#.....", "..###..#.", "...#..###", ".......#.", ".#.......", "###......", ".#......."], "fFil": ["#........", ".#....##.", ".#...#..#", "..#.#....", "...#.....", "..#.#....", ".#...#..#", ".#....##.", "#........"], "fLugares": ["....#....", "...###...", "..#####..", ".#######.", "#########", ".#.....#.", ".#.##..#.", ".#.##..#.", ".#######."], "fOtro": ["#########", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#########"]});
+Object.assign(ICONS, {"fRecientes": ["..#####..", ".#.....#.", "#...#...#", "#...#...#", "#...###.#", "#.......#", "#.......#", ".#.....#.", "..#####.."], "fFavoritos": [".##...##.", "#########", "#########", "#########", ".#######.", "..#####..", "...###...", "....#....", "........."], "fNube": [".........", "...#.#...", "..#.#.#..", ".#.#.#.#.", "#.#.#.#.#", ".#.#.#.#.", "#.#.#.#.#", ".#.#.#.#.", "........."], "fMesa": [".#.....#.", "..#...#..", "#########", "#.......#", "#.#####.#", "#.......#", "#.#####.#", "#.......#", "#########"], "fMesa2": ["#########", "#.......#", "#..###..#", "#....#..#", "#..###..#", "#..#....#", "#..###..#", "#.......#", "#########"], "fVectors": [".........", "#...#...#", "#..#.#..#", ".#.#.#.#.", ".#.#.#.#.", "..#...#..", "..#...#..", ".........", "........."], "fMulti": ["####.####", "#..#.#..#", "#..#.#..#", "####.####", ".........", "####.####", "#..#.####", "#..#.####", "####.####"], "fApar": ["..#.#.#..", ".#.#.#.#.", "..#.#.#..", "....#....", ".#.#.#.#.", "#.#.#.#.#", ".#.#.#.#.", "#.#.#.#.#", ".#.#.#.#."], "fFoto": ["#########", "#.......#", "#.#.#.#.#", "#.......#", "#.#.###.#", "#...###.#", "#.#.###.#", "#.......#", "#########"], "fMotion": ["#...#...#", ".#.###.#.", "..#####..", "...###...", "#..###..#", ".#.###.#.", "...#.#...", "..##.##..", "#.#...#.#"], "fCuerpo": ["...###...", "...###...", "....#....", ".#######.", "....#....", "....#....", "...#.#...", "..#...#..", ".#.....#."], "fFlor": ["...###...", "..#####..", "##..#..##", "###...###", "##..#..##", "..#####..", "...###...", "....#....", "...###..."], "fEstratos": ["#########", ".........", ".########", ".........", "#######..", ".........", ".########", ".........", "#########"], "fFiesta": [".........", "#...#...#", "##.###.##", "#########", "#########", "#.......#", "#########", ".........", "........."], "fCrecer": [".......##", ".##...###", "###...##.", ".###.##..", "..####...", "....#....", "....#....", "....#....", "..#####.."], "fFisica": ["....#....", "....#....", "...###...", "..#####..", ".#######.", ".#####.#.", ".####..#.", "..#...#..", "...###..."], "fMosaico": ["#.#.#.#.#", ".........", "#.#.#.#.#", ".........", "#.#.#.#.#", ".........", "#.#.#.#.#", ".........", "#.#.#.#.#"], "fFlujo": [".........", ".##...##.", "#..#.#..#", "....#....", ".........", ".##...##.", "#..#.#..#", "....#....", "........."], "fCircuito": [".#.#.#.#.", "#########", ".#.....#.", "##.###.##", ".#.#.#.#.", "##.###.##", ".#.....#.", "#########", ".#.#.#.#."], "fCreate": [".......##", "......###", ".....###.", "....###..", "...###...", "..###....", ".###.....", ".##......", "#........"], "fMundos": ["..#####..", ".#..#..#.", "#..#.#..#", "#########", "#..#.#..#", "#########", "#..#.#..#", ".#..#..#.", "..#####.."], "fEspectro": ["........#", "......#.#", "....#.#.#", "..#.#.#.#", "..#.#.#.#", "#.#.#.#.#", "#.#.#.#.#", "#.#.#.#.#", "#########"], "fSinte": ["#########", "##.#.##.#", "##.#.##.#", "##.#.##.#", "#.#.#.#.#", "#.#.#.#.#", "#.#.#.#.#", "#.#.#.#.#", "#########"], "fP3D": ["...###...", "..#...#..", ".#.....#.", "#...#...#", "#..###..#", "#...#...#", ".#.....#.", "..#...#..", "...###..."], "fQ3": ["#.......#", ".........", "...#.....", "..###..#.", "...#..###", ".......#.", ".#.......", "###......", ".#......."], "fFil": ["#........", ".#....##.", ".#...#..#", "..#.#....", "...#.....", "..#.#....", ".#...#..#", ".#....##.", "#........"], "fLugares": ["....#....", "...###...", "..#####..", ".#######.", "#########", ".#.....#.", ".#.##..#.", ".#.##..#.", ".#######."], "fOtro": ["#########", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#########"]});
 function icoSVG(n) { const R = ICONS[n]; if (!R) return ''; let d = '';
   R.forEach((row, y) => { let x = 0; while (x < row.length) { if (row[x] === '#') { let w = 1; while (row[x + w] === '#') w++; d += `M${x} ${y}h${w}v1h-${w}z`; x += w; } else x++; } });
   return `<svg viewBox="0 0 ${R[0].length} ${R.length}" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`; }
 function iconize(root = document) { root.querySelectorAll('[data-ico]').forEach(b => { if (b.dataset.icoDone === b.dataset.ico) return; b.innerHTML = icoSVG(b.dataset.ico); b.dataset.icoDone = b.dataset.ico; if (!b.title && b.getAttribute('aria-label')) b.title = b.getAttribute('aria-label'); }); }
 iconize();
 function rememberTab() { try { for (const b of document.querySelectorAll('.tabs button[data-sec=fx]')) { const pane = $('p-' + b.dataset.tab), el = plistOf(cur); if (pane && el && pane.contains(el)) { tabPre[b.dataset.tab] = cur.name; store.set('tabPre', tabPre); break; } } } catch {} }
-function presetName() { $('pname').textContent = cur.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas|Vector 3D|Partículas3|Manos|Rayos X|Motion Detect|Apariciones|Foto 3D|Filamentos) · /, '') + (cur.dirty ? ' •' : ''); markFav(); rememberTab(); }
+function presetName() { $('pname').textContent = cur.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas|Vector 3D|Partículas3|Manos|Rayos X|Motion Detect|Multicámara|Apariciones|Foto 3D|Filamentos) · /, '') + (cur.dirty ? ' •' : ''); markFav(); rememberTab(); }
 // ---------- favoritos: corazón junto al nombre del efecto abierto ----------
 let favs = store.get('favs', []);
 const HEART_ON = 'M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z';
@@ -286,22 +287,22 @@ const isP3D = p => p.view === 'p3d';
 const isDio = p => p.view === 'dio';
 const isV3 = p => p.view === 'v3d';
 const isQ3 = p => p.view === 'part3';
-const isMn = p => p.view === 'manos', isRx = p => p.view === 'rx', isMd = p => p.view === 'aura' || p.view === 'esfera', isFo = p => p.view === 'foto', isAp = p => p.view === 'apar';
+const isMn = p => p.view === 'manos', isRx = p => p.view === 'rx', isMd = p => p.view === 'aura' || p.view === 'esfera', isFo = p => p.view === 'foto', isAp = p => p.view === 'apar', isMc = p => p.view === 'mc';
 const isFil = p => p.view === 'fil' || p.view === 'techo', isTec = p => p.view === 'techo';
 const isMesa = p => !!p.mesa && !(p.view || '').startsWith('ar-') && !isVec(p);
-const FAMS = ['Motion Detect', 'Apariciones', 'Foto 3D', 'Nube 3D', 'Mesa', 'Mesa 2', 'Vectors', 'Cuerpo', 'Flor 3D', 'Estratos', 'Long Movie', 'Cara 3D', 'Crecer', 'Rostro 3D', 'Física', 'Mosaico LED', 'Flujo de color', 'Circuito', 'Create', 'Mundos', 'Espectro', 'Sintetizador', 'Partículas 3D', 'Vector 3D', 'Partículas3', 'Manos', 'Rayos X', 'Filamentos', 'Lugares'];
-function famOf(p) { return isAp(p) ? 'Apariciones' : isFo(p) ? 'Foto 3D' : isMd(p) ? 'Motion Detect' : isRx(p) ? 'Rayos X' : isQ3(p) ? 'Partículas3' : isMn(p) ? 'Manos' : isFil(p) ? 'Filamentos' : isV3(p) ? 'Vector 3D' : isDio(p) ? 'Lugares' : isP3D(p) ? 'Partículas 3D' : isSynth(p) ? 'Sintetizador' : isSpectro(p) ? 'Espectro' : isCreate(p) ? 'Create' : isWorld(p) ? 'Mundos' : isCirc(p) ? 'Circuito' : isLong(p) ? 'Long Movie' : isHead(p) ? 'Cara 3D' : isGrow(p) ? 'Crecer' : isFace(p) ? 'Rostro 3D' : isPhys(p) ? 'Física' : isMosaic(p) ? 'Mosaico LED' : isCflow(p) ? 'Flujo de color' : isStrata(p) ? 'Estratos' : isFlor(p) ? 'Flor 3D' : isBody(p) ? 'Cuerpo' : isM2(p) ? 'Mesa 2' : isVec(p) ? 'Vectors' : isMesa(p) ? 'Mesa' : 'Nube 3D'; }
+const FAMS = ['Multicámara', 'Motion Detect', 'Apariciones', 'Foto 3D', 'Nube 3D', 'Mesa', 'Mesa 2', 'Vectors', 'Cuerpo', 'Flor 3D', 'Estratos', 'Long Movie', 'Cara 3D', 'Crecer', 'Rostro 3D', 'Física', 'Mosaico LED', 'Flujo de color', 'Circuito', 'Create', 'Mundos', 'Espectro', 'Sintetizador', 'Partículas 3D', 'Vector 3D', 'Partículas3', 'Manos', 'Rayos X', 'Filamentos', 'Lugares'];
+function famOf(p) { return isMc(p) ? 'Multicámara' : isAp(p) ? 'Apariciones' : isFo(p) ? 'Foto 3D' : isMd(p) ? 'Motion Detect' : isRx(p) ? 'Rayos X' : isQ3(p) ? 'Partículas3' : isMn(p) ? 'Manos' : isFil(p) ? 'Filamentos' : isV3(p) ? 'Vector 3D' : isDio(p) ? 'Lugares' : isP3D(p) ? 'Partículas 3D' : isSynth(p) ? 'Sintetizador' : isSpectro(p) ? 'Espectro' : isCreate(p) ? 'Create' : isWorld(p) ? 'Mundos' : isCirc(p) ? 'Circuito' : isLong(p) ? 'Long Movie' : isHead(p) ? 'Cara 3D' : isGrow(p) ? 'Crecer' : isFace(p) ? 'Rostro 3D' : isPhys(p) ? 'Física' : isMosaic(p) ? 'Mosaico LED' : isCflow(p) ? 'Flujo de color' : isStrata(p) ? 'Estratos' : isFlor(p) ? 'Flor 3D' : isBody(p) ? 'Cuerpo' : isM2(p) ? 'Mesa 2' : isVec(p) ? 'Vectors' : isMesa(p) ? 'Mesa' : 'Nube 3D'; }
 function thumbOf(p) { return liveThumbs[p.name] || (p.factory && !(p.view || '').startsWith('ar-') ? 'thumbs/' + slug(p.name) + '.webp' : ''); }
-function plistOf(p) { return isAp(p) ? $('applist') : isFo(p) ? $('foplist') : isMd(p) ? $('mdplist') : isRx(p) ? $('rxplist') : isQ3(p) ? $('q3plist') : isMn(p) ? $('mnplist') : isFil(p) ? $('filplist') : isV3(p) ? $('v3plist') : isDio(p) ? $('dioplist') : isP3D(p) ? $('p3plist') : isSynth(p) ? $('syplist') : isSpectro(p) ? $('sxplist') : isCreate(p) ? $('cplist') : isWorld(p) ? $('wplist') : isCirc(p) ? $('crplist') : isLong(p) ? $('lmplist') : isHead(p) ? $('hdplist') : isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist'); }
+function plistOf(p) { return isMc(p) ? $('mcplist') : isAp(p) ? $('applist') : isFo(p) ? $('foplist') : isMd(p) ? $('mdplist') : isRx(p) ? $('rxplist') : isQ3(p) ? $('q3plist') : isMn(p) ? $('mnplist') : isFil(p) ? $('filplist') : isV3(p) ? $('v3plist') : isDio(p) ? $('dioplist') : isP3D(p) ? $('p3plist') : isSynth(p) ? $('syplist') : isSpectro(p) ? $('sxplist') : isCreate(p) ? $('cplist') : isWorld(p) ? $('wplist') : isCirc(p) ? $('crplist') : isLong(p) ? $('lmplist') : isHead(p) ? $('hdplist') : isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist'); }
 function renderPresetList() {
-  const list = all(), favCards = [], lib = {}; $('favlist').innerHTML = ''; $('v3plist').innerHTML = ''; $('q3plist').innerHTML = ''; $('mnplist').innerHTML = ''; $('rxplist').innerHTML = ''; $('mdplist').innerHTML = ''; $('foplist').innerHTML = ''; $('applist').innerHTML = ''; $('filplist').innerHTML = ''; $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = ''; $('grplist').innerHTML = ''; $('hdplist').innerHTML = ''; $('lmplist').innerHTML = ''; $('crplist').innerHTML = ''; $('wplist').innerHTML = ''; $('sxplist').innerHTML = ''; $('dioplist').innerHTML = '';
+  const list = all(), favCards = [], lib = {}; $('favlist').innerHTML = ''; $('v3plist').innerHTML = ''; $('q3plist').innerHTML = ''; $('mnplist').innerHTML = ''; $('rxplist').innerHTML = ''; $('mdplist').innerHTML = ''; $('foplist').innerHTML = ''; $('applist').innerHTML = ''; $('mcplist').innerHTML = ''; $('filplist').innerHTML = ''; $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = ''; $('grplist').innerHTML = ''; $('hdplist').innerHTML = ''; $('lmplist').innerHTML = ''; $('crplist').innerHTML = ''; $('wplist').innerHTML = ''; $('sxplist').innerHTML = ''; $('dioplist').innerHTML = '';
   list.forEach((p, i) => {
     if (p.oculto) return;   // variante de otro preset: se elige en su fila «Variante»
     const b = document.createElement('button'); b.className = 'tcard' + (i === curIdx || (cur.grupo && p.grupo === cur.grupo) ? ' on' : ''); b.setAttribute('aria-label', p.name);
     const th = thumbOf(p);
     if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.onerror = () => im.remove(); b.appendChild(im); }
     else { const s = document.createElement('div'); s.className = 'tsw'; p.palette.forEach(c => { const x = document.createElement('b'); x.style.background = c; s.appendChild(x); }); b.appendChild(s); }
-    const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas|Vector 3D|Partículas3|Manos|Rayos X|Motion Detect|Apariciones|Foto 3D|Filamentos) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
+    const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas|Vector 3D|Partículas3|Manos|Rayos X|Motion Detect|Multicámara|Apariciones|Foto 3D|Filamentos) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
     if (isFav(p.name)) b.classList.add('isfav');
     b.onclick = () => selectPreset(i);
     if (isFav(p.name)) { const f = b.cloneNode(true); f.onclick = () => selectPreset(i); favCards[favs.indexOf(p.name)] = f; }
@@ -339,12 +340,12 @@ function moshPon(k) { cur[k] = (cur[k] || 0) > 0.004 ? 0 : Math.max(0.15, moshUl
 // Miniaturas grandes y fijas en 3 columnas; arriba, chips: Recientes, Favoritos y cada familia. Un toque cambia el preset de la capa que
 // se está editando; mantener el dedo añade ese preset como capa nueva encima. Familias tal como las ve el usuario (famUI): los
 // esqueletos y juegos van en «Fiesta», Rostro 3D y Manos dentro de Cara 3D, Vector 3D dentro de Vectors.
-const FAM_ICO = { Recientes: 'fRecientes', Favoritos: 'fFavoritos', 'Nube 3D': 'fNube', Mesa: 'fMesa', 'Mesa 2': 'fMesa2', Vectors: 'fVectors', 'Motion Detect': 'fMotion', 'Foto 3D': 'fFoto', 'Apariciones': 'fApar', Cuerpo: 'fCuerpo', 'Flor 3D': 'fFlor',
+const FAM_ICO = { Recientes: 'fRecientes', Favoritos: 'fFavoritos', 'Nube 3D': 'fNube', Mesa: 'fMesa', 'Mesa 2': 'fMesa2', Vectors: 'fVectors', 'Motion Detect': 'fMotion', 'Foto 3D': 'fFoto', 'Apariciones': 'fApar', 'Multicámara': 'fMulti', Cuerpo: 'fCuerpo', 'Flor 3D': 'fFlor',
   Estratos: 'fEstratos', 'Long Movie': 'long', 'Cara 3D': 'head', Fiesta: 'fFiesta', Crecer: 'fCrecer', 'Física': 'fFisica', 'Mosaico LED': 'fMosaico', 'Flujo de color': 'fFlujo',
   Circuito: 'fCircuito', Create: 'fCreate', Mundos: 'fMundos', Espectro: 'fEspectro', Sintetizador: 'fSinte', 'Partículas 3D': 'fP3D', 'Partículas3': 'fQ3', Filamentos: 'fFil', Lugares: 'fLugares' };
 const FAMS_UI = FAMS.flatMap(f => f === 'Cara 3D' ? ['Cara 3D', 'Fiesta'] : f === 'Rostro 3D' || f === 'Manos' || f === 'Rayos X' || f === 'Vector 3D' ? [] : [f]);
 function famUI(p) { if (isSkel(p)) return 'Fiesta'; const f = famOf(p); return f === 'Rostro 3D' || f === 'Manos' || f === 'Rayos X' ? 'Cara 3D' : f === 'Vector 3D' ? 'Vectors' : f; }
-const shortName = p => p.name.replace(/^(Nube|Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas|Vector 3D|Partículas3|Manos|Rayos X|Motion Detect|Apariciones|Foto 3D|Filamentos|Lugares) · /, '') + (p.factory ? '' : ' ★');
+const shortName = p => p.name.replace(/^(Nube|Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas|Vector 3D|Partículas3|Manos|Rayos X|Motion Detect|Multicámara|Apariciones|Foto 3D|Filamentos|Lugares) · /, '') + (p.factory ? '' : ' ★');
 let recientes = store.get('recientes', []), dropFam = null, dropMode = null;
 function notaReciente(name) { recientes = [name, ...recientes.filter(n => n !== name)].slice(0, 12); store.set('recientes', recientes); }
 function dropGroups() { const list = all(), G = new Map();
@@ -1229,7 +1230,7 @@ function syncKnobs() {
 let skT = 0; function syncSoon(ms = 120) { clearTimeout(skT); skT = setTimeout(() => { try { syncKnobs(); } catch (e) { console.warn('Mandos', e); } }, ms); }
 $('sheet').addEventListener('pointerup', () => syncSoon()); $('sheet').addEventListener('click', () => syncSoon()); $('sheet').addEventListener('change', () => syncSoon());
 // ---------- Manos en directo ----------
-buildKnobs('mnknobs', MN_PARAMS); buildKnobs('rxknobs', RX_PARAMS); buildKnobs('mdknobs', MD_PARAMS); buildKnobs('foknobs', FO_PARAMS.filter(q => q.k !== 'foMode' && q.k !== 'foSrc')); opBtns('fomodes', 'foMode', FO_PARAMS.find(q => q.k === 'foMode').opts); buildKnobs('apknobs', AP_PARAMS.filter(q => q.k !== 'apSrc' && q.k !== 'apPal')); opBtns('appals', 'apPal', AP_PARAMS.find(q => q.k === 'apPal').opts); opBtns('apsrcs', 'apSrc', AP_PARAMS.find(q => q.k === 'apSrc').opts); opBtns('fosrcs', 'foSrc', FO_PARAMS.find(q => q.k === 'foSrc').opts);
+buildKnobs('mnknobs', MN_PARAMS); buildKnobs('rxknobs', RX_PARAMS); buildKnobs('mdknobs', MD_PARAMS); buildKnobs('foknobs', FO_PARAMS.filter(q => q.k !== 'foMode' && q.k !== 'foSrc')); opBtns('fomodes', 'foMode', FO_PARAMS.find(q => q.k === 'foMode').opts); buildKnobs('mcknobs', MC_PARAMS.filter(q => !q.opts)); for (const [id, k] of [['mcdirs', 'mcDir'], ['mcviss', 'mcVis'], ['mcpasos', 'mcPaso'], ['mcquiens', 'mcQuien']]) opBtns(id, k, MC_PARAMS.find(q => q.k === k).opts); buildKnobs('apknobs', AP_PARAMS.filter(q => q.k !== 'apSrc' && q.k !== 'apPal')); opBtns('appals', 'apPal', AP_PARAMS.find(q => q.k === 'apPal').opts); opBtns('apsrcs', 'apSrc', AP_PARAMS.find(q => q.k === 'apSrc').opts); opBtns('fosrcs', 'foSrc', FO_PARAMS.find(q => q.k === 'foSrc').opts);
 function markRx() { if (!isRx(cur)) return; const r = (RM || R) && (RM || R).rx; $('rxstatus').textContent = r ? r.status() : 'Cargando…'; }
 setInterval(() => { if (isRx(cur) && !$('sheet').classList.contains('closed')) markRx(); }, 1000);
 MN_STYLES.forEach((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.dataset.v = i; b.onclick = () => { cur.mnStyle = i; markMn(); dirty(); }; $('mnstyles').appendChild(b); });
@@ -1434,12 +1435,12 @@ function dirAplica(P) { const o = dir.d.o, B = dirBandas(P);
     P.chroma = (P.chroma || 0) + 2.2 * h; P.grain = (P.grain || 0) + 0.12 * h; }
   if (!dir.on && Math.abs(o.luz - 1) + Math.abs(o.zoom - 1) + o.negro + o.tunel < 0.01) return;
   P.dir = o; P.dirDens = o.dens; if (!P.mesa && !P.mesa2) P.black = Math.min(0.9, (P.black || 0) + o.negro); const D = DIR_DENS[P.view]; if (D && P[D[0]] != null) P[D[0]] *= D[1] + (1 - D[1]) * Math.min(1, o.dens); }
-const dirCompat = p => { const v = p.view || 'cloud'; if (v.startsWith('ar-') || v === 'long' || p.hdFx === 'coche' || isCreate(p) || dir.malos.has(p.name)) return false; if (p.skGame) return false;
+const dirCompat = p => { const v = p.view || 'cloud'; if (v.startsWith('ar-') || v === 'long' || v === 'mc' || p.hdFx === 'coche' || isCreate(p) || dir.malos.has(p.name)) return false; if (p.skGame) return false;
   if (v === 'head') return !!(headFront || headGLB); if (v === 'p3d') { const E = P3_ENGINES[Math.round(p.p3Engine || 0)] || P3_ENGINES[0]; return !Renderer.p3Fail[E.id] && (E.id === 'three' || (RM && RM.p3dKind === E.id)); }
   return v === 'skel' || v === 'manos' ? hasSource : SOLOS.has(v) || hasSource; };
 function dirLista() { const A = all().map((p, i) => ({ p, i, nombre: p.name, fam: famOf(p), vista: p.view || 'cloud', e: ENERGIA[p.name] ?? 0.55, fav: isFav(p.name) })).filter(x => dirCompat(x.p)), F = A.filter(x => x.fav), q = dir.cfg.cual;
   if (q === 'fam') { const f = famOf(cur), L = A.filter(x => x.fam === f); if (L.length > 1) return L; } return (q === 'fav' && F.length > 1) || (q === 'auto' && F.length >= 5) ? F : A; }
-const dirLibre = () => dir.cfg.cambia && cur.view !== 'long' && !layers.some(L => L.kind === 'fx' || L.kind === 'video' || L.kind === 'mask') && activeL && activeL.kind === 'main' && !activeL.removed && !inAR && $('sheet').classList.contains('closed') && document.getElementById('start')?.hidden !== false && performance.now() - dir.toque > 25000;
+const dirLibre = () => dir.cfg.cambia && cur.view !== 'long' && cur.view !== 'mc' && !layers.some(L => L.kind === 'fx' || L.kind === 'video' || L.kind === 'mask') && activeL && activeL.kind === 'main' && !activeL.removed && !inAR && $('sheet').classList.contains('closed') && document.getElementById('start')?.hidden !== false && performance.now() - dir.toque > 25000;
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, e => { if (!e.target.closest || !e.target.closest('#dirb')) dir.toque = performance.now(); }, { capture: true, passive: true });
 // prepara el siguiente: lo dibuja fuera de la vista para que sus programas estén compilados antes del golpe, y comprueba que se ve algo
 const dirGrupo = v => SOLOS.has(v) || ['circ', 'mosaic', 'cflow', 'strata', 'grow', 'phys', 'flower', 'vec', 'body', 'face'].includes(v) ? v : 'nube';
@@ -1447,7 +1448,7 @@ function dirElige(tipo) { const L = dirLista().filter(x => x.nombre !== cur.name
 function dirPrepara() { const S = dir.sig, t = performance.now(); if (!S || S.lista || !RM || t - dir.prep < (S.n < 2 ? 260 : 500)) return; dir.prep = t; const W = canvas.width, H = canvas.height, P = { ...clone(DEFAULTS), ...clone(S.p), fit: FIT, lv: [0.5, 0.4, 0.4, 0], p3T, srcEl: hasSource ? (image || video) : null, focusBand: null }; if (P.view === 'spectro' || P.view === 'part3') P.spec = audio.bandsN(SX_NB, 0.016);
   try { RM.ensureOut(W, H); RM.drawScene(P, W, H, performance.now() / 1000 + dir.reloj); S.n++; const l = RM.brillo(W, H); if (l > 0.006) S.lista = true; else if (S.n > 14) { dir.malos.add(S.nombre); dirElige(S.tipo); } } catch (e) { console.warn('Director: ' + S.nombre, e); dir.malos.add(S.nombre); dirElige(S.tipo); } }
 // el oído va aparte del dibujo, a 50 veces por segundo: aunque un efecto pesado baje los fotogramas, no pierde el compás
-let dirT0 = performance.now(); setInterval(() => { const t = performance.now(), d = (t - dirT0) / 1000; dirT0 = t; if (!dir.on || !audio.ctx || audio.ctx.state !== 'running') return; const sp = audio.crudo(); if (sp) dir.oi.oye(sp, audio.ctx.sampleRate, d); }, 20);
+let dirT0 = performance.now(); setInterval(() => { const t = performance.now(), d = (t - dirT0) / 1000; dirT0 = t; if (!dir.on && !(typeof mcui !== 'undefined' && mcui && mcui.oye()) || !audio.ctx || audio.ctx.state !== 'running') return; const sp = audio.crudo(); if (sp) dir.oi.oye(sp, audio.ctx.sampleRate, d); }, 20);
 function dirFrame(dt) {
   const sp = audio.src; dir.d.paso(dir.oi, dt, dir.cfg.fuerza, dir.on && !!sp); dir.reloj += dt * (dir.d.o.vel - 1);
   if (dir.on && sp) { const oi = dir.oi, c = dir.cfg.compases, libre = dirLibre(), q = dir.d.toca(oi, c);
@@ -1493,11 +1494,11 @@ function famParams(p = cur) { return famAll(p).filter(q => !MOD_SKIP.has(q.k) &&
 const MESA_K = new Set(MESA_PARAMS.map(q => q.k)); activosDef(DEFAULTS);
 function famAll(p = cur) { const f = famOf(p); let L = { 'Nube 3D': CLOUD_PARAMS, 'Mesa': MESA_PARAMS, 'Mesa 2': MESA2_PARAMS, 'Vectors': VEC_PARAMS, 'Cuerpo': BODY_PARAMS, 'Flor 3D': FLOWER_PARAMS,
     'Estratos': STRATA_PARAMS, 'Long Movie': LONG_PARAMS, 'Cara 3D': HEAD_PARAMS, 'Crecer': GROW_PARAMS, 'Rostro 3D': FACE_PARAMS, 'Física': PHYS_PARAMS.filter(q => !q.m || q.m === (p.phMode || 'memb')),
-    'Mosaico LED': MOSAIC_PARAMS, 'Flujo de color': CFLOW_PARAMS, 'Circuito': CIRC_PARAMS, 'Mundos': WORLD_PARAMS, 'Create': CREATE_PARAMS.concat(WORLD_PARAMS), 'Espectro': SPECTRO_PARAMS, 'Sintetizador': SYN_PARAMS, 'Partículas 3D': P3D_PARAMS, 'Lugares': DIO_PARAMS, 'Vector 3D': V3_PARAMS, 'Partículas3': Q3_PARAMS, 'Manos': MN_PARAMS, 'Rayos X': RX_PARAMS, 'Motion Detect': MD_PARAMS, 'Foto 3D': FO_PARAMS, 'Apariciones': AP_PARAMS, 'Filamentos': FL_PARAMS }[f] || PARAMS; if (isSkel(p)) L = SKEL_PARAMS; if (isTec(p)) L = TT_PARAMS; if (p.view === 'rings') L = RING_PARAMS.concat(MESA_PARAMS); if (p.view === 'head' && p.hdFx === 'mesh') L = MESH_PARAMS.concat(L); if (p.view === 'head' && p.hdFx === 'coche') L = RIDE_PARAMS;
+    'Mosaico LED': MOSAIC_PARAMS, 'Flujo de color': CFLOW_PARAMS, 'Circuito': CIRC_PARAMS, 'Mundos': WORLD_PARAMS, 'Create': CREATE_PARAMS.concat(WORLD_PARAMS), 'Espectro': SPECTRO_PARAMS, 'Sintetizador': SYN_PARAMS, 'Partículas 3D': P3D_PARAMS, 'Lugares': DIO_PARAMS, 'Vector 3D': V3_PARAMS, 'Partículas3': Q3_PARAMS, 'Manos': MN_PARAMS, 'Rayos X': RX_PARAMS, 'Motion Detect': MD_PARAMS, 'Foto 3D': FO_PARAMS, 'Apariciones': AP_PARAMS, 'Multicámara': MC_PARAMS, 'Filamentos': FL_PARAMS }[f] || PARAMS; if (isSkel(p)) L = SKEL_PARAMS; if (isTec(p)) L = TT_PARAMS; if (p.view === 'rings') L = RING_PARAMS.concat(MESA_PARAMS); if (p.view === 'head' && p.hdFx === 'mesh') L = MESH_PARAMS.concat(L); if (p.view === 'head' && p.hdFx === 'coche') L = RIDE_PARAMS;
   if (p.view === 'long') L = L.filter(q => !q.fx || q.fx.includes(Math.round(p.lmFx || 0)));
   if (p.view === 'v3d') L = L.filter(q => !q.st || q.st.includes(Math.round(p.v3Style || 0)));
   return L.filter(q => q && q.min != null && q.max != null); }
-for (const L of [MOSH_PARAMS, Q3_PARAMS, AP_PARAMS, FO_PARAMS, MD_PARAMS, RX_PARAMS, MN_PARAMS, TT_PARAMS, FL_PARAMS, V3_PARAMS, MESH_PARAMS, RING_PARAMS, DIO_PARAMS, PARAMS, CLOUD_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, LONG_PARAMS, HEAD_PARAMS, GROW_PARAMS, FACE_PARAMS, PHYS_PARAMS, MOSAIC_PARAMS, CFLOW_PARAMS, CIRC_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, P3D_PARAMS, SKEL_PARAMS])
+for (const L of [MOSH_PARAMS, Q3_PARAMS, AP_PARAMS, MC_PARAMS, FO_PARAMS, MD_PARAMS, RX_PARAMS, MN_PARAMS, TT_PARAMS, FL_PARAMS, V3_PARAMS, MESH_PARAMS, RING_PARAMS, DIO_PARAMS, PARAMS, CLOUD_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, LONG_PARAMS, HEAD_PARAMS, GROW_PARAMS, FACE_PARAMS, PHYS_PARAMS, MOSAIC_PARAMS, CFLOW_PARAMS, CIRC_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, P3D_PARAMS, SKEL_PARAMS])
   for (const q of L || []) if (q && q.min != null && q.max != null && !MOD_INFO.has(q.k)) MOD_INFO.set(q.k, { r: (q.max - q.min) * 0.5, min: q.min, max: q.max, d: q.d, l: q.l });
 function modTargets() { const own = famParams(), ownK = new Set(own.map(q => q.k));
   const img = MOD_IMG.filter(k => !ownK.has(k)).map(k => { const T = TARGETS.find(t => t.k === k); const I = MOD_INFO.get(k); return { k, l: (T || I || { l: k }).l }; });
@@ -1548,7 +1549,7 @@ const sheetBody = document.querySelector('#sheet .body');
 for (const id of ['p-params', 'p-layers', 'p-source', 'p-audio']) sheetBody.appendChild($(id));
 $('p-presets').after($('p-projects'));
 // filas de botones excluyentes → desplegable (o conmutador si son 2-3 opciones cortas); las paletas, solo con sus tiras de color
-const DDL = { appals: 'Colores', apsrcs: 'Sujeto', fomodes: 'Qué se ve', fosrcs: 'De dónde salen', q3syss: 'Sistema', q3pals: 'Paleta', mnstyles: 'Manos', filkinds: 'Materia', filviews: 'Forma', filpals: 'Paleta', v3srcs: 'Modelo', v3styles: 'Partículas', v3looks: 'Aspecto', v3dirs: 'Líneas', v3pals: 'Paleta', skstyles: 'Estilo', skbgs: 'Fondo', skaccs: 'Accesorios', skmodes: 'Juego', skauras: 'Auras', skcools: 'Movimiento chulo', p3modes: 'Modo', p3renders: 'Render', p3cby: 'Color según', p3pals: 'Paleta', p3shapes: 'Figura', views: 'Vista', pals: 'Paleta', blends: 'Mezcla', m2src: 'Fuente B', m2mode: 'Mezcla', m2wipe: 'Cortinilla', wmode: 'Retardo', wmirror: 'Espejo',
+const DDL = { mcdirs: 'Quién pincha', mcviss: 'Reparto', mcpasos: 'Paso', mcquiens: 'Qué cámara elige', appals: 'Colores', apsrcs: 'Sujeto', fomodes: 'Qué se ve', fosrcs: 'De dónde salen', q3syss: 'Sistema', q3pals: 'Paleta', mnstyles: 'Manos', filkinds: 'Materia', filviews: 'Forma', filpals: 'Paleta', v3srcs: 'Modelo', v3styles: 'Partículas', v3looks: 'Aspecto', v3dirs: 'Líneas', v3pals: 'Paleta', skstyles: 'Estilo', skbgs: 'Fondo', skaccs: 'Accesorios', skmodes: 'Juego', skauras: 'Auras', skcools: 'Movimiento chulo', p3modes: 'Modo', p3renders: 'Render', p3cby: 'Color según', p3pals: 'Paleta', p3shapes: 'Figura', views: 'Vista', pals: 'Paleta', blends: 'Mezcla', m2src: 'Fuente B', m2mode: 'Mezcla', m2wipe: 'Cortinilla', wmode: 'Retardo', wmirror: 'Espejo',
   nTape: 'Cinta', nLines: 'Líneas', lmorder: 'Orden', lmpals: 'Guion', lmfxs: 'Acabado', lmengs: 'Motor 3D', fxsrc: 'Cara', hdeng: 'Motor', hdmodes: 'Acabado', hdpals: 'Colores', grpats: 'Patrón',
   grpals: 'Paleta', grsrc: 'Fuente', grcam: 'Cámara', famode: 'Captura', faloop: 'Bucle', fadir: 'Líneas', fapals: 'Color', phmodes: 'Motor', mzpals: 'Paleta',
   cfpals: 'Paleta', cstyles: 'Estilo', ccstyles: 'Personajes', sxpals: 'Paleta', sxmodes: 'Color', sypals: 'Paleta', crpals: 'Paleta', crmodes: 'Trazo',
@@ -1695,14 +1696,14 @@ let idleT; function poke() { document.body.classList.remove('hidden'); clearTime
 
 // ---------- gestos táctiles sobre la imagen ----------
 const ALLP = {};
-for (const L of [MOSH_PARAMS, Q3_PARAMS, AP_PARAMS, FO_PARAMS, MD_PARAMS, RX_PARAMS, MN_PARAMS, TT_PARAMS, FL_PARAMS, V3_PARAMS, MESH_PARAMS, RING_PARAMS, DIO_PARAMS, P3D_PARAMS, SKEL_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, CIRC_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
+for (const L of [MOSH_PARAMS, Q3_PARAMS, AP_PARAMS, MC_PARAMS, FO_PARAMS, MD_PARAMS, RX_PARAMS, MN_PARAMS, TT_PARAMS, FL_PARAMS, V3_PARAMS, MESH_PARAMS, RING_PARAMS, DIO_PARAMS, P3D_PARAMS, SKEL_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, CIRC_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
   for (const p of L) if (!ALLP[p.k]) ALLP[p.k] = { ...p, d: p.d ?? DEFAULTS[p.k] };
 ALLP.tbar = { k: 'tbar', l: 'T-BAR', min: 0, max: 1, d: 1 }; ALLP.m2t = { k: 'm2t', l: 'T-BAR', min: 0, max: 1, d: 0 };
 let gestOn = store.get('gestures', true);
 const gs = { slot: null, base: 0, seekT: 0 };
 const vidMode = () => lm.player && lm.M && (cur.view === 'long' || lm.src) ? 'montage' : srcKind === 'file' && !image && video.src && !lm.src ? 'file' : null;
 // Motion Detect: la pestaña y el motor (motion-ui.js y motion.js)
-var md = montaMotion({ $, store, slug, toast, cur: () => cur, dirty, info: k => ALLP[k], mandos: () => modTargets(), curSpec: () => curSpec(), hay: () => hasSource, src: () => hasSource ? (image || video) : null, camara: () => startCamera(camFacing || 'environment'), dope: () => dirPulsa(),
+var md = montaMotion({ $, store, slug, toast, cur: () => cur, dirty, info: k => ALLP[k], mandos: () => modTargets(), curSpec: () => curSpec(), hay: () => hasSource, src: () => (typeof mcui !== 'undefined' && mcui && mcui.srcMD()) || (hasSource ? (image || video) : null), camara: () => startCamera(camFacing || 'environment'), dope: () => dirPulsa(),
   presets: () => all().filter(isMd).map(p => p.name), elige: n => selectPreset(all().findIndex(p => p.name === n)), salta: d => { const f = famOf(cur), L = all(), n = L.length; let i = curIdx; do i = (i + d + n) % n; while (famOf(L[i]) !== f && i !== curIdx); selectPreset(i); },
   vistas: () => typeof layers === 'undefined' || !layers ? [cur.view] : [cur.view, ...layers.filter(L => L.visible !== false && !L.removed).map(L => L.kind === 'main' ? mainCur().view : L.ctx && L.ctx.cur && L.ctx.cur.view)], visible: () => curSec === 'md' && !$('sheet').classList.contains('closed'), aviso: (a, b) => ghud(a || 'Gesto', b || '') });
 const GEN_G = new Set(['contrast', 'saturation', 'bloom', 'kaleido', 'barreV', 'black', 'hue', 'crLo']);   // valen en cualquier familia
@@ -1906,7 +1907,7 @@ let layerSeq = 0;
 // ---------- Visuales 2 · capas de efecto ----------
 // Cada capa de efecto tiene su preset, su entrada (cámara, vídeo corto, foto fija, Long Movie o cabeza 3D) y su propio motor.
 // La capa «activa» es la que edita el panel: sus ajustes viven en las variables de siempre (cur, curIdx y R).
-const IN_LABEL = { layer: 'Otra capa', remote: 'Cámaras de amigos', 'cam-back': 'Cámara trasera', 'cam-front': 'Cámara frontal', video: 'Vídeo corto', long: 'Long Movie', photo: 'Foto fija', head: 'Cabeza 3D' };
+const IN_LABEL = { mc: 'Cámara de Multicámara', layer: 'Otra capa', remote: 'Cámaras de amigos', 'cam-back': 'Cámara trasera', 'cam-front': 'Cámara frontal', video: 'Vídeo corto', long: 'Long Movie', photo: 'Foto fija', head: 'Cabeza 3D' };
 let activeL = layers[0], mainInput = 'cam-back';
 const rPool = [];
 function mainCur() { const m = layers.find(L => L.kind === 'main'); return !m || activeL === m || !m.ctx.cur ? cur : m.ctx.cur; }
@@ -1920,6 +1921,7 @@ function inputEl(c) { const i = c.input;
   if (i.type === 'video') return i.el && i.el.readyState >= 2 ? i.el : null;
   if (i.type === 'cam-front' || i.type === 'cam-back') { const sh = camShared(i.type === 'cam-front' ? 'user' : 'environment');
     if (sh) return sh.readyState >= 2 ? sh : null; return i.el && i.el.readyState >= 2 ? i.el : null; }
+  if (i.type === 'mc') { const S = mcui?.MC.de(i.slot); return S ? mcui.MC.el(S) : null; }
   if (i.type === 'remote') return RC.el(i.sel || 'program');
   return null; }
 function releaseInput(c) { const i = c.input || {};
@@ -1928,6 +1930,7 @@ function releaseInput(c) { const i = c.input || {};
 async function setFxInput(L, type, file) {
   const c = L.ctx; releaseInput(c); c.input = { type }; c.fresh = true; c.n = 0; const i = c.input;
   if (type === 'remote') { i.sel = typeof file === 'string' ? file : 'program'; RC.start(); store.set('rcOn', true); rcOwn(); return; }
+  if (type === 'mc') { i.slot = file; return; }   // la cámara de un hueco de Multicámara
   if (type === 'layer') { i.src = typeof file === 'string' ? file : 'below'; return; }   // anidada: procesa otra capa (su id) o todo lo de debajo
   if ((type === 'video' || type === 'photo') && file) { i.file = file; i.url = URL.createObjectURL(file);
     if (type === 'photo') { i.img = new Image(); i.img.src = i.url; await i.img.decode().catch(() => {}); }
@@ -1964,7 +1967,7 @@ function drawFx(L, P, W, H, now, lmEl) {
   if (i.type === 'layer') { const t = layerSrcTex(L, W, H); if (t) { Rl.uploadTex(t, W, H); Rl.updateDepth(P); c.has = true; } P.srcEl = null; P.mirror = false; if (!c.has && !SOLOS.has(view)) return Rl.clearLayer(W, H); }
   else if (i.type === 'long') { P.mirror = false; if (lmEl) { Rl.uploadVideo(lmEl, lmEl.videoWidth, lmEl.videoHeight); Rl.updateDepth(P); } else if (view !== 'long') return Rl.clearLayer(W, H); }
   else if (i.type !== 'head') { const el = inputEl(c);
-    if (el) { const w = el.videoWidth || el.naturalWidth || el.width, h = el.videoHeight || el.naturalHeight || el.height, sh = el === video || i.type === 'remote';
+    if (el) { const w = el.videoWidth || el.naturalWidth || el.width, h = el.videoHeight || el.naturalHeight || el.height, sh = el === video || i.type === 'remote' || i.type === 'mc';
       if (w && h && (c.fresh || sh || !('requestVideoFrameCallback' in el) && el.tagName === 'VIDEO' || i.type === 'photo' && c.n++ % 3 === 0)) { c.fresh = false; Rl.uploadVideo(el, w, h); Rl.updateDepth(P); c.has = true; } }
     P.srcEl = el; if (!c.has && !SOLOS.has(view)) return Rl.clearLayer(W, H); }
   return Rl.drawLayer(P, W, H, now / 1000);
@@ -2005,7 +2008,7 @@ $('nlayers').onclick = () => { renderLayers(); navGo(3); };
 // máscara); si no queda ninguna, la principal se esconde y vuelve en cuanto se añade una capa o se elige un preset
 async function removeMain(M) {
   const iM = layers.indexOf(M); if (iM > 0 && layers[iM - 1].kind === 'mask') layers.splice(iM - 1, 1);   // su máscara se va con ella
-  const F = layers.find(x => x.kind === 'fx');
+  const F = layers.find(x => x.kind === 'fx' && !x.mcP);
   if (!F) { M.removed = true; M.visible = false; if (LT.sel === M) ltSelect(null); renderLayers(); dirty();
     toast(layers.some(x => x.kind === 'video') ? 'Capa principal quitada' : 'Sin capas: añade una con ← ← ← y ＋ capa, o elige un preset'); return; }
   const fc = clone(curOf(F)), fi = F.ctx.curIdx || 0, inp = F.ctx.input || { type: 'cam-back' }, file = inp.file || (inp.type === 'remote' ? inp.sel : null);
@@ -2092,8 +2095,9 @@ function dragRow(row, grip, box) {
 // La capa procesada va justo debajo de la que la procesa y se ve metida hacia la derecha en el panel. La de encima entra en Normal:
 // su opacidad decide cuánto queda del original (al 100 % solo se ve el resultado).
 function childOf(F) { return F && F.kind === 'fx' && F.ctx && F.ctx.input.type === 'layer' && F.ctx.input.src !== 'below' ? layers.find(x => x.id === F.ctx.input.src) || null : null; }
-function parentOf(T) { return layers.find(F => childOf(F) === T) || null; }
-function blockOf(L, seen = new Set()) { if (!L || seen.has(L)) return []; seen.add(L); const M = maskOf(L); return [...(M ? [M] : []), L, ...blockOf(childOf(L), seen)]; }
+function parentOf(T) { return T && T.mcP ? layers.find(F => F.id === T.mcP) || null : layers.find(F => childOf(F) === T) || null; }
+const hijasDe = F => { const c = childOf(F); return [...(c ? [c] : []), ...layers.filter(x => x.mcP && F && x.mcP === F.id)]; };   // la que procesa y las cámaras de Multicámara
+function blockOf(L, seen = new Set()) { if (!L || seen.has(L)) return []; seen.add(L); const M = maskOf(L); return [...(M ? [M] : []), L, ...hijasDe(L).flatMap(c => blockOf(c, seen))]; }
 function setLayerSrc(F, src, quiet) {
   if (F.ctx.input.type !== 'layer') setFxInput(F, 'layer', src); else F.ctx.input.src = src;
   F.ctx.has = false; F.mode = 0; F.autoMode = false;
@@ -2150,7 +2154,7 @@ function renderLPanel() {
     const th = document.createElement('button'); th.type = 'button'; th.className = 'lpt'; th.setAttribute('aria-label', 'Elegir ' + layerTitle(L)); th.appendChild(lpThumb(L));
     const nm = document.createElement('button'); nm.type = 'button'; nm.className = 'lpn';
     const t1 = document.createElement('b'), t2 = document.createElement('small'); t1.textContent = layerTitle(L);
-    t2.textContent = fxk ? IN_LABEL[inputOf(L)] || '' : (L.img ? 'Imagen' : 'Vídeo'); if (depth) t2.textContent = '↳ procesada · ' + t2.textContent; nm.append(t1, t2);
+    t2.textContent = fxk ? IN_LABEL[inputOf(L)] || '' : (L.img ? 'Imagen' : 'Vídeo'); if (depth) t2.textContent = L.mcP ? '↳ ' + mcui.titulo(L) : '↳ procesada · ' + t2.textContent; nm.append(t1, t2);
     th.onclick = nm.onclick = () => { if (fxk) activateLayer(L, true); else { try { ltSelect(L); } catch {} } renderLPanel(); };
     const eye = document.createElement('button'); eye.type = 'button'; eye.textContent = L.visible ? '👁' : '—'; eye.setAttribute('aria-label', L.visible ? 'Ocultar capa' : 'Mostrar capa');
     eye.onclick = () => { L.visible = !L.visible; renderLayers(); };
@@ -2165,6 +2169,7 @@ function renderLPanel() {
     mk.onclick = () => { if (M) { lpOpen(false); editMask(M); } else askMaskType(L); };
     ctl.append(sel, opr, opl, mk);
     if (depth) grip.style.visibility = 'hidden';   // va pegada a la capa que la procesa
+    if (L.mcP) { eye.style.visibility = 'hidden'; ctl.hidden = true; }
     row.append(grip, th, nm, eye, del, ctl);
     if (fxk) row.append(lpFiltros(L));
     if (L.kind === 'fx' && L.ctx.input.type === 'layer') { const v = document.createElement('div'); v.className = 'lpv'; const T = childOf(L);
@@ -2434,12 +2439,13 @@ async function captureState() {
   const opt = $('cams').selectedOptions[0];
   const st = { v: 1, cur: c,
     source: srcKind === 'camera' ? { kind: 'camera', id: $('cams').value, label: opt ? opt.textContent : '' } : srcKind === 'file' && srcFile ? { kind: 'file', media: await put(srcFile) } : { kind: 'none' },
-    layers: [] };
-  for (const L of layers) {
+    layers: [] }, LS = layers.filter(L => !L.mcP);   // las cámaras de Multicámara van en st.mc
+  if (mcui.anfitrion()) st.mc = mcui.guarda();
+  for (const L of LS) {
     if (L.kind === 'main') st.layers.push({ kind: 'main', mode: L.mode, opacity: L.opacity, visible: L.visible, xf: L.xf, removed: !!L.removed });
     else if (L.kind === 'video') st.layers.push({ kind: 'video', name: L.name, mode: L.mode, opacity: L.opacity, visible: L.visible, fit: L.fit, sound: L.sound, xf: L.xf, media: await put(L.file) });
     else if (L.kind === 'mask') st.layers.push({ kind: 'mask', type: L.type || 'nodes', nodes: L.nodes, closed: L.closed, invert: L.invert, width: L.width, feather: L.feather, visible: L.visible, strokes: L.strokes || [], follow: !!L.follow, part: L.part || 'all' });
-    else if (L.kind === 'fx') { const fc = clone(curOf(L)); delete fc.dirty; st.layers.push({ kind: 'fx', mode: L.mode, opacity: L.opacity, visible: L.visible, xf: L.xf, cur: fc, input: { type: L.ctx.input.type, media: L.ctx.input.file ? await put(L.ctx.input.file) : null, src: L.ctx.input.type === 'layer' ? (L.ctx.input.src === 'below' ? 'below' : layers.findIndex(x => x.id === L.ctx.input.src)) : undefined } }); }
+    else if (L.kind === 'fx') { const fc = clone(curOf(L)); delete fc.dirty; st.layers.push({ kind: 'fx', mode: L.mode, opacity: L.opacity, visible: L.visible, xf: L.xf, cur: fc, input: { type: L.ctx.input.type, media: L.ctx.input.file ? await put(L.ctx.input.file) : null, src: L.ctx.input.type === 'layer' ? (L.ctx.input.src === 'below' ? 'below' : LS.findIndex(x => x.id === L.ctx.input.src)) : undefined } }); }
   }
   if (lm.file && lm.A) st.long = { media: await put(lm.file), thumbs: await put(await bitmapBlob(lm.A.thumbs), 'tira.webp'), A: { ...lm.A, thumbs: null }, seed: lm.seed, order: lm.order, sync: lm.sync, src: lm.src };
   if (headFront || headGLB) st.head = { front: await put(headFront, 'frente.jpg'), side: await put(headSide, 'perfil.jpg'), glb: await put(headGLB, 'cabeza.glb'), kind: headKind, rot: headRot, flip: headFlip, src: headSrc };
@@ -2469,6 +2475,7 @@ async function openProject(id) {
     activateLayer(layers.find(L => L.kind === 'main'), true);
     const i = all().findIndex(p => p.name === st.cur.name); if (i >= 0) curIdx = i; cur = { ...clone(DEFAULTS), ...clone(st.cur) }; refreshUI();
     // 2) capas y máscaras
+    mcui.vacia(); if (st.mc) store.set('mc', st.mc);
     layers.forEach(L => L.kind === 'video' && disposeLayer(L)); layers.forEach(disposeFx); layers = []; const nuevas = [];
     for (const d of st.layers || []) { const n0 = layers.length;
       if (d.kind === 'main') layers.push(activeL = { id: 'main', kind: 'main', name: 'Efecto principal', mode: d.mode, opacity: d.opacity, visible: d.visible, xf: d.xf, removed: !!d.removed, ctx: {} });
@@ -2684,6 +2691,9 @@ function frame(now) {
   if (cur.model === 'detail' && detail.state === 'off') wantDetail();
   const mL = layers.find(L => L.kind === 'main'), mc = mainCur(), Pm = mc === cur ? P : frameP(paramsFor(mc, dt)), RA = RM || R;
   P.p3T = p3T; Pm.srcEl = hasSource ? (image || video) : null; rcFrame(P);
+  // Multicámara: el realizador decide y se dibujan antes las cámaras con preset que hacen falta ahora
+  let mcN = null; try { mcN = mcui && mcui.paso(dt, now, H => H === activeL ? P : H === mL ? Pm : { ...DEFAULTS, ...curOf(H), lv: P.lv }); } catch (e) { if (!window.__mcErr) { window.__mcErr = 1; console.warn('Multicámara', e); } }
+  if (mcN) { for (const L of layers) if (L.mcP && L.ctx.R && mcN.has(L)) L.outTex = drawFx(L, L === activeL ? P : frameP(paramsFor(L.ctx.cur, dt)), W, H, tv * 1000, null).t; mcui.tras(); }
   const headOn = headSrc && RA.head && RA.head.ready && mc.view !== 'head';
   // Long Movie: el montaje (dos vídeos que se turnan) es la imagen de entrada (de la capa principal o de una capa de efecto)
   const lmWant = mc.view === 'long' || lm.src || fxUsesLong();
@@ -2717,7 +2727,7 @@ function frame(now) {
     // capas anidadas: la que se procesa se dibuja aunque esté oculta, y se dibuja de abajo arriba para que cada una tenga ya lo de debajo
     const usado = new Set(fxL.filter(L => L.visible && L.ctx.input.type === 'layer').map(L => L.ctx.input.src));
     if (mL) mL.outTex = mL.visible || usado.has(mL.id) ? (mainLive ? RA.drawLayer(Pm, W, H, tv) : RA.clearLayer(W, H)).t : null;
-    for (const L of [...fxL].reverse()) L.outTex = L.visible || usado.has(L.id) ? drawFx(L, L === activeL ? P : frameP(paramsFor(L.ctx.cur, dt)), W, H, tv * 1000, lmEl).t : null;
+    for (const L of [...fxL].reverse()) if (!L.mcP) L.outTex = L.visible || usado.has(L.id) ? drawFx(L, L === activeL ? P : frameP(paramsFor(L.ctx.cur, dt)), W, H, tv * 1000, lmEl).t : null;
     RA.present(layers, W, H, tv); grabProjThumb();
   }
   try { pfxFrame(W, H, P0.lv); } catch (e) { if (!window.__pfxErr) { window.__pfxErr = 1; console.warn('Pixel FX', e); } }
@@ -2874,7 +2884,7 @@ $('lselok').onclick = () => ltSelect(null);
 // quitar una capa de cualquier tipo; las de efecto, vídeo e imagen se pueden recuperar durante 7 s
 function removeLayer(L) {
   if (LT.sel === L) ltSelect(null);
-  if (L.kind === 'main') { const F = layers.some(x => x.kind === 'fx'); removeMain(L); if (!F) ltUndo('Capa quitada', () => unremoveMain()); return; }
+  if (L.kind === 'main') { const F = layers.some(x => x.kind === 'fx' && !x.mcP); removeMain(L); if (!F) ltUndo('Capa quitada', () => unremoveMain()); return; }
   const before = layers.slice(), i = layers.indexOf(L), mask = i > 0 && layers[i - 1].kind === 'mask' ? layers[i - 1] : null, act = activeL === L;
   layers = layers.filter(x => x !== L && x !== mask);
   if (L.kind === 'fx' && act) activateLayer(layers.find(x => x.kind === 'main'), true);
@@ -2906,6 +2916,7 @@ Object.assign(ICONS, {
   long: ['####.####.##', '............', '############', '#..........#', '#.##.##.##.#', '#.##.##.##.#', '#..........#', '############', '#.#.#.#.#.##', '############'],
   photo: ['############', '#..........#', '#.......##.#', '#.......##.#', '#...#......#', '#..###..#..#', '#.#####.##.#', '############'],
   head: ['....####....', '...######...', '..########..', '..##.##.##..', '..########..', '...######...', '....####....', '...######...', '.##########.', '############'],
+  multi: ['############', '#....##....#', '#.##.##.##.#', '#.##.##.##.#', '#....##....#', '############', '#....##....#', '#.##.##.##.#', '#.##.##.##.#', '#....##....#', '############'],
   remote: ['.##......##.', '#..#....#..#', '.#..#..#..#.', '..#......#..', '....####....', '....#..#....', '....#..#....', '....#..#....', '....#..#....', '....####....'],
 });
 const IN_INFO_ALL = [['cam-back', 'Cámara trasera', 'La pista y la gente'], ['cam-front', 'Cámara frontal', 'Tú, de cara al móvil'], ['remote', 'Cámaras de amigos', 'Sus móviles, por la wifi'], ['video', 'Vídeo corto', 'Del teléfono, en bucle'],
@@ -3043,7 +3054,7 @@ function rcFrame(P) {
   if (RC.state === 'off' && !RC.cams.length) return;
   const fxR = layers.filter(L => L.kind === 'fx' && L.visible && L.ctx && L.ctx.input && L.ctx.input.type === 'remote'), prog = srcKind === 'remote' || fxR.some(L => (L.ctx.input.sel || 'program') === 'program');
   if (prog) { RC.used = 3; if (RC.useOwn) rcOwn(); } RC.tick(P.lv);
-  const live = new Set(prog ? RC.progLive || [] : []); for (const L of fxR) { const s = L.ctx.input.sel; if (s && s !== 'program') live.add(s); }
+  const live = new Set([...(prog ? RC.progLive || [] : []), ...(mcui?.directo() || [])]); for (const L of fxR) { const s = L.ctx.input.sel; if (s && s !== 'program') live.add(s); }
   if (!sameSet(live, RC.live)) { RC.setLive(live); renderRC(); }
   if (performance.now() - rcThumbT > 500 && rcPanelOpen()) { rcThumbT = performance.now(); rcThumbs(); }
 }
@@ -3058,6 +3069,17 @@ $('rcmain').onclick = () => { useRemoteMain(); toast('Capa principal: programa d
 if (store.get('rcOn', false)) RC.start();
 if (new URLSearchParams(location.search).has('sig')) Object.assign(window, { __RC: RC, __rcMain: useRemoteMain });   // pruebas
 renderRC();
+
+// ---------- Visuales 2 · Multicámara: la mesa (multicam-ui.js) ----------
+const camaraDe = p => { const v = p.view || 'cloud'; return !p.oculto && !v.startsWith('ar-') && v !== 'long' && v !== 'mc' && v !== 'skel' && !p.skGame && (!SOLOS.has(v) || v === 'aura' || v === 'apar'); };   // presets que tratan la imagen de una cámara
+var mcui = montaMC({ $, store, toast, RC, audio, all, thumbOf, swatch, corto: shortName, inputEl, setFxInput, releaseInput, makeFxLayer, disposeFx, activateLayer, selectPreset, renderLayers, openPanelAt, curOf, dirty, mando: k => drawKnob(k), info: k => ALLP[k], nuevo: p => ({ ...clone(DEFAULTS), ...clone(p) }),
+  activa: () => activeL, principal: () => layers.find(L => L.kind === 'main'), anfitrion: () => layers.find(L => (L.kind === 'main' || L.kind === 'fx') && !L.removed && !L.mcP && curOf(L).view === 'mc') || null, esta: L => layers.includes(L), hijos: () => layers.filter(L => L.mcP), saca: L => { layers = layers.filter(x => x !== L); }, mete: (L, H) => { layers = layers.filter(x => x !== L); layers.splice(layers.indexOf(H) + 1, 0, L); },
+  encima: H => layers.find(F => childOf(F) === H) || null, pega: (L, H) => { L.mode = 0; layers.splice(layers.indexOf(H), 0, L); setLayerSrc(L, H.id, true); }, cierraPanel: () => { $('sheet').classList.add('closed'); syncPanel(); closeDrop(); $('lpanel').hidden = true; },
+  hayCamara: () => srcKind === 'camera' && camStream ? (camFacing === 'user' ? 'cam-front' : 'cam-back') : null, arrancada: () => !$('start'), mic: async () => { await audio.useMic(); updateAudioLabel(); }, oido: () => audio.src ? dir.oi : null, muestra: (t, n) => (RM || R).sampleGrid(t, canvas.width, canvas.height, n), tam: () => [canvas.width, canvas.height], icono: g => icoSVG(FAM_ICO[g] || 'fOtro'),
+  familias: () => { const G = dropGroups(), O = new Map(); for (const [g, L] of G) { const q = L.filter(i => camaraDe(all()[i])); if (q.length) O.set(g, q); } return O; } });
+$('irvideo').onclick = () => { const u = new URL(/\/v2\/[^/]*$/.test(location.pathname) ? '../video/' : './video/', location.href); u.search = u.hash = ''; if (!open(u.href, '_blank')) location.href = u.href; };
+$('mcabre').onclick = () => { if (cur.view !== 'mc') selectPreset(all().findIndex(isMc)); mcui.abre(); };
+if (new URLSearchParams(location.search).has('test') || new URLSearchParams(location.search).has('sig')) window.__mc = mcui;
 
 // ---------- Visuales 2 · Foto 3D: tus fotos, guardadas en el aparato con su profundidad ----------
 const foDB = (mode, f) => new Promise((ok, ko) => { const r = indexedDB.open('visuales2-fotos', 1); r.onupgradeneeded = () => r.result.createObjectStore('fotos', { keyPath: 'id' }); r.onerror = () => ko(r.error); r.onsuccess = () => { const d = r.result, x = d.transaction('fotos', mode); let v; const q = f(x.objectStore('fotos')); if (q) q.onsuccess = () => { v = q.result; }; x.oncomplete = () => { d.close(); ok(v); }; x.onerror = () => { d.close(); ko(x.error); }; }; });
@@ -3201,7 +3223,7 @@ if (new URLSearchParams(location.search).has('test')) window.__pfx = { cfg: () =
 // ---------- ＋ arriba en el centro: entrada del preset en el que estás ----------
 // Foto fija, vídeo o cámara frontal, y se aplica a la capa que se está viendo y editando. Es el único sitio para adjuntar fotos
 // y vídeos.
-const SRC_OPTS = [['cam-back', 'Cámara trasera'], ['cam-front', 'Cámara frontal'], ['remote', 'Cámaras de amigos'], ['photo', 'Foto fija'], ['video', 'Vídeo'], ['long', 'Long Movie'], ['head', 'Cabeza 3D']];
+const SRC_OPTS = [['cam-back', 'Cámara trasera'], ['cam-front', 'Cámara frontal'], ['remote', 'Cámaras de amigos'], ['multi', 'Multicámara'], ['photo', 'Foto fija'], ['video', 'Vídeo'], ['long', 'Long Movie'], ['head', 'Cabeza 3D']];
 function srcOpts(L) { return [...SRC_OPTS, ...(L && L.kind === 'fx' ? [['layer', 'Otra capa']] : [])]; }
 // pestaña Fuente de la hoja: las mismas entradas que el «+», para la capa que se edita
 function renderSrc2() { const box = $('p-src2'); if (!box) return; const L = srcTarget(), now = inputOf(L); if (HDLM.parentElement === box) HDLM.remove(); box.innerHTML = '';
@@ -3218,6 +3240,7 @@ function openSrcMenu() {
 }
 function srcPick(type) {
   unremoveMain(); const L = srcTarget(), name = curOf(L).name.replace(/^[^·]+ · /, '');
+  if (type === 'multi') { hideStart(); if (cur.view === 'mc') mcui.abre(); else { if (L !== activeL) activateLayer(L, true); selectPreset(all().findIndex(isMc)); } return; }   // la escena con todas las cámaras y su director
   if (type === 'layer') { if (L.kind === 'fx') askLayerSrc(L); return; }
   const wasLayer = L.kind === 'fx' && L.ctx.input.type === 'layer';
   const fin = () => { if (wasLayer) autoBlend(L); toast(IN_LABEL[type] + ' en «' + name + '»'); renderLayers(); try { renderSrc2(); } catch {} };
