@@ -43,6 +43,20 @@ jobs:
             mkdir -p "$d/wasm" && cp tv/package/vision_bundle.mjs md/package/pose_landmarker_lite.task md/package/hand_landmarker.task md/package/face_landmarker.task "$d/" \
               && cp tv/package/wasm/vision_wasm_internal.js tv/package/wasm/vision_wasm_internal.wasm "$d/wasm/" && cp tv/package/LICENSE "$d/LICENSE-tasks-vision.txt"
           done
+          # Motion Detect: MoveNet MultiPose (Google, Apache 2.0) con TensorFlow.js (Apache 2.0), y ONNX Runtime Web (MIT) para RTMO, cuyos
+          # pesos baja el propio navegador la primera vez (ver v2/motion-worker.js)
+          mkdir -p /tmp/pose && cd /tmp/pose && npm pack @tensorflow/tfjs@4.22.0 @vladmandic/human-models@3.0.4 onnxruntime-web@1.31.1 --silent
+          mkdir tf hm ort p && tar xzf tensorflow-tfjs-4.22.0.tgz -C tf && tar xzf vladmandic-human-models-3.0.4.tgz -C hm && tar xzf onnxruntime-web-1.31.1.tgz -C ort
+          cp tf/package/dist/tf.es2017.min.js hm/package/models/movenet-multipose.json hm/package/models/movenet-multipose.bin ort/package/dist/ort.webgpu.min.js ort/package/dist/ort-wasm-simd-threaded.asyncify.mjs ort/package/dist/ort-wasm-simd-threaded.asyncify.wasm p/
+          printf '%s\n' \
+            '19828492d4a69c2e08915916c70f4d22c421c3b59152dfa5601834fc54f54118  p/movenet-multipose.bin' \
+            '3c76e18669efc50148b28d0be97db491dc055cb2be292d248ec129031c5aa5de  p/movenet-multipose.json' \
+            '59cf781530e1a16df2a291d78798e3ec1152467edaec402d6f9599d85047c302  p/ort-wasm-simd-threaded.asyncify.mjs' \
+            'ca319e9539cd0f1e291cf56074760121eaf39650f5dbf84b6e52c07f4b2944ec  p/ort-wasm-simd-threaded.asyncify.wasm' \
+            '03f4423bd12fdbf5eb4ffcf6c1a3c471c760e10c2a1533f1ca64f5a7619c7731  p/ort.webgpu.min.js' \
+            'a1f9e32fd9b373cf394905050cf0c8c66238b34925846c065db00d2a34d1c040  p/tf.es2017.min.js' | sha256sum -c -
+          for d in "$GITHUB_WORKSPACE/_site/lib/pose" "$GITHUB_WORKSPACE/_site/v2/lib/pose"; do mkdir -p "$d" && cp p/* "$d/"; done
+          cd /tmp/mpt
           # Máscara de personas: selfie_multiclass_256x256 (Google, Apache 2.0) desde su sitio oficial; si no llega, la app lo pide ella misma
           if curl -fsSL --retry 3 -o seg.tflite https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite && [ "$(stat -c%s seg.tflite)" -gt 1000000 ]; then
             for d in "$GITHUB_WORKSPACE/_site/lib/mpt" "$GITHUB_WORKSPACE/_site/v2/lib/mpt"; do cp seg.tflite "$d/selfie_multiclass_256x256.tflite"; done

@@ -6,7 +6,8 @@ import { CLIMAS } from './diorama.js';
 import { Bandas } from './bandas.js';
 import { LM_FX } from './longfx.js';
 import { V3, V3_STYLES, V3_DIRS, V3_SRCS, V3_PALS, V3_PAL_NAMES, v3SetPhoto, v3SetGLB } from './vec3d.js';
-import { V3_PARAMS, V3_LOOKS, FL_PARAMS, TT_PARAMS, MN_PARAMS, Q3_PARAMS, RX_PARAMS } from './presets.js';
+import { V3_PARAMS, V3_LOOKS, FL_PARAMS, TT_PARAMS, MN_PARAMS, Q3_PARAMS, RX_PARAMS, MD_PARAMS } from './presets.js';
+import { montaMotion } from './motion-ui.js';
 import { Q3_SYS, Q3_PALS, Q3_SYSPAL } from './part3.js';
 import { MN_STYLES } from './manos.js';
 import { ride } from './coche.js';
@@ -223,14 +224,14 @@ showFocus(); showExpo();
 // iconos de píxel (estándar reconocibles), dibujados como SVG nítido
 const ICONS = {"books":["##.##....","##.##.##.","##.##.##.","#..#..##.","##.##.##.","##.##.##.","##.##.##.","##.##.##.","#########"],"spark":["...#.....","...#.....","..###....","#######..","..###....","...#...#.","...#..###",".......#.","........."],"clap":["#..#..#..","##.##.##.","#########",".........","#########","#.......#","#.......#","#.......#","#########"],"folder":[".........","####.....","#...####.","#########","#.......#","#.......#","#.......#","#########","........."],"heart":[".##.##.","#######","#######",".#####.","..###..","...#..."],"grid":["####.####","####.####","####.####","####.####",".........","####.####","####.####","####.####","####.####"],"sliders":["..##.....","#########","..##.....",".....##..","#########",".....##..",".##......","#########",".##......"],"layers":["....#....","..##.##..","##.....##","..##.##..","##..#..##","..##.##..","##..#..##","..##.##..","....#...."],"camera":[".........","######...","#....#..#","#....#.##","#....####","#....#.##","#....#..#","######...","........."],"speaker":["...#.....","..##...#.","###.#...#","#...#.#.#","#...#.#.#","#...#.#.#","###.#...#","..##...#.","...#....."],"close":["#.......#",".#.....#.","..#...#..","...#.#...","....#....","...#.#...","..#...#..",".#.....#.","#.......#"],"save":["##....#.","##..#.##","##....##","########","########","#......#","#.####.#","#......#"],"saveas":["##....#.","##..#.##","##....##","########","########","#..#...#","#.###..#","#..#...#"],"new":["#####...","#...##..","#...#.#.","#...####","#..#...#","#.###..#","#..#...#","#......#","########"],"import":["....#....","....#....","....#....","..#####..","...###...","....#....","#.......#","#.......#","#########"],"export":["....#....","...###...","..#####..","....#....","....#....","....#....","#.......#","#.......#","#########"],"pencil":["......##.",".....#..#","....#..#.","...#..#..","..#..#...",".#..#....","##.#.....","###......","........."],"copy":["...######","...#....#","######..#","#....#..#","#....#..#","#....####","#....#...","#....#...","######..."],"trash":["...###...","#########",".#.....#.",".#.#.#.#.",".#.#.#.#.",".#.#.#.#.",".#.#.#.#.",".#.....#.",".#######."],"invert":["..#####..",".#..####.","#...#####","#...#####","#...#####","#...#####","#...#####",".#..####.","..#####.."],"play":["##.......","####.....","######...","########.","#########","########.","######...","####.....","##......."],"fold":["#########",".........","....#....","...###...","..#####..",".........","..#####..","...###...","....#...."],"plus":["....#....","....#....","....#....","....#....","#########","....#....","....#....","....#....","....#...."]};
 // iconos de las familias del desplegable de presets (9 × 9, como los demás)
-Object.assign(ICONS, {"fRecientes": ["..#####..", ".#.....#.", "#...#...#", "#...#...#", "#...###.#", "#.......#", "#.......#", ".#.....#.", "..#####.."], "fFavoritos": [".##...##.", "#########", "#########", "#########", ".#######.", "..#####..", "...###...", "....#....", "........."], "fNube": [".........", "...#.#...", "..#.#.#..", ".#.#.#.#.", "#.#.#.#.#", ".#.#.#.#.", "#.#.#.#.#", ".#.#.#.#.", "........."], "fMesa": [".#.....#.", "..#...#..", "#########", "#.......#", "#.#####.#", "#.......#", "#.#####.#", "#.......#", "#########"], "fMesa2": ["#########", "#.......#", "#..###..#", "#....#..#", "#..###..#", "#..#....#", "#..###..#", "#.......#", "#########"], "fVectors": [".........", "#...#...#", "#..#.#..#", ".#.#.#.#.", ".#.#.#.#.", "..#...#..", "..#...#..", ".........", "........."], "fCuerpo": ["...###...", "...###...", "....#....", ".#######.", "....#....", "....#....", "...#.#...", "..#...#..", ".#.....#."], "fFlor": ["...###...", "..#####..", "##..#..##", "###...###", "##..#..##", "..#####..", "...###...", "....#....", "...###..."], "fEstratos": ["#########", ".........", ".########", ".........", "#######..", ".........", ".########", ".........", "#########"], "fFiesta": [".........", "#...#...#", "##.###.##", "#########", "#########", "#.......#", "#########", ".........", "........."], "fCrecer": [".......##", ".##...###", "###...##.", ".###.##..", "..####...", "....#....", "....#....", "....#....", "..#####.."], "fFisica": ["....#....", "....#....", "...###...", "..#####..", ".#######.", ".#####.#.", ".####..#.", "..#...#..", "...###..."], "fMosaico": ["#.#.#.#.#", ".........", "#.#.#.#.#", ".........", "#.#.#.#.#", ".........", "#.#.#.#.#", ".........", "#.#.#.#.#"], "fFlujo": [".........", ".##...##.", "#..#.#..#", "....#....", ".........", ".##...##.", "#..#.#..#", "....#....", "........."], "fCircuito": [".#.#.#.#.", "#########", ".#.....#.", "##.###.##", ".#.#.#.#.", "##.###.##", ".#.....#.", "#########", ".#.#.#.#."], "fCreate": [".......##", "......###", ".....###.", "....###..", "...###...", "..###....", ".###.....", ".##......", "#........"], "fMundos": ["..#####..", ".#..#..#.", "#..#.#..#", "#########", "#..#.#..#", "#########", "#..#.#..#", ".#..#..#.", "..#####.."], "fEspectro": ["........#", "......#.#", "....#.#.#", "..#.#.#.#", "..#.#.#.#", "#.#.#.#.#", "#.#.#.#.#", "#.#.#.#.#", "#########"], "fSinte": ["#########", "##.#.##.#", "##.#.##.#", "##.#.##.#", "#.#.#.#.#", "#.#.#.#.#", "#.#.#.#.#", "#.#.#.#.#", "#########"], "fP3D": ["...###...", "..#...#..", ".#.....#.", "#...#...#", "#..###..#", "#...#...#", ".#.....#.", "..#...#..", "...###..."], "fQ3": ["#.......#", ".........", "...#.....", "..###..#.", "...#..###", ".......#.", ".#.......", "###......", ".#......."], "fFil": ["#........", ".#....##.", ".#...#..#", "..#.#....", "...#.....", "..#.#....", ".#...#..#", ".#....##.", "#........"], "fLugares": ["....#....", "...###...", "..#####..", ".#######.", "#########", ".#.....#.", ".#.##..#.", ".#.##..#.", ".#######."], "fOtro": ["#########", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#########"]});
+Object.assign(ICONS, {"fRecientes": ["..#####..", ".#.....#.", "#...#...#", "#...#...#", "#...###.#", "#.......#", "#.......#", ".#.....#.", "..#####.."], "fFavoritos": [".##...##.", "#########", "#########", "#########", ".#######.", "..#####..", "...###...", "....#....", "........."], "fNube": [".........", "...#.#...", "..#.#.#..", ".#.#.#.#.", "#.#.#.#.#", ".#.#.#.#.", "#.#.#.#.#", ".#.#.#.#.", "........."], "fMesa": [".#.....#.", "..#...#..", "#########", "#.......#", "#.#####.#", "#.......#", "#.#####.#", "#.......#", "#########"], "fMesa2": ["#########", "#.......#", "#..###..#", "#....#..#", "#..###..#", "#..#....#", "#..###..#", "#.......#", "#########"], "fVectors": [".........", "#...#...#", "#..#.#..#", ".#.#.#.#.", ".#.#.#.#.", "..#...#..", "..#...#..", ".........", "........."], "fMotion": ["#...#...#", ".#.###.#.", "..#####..", "...###...", "#..###..#", ".#.###.#.", "...#.#...", "..##.##..", "#.#...#.#"], "fCuerpo": ["...###...", "...###...", "....#....", ".#######.", "....#....", "....#....", "...#.#...", "..#...#..", ".#.....#."], "fFlor": ["...###...", "..#####..", "##..#..##", "###...###", "##..#..##", "..#####..", "...###...", "....#....", "...###..."], "fEstratos": ["#########", ".........", ".########", ".........", "#######..", ".........", ".########", ".........", "#########"], "fFiesta": [".........", "#...#...#", "##.###.##", "#########", "#########", "#.......#", "#########", ".........", "........."], "fCrecer": [".......##", ".##...###", "###...##.", ".###.##..", "..####...", "....#....", "....#....", "....#....", "..#####.."], "fFisica": ["....#....", "....#....", "...###...", "..#####..", ".#######.", ".#####.#.", ".####..#.", "..#...#..", "...###..."], "fMosaico": ["#.#.#.#.#", ".........", "#.#.#.#.#", ".........", "#.#.#.#.#", ".........", "#.#.#.#.#", ".........", "#.#.#.#.#"], "fFlujo": [".........", ".##...##.", "#..#.#..#", "....#....", ".........", ".##...##.", "#..#.#..#", "....#....", "........."], "fCircuito": [".#.#.#.#.", "#########", ".#.....#.", "##.###.##", ".#.#.#.#.", "##.###.##", ".#.....#.", "#########", ".#.#.#.#."], "fCreate": [".......##", "......###", ".....###.", "....###..", "...###...", "..###....", ".###.....", ".##......", "#........"], "fMundos": ["..#####..", ".#..#..#.", "#..#.#..#", "#########", "#..#.#..#", "#########", "#..#.#..#", ".#..#..#.", "..#####.."], "fEspectro": ["........#", "......#.#", "....#.#.#", "..#.#.#.#", "..#.#.#.#", "#.#.#.#.#", "#.#.#.#.#", "#.#.#.#.#", "#########"], "fSinte": ["#########", "##.#.##.#", "##.#.##.#", "##.#.##.#", "#.#.#.#.#", "#.#.#.#.#", "#.#.#.#.#", "#.#.#.#.#", "#########"], "fP3D": ["...###...", "..#...#..", ".#.....#.", "#...#...#", "#..###..#", "#...#...#", ".#.....#.", "..#...#..", "...###..."], "fQ3": ["#.......#", ".........", "...#.....", "..###..#.", "...#..###", ".......#.", ".#.......", "###......", ".#......."], "fFil": ["#........", ".#....##.", ".#...#..#", "..#.#....", "...#.....", "..#.#....", ".#...#..#", ".#....##.", "#........"], "fLugares": ["....#....", "...###...", "..#####..", ".#######.", "#########", ".#.....#.", ".#.##..#.", ".#.##..#.", ".#######."], "fOtro": ["#########", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#########"]});
 function icoSVG(n) { const R = ICONS[n]; if (!R) return ''; let d = '';
   R.forEach((row, y) => { let x = 0; while (x < row.length) { if (row[x] === '#') { let w = 1; while (row[x + w] === '#') w++; d += `M${x} ${y}h${w}v1h-${w}z`; x += w; } else x++; } });
   return `<svg viewBox="0 0 ${R[0].length} ${R.length}" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`; }
 function iconize(root = document) { root.querySelectorAll('[data-ico]').forEach(b => { if (b.dataset.icoDone === b.dataset.ico) return; b.innerHTML = icoSVG(b.dataset.ico); b.dataset.icoDone = b.dataset.ico; if (!b.title && b.getAttribute('aria-label')) b.title = b.getAttribute('aria-label'); }); }
 iconize();
 function rememberTab() { try { for (const b of document.querySelectorAll('.tabs button[data-sec=fx]')) { const pane = $('p-' + b.dataset.tab), el = plistOf(cur); if (pane && el && pane.contains(el)) { tabPre[b.dataset.tab] = cur.name; store.set('tabPre', tabPre); break; } } } catch {} }
-function presetName() { $('pname').textContent = cur.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas|Vector 3D|Partículas3|Manos|Rayos X|Filamentos) · /, '') + (cur.dirty ? ' •' : ''); markFav(); rememberTab(); }
+function presetName() { $('pname').textContent = cur.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas|Vector 3D|Partículas3|Manos|Rayos X|Motion Detect|Filamentos) · /, '') + (cur.dirty ? ' •' : ''); markFav(); rememberTab(); }
 // ---------- favoritos: corazón junto al nombre del efecto abierto ----------
 let favs = store.get('favs', []);
 const HEART_ON = 'M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z';
@@ -284,22 +285,22 @@ const isP3D = p => p.view === 'p3d';
 const isDio = p => p.view === 'dio';
 const isV3 = p => p.view === 'v3d';
 const isQ3 = p => p.view === 'part3';
-const isMn = p => p.view === 'manos', isRx = p => p.view === 'rx';
+const isMn = p => p.view === 'manos', isRx = p => p.view === 'rx', isMd = p => p.view === 'aura' || p.view === 'esfera';
 const isFil = p => p.view === 'fil' || p.view === 'techo', isTec = p => p.view === 'techo';
 const isMesa = p => !!p.mesa && !(p.view || '').startsWith('ar-') && !isVec(p);
-const FAMS = ['Nube 3D', 'Mesa', 'Mesa 2', 'Vectors', 'Cuerpo', 'Flor 3D', 'Estratos', 'Long Movie', 'Cara 3D', 'Crecer', 'Rostro 3D', 'Física', 'Mosaico LED', 'Flujo de color', 'Circuito', 'Create', 'Mundos', 'Espectro', 'Sintetizador', 'Partículas 3D', 'Vector 3D', 'Partículas3', 'Manos', 'Rayos X', 'Filamentos', 'Lugares'];
-function famOf(p) { return isRx(p) ? 'Rayos X' : isQ3(p) ? 'Partículas3' : isMn(p) ? 'Manos' : isFil(p) ? 'Filamentos' : isV3(p) ? 'Vector 3D' : isDio(p) ? 'Lugares' : isP3D(p) ? 'Partículas 3D' : isSynth(p) ? 'Sintetizador' : isSpectro(p) ? 'Espectro' : isCreate(p) ? 'Create' : isWorld(p) ? 'Mundos' : isCirc(p) ? 'Circuito' : isLong(p) ? 'Long Movie' : isHead(p) ? 'Cara 3D' : isGrow(p) ? 'Crecer' : isFace(p) ? 'Rostro 3D' : isPhys(p) ? 'Física' : isMosaic(p) ? 'Mosaico LED' : isCflow(p) ? 'Flujo de color' : isStrata(p) ? 'Estratos' : isFlor(p) ? 'Flor 3D' : isBody(p) ? 'Cuerpo' : isM2(p) ? 'Mesa 2' : isVec(p) ? 'Vectors' : isMesa(p) ? 'Mesa' : 'Nube 3D'; }
+const FAMS = ['Motion Detect', 'Nube 3D', 'Mesa', 'Mesa 2', 'Vectors', 'Cuerpo', 'Flor 3D', 'Estratos', 'Long Movie', 'Cara 3D', 'Crecer', 'Rostro 3D', 'Física', 'Mosaico LED', 'Flujo de color', 'Circuito', 'Create', 'Mundos', 'Espectro', 'Sintetizador', 'Partículas 3D', 'Vector 3D', 'Partículas3', 'Manos', 'Rayos X', 'Filamentos', 'Lugares'];
+function famOf(p) { return isMd(p) ? 'Motion Detect' : isRx(p) ? 'Rayos X' : isQ3(p) ? 'Partículas3' : isMn(p) ? 'Manos' : isFil(p) ? 'Filamentos' : isV3(p) ? 'Vector 3D' : isDio(p) ? 'Lugares' : isP3D(p) ? 'Partículas 3D' : isSynth(p) ? 'Sintetizador' : isSpectro(p) ? 'Espectro' : isCreate(p) ? 'Create' : isWorld(p) ? 'Mundos' : isCirc(p) ? 'Circuito' : isLong(p) ? 'Long Movie' : isHead(p) ? 'Cara 3D' : isGrow(p) ? 'Crecer' : isFace(p) ? 'Rostro 3D' : isPhys(p) ? 'Física' : isMosaic(p) ? 'Mosaico LED' : isCflow(p) ? 'Flujo de color' : isStrata(p) ? 'Estratos' : isFlor(p) ? 'Flor 3D' : isBody(p) ? 'Cuerpo' : isM2(p) ? 'Mesa 2' : isVec(p) ? 'Vectors' : isMesa(p) ? 'Mesa' : 'Nube 3D'; }
 function thumbOf(p) { return liveThumbs[p.name] || (p.factory && !(p.view || '').startsWith('ar-') ? 'thumbs/' + slug(p.name) + '.webp' : ''); }
-function plistOf(p) { return isRx(p) ? $('rxplist') : isQ3(p) ? $('q3plist') : isMn(p) ? $('mnplist') : isFil(p) ? $('filplist') : isV3(p) ? $('v3plist') : isDio(p) ? $('dioplist') : isP3D(p) ? $('p3plist') : isSynth(p) ? $('syplist') : isSpectro(p) ? $('sxplist') : isCreate(p) ? $('cplist') : isWorld(p) ? $('wplist') : isCirc(p) ? $('crplist') : isLong(p) ? $('lmplist') : isHead(p) ? $('hdplist') : isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist'); }
+function plistOf(p) { return isMd(p) ? $('mdplist') : isRx(p) ? $('rxplist') : isQ3(p) ? $('q3plist') : isMn(p) ? $('mnplist') : isFil(p) ? $('filplist') : isV3(p) ? $('v3plist') : isDio(p) ? $('dioplist') : isP3D(p) ? $('p3plist') : isSynth(p) ? $('syplist') : isSpectro(p) ? $('sxplist') : isCreate(p) ? $('cplist') : isWorld(p) ? $('wplist') : isCirc(p) ? $('crplist') : isLong(p) ? $('lmplist') : isHead(p) ? $('hdplist') : isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist'); }
 function renderPresetList() {
-  const list = all(), favCards = [], lib = {}; $('favlist').innerHTML = ''; $('v3plist').innerHTML = ''; $('q3plist').innerHTML = ''; $('mnplist').innerHTML = ''; $('rxplist').innerHTML = ''; $('filplist').innerHTML = ''; $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = ''; $('grplist').innerHTML = ''; $('hdplist').innerHTML = ''; $('lmplist').innerHTML = ''; $('crplist').innerHTML = ''; $('wplist').innerHTML = ''; $('sxplist').innerHTML = ''; $('dioplist').innerHTML = '';
+  const list = all(), favCards = [], lib = {}; $('favlist').innerHTML = ''; $('v3plist').innerHTML = ''; $('q3plist').innerHTML = ''; $('mnplist').innerHTML = ''; $('rxplist').innerHTML = ''; $('mdplist').innerHTML = ''; $('filplist').innerHTML = ''; $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = ''; $('grplist').innerHTML = ''; $('hdplist').innerHTML = ''; $('lmplist').innerHTML = ''; $('crplist').innerHTML = ''; $('wplist').innerHTML = ''; $('sxplist').innerHTML = ''; $('dioplist').innerHTML = '';
   list.forEach((p, i) => {
     if (p.oculto) return;   // variante de otro preset: se elige en su fila «Variante»
     const b = document.createElement('button'); b.className = 'tcard' + (i === curIdx || (cur.grupo && p.grupo === cur.grupo) ? ' on' : ''); b.setAttribute('aria-label', p.name);
     const th = thumbOf(p);
     if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.onerror = () => im.remove(); b.appendChild(im); }
     else { const s = document.createElement('div'); s.className = 'tsw'; p.palette.forEach(c => { const x = document.createElement('b'); x.style.background = c; s.appendChild(x); }); b.appendChild(s); }
-    const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas|Vector 3D|Partículas3|Manos|Rayos X|Filamentos) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
+    const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas|Vector 3D|Partículas3|Manos|Rayos X|Motion Detect|Filamentos) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
     if (isFav(p.name)) b.classList.add('isfav');
     b.onclick = () => selectPreset(i);
     if (isFav(p.name)) { const f = b.cloneNode(true); f.onclick = () => selectPreset(i); favCards[favs.indexOf(p.name)] = f; }
@@ -337,12 +338,12 @@ function moshPon(k) { cur[k] = (cur[k] || 0) > 0.004 ? 0 : Math.max(0.15, moshUl
 // Miniaturas grandes y fijas en 3 columnas; arriba, chips: Recientes, Favoritos y cada familia. Un toque cambia el preset de la capa que
 // se está editando; mantener el dedo añade ese preset como capa nueva encima. Familias tal como las ve el usuario (famUI): los
 // esqueletos y juegos van en «Fiesta», Rostro 3D y Manos dentro de Cara 3D, Vector 3D dentro de Vectors.
-const FAM_ICO = { Recientes: 'fRecientes', Favoritos: 'fFavoritos', 'Nube 3D': 'fNube', Mesa: 'fMesa', 'Mesa 2': 'fMesa2', Vectors: 'fVectors', Cuerpo: 'fCuerpo', 'Flor 3D': 'fFlor',
+const FAM_ICO = { Recientes: 'fRecientes', Favoritos: 'fFavoritos', 'Nube 3D': 'fNube', Mesa: 'fMesa', 'Mesa 2': 'fMesa2', Vectors: 'fVectors', 'Motion Detect': 'fMotion', Cuerpo: 'fCuerpo', 'Flor 3D': 'fFlor',
   Estratos: 'fEstratos', 'Long Movie': 'long', 'Cara 3D': 'head', Fiesta: 'fFiesta', Crecer: 'fCrecer', 'Física': 'fFisica', 'Mosaico LED': 'fMosaico', 'Flujo de color': 'fFlujo',
   Circuito: 'fCircuito', Create: 'fCreate', Mundos: 'fMundos', Espectro: 'fEspectro', Sintetizador: 'fSinte', 'Partículas 3D': 'fP3D', 'Partículas3': 'fQ3', Filamentos: 'fFil', Lugares: 'fLugares' };
 const FAMS_UI = FAMS.flatMap(f => f === 'Cara 3D' ? ['Cara 3D', 'Fiesta'] : f === 'Rostro 3D' || f === 'Manos' || f === 'Rayos X' || f === 'Vector 3D' ? [] : [f]);
 function famUI(p) { if (isSkel(p)) return 'Fiesta'; const f = famOf(p); return f === 'Rostro 3D' || f === 'Manos' || f === 'Rayos X' ? 'Cara 3D' : f === 'Vector 3D' ? 'Vectors' : f; }
-const shortName = p => p.name.replace(/^(Nube|Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas|Vector 3D|Partículas3|Manos|Rayos X|Filamentos|Lugares) · /, '') + (p.factory ? '' : ' ★');
+const shortName = p => p.name.replace(/^(Nube|Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas|Vector 3D|Partículas3|Manos|Rayos X|Motion Detect|Filamentos|Lugares) · /, '') + (p.factory ? '' : ' ★');
 let recientes = store.get('recientes', []), dropFam = null, dropMode = null;
 function notaReciente(name) { recientes = [name, ...recientes.filter(n => n !== name)].slice(0, 12); store.set('recientes', recientes); }
 function dropGroups() { const list = all(), G = new Map();
@@ -1224,7 +1225,7 @@ function syncKnobs() {
 let skT = 0; function syncSoon(ms = 120) { clearTimeout(skT); skT = setTimeout(() => { try { syncKnobs(); } catch (e) { console.warn('Mandos', e); } }, ms); }
 $('sheet').addEventListener('pointerup', () => syncSoon()); $('sheet').addEventListener('click', () => syncSoon()); $('sheet').addEventListener('change', () => syncSoon());
 // ---------- Manos en directo ----------
-buildKnobs('mnknobs', MN_PARAMS); buildKnobs('rxknobs', RX_PARAMS);
+buildKnobs('mnknobs', MN_PARAMS); buildKnobs('rxknobs', RX_PARAMS); buildKnobs('mdknobs', MD_PARAMS);
 function markRx() { if (!isRx(cur)) return; const r = (RM || R) && (RM || R).rx; $('rxstatus').textContent = r ? r.status() : 'Cargando…'; }
 setInterval(() => { if (isRx(cur) && !$('sheet').classList.contains('closed')) markRx(); }, 1000);
 MN_STYLES.forEach((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.dataset.v = i; b.onclick = () => { cur.mnStyle = i; markMn(); dirty(); }; $('mnstyles').appendChild(b); });
@@ -1488,11 +1489,11 @@ function famParams(p = cur) { return famAll(p).filter(q => !MOD_SKIP.has(q.k) &&
 const MESA_K = new Set(MESA_PARAMS.map(q => q.k)); activosDef(DEFAULTS);
 function famAll(p = cur) { const f = famOf(p); let L = { 'Nube 3D': CLOUD_PARAMS, 'Mesa': MESA_PARAMS, 'Mesa 2': MESA2_PARAMS, 'Vectors': VEC_PARAMS, 'Cuerpo': BODY_PARAMS, 'Flor 3D': FLOWER_PARAMS,
     'Estratos': STRATA_PARAMS, 'Long Movie': LONG_PARAMS, 'Cara 3D': HEAD_PARAMS, 'Crecer': GROW_PARAMS, 'Rostro 3D': FACE_PARAMS, 'Física': PHYS_PARAMS.filter(q => !q.m || q.m === (p.phMode || 'memb')),
-    'Mosaico LED': MOSAIC_PARAMS, 'Flujo de color': CFLOW_PARAMS, 'Circuito': CIRC_PARAMS, 'Mundos': WORLD_PARAMS, 'Create': CREATE_PARAMS.concat(WORLD_PARAMS), 'Espectro': SPECTRO_PARAMS, 'Sintetizador': SYN_PARAMS, 'Partículas 3D': P3D_PARAMS, 'Lugares': DIO_PARAMS, 'Vector 3D': V3_PARAMS, 'Partículas3': Q3_PARAMS, 'Manos': MN_PARAMS, 'Rayos X': RX_PARAMS, 'Filamentos': FL_PARAMS }[f] || PARAMS; if (isSkel(p)) L = SKEL_PARAMS; if (isTec(p)) L = TT_PARAMS; if (p.view === 'rings') L = RING_PARAMS.concat(MESA_PARAMS); if (p.view === 'head' && p.hdFx === 'mesh') L = MESH_PARAMS.concat(L); if (p.view === 'head' && p.hdFx === 'coche') L = RIDE_PARAMS;
+    'Mosaico LED': MOSAIC_PARAMS, 'Flujo de color': CFLOW_PARAMS, 'Circuito': CIRC_PARAMS, 'Mundos': WORLD_PARAMS, 'Create': CREATE_PARAMS.concat(WORLD_PARAMS), 'Espectro': SPECTRO_PARAMS, 'Sintetizador': SYN_PARAMS, 'Partículas 3D': P3D_PARAMS, 'Lugares': DIO_PARAMS, 'Vector 3D': V3_PARAMS, 'Partículas3': Q3_PARAMS, 'Manos': MN_PARAMS, 'Rayos X': RX_PARAMS, 'Motion Detect': MD_PARAMS, 'Filamentos': FL_PARAMS }[f] || PARAMS; if (isSkel(p)) L = SKEL_PARAMS; if (isTec(p)) L = TT_PARAMS; if (p.view === 'rings') L = RING_PARAMS.concat(MESA_PARAMS); if (p.view === 'head' && p.hdFx === 'mesh') L = MESH_PARAMS.concat(L); if (p.view === 'head' && p.hdFx === 'coche') L = RIDE_PARAMS;
   if (p.view === 'long') L = L.filter(q => !q.fx || q.fx.includes(Math.round(p.lmFx || 0)));
   if (p.view === 'v3d') L = L.filter(q => !q.st || q.st.includes(Math.round(p.v3Style || 0)));
   return L.filter(q => q && q.min != null && q.max != null); }
-for (const L of [MOSH_PARAMS, Q3_PARAMS, RX_PARAMS, MN_PARAMS, TT_PARAMS, FL_PARAMS, V3_PARAMS, MESH_PARAMS, RING_PARAMS, DIO_PARAMS, PARAMS, CLOUD_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, LONG_PARAMS, HEAD_PARAMS, GROW_PARAMS, FACE_PARAMS, PHYS_PARAMS, MOSAIC_PARAMS, CFLOW_PARAMS, CIRC_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, P3D_PARAMS, SKEL_PARAMS])
+for (const L of [MOSH_PARAMS, Q3_PARAMS, MD_PARAMS, RX_PARAMS, MN_PARAMS, TT_PARAMS, FL_PARAMS, V3_PARAMS, MESH_PARAMS, RING_PARAMS, DIO_PARAMS, PARAMS, CLOUD_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, LONG_PARAMS, HEAD_PARAMS, GROW_PARAMS, FACE_PARAMS, PHYS_PARAMS, MOSAIC_PARAMS, CFLOW_PARAMS, CIRC_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, P3D_PARAMS, SKEL_PARAMS])
   for (const q of L || []) if (q && q.min != null && q.max != null && !MOD_INFO.has(q.k)) MOD_INFO.set(q.k, { r: (q.max - q.min) * 0.5, min: q.min, max: q.max, d: q.d, l: q.l });
 function modTargets() { const own = famParams(), ownK = new Set(own.map(q => q.k));
   const img = MOD_IMG.filter(k => !ownK.has(k)).map(k => { const T = TARGETS.find(t => t.k === k); const I = MOD_INFO.get(k); return { k, l: (T || I || { l: k }).l }; });
@@ -1616,20 +1617,21 @@ const MODS = { proy: ['p-projects'], audio: ['p-audio'], salida: ['p-salida'], a
 const famPane = () => 'p-' + (FXTAB[famOf(cur)] || 'cloud');
 let curSec = null, lastFamPane = null; const secScroll = {};
 function paneIds(sec) { if (sec === 'fx') return [...paneIds('pre'), ...paneIds('aj')];   // todo lo del efecto (Preset y Ajustes)
-  return sec === 'pre' ? [famPane()] : sec === 'aj' ? ['p-mosh', ...(cur.view === 'rings' ? ['p-rings'] : []), 'p-params', ...(pfxHere() ? ['p-pfx'] : []), 'p-music', 'p-bake'] : sec === 'src' ? ['p-src2', 'p-source'] : MODS[sec] || []; }
+  return sec === 'pre' ? [famPane()] : sec === 'aj' ? ['p-mosh', ...(cur.view === 'rings' ? ['p-rings'] : []), 'p-params', ...(pfxHere() ? ['p-pfx'] : []), 'p-music', 'p-bake'] : sec === 'src' ? ['p-src2', 'p-source'] : sec === 'md' ? ['p-md'] : MODS[sec] || []; }
 function showSec(sec, boot) {
   if (curSec) secScroll[curSec] = sheetBody.scrollTop;
-  if (!['src', 'pre', 'aj', ...Object.keys(MODS)].includes(sec)) sec = 'aj';
+  if (!['src', 'pre', 'aj', 'md', ...Object.keys(MODS)].includes(sec)) sec = 'aj';
   curSec = sec; store.set('lrSec', sec); closeDD(); $('smenulist').hidden = true; $('smenu').classList.toggle('on', !!MODS[sec]);
   document.querySelectorAll('.secs button[data-sec], .smenu button').forEach(x => { x.classList.toggle('on', x.dataset.sec === sec); x.setAttribute('aria-selected', x.dataset.sec === sec); });
   const ids = paneIds(sec); document.querySelectorAll('#sheet .pane').forEach(p => p.classList.toggle('on', ids.includes(p.id)));
   if (sec === 'proy') renderProjects();
+  if (sec === 'md' && !boot) md?.pinta();
   if (sec === 'src' && !boot) renderSrc2();   // al arrancar se pinta al final del módulo: necesita las capas, que se crean más abajo
   if (sec === 'pre' || sec === 'aj') { if (sec === 'aj') buildMods(); lastFamPane = sec + famPane() + (cur.view === 'rings' ? '+r' : '') + (pfxHere() ? '+p' : ''); if (cur.view === 'synth' && sec === 'pre') setTimeout(() => { try { drawPad(); } catch {} }, 60); }
   sheetBody.scrollTop = secScroll[sec] || 0;
 }
 // al cambiar de preset (desde arriba o con gestos) el módulo Efecto enseña el efecto nuevo
-function syncFxPane() { if (curSec === 'src') { try { renderSrc2(); } catch {} return; } if (curSec !== 'pre' && curSec !== 'aj') return; const id = curSec + famPane() + (cur.view === 'rings' ? '+r' : '') + (pfxHere() ? '+p' : ''); if (id === lastFamPane) return; lastFamPane = id; closeDD();
+function syncFxPane() { if (curSec === 'md') { md?.pinta(); return; } if (curSec === 'src') { try { renderSrc2(); } catch {} return; } if (curSec !== 'pre' && curSec !== 'aj') return; const id = curSec + famPane() + (cur.view === 'rings' ? '+r' : '') + (pfxHere() ? '+p' : ''); if (id === lastFamPane) return; lastFamPane = id; closeDD();
   const ids = paneIds(curSec); document.querySelectorAll('#sheet .pane').forEach(p => p.classList.toggle('on', ids.includes(p.id))); sheetBody.scrollTop = 0;
   if (cur.view === 'synth') setTimeout(() => { try { drawPad(); } catch {} }, 60); }
 function openTab(tab) { if (tab === 'layers') { lpOpen(true); return; }
@@ -1689,13 +1691,19 @@ let idleT; function poke() { document.body.classList.remove('hidden'); clearTime
 
 // ---------- gestos táctiles sobre la imagen ----------
 const ALLP = {};
-for (const L of [MOSH_PARAMS, Q3_PARAMS, RX_PARAMS, MN_PARAMS, TT_PARAMS, FL_PARAMS, V3_PARAMS, MESH_PARAMS, RING_PARAMS, DIO_PARAMS, P3D_PARAMS, SKEL_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, CIRC_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
+for (const L of [MOSH_PARAMS, Q3_PARAMS, MD_PARAMS, RX_PARAMS, MN_PARAMS, TT_PARAMS, FL_PARAMS, V3_PARAMS, MESH_PARAMS, RING_PARAMS, DIO_PARAMS, P3D_PARAMS, SKEL_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, CIRC_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
   for (const p of L) if (!ALLP[p.k]) ALLP[p.k] = { ...p, d: p.d ?? DEFAULTS[p.k] };
 ALLP.tbar = { k: 'tbar', l: 'T-BAR', min: 0, max: 1, d: 1 }; ALLP.m2t = { k: 'm2t', l: 'T-BAR', min: 0, max: 1, d: 0 };
 let gestOn = store.get('gestures', true);
 const gs = { slot: null, base: 0, seekT: 0 };
 const vidMode = () => lm.player && lm.M && (cur.view === 'long' || lm.src) ? 'montage' : srcKind === 'file' && !image && video.src && !lm.src ? 'file' : null;
-const curSpec = () => gestureSpec(isSkel(cur) ? 'Esqueletos' : famOf(cur), cur, vidMode());
+// Motion Detect: la pestaña y el motor (motion-ui.js y motion.js)
+var md = montaMotion({ $, store, slug, toast, cur: () => cur, dirty, info: k => ALLP[k], mandos: () => modTargets(), curSpec: () => curSpec(), hay: () => hasSource, src: () => hasSource ? (image || video) : null, camara: () => startCamera(camFacing || 'environment'), dope: () => dirPulsa(),
+  presets: () => all().filter(isMd).map(p => p.name), elige: n => selectPreset(all().findIndex(p => p.name === n)), salta: d => { const f = famOf(cur), L = all(), n = L.length; let i = curIdx; do i = (i + d + n) % n; while (famOf(L[i]) !== f && i !== curIdx); selectPreset(i); },
+  vistas: () => typeof layers === 'undefined' || !layers ? [cur.view] : [cur.view, ...layers.filter(L => L.visible !== false && !L.removed).map(L => L.kind === 'main' ? mainCur().view : L.ctx && L.ctx.cur && L.ctx.cur.view)], visible: () => curSec === 'md' && !$('sheet').classList.contains('closed'), aviso: (a, b) => ghud(a || 'Gesto', b || '') });
+const GEN_G = new Set(['contrast', 'saturation', 'bloom', 'kaleido', 'barreV', 'black', 'hue', 'crLo']);   // valen en cualquier familia
+const specOf = p => { const L = new Set(famAll(p).map(q => q.k)); return gestureSpec(isSkel(p) ? 'Esqueletos' : famOf(p), p, p === cur ? vidMode() : null, k => !!ALLP[k] && (L.has(k) || GEN_G.has(k)) && activa(k, p, MESA_K)); };
+let specC = null; const curSpec = () => { const t = performance.now(), v = vidMode(); if (!specC || specC.p !== cur || specC.v !== v || t - specC.t > 400) specC = { p: cur, v, t, s: specOf(cur) }; return specC.s; };
 const gval = k => cur[k] ?? ALLP[k]?.d ?? 0;
 function syncParam(k) {
   const v = cur[k], p = ALLP[k]; if (knobUI[k]) drawKnob(k);
@@ -1712,8 +1720,8 @@ function ghud(label, value, f) {
 function showParam(k) { const p = ALLP[k]; ghud(p.l, kfmt(p, cur[k]), (cur[k] - p.min) / (p.max - p.min)); }
 function gApply(slot, g, d) {
   const p = ALLP[slot.k], span = p.max - p.min, sg = slot.inv ? -1 : 1, b = gs.base; let v;
-  if (g === 'r3') v = b + d * 180 / Math.PI * 1.25;
-  else if (g === 'r2') v = b + d / Math.PI * span * 0.9;                                       // media vuelta de muñeca ≈ todo el recorrido                                        // media vuelta de muñeca ≈ media vuelta de color
+  if ((g === 'r2' || g === 'r3') && slot.k === 'hue') v = b + d * 180 / Math.PI * 1.25;   // girar los dedos = girar el color (un grado por grado)
+  else if (g === 'r2' || g === 'r3') v = b + d / Math.PI * span * 0.9;                                       // media vuelta de muñeca ≈ todo el recorrido                                        // media vuelta de muñeca ≈ media vuelta de color
   else if (g[0] === 'p') v = slot.mul ? (slot.inv ? b / d : b * d) : b + Math.log2(d) * span * 0.6 * sg;
   else if (slot.st) v = b + Math.trunc(d / slot.st) * sg;                                  // a saltos (escenas)
   else v = b + d * span * (g[1] === '1' && g[0] === 'v' ? 1.1 : 1) * sg;
@@ -1736,13 +1744,13 @@ function playPause() {
 }
 function resetGestures() {
   const orig = all()[curIdx] || {}, sp = curSpec();
-  for (const g of ['v1', 'h1', 'p2', 'p3', 'v2', 'h2', 'r2', 'r3']) { const k = sp[g] && sp[g].k; if (!k) continue; cur[k] = orig[k] ?? ALLP[k]?.d ?? cur[k]; syncParam(k); }
+  for (const g of ['v1', 'h1', 'p2', 'p3', 'v2', 'h2', 'v3', 'r2', 'r3']) { const k = sp[g] && sp[g].k; if (!k) continue; cur[k] = orig[k] ?? ALLP[k]?.d ?? cur[k]; syncParam(k); }
   dirty(); ghud('Gestos', 'Valores del preset');
 }
 // leyenda: qué hace cada gesto en el preset abierto (panel y al mantener pulsado)
 function gestRows() {
   const sp = curSpec(), N = GESTURE_NAMES, lab = s => s.act === 'scrub' ? 'Rebobinar / avanzar' : ALLP[s.k]?.l || s.k;
-  let rows = ['xy1', 'v1', 'h1', 'p2', 'p3', 'v2', 'h2', 'r2', 'r3'].filter(g => sp[g]).map(g => [N[g], sp[g].act === 'mix' ? 'Mezclador de las 4 esquinas (A·B·C·D)' : sp[g].act === 'p3' ? 'Atraer o repeler las partículas' : lab(sp[g])]);
+  let rows = ['xy1', 'v1', 'h1', 'v2', 'h2', 'v3', 'r2', 'p2', 'p3', 'r3'].filter(g => sp[g]).map(g => [N[g], sp[g].act === 'mix' ? 'Mezclador de las 4 esquinas (A·B·C·D)' : sp[g].act === 'p3' ? 'Atraer o repeler las partículas' : sp[g].act === 'cam' ? 'Girar la cámara' : lab(sp[g])]);
   if (typeof snapOn !== 'undefined' && snapOn) { const sel = snapList().find(q => q.k === snapSel[snapFam()]), free = rows.find(r => r[0] === N.xy1);
     rows = [['1 dedo ↕', 'Menú: elegir el ajuste'], ['1 dedo ↔', 'Cambiar ' + (sel ? '«' + sel.l + '»' : 'el ajuste elegido')]].concat(free ? [['Mantener y arrastrar', free[1]]] : [], rows.filter(r => r[0] !== N.xy1 && r[0] !== N.v1 && r[0] !== N.h1)); }
   if (typeof ltOn !== 'undefined' && ltOn && ltList().length >= 2) rows.unshift(['Tocar una capa', 'Elegirla · arrastrar: moverla · dos dedos: girarla y cambiar su tamaño'], ['Capa elegida', 'Arriba y abajo en el fondo: opacidad · doble toque: a su sitio · mantener: modo de fusión · tocar el fondo: soltarla']);
@@ -1753,7 +1761,7 @@ function renderGestList() {
   const html = gestRows().map(([g, l]) => `<div><b>${g}</b><span>${l}</span></div>`).join('');
   $('gestlist').innerHTML = html; $('glegend').innerHTML = `<h4>${cur.name}</h4>` + html; $('gestchk').checked = gestOn;
 }
-window.__dir = dir; window.__R = () => R; window.__g = { ff: cv => fullFace(cv), cur: () => cur, spec: () => curSpec(), sel: i => selectPreset(i), names: () => all().map(p => p.name), vid: () => ({ t: video.currentTime, paused: video.paused }), gest: () => gest, R: () => R,
+window.__dir = dir; window.__R = () => R; window.__g = { ff: cv => fullFace(cv), cur: () => cur, spec: () => curSpec(), specs: () => all().map(p => { const s = specOf(p); return [p.name, isSkel(p) ? 'Esqueletos' : famOf(p), Object.fromEntries(Object.entries(s).map(([g, x]) => [g, typeof x === 'string' ? x : x.k || x.act]))]; }), sel: i => selectPreset(i), names: () => all().map(p => p.name), vid: () => ({ t: video.currentTime, paused: video.paused }), gest: () => gest, R: () => R,
   wAdd: async (kind, url) => { const b = await (await fetch(url)).blob(); await addWorldItem(kind, await fileCanvas(b)); return wItems.map(i => [i.type, i.sub || i.cat, i.name]); }, wItems: () => wItems };   // para las pruebas automáticas
 $('gestchk').onchange = () => { gestOn = $('gestchk').checked; store.set('gestures', gestOn); };
 // mezclador sobre la imagen: ligero mientras se arrastra (solo los valores), y al soltar se refresca el panel
@@ -1793,6 +1801,7 @@ const gest = new Gestures(canvas, ev => {
     if ((g === 'v1' || g === 'h1') && cur.view === 'cflow' && cur.cfFinger) { gs.slot = null; return; }   // pintando con el dedo
     if (s.act === 'scrub') { const vm = vidMode(); gs.base = vm === 'montage' ? lm.player.lastTau : video.currentTime; scrub(0); return; }
     if (s.act === 'mix') { gs.base = { ...syPad }; mixHud(); return; }
+    if (s.act === 'cam') { gs.base = [gval(s.x), gval(s.y)]; return; }
     if (s.act === 'p3') { const r = gest.el.getBoundingClientRect(); gs.base = { x: (gest.b.cx - r.left) / r.width, y: (gest.b.cy - r.top) / r.height }; Object.assign(p3T, gs.base, { on: true }); return; }
     if (s.k === 'fxScene' && cur.hdFx && R && R.head && R.head.fx) { cur.fxScene = R.head.fx.lastSP = R.head.fx.sc; }   // las escenas siguen desde la que se ve
     gs.base = gval(s.k); showParam(s.k); return;
@@ -1801,18 +1810,18 @@ const gest = new Gestures(canvas, ev => {
   const s = gs.slot; if (!s) return;
   if (s.act === 'scrub') { scrub(ev.d, ev.type === 'end'); return; }
   if (s.act === 'p3') { if (ev.type === 'end') { gs.slot = null; p3T.on = false; return; } p3T.x = gs.base.x + ev.d[0]; p3T.y = gs.base.y + ev.d[1]; return; }
+  if (s.act === 'cam') { if (ev.type === 'end') { gs.slot = null; dirty(); return; } [s.x, s.y].forEach((k, i) => { const p = ALLP[k], n = p.max - p.min; let v = gs.base[i] + ev.d[i] * n * (i ? 0.7 : 0.55); if (!i && n >= 300) v = p.min + ((v - p.min) % n + n) % n; cur[k] = Math.max(p.min, Math.min(p.max, v)); syncParam(k); }); ghud('Girar la cámara', Math.round(cur[s.x]) + '° · ' + Math.round(cur[s.y]) + '°', (cur[s.x] - ALLP[s.x].min) / (ALLP[s.x].max - ALLP[s.x].min)); return; }
   if (s.act === 'mix') { if (ev.type === 'end') { gs.slot = null; padMix(); return; } syPad = { x: Math.max(0, Math.min(1, gs.base.x + ev.d[0] * 1.3)), y: Math.max(0, Math.min(1, gs.base.y + ev.d[1] * 1.3)) }; padLive(); mixHud(); return; }
   gApply(s, g, ev.d);
   if (ev.type === 'end') { gs.slot = null; dirty(); }
 });
-gest.free1 = () => gestOn && !snapOn && !!curSpec().xy1;
-gest.freeHold = () => gestOn && snapOn && !!curSpec().xy1;   // con el menú de deslizar, el dedo libre del preset es «mantener y arrastrar»
+gest.freeHold = () => gestOn && !!curSpec().xy1;   // el dedo libre del preset (mezclador, atraer partículas, girar la cámara) es «mantener y arrastrar»
 
 // ---------- menú de deslizar (como Snapseed) ----------
 // Un dedo arriba y abajo: junto al dedo aparece la columna con los ajustes del preset (los mismos del panel, solo los del motor 3D
 // elegido, y al final los de imagen) y se elige uno; a los lados: cambia el valor del elegido, con su nombre y valor arriba.
 // Se recuerda el último ajuste elegido en cada familia. Con los menús ocultos no sale nada en pantalla (los dedos siguen mandando).
-var snapOn = store.get('snapMenu', true);
+var snapOn = store.get('snapMenu2', false);   // desde el 21-dic-2026 apagado de serie: un dedo ↕ = cantidad y ↔ = velocidad
 var snapSel = store.get('snapSel', {}) || {};
 const SNAP_IMG = ['barre', 'black', 'contrast', 'saturation', 'hue', 'temp', 'bloom', 'vignette', 'chroma'];
 const PIMG = Object.fromEntries(PARAMS.filter(q => SNAP_IMG.includes(q.k)).map(q => [q.k, q]));
@@ -1882,7 +1891,7 @@ document.querySelectorAll('.pane').forEach(p => { if (p.id === 'p-head' || p.id 
   if (!c || !c.classList.contains('btns')) return;
   const box = document.createElement('div'); box.className = 'topact'; if (hd && hd.nextElementSibling === c) box.append(hd); box.append(c); p.prepend(box); });
 $('snapchk').checked = snapOn;
-$('snapchk').onchange = () => { snapOn = $('snapchk').checked; store.set('snapMenu', snapOn); renderGestList(); };
+$('snapchk').onchange = () => { snapOn = $('snapchk').checked; store.set('snapMenu2', snapOn); renderGestList(); };
 addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '') || $('dlg').open) return; if (e.key === 'ArrowRight') selectPreset(curIdx + 1); if (e.key === 'ArrowLeft') selectPreset(curIdx - 1); if (e.key === 'h') document.body.classList.toggle('hidden'); });
 
 // ---------- capas (como en Photoshop) ----------
@@ -2640,7 +2649,7 @@ function paramsFor(c, dt) {
   const src = audio.sources;
   const P = applyTriggers(evolve(applyMods({ ...DEFAULTS, ...cur }, cur.mods, src), dt, src), dt, src); P.lv = window.__lv ? window.__lv(performance.now() / 1000) : [src.low, src.mid, src.high, src.kick];   // __lv: música simulada en las pruebas automáticas
   if (cur.view === 'spectro' || cur.view === 'part3') P.spec = audio.bandsN(SX_NB, dt);
-  dirAplica(P); return P; } finally { cur = keep; }
+  dirAplica(P); if (md) md.aplica(P); return P; } finally { cur = keep; }
 }
 function frameP(Q) { Q.fit = FIT; Q.useDetail = false; const fb = focusBand(); Q.focusBand = Array.isArray(fb) ? fb : null;
   if (fb === 'all') { Q.near = 0; Q.far = 0; Q.cut = 0; } else if (Q.focusBand) Q.cut = Math.max(Q.cut || 0, 0.015); return Q; }
@@ -2655,6 +2664,7 @@ function frame(now) {
   const c0 = performance.now();
   try { dirFrame(dt); } catch (e) { if (!window.__dirErr) { window.__dirErr = 1; console.warn('Director', e); } }
   const tv = now / 1000 + dir.reloj;   // reloj de los efectos: el director lo acelera o lo frena sin saltos
+  if (md) try { md.paso(tv); } catch (e) { if (!window.__mdErr) { window.__mdErr = 1; console.warn('Motion Detect', e); } }
   const P0 = tickParams(dt);
   if (!R) return;
   try { segFrame(now); } catch (e) { if (!window.__segErr) { window.__segErr = 1; console.warn('Máscara de personas', e); } }
@@ -2875,7 +2885,7 @@ function ltUndo(msg, back, end) {
   $('lundob').onclick = () => { clearTimeout(U.t); LT.undo = null; b.hidden = true; back(); };
 }
 function syncLayerOp(L) { document.querySelectorAll(`[data-id="${L.id}"] .op input[type=range]`).forEach(i => { i.value = L.opacity; const o = i.parentNode.querySelector('output'); if (o) o.textContent = Math.round(L.opacity * 100) + '%'; }); }
-window.__g.layers = () => layers; window.__g.addLayer = f => addLayerFromFile(f); window.__g.lt = () => LT; window.__g.addFx = (i, f) => makeFxLayer(f ? 'photo' : 'cam-back', f, i).then(L => { layers.unshift(L); renderLayers(); return L.id; }); window.__g.act = () => activeL && activeL.id;
+window.__g.layers = () => layers; window.__g.addLayer = f => addLayerFromFile(f); window.__g.lt = () => LT; window.__g.addFx = (i, f) => makeFxLayer(f ? 'photo' : 'cam-back', f, i).then(L => { layers.unshift(L); renderLayers(); return L.id; }); window.__g.act = () => activeL && activeL.id; window.__g.plist = () => snapList(); window.__g.fam = () => famOf(cur);
 $('ltchk').checked = ltOn;
 $('ltchk').onchange = () => { ltOn = $('ltchk').checked; store.set('layerTouch', ltOn); if (!ltOn) ltSelect(null); };
 

@@ -104,12 +104,14 @@ export class Mosh {
   mips(t) { const gl = this.gl; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.t); gl.generateMipmap(gl.TEXTURE_2D); }
   // dibuja un programa en un destino: los uniformes van por nombre (textura, número o vector)
   pasa(P, dst, o) { const gl = this.gl, u = P.u; gl.useProgram(P.p); let n = 0;
-    for (const k in o) { const l = u[k], v = o[k]; if (!l) continue; if (v && v.t) { gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, v.t); gl.uniform1i(l, n++); } else if (typeof v === 'number') gl.uniform1f(l, v); else if (v.length === 2) gl.uniform2fv(l, v); else gl.uniform4fv(l, v); }
+    for (const k in o) { const l = u[k], v = o[k]; if (!l) continue; if (v && v.t) { gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, v.t); gl.uniform1i(l, n++); } else if (typeof v === 'number') gl.uniform1f(l, v); else if (v.length === 2) gl.uniform2fv(l, v); else if (v.length === 3) gl.uniform3fv(l, v); else gl.uniform4fv(l, v); }
     if (dst) { gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fb); gl.viewport(0, 0, dst.w, dst.h); gl.drawArrays(gl.TRIANGLES, 0, 3); } }
   // sin usar: a los 4 s se devuelve la memoria
   apaga(t) { if (this.t == null) return; if (!this.off) this.off = performance.now(); else if (performance.now() - this.off > 4000) this.suelta(); }
   suelta() { this.libre(this.liq, this.sal, this.vol, this.des, this.med, ...[this.E, this.C].filter(Boolean).map(f => [...f.lum, ...f.py, f.flow])); this.liq = this.sal = this.vol = this.des = this.med = this.E = this.C = null; this.t = null; this.off = 0; }
   flujo(k) { if (this[k]) return this[k]; const gl = this.gl, f = gl.RGBA16F; return this[k] = { lum: [this.tex(this.fw, this.fh, f, true, 4), this.tex(this.fw, this.fh, f, true, 4)], py: LV.map(l => this.tex(Math.max(1, this.fw >> l), Math.max(1, this.fh >> l), f)), flow: this.tex(this.fw, this.fh, f), n: 0 }; }
+  // solo el movimiento de la cámara (lo usa la familia Motion Detect)
+  flujoCam(C, P, W, H) { const R = this.R; this.mide(C, this.prog('lc', FS_LC), { V: { t: R._vidOwner === 'cam' ? R.vidRaw || R.video : R.video }, fit: R.coverFit(W, H), mirror: P.mirror ? 1 : 0 }); }
   mide(F, prog, o) { const sz = [this.fw, this.fh]; F.lum.reverse(); this.pasa(prog, F.lum[0], { ...o, sz }); this.mips(F.lum[0]); if (!F.n++) { this.pasa(prog, F.lum[1], { ...o, sz }); this.mips(F.lum[1]); }
     const K = this.prog('lk', FS_LK); LV.forEach((l, i) => this.pasa(K, F.py[i], { C: F.lum[0], A: F.lum[1], F: F.py[i ? i - 1 : 1], sz: [F.py[i].w, F.py[i].h], lod: l, first: i ? 0 : 1 }));
     this.pasa(this.prog('sm', FS_SM), F.flow, { F: F.py[3], C: F.lum[0], sz }); }

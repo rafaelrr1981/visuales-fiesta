@@ -66,3 +66,12 @@
   pinza (HandLandmarker). El cráneo (`v2/craneo.js` + `v2/craneo.bin`) es la malla «skull» de Babylon.js Assets, CC BY 4.0
   (`third_party/babylon-skull-CC-BY-4.0.txt`), encajada en la cara canónica con `v2/tools/rayosx/convierte.py` (escala 0.315,0.358,0.34 y
   desplazamiento 0,2.0,-3.0). HUD (trazos y textos) dibujado en GL, sin subir lienzos grandes.
+- **Gestos con los dedos (21-dic-2026)** (`gestureSpec` en `v2/gestures.js`): 1 dedo ↕ = cantidad (`COUNT`), 1 dedo ↔ = velocidad (`SPEED`), 2 dedos ↕ y ↔ = los dos
+  mandos que más cambian el aspecto, 3 dedos ↕ = negro, girar 2 dedos = tono, mantener y arrastrar = cámara (`CAMARA`) o el gesto libre del preset. Los de 2 dedos salen
+  de `v2/impacto.js`, generado midiendo imágenes: `tools/gestos/impacto.py` (mide) y `genera.py` (elige). Familia nueva = sus entradas en `COUNT`, `SPEED` y `ASPECTO`.
+  `__g.specs()` lista los gestos de todos los presets. El menú de deslizar viene apagado (`snapMenu2`).
+- **Motion Detect** (pestaña `md` de la hoja y familia propia): `v2/motion.js` (clase `Motion`: cuerpo, manos, silueta, señales 0-1 `SENALES`, gestos `GESTOS`),
+  `v2/motion-ui.js` (rutas señal → mando por preset, `mdRutas`; acciones de cada gesto), `v2/motion-worker.js` (motores en segundo plano) y `v2/motionfx.js` (presets
+  Aura y Esfera, mandos `au*` y `es*`). Tres motores, todos de uso comercial libre: MediaPipe (de serie), RTMO (OpenMMLab, ONNX Runtime Web; sus pesos los baja el
+  navegador de Hugging Face la primera vez y quedan en la caché `visuales2-modelos`) y MoveNet MultiPose (TensorFlow.js). El despliegue pone `v2/lib/pose/` desde npm
+  (ignorado por git). No uses YOLO-Pose de Ultralytics: es AGPL. Si un motor falla, sigue MediaPipe.

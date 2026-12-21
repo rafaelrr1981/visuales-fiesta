@@ -348,6 +348,13 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 .pdicons button.on{background:#ffd23f!important;color:#000;transition:background .15s}
 .pdsec{grid-column:1/-1;margin:8px 0 0;padding:2px 2px 3px;font:700 10px/1.2 var(--px);text-transform:uppercase;letter-spacing:.06em;color:#ffd23f;border-bottom:1px solid rgba(255,210,63,.35)}
 .pdsec:first-child{margin-top:0}
+#mdview{display:block;width:100%;aspect-ratio:16/9;margin:8px 0 6px;background:#04070c}
+#mdbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;margin:4px 0 10px}
+.mdb span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:13px/1.3 var(--tx);color:var(--ink)}.mdb i{display:block;height:4px;background:#ffd23f;transform-origin:left;transform:scaleX(0)}
+#mdpre{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}.mdp{position:relative;display:block!important;width:100%;height:auto!important;padding:0!important;overflow:hidden;text-align:left}.mdp img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}.mdp span{display:block;padding:7px 8px;font:700 10px/1.2 var(--px)}.mdp.on{outline:2px solid #ffd23f}
+.mdg{display:grid;grid-template-columns:1fr minmax(0,1fr);gap:8px;align-items:center;padding:4px 0;font:16px/1.2 var(--tx)}.mdg select{width:100%}
+#mdrut .mod{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px;gap:6px;padding:6px 0;border-bottom:1px dashed #0e3a44}#mdrut .mod>div{grid-column:1/3;grid-row:2;grid-template-columns:1fr 44px!important;align-items:center}#mdrut .mod>button{grid-column:3;grid-row:1/3;align-self:stretch;height:auto}#mdrut select{width:100%;min-width:0}
+#mdmot button{flex:1 1 0;padding-left:4px;padding-right:4px;letter-spacing:.02em}#mdmot button.on{background:var(--acc);color:#000}
 .pdname{margin:0;padding:4px 10px 2px;font:700 9px/1.2 var(--px);text-transform:uppercase;letter-spacing:.06em;color:var(--acc)}
 @media (min-width:700px){.pdicons{flex-wrap:nowrap}}
 </style>
@@ -776,7 +783,7 @@ body.innav .nlayers{display:none}
 
 <div class="sheet ui closed" id="sheet">
   <div class="head">
-    <div class="secs" role="tablist" aria-label="Secciones"><button id="smenu" class="ib" type="button" aria-label="Menú: proyectos, audio, salida y app" aria-haspopup="menu" aria-expanded="false">☰</button><button data-sec="src" type="button">Fuente</button><button data-sec="pre" type="button">Preset</button><button data-sec="aj" type="button">Ajustes</button></div>
+    <div class="secs" role="tablist" aria-label="Secciones"><button id="smenu" class="ib" type="button" aria-label="Menú: proyectos, audio, salida y app" aria-haspopup="menu" aria-expanded="false">☰</button><button data-sec="src" type="button">Fuente</button><button data-sec="pre" type="button">Preset</button><button data-sec="aj" type="button">Ajustes</button><button data-sec="md" type="button">Motion Detect</button></div>
     <div class="smenu" id="smenulist" role="menu" hidden><button data-sec="proy" role="menuitem" type="button">Proyectos</button><button data-sec="audio" role="menuitem" type="button">Audio</button><button data-sec="salida" role="menuitem" type="button">Salida (proyector)</button><button data-sec="app" role="menuitem" type="button">App: gestos, profundidad, rendimiento</button></div>
     <span class="hgap"></span>
     <button class="favbtn" id="fav2" aria-label="Añadir a favoritos" aria-pressed="false"></button><button class="savebtn" id="save2" aria-label="Guardar proyecto"></button>
@@ -784,7 +791,7 @@ body.innav .nlayers{display:none}
   </div>
   <div class="tabs" role="tablist">
     <button class="ib" data-sec="lib" data-tab="projects" data-ico="folder" aria-label="Proyectos"></button><button class="ib" data-sec="lib" data-tab="favs" data-ico="heart" aria-label="Favoritos"></button><button class="ib on" data-sec="lib" data-tab="presets" data-ico="grid" aria-label="Presets"></button>
-    <button data-sec="fx" data-tab="cloud">Nube 3D</button><button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button><button data-sec="fx" data-tab="circ">Circuito</button><button data-sec="fx" data-tab="create">Create</button><button data-sec="fx" data-tab="world">Mundos</button><button data-sec="fx" data-tab="spectro">Espectro</button><button data-sec="fx" data-tab="synth">Sintetizador</button><button data-sec="fx" data-tab="p3d">Partículas 3D</button><button data-sec="fx" data-tab="dio">Lugares</button><button data-sec="fx" data-tab="v3d">Vector 3D</button><button data-sec="fx" data-tab="q3">Partículas3</button><button data-sec="fx" data-tab="mn">Manos</button><button data-sec="fx" data-tab="rx">Rayos X</button><button data-sec="fx" data-tab="fil">Filamentos</button>
+    <button data-sec="fx" data-tab="cloud">Nube 3D</button><button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button><button data-sec="fx" data-tab="circ">Circuito</button><button data-sec="fx" data-tab="create">Create</button><button data-sec="fx" data-tab="world">Mundos</button><button data-sec="fx" data-tab="spectro">Espectro</button><button data-sec="fx" data-tab="synth">Sintetizador</button><button data-sec="fx" data-tab="p3d">Partículas 3D</button><button data-sec="fx" data-tab="dio">Lugares</button><button data-sec="fx" data-tab="v3d">Vector 3D</button><button data-sec="fx" data-tab="q3">Partículas3</button><button data-sec="fx" data-tab="mn">Manos</button><button data-sec="fx" data-tab="rx">Rayos X</button><button data-sec="fx" data-tab="mdfx">Motion Detect</button><button data-sec="fx" data-tab="fil">Filamentos</button>
     <button class="ib" data-sec="scene" data-tab="layers" data-ico="layers" aria-label="Capas"></button><button class="ib" data-sec="scene" data-tab="source" data-ico="camera" aria-label="Fuente"></button><button class="ib" data-sec="scene" data-tab="audio" data-ico="speaker" aria-label="Audio"></button><button class="ib" data-sec="scene" data-tab="params" data-ico="sliders" aria-label="Ajustes"></button>
   </div>
   <div class="body">
@@ -1127,6 +1134,33 @@ body.innav .nlayers{display:none}
       <div id="mnknobs"></div>
       <p class="note">Enseña las manos a la cámara (hasta cuatro a la vez) y se dibujan al momento donde están: en rayos X, con cada hueso sobre sus articulaciones de verdad, o hechas de líneas arcoíris con relieve. Con «Una de cada», la primera mano sale de una forma y la segunda de la otra, y el poliedro flota entre las dos: crece al separarlas. Los 21 puntos de cada mano los encuentra MediaPipe (Google, Apache 2.0) en el propio teléfono.</p>
     </section>
+    <section class="pane" id="p-mdfx">
+      <h3>Presets de Motion Detect</h3>
+      <div class="tgrid" id="mdplist"></div>
+      <div id="mdknobs"></div>
+      <p class="note">«Aura»: ponte delante de la cámara; con cada golpe de la música tu contorno se enciende y suelta una onda de partículas, y al moverte las arrancas y las arrastras. «Esfera»: cada mano lleva una luz; cierra el puño para cargarla y ábrelo para que estalle. Para proyectar en una pared, pon «Ver la cámara» a 0. El detector, la vista de la cámara y los gestos están en la pestaña Motion Detect.</p>
+    </section>
+    <section class="pane" id="p-md">
+      <h3>Motion Detect</h3>
+      <div class="btns"><button id="mdon" class="primary" type="button" aria-pressed="false">Encender Motion Detect</button></div>
+      <canvas id="mdview" width="480" height="270" aria-label="Lo que ve el detector"></canvas>
+      <p class="note" id="mdst"></p>
+      <div id="mdbar" aria-hidden="true"></div>
+      <h3>Efectos hechos para el cuerpo</h3>
+      <div id="mdpre"></div>
+      <h3>Qué mueve cada cosa en este preset</h3>
+      <div id="mdrut"></div>
+      <div class="btns"><button id="mdadd" type="button">＋ Añadir</button><button id="mdauto" type="button">Automático</button></div>
+      <h3>Gestos</h3>
+      <div id="mdges"></div>
+      <h3>Motor</h3>
+      <div class="btns" id="mdmot"></div>
+      <p class="note" id="mdmotd"></p>
+      <div class="row"><label for="mdsua">Suavizado</label><input id="mdsua" type="range" min="0" max="1" step="0.05"></div>
+      <div class="row"><label for="mdnp">Personas (MediaPipe)</label><input id="mdnp" type="range" min="1" max="4" step="1"><output id="mdnpo"></output></div>
+      <div class="btns"><button id="mdre" type="button">Reiniciar detector</button></div>
+      <p class="note">Todo se calcula en tu teléfono u ordenador: la imagen de la cámara no sale de él. Manos y cuerpo: MediaPipe (Google, Apache 2.0). RTMO: OpenMMLab (Apache 2.0) con ONNX Runtime (MIT). MoveNet: Google (Apache 2.0) con TensorFlow.js.</p>
+    </section>
     <section class="pane" id="p-rx">
       <h3>Presets de Rayos X</h3>
       <div class="tgrid" id="rxplist"></div>
@@ -1274,7 +1308,7 @@ body.innav .nlayers{display:none}
       <h3>Gestos sobre la imagen</h3>
       <label class="chk"><input type="checkbox" id="gestchk" checked> Controlar el efecto con los dedos</label>
       <label class="chk"><input type="checkbox" id="ltchk" checked> Editar las capas sobre la imagen: mantén el dedo 2 segundos sobre una para elegirla</label>
-      <label class="chk"><input type="checkbox" id="snapchk" checked> Menú de deslizar (como Snapseed): un dedo arriba y abajo elige el ajuste, a los lados cambia su valor</label>
+      <label class="chk"><input type="checkbox" id="snapchk"> Menú de deslizar (como Snapseed): un dedo arriba y abajo elige el ajuste, a los lados cambia su valor</label>
       <div class="glist" id="gestlist"></div>
       <p class="note">Con una capa elegida: un dedo la mueve, el pellizco cambia su tamaño, tres dedos la giran, dos dedos a los lados cambian su transparencia, la × la elimina y el ✓ la suelta. Doble toque: vuelve a su sitio. Si mantienes el dedo solo un segundo y sueltas, sale en pantalla la lista de gestos del efecto.</p>
       <h3>Profundidad</h3>
@@ -1364,7 +1398,7 @@ body.innav .nlayers{display:none}
 // último preset) y se recarga sola una vez; si vuelve a fallar, la portada dice el motivo en vez de quedarse muda
 addEventListener('error', e => { if (window.__appOK || !document.getElementById('start') || !e.error) return;
   let n = 0; try { n = +sessionStorage.getItem('vf2.rescate') || 0; } catch {}
-  if (n < 1) { try { sessionStorage.setItem('vf2.rescate', 1); for (const k of ['lrSec', 'lrOpen', 'session', 'camopen', 'snapMenu', 'snapSel', 'tabPre', 'last']) localStorage.removeItem('vf2.' + k); } catch {}
+  if (n < 1) { try { sessionStorage.setItem('vf2.rescate', 1); for (const k of ['lrSec', 'lrOpen', 'session', 'camopen', 'snapMenu', 'snapMenu2', 'snapSel', 'tabPre', 'last']) localStorage.removeItem('vf2.' + k); } catch {}
     location.reload(); return; }
   const el = document.getElementById('err'); if (el) el.textContent = 'La app no ha podido arrancar: ' + (e.message || e.error.message || e.error);
   window.__ld?.done(); });

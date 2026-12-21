@@ -41,7 +41,7 @@ function cara(k, P) { const m = P.hdMode || 'foto', tono = ['liso', 'grad', 'iri
   if (/^f[xp][A-Z]/.test(k)) return false; if (ESC.has(k)) return m === 'scan' && (!/^(hdFanSz|hdHoles)$/.test(k) || on(P, 'hdFans', 0.25) || on(P, 'hdHigh')); if (k === 'hdBust') return m === 'busto'; if (k === 'hdBands') return m === 'bands'; if (k === 'hdPhoto') return tono; if (k === 'hdRim') return tono || m === 'busto';
   if (k === 'hdRelight') return m === 'foto' || m === 'scan' || on(P, 'hdPhoto'); if (k === 'hdSat') return !tono || on(P, 'hdPhoto'); return true; }
 export function activa(k, P, mesa) {
-  const v = P.view || 'cloud';
+  const v = P.view || 'cloud'; if (/^au[A-Z]/.test(k)) return v === 'aura'; if (/^es[A-Z]/.test(k)) return v === 'esfera';
   if (/^(hd|fx|fp)[A-Z]/.test(k) && v === 'head' && !cara(k, P)) return false;
   if (NUBEK.has(k) && !(k === 'lines')) { const N = v.startsWith('ar-') ? NUBE.ar : NUBE[v]; if (N && !N.has(k)) return false; }
   if (mesa && mesa.has(k) && !P.mesa) return false;

@@ -3,10 +3,13 @@
 //   v1  un dedo arriba/abajo (negro)  h1  un dedo izquierda/derecha
 //   p2  pellizco con dos dedos      p3  pellizco con tres dedos
 //   v2  dos dedos arriba/abajo      h2  dos dedos a los lados
-//   r3  girar tres dedos (siempre el tono)
-//   r2  girar dos dedos: la velocidad del efecto principal de cada preset
+//   v3  tres dedos arriba/abajo
+//   r2  girar dos dedos: siempre el tono
+// Reparto (dic-2026): 1 dedo ↕ = cantidad (partículas, líneas, densidad…), 1 dedo ↔ = velocidad, 2 dedos ↕ y ↔ = los dos mandos que más
+// cambian el aspecto de cada familia, 3 dedos ↕ = negro, girar 2 dedos = tono; los pellizcos siguen como estaban.
 
 import { fxGestures } from './facefx.js';
+import { IMPACTO, IMPACTO_FAM } from './impacto.js';   // medido en imágenes: qué mandos cambian más el aspecto de cada preset
 
 // Qué mueve cada gesto en cada familia. inv: invierte el sentido; mul: el pellizco multiplica (zoom, distancia).
 const ORBIT = { v1: { k: 'tilt' }, h1: { k: 'rotate' }, p2: { k: 'zoom', mul: 1 }, p3: { k: 'expl' }, v2: { k: 'trail' }, h2: { k: 'sep' } };
@@ -37,6 +40,7 @@ const FAM = {
   'Filamentos': { h1: { k: 'flHue' }, p2: { k: 'flZoom', mul: 1 }, p3: { k: 'flLine', mul: 1 }, v2: { k: 'flSwirl' }, h2: { k: 'flSpin' } },
   'Vector 3D': { v1: { k: 'v3Elev' }, h1: { k: 'v3Yaw' }, p2: { k: 'v3Zoom', mul: 1 }, p3: { k: 'v3Expl' }, v2: { k: 'v3Elev' }, h2: { k: 'v3Yaw' } },
   'Circuito': { v1: { k: 'crLo', inv: 1 }, h1: { k: 'crDiag' }, p2: { k: 'crCells', mul: 1, inv: 1 }, p3: { k: 'crGlow' }, v2: { k: 'crTrail' }, h2: { k: 'crBoil' } },
+  'Rayos X': { p2: { k: 'rxScale', mul: 1 } }, 'Anillos': { p2: { k: 'rgScale', mul: 1 }, p3: { k: 'rgDot', mul: 1 } }, 'Lugares': { p2: { k: 'dioFov', mul: 1, inv: 1 } },
   'Long Movie': { v1: { k: 'lmMosh' }, h1: { act: 'scrub' }, p2: { k: 'lmBlock' }, p3: { k: 'lmPaint' }, v2: { k: 'lmKey' }, h2: { k: 'lmGrade' } },
 };
 const TECHO = { v1: { k: 'ttPitch' }, h1: { k: 'ttYaw' }, p2: { k: 'ttZoom', mul: 1 }, p3: { k: 'ttSize', mul: 1 }, v2: { k: 'ttHalo' }, h2: { k: 'ttHue' } };
@@ -51,27 +55,50 @@ const PHYS = {
 const FLAT_VIEWS = ['camera', 'depth', 'skel'];
 // velocidad principal de cada familia (girar dos dedos)
 const SPEED = { 'Nube 3D': 'orbitSpeed', 'Mesa': 'foldSpeed', 'Mesa 2': 'm2oSync', 'Vectors': 'vSpeed', 'Cuerpo': 'bDrift', 'Flor 3D': 'fNSpeed', 'Estratos': 'sEvo', 'Long Movie': 'lmSpeed',
-  'Cara 3D': 'hdSpin', 'Crecer': 'grSpeed', 'Rostro 3D': 'faSpeed', 'Mosaico LED': 'mzFlow', 'Flujo de color': 'cfFlow', 'Circuito': 'crBoil', 'Create': 'wSpeed', 'Mundos': 'wSpeed', 'Espectro': 'sxRise', 'Sintetizador': 'sySpeed', 'Partículas 3D': 'p3Speed', 'Vector 3D': 'v3Spin', 'Filamentos': 'flFlow', 'Manos': 'mnSpin', 'Partículas3': 'q3Speed' };
+  'Cara 3D': 'hdSpin', 'Crecer': 'grSpeed', 'Rostro 3D': 'faSpeed', 'Mosaico LED': 'mzFlow', 'Flujo de color': 'cfFlow', 'Circuito': 'crBoil', 'Create': 'wSpeed', 'Mundos': 'wSpeed', 'Espectro': 'sxRise', 'Sintetizador': 'sySpeed', 'Partículas 3D': 'p3Speed', 'Vector 3D': 'v3Spin', 'Filamentos': 'flFlow', 'Manos': 'mnLuzV', 'Partículas3': 'q3Speed', 'Esqueletos': 'skTrail', 'Rayos X': 'rxDis', 'Lugares': 'dioMove', 'Anillos': 'rgSpin' };
+// cantidad de cada familia (un dedo arriba/abajo): partículas, líneas, anillos… lo que más llena la imagen. Se usa el primero que actúe
+// en el preset abierto.
+const COUNT = { 'Nube 3D': ['density', 'cell', 'edge', 'wave'], 'Mesa': ['foldFreq', 'edges', 'emboss'], 'Mesa 2': ['m2oFreq', 'w1amt', 'm2mos'], 'Vectors': ['vCount', 'vNodes', 'vSteps'], 'Cuerpo': ['bCount', 'bDens', 'bGhosts', 'bDepth'], 'Flor 3D': ['fRings'],
+  'Estratos': ['sLevels'], 'Long Movie': ['lmLines', 'lmPaint'], 'Cara 3D': ['fpPartN', 'fxLines', 'hdWireN', 'hdBands', 'fxAmt', 'hdPuff', 'hdDepth'], 'Crecer': ['grBranch'], 'Rostro 3D': ['faLines'], 'Mosaico LED': ['mzUnits'], 'Flujo de color': ['cfRows', 'cfBands'],
+  'Circuito': ['crDensity'], 'Create': ['wActivity'], 'Mundos': ['wActivity'], 'Espectro': ['sxPeaks'], 'Sintetizador': ['syLines'], 'Esqueletos': ['skNode'], 'Partículas 3D': ['p3Count'], 'Partículas3': ['q3N'], 'Manos': ['mnLines', 'mnThick'],
+  'Filamentos': ['flPens'], 'Vector 3D': ['v3Rows', 'v3Spk', 'v3Wave'], 'Rayos X': ['rxFrag'], 'Motion Detect': ['auN', 'esN'], 'Lugares': ['dioLife', 'skNode'], 'Anillos': ['rgCount', 'rgRings'] };
+// familias sin medir todavía, o donde manda el criterio: los mandos de aspecto, por orden
+const ASPECTO = { 'Motion Detect': ['auLinea', 'auRemo', 'esDefo', 'esFoco', 'esTam'], 'Partículas3': ['q3Form', 'q3Break', 'q3Var', 'q3Len', 'q3Trail'], 'Manos': ['mnRel', 'mnArm', 'mnLw', 'mnCube', 'mnLuz'], 'Vector 3D': ['v3Wave', 'v3Expl', 'v3Step', 'v3Edge'],
+  'Filamentos': ['flCurl', 'flSwirl', 'flScale', 'flNest'], 'Rayos X': ['rxLines', 'rxScale', 'rxEdge', 'rxDust'], 'Esqueletos': ['skThick', 'skGlow', 'skCool'], 'Lugares': ['dioRelief', 'dioNight', 'dioParty', 'dioRes'], 'Anillos': ['rgTwist', 'rgWob', 'rgSplit', 'rgThick'], 'Partículas 3D': ['p3Stretch', 'p3Turb', 'p3Damp', 'p3Grav'], 'Mesa': ['emboss', 'solar', 'warp', 'fold'], 'Mundos': ['wScan', 'wGlow', 'wAmb'], 'Create': ['wGlow', 'wScan'] };
+// mandos de la Nube 3D: en las demás familias no hacen nada
+const DE_NUBE = new Set(['orbitSpeed', 'density', 'trail', 'sep', 'zoom', 'expl', 'cell', 'wave', 'edge', 'rotate', 'tilt', 'jitter', 'swirl']);
+// giro de la cámara (mantener un dedo y arrastrar) en las familias con escena en 3D
+const CAMARA = { 'Nube 3D': ['rotate', 'tilt'], 'Flor 3D': ['fYaw', 'fPitch'], 'Estratos': ['sYaw', 'sPitch'], 'Cara 3D': ['hdYaw', 'hdTilt'], 'Rostro 3D': ['faYaw', 'faPitch'], 'Partículas3': ['q3Yaw', 'q3Pitch'], 'Vector 3D': ['v3Yaw', 'v3Elev'] };
+const PHYS_COUNT = { memb: 'meCenters', pits: 'piScale', coral: 'coPetals', springs: 'spNodes', fur: 'fuGap', cloth: 'clScale' };
 const PHYS_SPEED = { memb: 'meSpeed', pits: 'piSpeed', coral: 'coSpeed', springs: 'spWander', fur: 'fuSpeed', cloth: 'clSpeed' };
 
-// fam: familia del preset; P: el preset; video: 'montage' | 'file' | null según lo que se está reproduciendo
-export function gestureSpec(fam, P, video) {
-  const flat = FLAT_VIEWS.includes(P.view) || (P.view || '').startsWith('ar-');
-  let m = P.view === 'techo' ? TECHO : fam === 'Física' ? PHYS[P.phMode || 'memb'] || PHYS.memb : fam === 'Cara 3D' && P.hdFx ? fxGestures(P.hdFx) || FAM[fam] : FAM[fam];
-  if (!m) m = P.view === 'fluid' ? FLUID : flat ? FLAT : ORBIT;
-  const spk = fam === 'Física' ? PHYS_SPEED[P.phMode || 'memb'] : SPEED[fam] || (P.view === 'fluid' || !flat ? 'orbitSpeed' : null);
-  m = { ...(spk ? { r2: { k: spk } } : {}), ...m, r3: { k: 'hue', wrap: 1 }, t2: 'reset' }; if (!m.h2) m.h2 = { k: 'saturation' };
+// fam: familia del preset; P: el preset; video: 'montage' | 'file' | null según lo que se está reproduciendo; vale(k): ¿ese mando actúa aquí?
+export function gestureSpec(fam, P, video, actua = () => true) {
+  if (P.view === 'rings') fam = 'Anillos'; const nube = fam === 'Nube 3D', vale = k => (nube || !DE_NUBE.has(k)) && actua(k);
+  const flat = FLAT_VIEWS.includes(P.view) || (P.view || '').startsWith('ar-'), flu = P.view === 'fluid', fis = fam === 'Física', techo = P.view === 'techo', ph = P.phMode || 'memb';
+  let m = techo ? TECHO : fis ? PHYS[ph] || PHYS.memb : fam === 'Cara 3D' && P.hdFx ? fxGestures(P.hdFx) || FAM[fam] : FAM[fam];
+  if (fam === 'Motion Detect') m = { p2: { k: P.view === 'aura' ? 'auTam' : 'esRad', mul: 1 } }; if (!m) m = flu ? FLUID : flat ? FLAT : ORBIT; m = { ...m };
   if (fam === 'Sintetizador' && P.syGest) for (const [s, k] of Object.entries(P.syGest)) m[s] = { k, ...(s === 'p3' && /syLines|syZoom|syFbZoom/.test(k) ? { mul: 1 } : {}) };
-  if (m.xy1) { delete m.v1; delete m.h1; }
-  else if (fam !== 'Circuito') m.v1 = { k: 'black', inv: 1 };   // un dedo arriba/abajo: cantidad de negro en todos los efectos (Circuito usa su propio «Negro»)
+  const uno = (...L) => L.flat(9).find(k => k && vale(k)), used = new Set(['black', 'hue', 'crLo', 'mnHue', 'ttHue', 'flHue', ...(fam === 'Esqueletos' ? [] : ['skNode', 'skThick'])]), toma = k => { if (k) used.add(k); return k; };
+  // pellizcos: el zoom y otro mando de la familia
+  for (const g of ['p2', 'p3']) if (m[g] && m[g].k) { if (!vale(m[g].k) || used.has(m[g].k)) delete m[g]; else used.add(m[g].k); }
+  // 1 dedo ↔ velocidad y 1 dedo ↕ cantidad, siempre; si el pellizco usaba uno de los dos, se queda sin él
+  const spd = toma(uno(techo ? 'ttSpeed' : fis ? PHYS_SPEED[ph] : [m.r2 && m.r2.k, SPEED[fam], fam === 'Cuerpo' ? ['bDrift', 'bDelay', 'bFlock'] : null, fam === 'Motion Detect' ? ['auVel', 'esVel'] : null, fam === 'Cara 3D' ? ['hdSway', 'hdLMv', 'fxSpeed'] : null, 'orbitSpeed'])) || 'barreV';
+  const cnt = toma(uno(techo ? 'ttDens' : fis ? PHYS_COUNT[ph] : flu ? 'density' : COUNT[fam] || [], 'density', 'kaleido')) || 'contrast';
+  if (m.p3 && (m.p3.k === cnt || m.p3.k === spd)) delete m.p3; if (m.p2 && (m.p2.k === cnt || m.p2.k === spd)) delete m.p2;
+  // 2 dedos: los dos mandos que más cambian el aspecto (medidos); si faltan, los de la familia
+  const cam = CAMARA[fam] || [], pool = [IMPACTO[P.name], techo ? ['ttHalo', 'ttVar', 'ttBead'] : ASPECTO[fam], fis || techo ? [] : IMPACTO_FAM[fam], [m.v2, m.h2, m.v1, m.h1].map(x => x && x.k), 'contrast', 'saturation', 'bloom'].flat().filter(k => k && !cam.includes(k));
+  const otro = () => { const k = pool.find(k => !used.has(k) && vale(k)); return toma(k); };
+  m.v1 = { k: cnt }; m.h1 = { k: spd }; const a = otro(), b = otro(); if (a) m.v2 = { k: a }; if (b) m.h2 = { k: b };
+  if (!m.xy1 && cam.length && cam.every(vale)) m.xy1 = { act: 'cam', x: cam[0], y: cam[1] };
+  m.v3 = fam === 'Circuito' ? { k: 'crLo', inv: 1 } : { k: 'black', inv: 1 }; m.r2 = { k: 'hue', wrap: 1 }; delete m.r3; m.t2 = 'reset';
   // efectos que tratan el vídeo (Mesa, Mesa 2, cámara plana, Long Movie): un dedo a los lados rebobina y avanza,
   // y el toque con dos dedos pausa; los generativos conservan sus parámetros aunque la entrada sea un vídeo
   const onVideo = fam === 'Long Movie' ? video === 'montage' : !!video && (fam === 'Mesa' || fam === 'Mesa 2' || flat);
-  if (fam === 'Long Movie' && !onVideo) m.h1 = { k: 'lmSpeed' };
   if (onVideo) { m.h1 = { act: 'scrub' }; m.t2 = 'play'; }
   return m;
 }
-export const GESTURE_NAMES = { r2: 'Girar 2 dedos', xy1: '1 dedo (arrastrar)', v1: '1 dedo ↕', h1: '1 dedo ↔', p2: 'Pellizco 2 dedos', p3: 'Pellizco 3 dedos', v2: '2 dedos ↕', r3: 'Girar 3 dedos', h2: '2 dedos ↔', t2: 'Toque con 2 dedos', t1: 'Toque', hold: 'Mantener pulsado' };
+export const GESTURE_NAMES = { r2: 'Girar 2 dedos', xy1: 'Mantener y arrastrar', v1: '1 dedo ↕', h1: '1 dedo ↔', p2: 'Pellizco 2 dedos', p3: 'Pellizco 3 dedos', v2: '2 dedos ↕', v3: '3 dedos ↕', r3: 'Girar 3 dedos', h2: '2 dedos ↔', t2: 'Toque con 2 dedos', t1: 'Toque', hold: 'Mantener pulsado' };
 
 // Reconocedor: emite on({ type, g, d }) con
 //   start/move/end  g = v1|h1|p2|p3|v2|h2|r3, d = desplazamiento (fracción de pantalla), escala o ángulo acumulado
@@ -115,20 +142,21 @@ export class Gestures {
     if (this.wait) return;
     const s = this.stats(), b = this.b, [W, H] = this.size();
     if (s.n !== b.n) return;
-    // giro acumulado de los tres dedos alrededor de su centro (sin saltos al pasar por ±180°)
+    // giro acumulado de los dedos alrededor de su centro (sin saltos al pasar por ±180°)
     if (s.n >= 2) { let da = 0; for (const q of this.pts.values()) { const a = Math.atan2(q.y - s.cy, q.x - s.cx); let x = a - q.a; x = Math.atan2(Math.sin(x), Math.cos(x)); da += x; q.a = a; } this.rot += da / s.n; }
     const dx = s.cx - b.cx, dy = s.cy - b.cy, sc = s.d / b.d;
     if (!this.g) {
       let g = null;
       if (s.n === 1 && Math.hypot(dx, dy) > 9) g = this.free1() || (this.held && this.freeHold()) ? 'xy1' : Math.abs(dy) > Math.abs(dx) ? 'v1' : 'h1';
-      else if (s.n === 2) { if (Math.abs(this.rot) > 0.28 && Math.abs(Math.log(sc)) < 0.14) g = 'r2'; else if (Math.abs(Math.log(sc)) > 0.09) g = 'p2'; else if (Math.hypot(dx, dy) > 20) g = Math.abs(dy) > Math.abs(dx) ? 'v2' : 'h2'; }
-      else if (s.n === 3) { if (Math.abs(this.rot) > 0.2) g = 'r3'; else if (Math.abs(Math.log(sc)) > 0.11) g = 'p3'; }
+      else if (s.n >= 2) { // cuánto se ha movido cada dedo, en píxeles, por desplazarse, abrirse o girar: gana el que destaca claramente sobre los otros dos
+        const tr = Math.hypot(dx, dy), es = Math.abs(s.d - b.d), gi = Math.abs(this.rot) * b.d, [m, o] = [tr, es, gi].sort((x, y) => y - x); if (m < 13 || m < o * 1.6) return;
+        if (m === es) g = s.n === 2 ? 'p2' : s.n === 3 ? 'p3' : null; else if (m === gi) g = s.n === 2 ? 'r2' : null; else g = Math.abs(dy) > Math.abs(dx) ? (s.n === 2 ? 'v2' : s.n === 3 ? 'v3' : null) : s.n === 2 ? 'h2' : null; }
       if (!g) return;
       clearTimeout(this.holdT); this.g = g; this.rebase(); this.d = g[0] === 'p' ? 1 : 0;
       this.on({ type: 'start', g }); return;
     }
     const g = this.g;
-    this.d = g === 'xy1' ? [dx / W, dy / H] : g === 'v1' || g === 'v2' ? -dy / H : g === 'h1' || g === 'h2' ? dx / W : g === 'r3' || g === 'r2' ? this.rot : sc;
+    this.d = g === 'xy1' ? [dx / W, dy / H] : g === 'v1' || g === 'v2' || g === 'v3' ? -dy / H : g === 'h1' || g === 'h2' ? dx / W : g === 'r3' || g === 'r2' ? this.rot : sc;
     this.on({ type: 'move', g, d: this.d });
   }
   up(e, cancel) {

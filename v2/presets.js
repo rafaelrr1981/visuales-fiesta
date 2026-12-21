@@ -1264,6 +1264,44 @@ export const FL_PARAMS = [
   { g: FLG.a, k: 'flHigh', l: 'Agudos → destello', min: 0, max: 3, d: 1 },
   { g: FLG.a, k: 'flKick', l: 'Bombo → trazos nuevos', min: 0, max: 3, d: 1 },
 ];
+// MOTION DETECT (motion.js + motionfx.js): aura de partículas alrededor del cuerpo y esfera que estalla con la mano
+const MDG = { p: 'Partículas', m: 'Movimiento', l: 'Luz', c: 'Cámara y persona', k: 'Música y mano' }, MDC = ['Oro', 'Coral', 'Hielo', 'Blanco', 'Violeta', 'Verde'];
+export const MD_PARAMS = [
+  { g: MDG.p, k: 'auN', l: 'Partículas (miles)', min: 5, max: 400, d: 60, step: 1 },
+  { g: MDG.p, k: 'auTam', l: 'Grosor', min: 0.4, max: 4, d: 1 },
+  { g: MDG.p, k: 'auLargo', l: 'Largo del trazo', min: 0, max: 4, d: 1 },
+  { g: MDG.p, k: 'auVida', l: 'Vida (s)', min: 0.5, max: 8, d: 2.6 },
+  { g: MDG.p, k: 'auGoteo', l: 'Salen sin parar', min: 0, max: 3, d: 0.35 },
+  { g: MDG.m, k: 'auVel', l: 'Velocidad de la onda', min: 0.1, max: 3, d: 1 },
+  { g: MDG.m, k: 'auMov', l: 'Fuerza de tu gesto', min: 0, max: 3, d: 1 },
+  { g: MDG.m, k: 'auRemo', l: 'Remolinos', min: 0, max: 3, d: 1 },
+  { g: MDG.m, k: 'auEsc', l: 'Tamaño de los pliegues', min: 0.6, max: 6, d: 1.9 },
+  { g: MDG.m, k: 'auViento', l: 'Viento (← →)', min: -2, max: 2, d: 0 },
+  { g: MDG.l, k: 'auColor', l: 'Color', min: 0, max: 5, d: 0, step: 1, opts: MDC },
+  { g: MDG.l, k: 'auBri', l: 'Brillo', min: 0.2, max: 3, d: 1 },
+  { g: MDG.l, k: 'auHalo', l: 'Halo', min: 0, max: 2, d: 0.6 },
+  { g: MDG.l, k: 'auLinea', l: 'Contorno encendido', min: 0, max: 2, d: 1 },
+  { g: MDG.c, k: 'auCam', l: 'Ver la cámara (0 = negro, para proyector)', min: 0, max: 1, d: 0.35 },
+  { g: MDG.c, k: 'auOcl', l: 'La persona tapa las partículas', min: 0, max: 1, d: 1 },
+  { g: MDG.k, k: 'auOnda', l: 'Onda con el bombo', min: 0, max: 2, d: 1 },
+  { g: MDG.k, k: 'auCada', l: 'Sin música, una onda cada (s)', min: 0, max: 8, d: 2.4 },
+  { g: MDG.p, k: 'esN', l: 'Partículas (miles)', min: 1, max: 80, d: 9 },
+  { g: MDG.p, k: 'esTam', l: 'Grosor', min: 0.4, max: 4, d: 1.3 },
+  { g: MDG.p, k: 'esLargo', l: 'Largo del trazo', min: 0, max: 4, d: 0.8 },
+  { g: MDG.p, k: 'esVida', l: 'Vida (s)', min: 0.8, max: 7, d: 2.6 },
+  { g: MDG.m, k: 'esVel', l: 'Velocidad', min: 0.2, max: 3, d: 1 },
+  { g: MDG.m, k: 'esRad', l: 'Tamaño de la esfera', min: 0.3, max: 3, d: 1 },
+  { g: MDG.m, k: 'esDefo', l: 'Deformación', min: 0, max: 3, d: 1 },
+  { g: MDG.l, k: 'esColor', l: 'Color', min: 0, max: 5, d: 2, step: 1, opts: MDC },
+  { g: MDG.l, k: 'esBri', l: 'Brillo de las partículas', min: 0.2, max: 3, d: 1 },
+  { g: MDG.l, k: 'esLuz', l: 'Luz de la mano', min: 0, max: 2.5, d: 1 },
+  { g: MDG.l, k: 'esFoco', l: 'Tamaño de la luz', min: 0.3, max: 3, d: 1 },
+  { g: MDG.l, k: 'esHalo', l: 'Halo', min: 0, max: 2, d: 0.6 },
+  { g: MDG.c, k: 'esCam', l: 'Ver la cámara (0 = negro, para proyector)', min: 0, max: 1, d: 0.25 },
+  { g: MDG.k, k: 'esCuando', l: 'Estalla al', min: 0, max: 1, d: 0, step: 1, opts: ['Abrir el puño', 'Cerrar el puño'] },
+  { g: MDG.k, k: 'esBombo', l: 'También con el bombo', min: 0, max: 1, d: 0, step: 1, opts: ['No', 'Sí'] },
+  { g: MDG.k, k: 'esSola', l: 'Se mueve sola si no hay manos', min: 0, max: 1, d: 1, step: 1, opts: ['No', 'Sí'] },
+];
 // RAYOS X (rayosx.js + craneo.js): lente de escáner que convierte la cabeza en un cráneo de cristal; la pinza de los dedos estira la lente
 const RXG = { l: 'Lente', c: 'Cráneo', h: 'HUD', m: 'Música' };
 export const RX_PARAMS = [
@@ -1444,6 +1482,7 @@ for (const p of TT_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { flKind: 0, flView: 0, flPal: 'Arcoíris' });
 for (const p of MN_PARAMS) BASE[p.k] = p.d;
 for (const p of RX_PARAMS) BASE[p.k] = p.d;
+for (const p of MD_PARAMS) BASE[p.k] = p.d;
 for (const p of RIDE_PARAMS) if (p.k.startsWith('rd')) BASE[p.k] = p.d;
 for (const p of Q3_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { q3Sys: 0, q3Pal: 'Original' });
@@ -1896,6 +1935,8 @@ export const FACTORY = [
     ['Rayos X', { mnStyle: 1, mnCube: 0, mnCam: 0.12, mods: [{ t: 'bloom', s: 'low', a: 0.2 }, { t: 'mnThick', s: 'kick', a: 0.12 }] }],
     ['Arcoíris', { mnStyle: 2, mnCube: 0.9, mnLines: 1.3, mods: [{ t: 'mnRel', s: 'low', a: 0.5 }, { t: 'mnHue', s: 'mid', a: 0.3 }, { t: 'mnLw', s: 'high', a: 0.35 }] }],
   ].map(([n, o]) => ({ name: 'Manos · ' + n, ...BASE, view: 'manos', bloom: 0.16, vignette: 0, grain: 0, chroma: 0, palette: ['#000000', '#8a80ff', '#20e0a0', '#ff30c0'], ...o })),
+  // MOTION DETECT: los dos efectos de los vídeos
+  ...[['Aura', { view: 'aura' }], ['Esfera', { view: 'esfera' }]].map(([n, o]) => ({ name: 'Motion Detect · ' + n, ...BASE, bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // RAYOS X: la lente del vídeo (pinza), la cara entera y la pantalla entera; y una versión fría
   ...[['Lente', {}],
     ['Cara entera', { rxBox: 1, rxSize: 1.1 }],
