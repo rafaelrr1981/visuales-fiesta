@@ -17,7 +17,7 @@ vec2 rot2(vec2 p){ return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2
 float vn2(vec2 p){ vec2 i = floor(p), f = p - i, u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0); return mix(mix(dot(rot2(i), f), dot(rot2(i + vec2(1, 0)), f - vec2(1, 0)), u.x), mix(dot(rot2(i + vec2(0, 1)), f - vec2(0, 1)), dot(rot2(i + vec2(1, 1)), f - vec2(1, 1)), u.x), u.y); }
 vec2 curl2(vec2 p){ const float e = 0.03; return vec2(vn2(p + vec2(0, e)) - vn2(p - vec2(0, e)), vn2(p - vec2(e, 0)) - vn2(p + vec2(e, 0))) / (2.0 * e); }
 `;
-const SUA = `// lectura suave de un nivel reducido (B-spline con 4 lecturas): el halo sale redondo, sin cuadros
+export const SUA = `// lectura suave de un nivel reducido (B-spline con 4 lecturas): el halo sale redondo, sin cuadros
 vec3 hs(sampler2D T, vec2 u, float l){ vec2 r = vec2(textureSize(T, int(l + 0.5))), x = u * r - 0.5, i = floor(x), f = x - i, g = 1.0 - f, w0 = g * g * g / 6.0, w1 = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0, w3 = f * f * f / 6.0, w2 = 1.0 - w0 - w1 - w3, a = w0 + w1, b = w2 + w3, p = (i - 0.5 + w1 / a) / r, q = (i + 1.5 + w3 / b) / r; float L = floor(l + 0.5);
   return (textureLod(T, p, L).rgb * a.x + textureLod(T, vec2(q.x, p.y), L).rgb * b.x) * a.y + (textureLod(T, vec2(p.x, q.y), L).rgb * a.x + textureLod(T, q, L).rgb * b.x) * b.y; }
 vec3 halos(sampler2D T, vec2 u){ return hs(T, u, 1.0) * 0.3 + hs(T, u, 2.0) * 0.26 + hs(T, u, 3.0) * 0.2 + hs(T, u, 4.0) * 0.15 + hs(T, u, 5.0) * 0.1 + hs(T, u, 6.0) * 0.07; }

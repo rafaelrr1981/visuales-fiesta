@@ -75,3 +75,7 @@
   Aura y Esfera, mandos `au*` y `es*`). Tres motores, todos de uso comercial libre: MediaPipe (de serie), RTMO (OpenMMLab, ONNX Runtime Web; sus pesos los baja el
   navegador de Hugging Face la primera vez y quedan en la caché `visuales2-modelos`) y MoveNet MultiPose (TensorFlow.js). El despliegue pone `v2/lib/pose/` desde npm
   (ignorado por git). No uses YOLO-Pose de Ultralytics: es AGPL. Si un motor falla, sigue MediaPipe.
+- **Foto 3D** (`v2/foto3d.js`, vista `foto`, mandos `FO_PARAMS`, prefijo `fo`): fotos o cámara en puntos con su profundidad. `prepara()` deja tres texturas por foto (color;
+  profundidad afinada + huecos; fondo rellenado) y un solo programa dibuja los puntos (`gl.POINTS`), que al abrirse (`foLleno`) vuelven a ser la foto entera. Modos: muro,
+  dentro, esfera, alrededor y viaje. Las fotos del usuario están en IndexedDB `visuales2-fotos` (nunca en el repositorio); sin fotos salen escenas dibujadas por código
+  (`v2/fotodemo.js`, trazado de distancias con profundidad exacta). La profundidad la da `dioDepth` (Depth Anything V2 Small si se puede bajar; si no, la red rápida).

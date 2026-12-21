@@ -1264,6 +1264,35 @@ export const FL_PARAMS = [
   { g: FLG.a, k: 'flHigh', l: 'Agudos → destello', min: 0, max: 3, d: 1 },
   { g: FLG.a, k: 'flKick', l: 'Bombo → trazos nuevos', min: 0, max: 3, d: 1 },
 ];
+// FOTO 3D (foto3d.js): fotos o cámara levantadas en puntos por su profundidad
+const FOG = { e: 'Escena', p: 'Puntos', m: 'Movimiento', l: 'Luz', k: 'Música' };
+export const FO_PARAMS = [
+  { g: FOG.e, k: 'foMode', l: 'Qué se ve', min: 0, max: 4, d: 4, step: 1, opts: ['Muro de fotos', 'Dentro de una foto', 'Esfera', 'Alrededor (360°)', 'Viaje: todo seguido'] },
+  { g: FOG.e, k: 'foSrc', l: 'De dónde salen', min: 0, max: 1, d: 0, step: 1, opts: ['Mis fotos', 'Cámara o vídeo'] },
+  { g: FOG.e, k: 'foCols', l: 'Columnas del muro (0 = según la pantalla)', min: 0, max: 8, d: 0, step: 1 },
+  { g: FOG.e, k: 'foCambio', l: 'Cambiar de foto cada (s)', min: 2, max: 40, d: 8 },
+  { g: FOG.e, k: 'foMomento', l: 'Guardar un momento de la cámara cada (s)', min: 0.3, max: 10, d: 1.2 },
+  { g: FOG.p, k: 'foN', l: 'Puntos por fila', min: 30, max: 240, d: 104, step: 1 },
+  { g: FOG.p, k: 'foTam', l: 'Tamaño del punto', min: 0.25, max: 1.5, d: 0.92 },
+  { g: FOG.p, k: 'foLleno', l: 'De puntos a foto entera', min: 0, max: 1, d: 0 },
+  { g: FOG.p, k: 'foForma', l: 'Forma (cuadrado ↔ redondo)', min: 0, max: 1, d: 0.35 },
+  { g: FOG.p, k: 'foMedio', l: 'Más luz, punto más grande', min: 0, max: 1, d: 0.35 },
+  { g: FOG.p, k: 'foDes', l: 'Desorden', min: 0, max: 1, d: 0 },
+  { g: FOG.m, k: 'foRel', l: 'Relieve', min: 0, max: 2.5, d: 1 },
+  { g: FOG.m, k: 'foVel', l: 'Velocidad', min: 0.1, max: 3, d: 1 },
+  { g: FOG.m, k: 'foCam', l: 'Movimiento de cámara', min: 0, max: 2, d: 1 },
+  { g: FOG.l, k: 'foBri', l: 'Brillo de la foto', min: 0.4, max: 2, d: 1 },
+  { g: FOG.l, k: 'foFran', l: 'Franjas de color en el punto', min: 0, max: 3, d: 1 },
+  { g: FOG.l, k: 'foEsc', l: 'Luz que recorre la profundidad', min: 0, max: 2, d: 0.5 },
+  { g: FOG.l, k: 'foNiebla', l: 'Lo lejano, más oscuro', min: 0, max: 1, d: 0.5 },
+  { g: FOG.l, k: 'foHalo', l: 'Halo', min: 0, max: 2, d: 0.6 },
+  { g: FOG.l, k: 'foFondo', l: 'Fondo (negro ↔ gris)', min: 0, max: 1, d: 0.3 },
+  { g: FOG.l, k: 'foVin', l: 'Esquinas oscuras', min: 0, max: 1.5, d: 0.7 },
+  { g: FOG.k, k: 'foMus', l: 'Cuánto mueve la música', min: 0, max: 2, d: 1 },
+  { g: FOG.k, k: 'foRompe', l: 'El bombo rompe la foto en puntos', min: 0, max: 1.2, d: 0.6 },
+  { g: FOG.k, k: 'foOnda', l: 'Onda del bombo por la profundidad', min: 0, max: 2.5, d: 1 },
+  { g: FOG.k, k: 'foChispa', l: 'Chispas con los agudos', min: 0, max: 3, d: 1 },
+];
 // MOTION DETECT (motion.js + motionfx.js): aura de partículas alrededor del cuerpo y esfera que estalla con la mano
 const MDG = { p: 'Partículas', m: 'Movimiento', l: 'Luz', c: 'Cámara y persona', k: 'Música y mano' }, MDC = ['Oro', 'Coral', 'Hielo', 'Blanco', 'Violeta', 'Verde'];
 export const MD_PARAMS = [
@@ -1483,6 +1512,7 @@ Object.assign(BASE, { flKind: 0, flView: 0, flPal: 'Arcoíris' });
 for (const p of MN_PARAMS) BASE[p.k] = p.d;
 for (const p of RX_PARAMS) BASE[p.k] = p.d;
 for (const p of MD_PARAMS) BASE[p.k] = p.d;
+for (const p of FO_PARAMS) BASE[p.k] = p.d;
 for (const p of RIDE_PARAMS) if (p.k.startsWith('rd')) BASE[p.k] = p.d;
 for (const p of Q3_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { q3Sys: 0, q3Pal: 'Original' });
@@ -1943,6 +1973,10 @@ export const FACTORY = [
     ['Pantalla entera', { rxBox: 2, rxDim: 0.45, rxHide: 0.7 }],
     ['Hielo', { rxHue: 0.85, rxGlow: 1.2, rxDust: 1.6, rxLines: 1 }],
   ].map(([n, o]) => ({ name: 'Rayos X · ' + n, ...BASE, view: 'rx', bloom: 0.32, vignette: 0.08, grain: 0, chroma: 0.15, camShake: 0, camZoom: 0, mods: [], ...o })),
+  // FOTO 3D: tus fotos en puntos con su profundidad (sin fotos propias, escenas de muestra dibujadas por código)
+  ...[['Viaje', { foMode: 4 }], ['Muro de recuerdos', { foMode: 0, foVel: 0.9 }], ['Dentro de la foto', { foMode: 1, foLleno: 1, foRompe: 0.75, foRel: 1.15 }], ['Esfera', { foMode: 2, foLleno: 1, foRompe: 0.7, foHalo: 0.8 }],
+    ['Alrededor', { foMode: 3, foLleno: 0.35, foN: 120, foRompe: 0.3 }], ['Cámara viva', { foMode: 0, foSrc: 1, foN: 120, foMomento: 0.9 }]
+  ].map(([n, o]) => ({ name: 'Foto 3D · ' + n, ...BASE, view: 'foto', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // FILAMENTOS: el del vídeo y cinco variaciones que cambian la materia, la forma, la corriente y el color
   ...[['Hilos vivos', { flSwirl: 1.4, flFill: 0.68, flLine: 1.4, mods: [{ t: 'flSwirl', s: 'low', a: 0.5 }, { t: 'flCurl', s: 'mid', a: 0.35 }, { t: 'flLine', s: 'high', a: 0.2 }] }],
     ['Mandala de coral', { flKind: 1, flView: 1, flSym: 10, flPal: 'Neón', flNest: 3, flSwirl: 0.5, flSpin: 0.2, flInner: 0.25, mods: [{ t: 'flZoom', s: 'low', a: 0.1 }, { t: 'flSpin', s: 'mid', a: 0.3 }, { t: 'flGlow', s: 'high', a: 0.5 }] }],

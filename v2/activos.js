@@ -41,7 +41,7 @@ function cara(k, P) { const m = P.hdMode || 'foto', tono = ['liso', 'grad', 'iri
   if (/^f[xp][A-Z]/.test(k)) return false; if (ESC.has(k)) return m === 'scan' && (!/^(hdFanSz|hdHoles)$/.test(k) || on(P, 'hdFans', 0.25) || on(P, 'hdHigh')); if (k === 'hdBust') return m === 'busto'; if (k === 'hdBands') return m === 'bands'; if (k === 'hdPhoto') return tono; if (k === 'hdRim') return tono || m === 'busto';
   if (k === 'hdRelight') return m === 'foto' || m === 'scan' || on(P, 'hdPhoto'); if (k === 'hdSat') return !tono || on(P, 'hdPhoto'); return true; }
 export function activa(k, P, mesa) {
-  const v = P.view || 'cloud'; if (/^au[A-Z]/.test(k)) return v === 'aura'; if (/^es[A-Z]/.test(k)) return v === 'esfera';
+  const v = P.view || 'cloud'; if (/^fo[A-Z]/.test(k) && k !== 'foldX') { if (v !== 'foto') return false; const m = R(P.foMode), ff = R(P.foSrc) === 0; return k === 'foCols' ? m === 0 || m === 4 : k === 'foCambio' ? ff && (m === 1 || m === 2) : k === 'foMomento' ? !ff && m !== 1 && m !== 2 : k === 'foLleno' ? m !== 4 : k === 'foRompe' ? m > 0 : true; } if (/^au[A-Z]/.test(k)) return v === 'aura'; if (/^es[A-Z]/.test(k)) return v === 'esfera';
   if (/^(hd|fx|fp)[A-Z]/.test(k) && v === 'head' && !cara(k, P)) return false;
   if (NUBEK.has(k) && !(k === 'lines')) { const N = v.startsWith('ar-') ? NUBE.ar : NUBE[v]; if (N && !N.has(k)) return false; }
   if (mesa && mesa.has(k) && !P.mesa) return false;
