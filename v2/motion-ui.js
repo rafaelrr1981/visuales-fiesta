@@ -9,9 +9,9 @@ export function montaMotion(A) {
   // reparto automático: los mismos mandos que mueven los dedos en la pantalla, ahora con las manos
   function auto() { const sp = A.curSpec(), k = g => sp[g] && sp[g].k, L = [['my', k('v1') || k('v2'), 0.85], ['mx', sp.h1 && sp.h1.k || sp.h2 && sp.h2.k, 0.8], ['mab', k('v2'), 0.8], ['sep', k('h2'), 0.8], ['mgi', 'hue', 0.5]], u = new Set(), out = []; for (const [s, q, a] of L) { if (!q || u.has(q) || !A.info(q)) continue; u.add(q); out.push({ s, k: q, a }); } return out; }
   const deEste = () => rutas[A.cur().name] || auto(), mias = () => rutas[A.cur().name] ||= auto().map(r => ({ ...r }));
-  const activo = () => cfg.on || A.vistas().some(v => v === 'aura' || v === 'esfera');
+  const activo = () => cfg.on || A.vistas().some(v => v === 'aura' || v === 'esfera' || v === 'apar');
   // ---------- un paso por fotograma ----------
-  function paso(t) { golpe = 0; if (!activo()) { src = null; return; } src = A.src(); const vs = A.vistas(), aura = vs.includes('aura'), esf = vs.includes('esfera');
+  function paso(t) { golpe = 0; if (!activo()) { src = null; return; } src = A.src(); const vs = A.vistas(), aura = vs.includes('aura') || vs.includes('apar'), esf = vs.includes('esfera');
     M.paso(src, { manos: cfg.on || esf, cuerpo: true, silueta: aura, maxP: cfg.maxP, mirror: !!A.cur().mirror, motor: cfg.motor, suave: cfg.suave }, t); const ev = M.eventos(); M.evs = ev;
     if (cfg.on) acc.paso(M, cfg.gest, ev, hacer); tonoA += (tono - tonoA) * 0.12; }
   function hacer(a, g) { const l = (GESTOS.find(x => x.k === g) || {}).l; if (a === 'golpe') { golpe = 1; return; } if (a === 'tono') tono += 60; else if (a === 'sig') A.salta(1); else if (a === 'ant') A.salta(-1); else if (a === 'dope') A.dope(); else if (a === 'negro') negro = negro ? 0 : 1; A.aviso(l, (ACCIONES.find(x => x.k === a) || {}).l); }

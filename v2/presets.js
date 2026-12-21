@@ -1293,6 +1293,47 @@ export const FO_PARAMS = [
   { g: FOG.k, k: 'foOnda', l: 'Onda del bombo por la profundidad', min: 0, max: 2.5, d: 1 },
   { g: FOG.k, k: 'foChispa', l: 'Chispas con los agudos', min: 0, max: 3, d: 1 },
 ];
+// APARICIONES (apariciones.js): nube de puntos de la persona (o de una figura inventada) con la luz mandada por el golpe
+const APG = { e: 'Escena', p: 'Puntos', k: 'El golpe', c: 'Cámara', l: 'Luz y color' };
+export const AP_PARAMS = [
+  { g: APG.e, k: 'apSrc', l: 'Sujeto', min: 0, max: 1, d: 0, step: 1, opts: ['Cámara (o figura si no hay)', 'Figura inventada'] },
+  { g: APG.e, k: 'apPal', l: 'Colores', min: 0, max: 5, d: 4, step: 1, opts: ['Pizarra', 'Gris y marino', 'Hielo, violeta y verde', 'Crema y grano de oro', 'Fantasma azul', 'Brasa'] },
+  { g: APG.e, k: 'apCorte', l: 'Quitar el fondo (cámara)', min: 0, max: 0.9, d: 0.42 },
+  { g: APG.p, k: 'apN', l: 'Puntos (miles)', min: 15, max: 320, d: 110, step: 1 },
+  { g: APG.p, k: 'apTam', l: 'Tamaño del punto', min: 0.4, max: 3, d: 1 },
+  { g: APG.p, k: 'apSolido', l: 'Translúcido ↔ macizo', min: 0, max: 1, d: 0 },
+  { g: APG.p, k: 'apRaya', l: 'Punto ↔ rayita', min: 0, max: 3, d: 0.6 },
+  { g: APG.p, k: 'apFund', l: 'Fundir los puntos en superficie', min: 0, max: 1, d: 0.6 },
+  { g: APG.p, k: 'apDesl', l: 'Láminas que se deslizan', min: 0, max: 2, d: 0 },
+  { g: APG.p, k: 'apVuela', l: 'Puntos que salen disparados', min: 0, max: 3, d: 0 },
+  { g: APG.p, k: 'apRuido', l: 'Cuadros de ruido en el negro', min: 0, max: 3, d: 0 },
+  { g: APG.k, k: 'apGolpe', l: 'Fuerza del golpe', min: 0, max: 2, d: 1 },
+  { g: APG.k, k: 'apFlash', l: 'Destello', min: 0, max: 1.5, d: 0.7 },
+  { g: APG.k, k: 'apPelo', l: 'Puntos que se abren en pelo', min: 0, max: 2, d: 0.5 },
+  { g: APG.k, k: 'apBlur', l: 'Desenfoque de movimiento', min: 0, max: 2, d: 0.6 },
+  { g: APG.k, k: 'apLado', l: 'Desenfoque radial ↔ de lado', min: 0, max: 1, d: 0.6 },
+  { g: APG.k, k: 'apCola', l: 'Cuánto tarda en apagarse', min: 0.3, max: 4, d: 1 },
+  { g: APG.k, k: 'apNegro', l: 'Oscuridad entre golpes', min: 0, max: 1, d: 0.4 },
+  { g: APG.k, k: 'apEntre', l: 'Entrecortado', min: 0, max: 1, d: 0.3 },
+  { g: APG.k, k: 'apMus', l: 'Cuánto mueve la música', min: 0, max: 2, d: 1 },
+  { g: APG.c, k: 'apPlanos', l: 'Primeros planos', min: 0, max: 1, d: 0.6 },
+  { g: APG.c, k: 'apCorteN', l: 'Cambiar de plano cada (golpes)', min: 1, max: 16, d: 2, step: 1 },
+  { g: APG.c, k: 'apMult', l: 'Exposición múltiple', min: 0, max: 1, d: 0 },
+  { g: APG.c, k: 'apSalto', l: 'Salto hacia dentro con el golpe', min: 0, max: 2, d: 0.6 },
+  { g: APG.c, k: 'apCam', l: 'Movimiento de cámara', min: 0, max: 2, d: 1 },
+  { g: APG.c, k: 'apVel', l: 'Velocidad', min: 0.2, max: 3, d: 1 },
+  { g: APG.c, k: 'apRel', l: 'Relieve', min: 0.2, max: 3, d: 1 },
+  { g: APG.l, k: 'apExp', l: 'Brillo', min: 0.3, max: 3, d: 1 },
+  { g: APG.l, k: 'apBorde', l: 'Bordes encendidos', min: 0, max: 3, d: 1 },
+  { g: APG.l, k: 'apRej', l: 'Rejilla negra', min: 0, max: 1, d: 0.7 },
+  { g: APG.l, k: 'apCerco', l: 'Cercos de color alrededor', min: 0, max: 2, d: 1 },
+  { g: APG.l, k: 'apGrano', l: 'Grano en el contorno', min: 0, max: 3, d: 1 },
+  { g: APG.l, k: 'apHalo', l: 'Resplandor', min: 0, max: 3, d: 1 },
+  { g: APG.l, k: 'apCalor', l: 'Punto caliente en la mano', min: 0, max: 2, d: 0 },
+  { g: APG.l, k: 'apFran', l: 'Franjas de color', min: 0, max: 2, d: 0 },
+  { g: APG.l, k: 'apVin', l: 'Esquinas oscuras', min: 0, max: 1.5, d: 0.6 },
+  { g: APG.l, k: 'apMarco', l: 'Marco curvo de tubo', min: 0, max: 1, d: 0 },
+];
 // MOTION DETECT (motion.js + motionfx.js): aura de partículas alrededor del cuerpo y esfera que estalla con la mano
 const MDG = { p: 'Partículas', m: 'Movimiento', l: 'Luz', c: 'Cámara y persona', k: 'Música y mano' }, MDC = ['Oro', 'Coral', 'Hielo', 'Blanco', 'Violeta', 'Verde'];
 export const MD_PARAMS = [
@@ -1513,6 +1554,7 @@ for (const p of MN_PARAMS) BASE[p.k] = p.d;
 for (const p of RX_PARAMS) BASE[p.k] = p.d;
 for (const p of MD_PARAMS) BASE[p.k] = p.d;
 for (const p of FO_PARAMS) BASE[p.k] = p.d;
+for (const p of AP_PARAMS) BASE[p.k] = p.d;
 for (const p of RIDE_PARAMS) if (p.k.startsWith('rd')) BASE[p.k] = p.d;
 for (const p of Q3_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { q3Sys: 0, q3Pal: 'Original' });
@@ -1977,6 +2019,13 @@ export const FACTORY = [
   ...[['Viaje', { foMode: 4 }], ['Muro de recuerdos', { foMode: 0, foVel: 0.9 }], ['Dentro de la foto', { foMode: 1, foLleno: 1, foRompe: 0.75, foRel: 1.15 }], ['Esfera', { foMode: 2, foLleno: 1, foRompe: 0.7, foHalo: 0.8 }],
     ['Alrededor', { foMode: 3, foLleno: 0.35, foN: 120, foRompe: 0.3 }], ['Cámara viva', { foMode: 0, foSrc: 1, foN: 120, foMomento: 0.9 }]
   ].map(([n, o]) => ({ name: 'Foto 3D · ' + n, ...BASE, view: 'foto', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
+  // APARICIONES: cinco vídeos de nubes de puntos medidos fotograma a fotograma (notas/apariciones.md)
+  ...[['Talla', { apPal: 0, apSolido: 1, apN: 70, apTam: 1.25, apRaya: 1.1, apDesl: 0.85, apVuela: 1, apMarco: 1, apRej: 0, apNegro: 0, apFlash: 0, apBlur: 0, apSalto: 0.25, apPlanos: 0.25, apCorteN: 8, apPelo: 0.05, apCerco: 0, apGrano: 0, apEntre: 0.15, apRel: 1.5, apHalo: 0.5 }],
+    ['Exposición múltiple', { apPal: 1, apN: 90, apMult: 0.95, apPlanos: 0.85, apCorteN: 1, apBorde: 1.4, apRej: 0.8, apFlash: 0.6, apBlur: 0.55, apSalto: 0.35, apPelo: 0.12, apNegro: 0.3, apCalor: 0.8, apFran: 0.4, apEntre: 0.2, apFund: 0.85 }],
+    ['Contorno caliente', { apPal: 2, apN: 130, apPlanos: 0.75, apCorteN: 2, apBorde: 0.5, apRej: 0, apFlash: 0.8, apBlur: 0.35, apSalto: 0.5, apPelo: 0.55, apNegro: 0.35, apCerco: 1.3, apGrano: 1, apRuido: 1, apEntre: 0.2, apFund: 0.7, apExp: 1.35 }],
+    ['Crema y grano de oro', { apPal: 3, apN: 120, apPlanos: 0.55, apCorteN: 3, apBorde: 1.2, apRej: 0.85, apFlash: 0.8, apBlur: 1, apLado: 1, apSalto: 0.75, apPelo: 0.2, apNegro: 0.35, apCerco: 1, apGrano: 1.3, apMarco: 0.6, apEntre: 0.2, apFund: 0.45 }],
+    ['Fantasma azul', { apPal: 4, apN: 120, apPlanos: 0.7, apCorteN: 2, apBorde: 1.1, apRej: 0.9, apFlash: 1, apBlur: 0.55, apLado: 0.2, apSalto: 1, apPelo: 0.8, apNegro: 0.95, apRuido: 1.4, apEntre: 0.45, apFund: 0.7 }]
+  ].map(([n, o]) => ({ name: 'Apariciones · ' + n, ...BASE, view: 'apar', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // FILAMENTOS: el del vídeo y cinco variaciones que cambian la materia, la forma, la corriente y el color
   ...[['Hilos vivos', { flSwirl: 1.4, flFill: 0.68, flLine: 1.4, mods: [{ t: 'flSwirl', s: 'low', a: 0.5 }, { t: 'flCurl', s: 'mid', a: 0.35 }, { t: 'flLine', s: 'high', a: 0.2 }] }],
     ['Mandala de coral', { flKind: 1, flView: 1, flSym: 10, flPal: 'Neón', flNest: 3, flSwirl: 0.5, flSpin: 0.2, flInner: 0.25, mods: [{ t: 'flZoom', s: 'low', a: 0.1 }, { t: 'flSpin', s: 'mid', a: 0.3 }, { t: 'flGlow', s: 'high', a: 0.5 }] }],

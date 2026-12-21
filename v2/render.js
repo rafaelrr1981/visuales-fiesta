@@ -27,13 +27,14 @@ import { Filamentos } from './filamentos.js';
 import { RayosX } from './rayosx.js';
 import { Aura, Esfera } from './motionfx.js';
 import { Foto3D } from './foto3d.js';
+import { Apariciones } from './apariciones.js';
 import { Techotree } from './techotree.js';
 import { Manos } from './manos.js';
 import { Part3 } from './part3.js';
 import { Pulso, BARRE_GL, VIAJA } from './luces.js';
 import { FS_FX, VS_LINES, FS_LINES, VS_VOX, FS_VOX, FS_SCAN, makeGlyphAtlas } from './fx.js';
 // efectos que se dibujan solos, sin cámara ni vídeo: la única lista (aquí, en el bucle de app.js y en el director)
-export const SOLOS = new Set(['head', 'world', 'spectro', 'synth', 'p3d', 'dio', 'rings', 'v3d', 'fil', 'techo', 'manos', 'part3', 'aura', 'esfera', 'foto']);
+export const SOLOS = new Set(['head', 'world', 'spectro', 'synth', 'p3d', 'dio', 'rings', 'v3d', 'fil', 'techo', 'manos', 'part3', 'aura', 'esfera', 'foto', 'apar']);
 const FS_POST = `#version 300 es
 precision highp float;
 uniform sampler2D O; uniform sampler2D V; uniform vec2 res; uniform float t; uniform vec4 fit; uniform float mirror, bgReal;
@@ -676,6 +677,7 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
     if (P.view === 'manos') { if (!this.manos) this.manos = new Manos(this.gl, this); this.manos.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'fil') { if (!this.fil) this.fil = new Filamentos(this.gl, this); this.fil.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'aura' || P.view === 'esfera') { const k = '_' + P.view; (this[k] ||= new (P.view === 'aura' ? Aura : Esfera)(this.gl, this)).draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'apar') { (this.apar ||= new Apariciones(this.gl, this)).draw(P, W, H, t, this.outT); return; }
     if (P.view === 'foto') { (this.f3d ||= new Foto3D(this.gl, this)).draw(P, W, H, t, this.outT); return; }
     if (P.view === 'rx') { if (!this.rx) this.rx = new RayosX(this.gl, this); this.rx.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'techo') { if (!this.techo) this.techo = new Techotree(this.gl, this); this.techo.draw(P, W, H, t, this.outT); return; }

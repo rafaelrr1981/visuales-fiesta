@@ -79,3 +79,6 @@
   profundidad afinada + huecos; fondo rellenado) y un solo programa dibuja los puntos (`gl.POINTS`), que al abrirse (`foLleno`) vuelven a ser la foto entera. Modos: muro,
   dentro, esfera, alrededor y viaje. Las fotos del usuario están en IndexedDB `visuales2-fotos` (nunca en el repositorio); sin fotos salen escenas dibujadas por código
   (`v2/fotodemo.js`, trazado de distancias con profundidad exacta). La profundidad la da `dioDepth` (Depth Anything V2 Small si se puede bajar; si no, la red rápida).
+- **Apariciones** (`v2/apariciones.js`, vista `apar`, mandos `AP_PARAMS`, prefijo `ap`): nube de puntos de la persona con la luz mandada por el golpe. Lee antes
+  `v2/notas/apariciones.md` (qué se midió en los cinco vídeos). Sujeto: silueta de Motion Detect (`P.motion.mask`) + profundidad de la cámara; sin cámara, una figura
+  trazada por distancias (`FS_FIG`). Escena en RGBA16F (r = luz, g = luz × cercanía, b = cobertura normalizada) y el color, los cercos y el grano salen en `FS_FIN`.
