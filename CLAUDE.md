@@ -82,3 +82,8 @@
 - **Apariciones** (`v2/apariciones.js`, vista `apar`, mandos `AP_PARAMS`, prefijo `ap`): nube de puntos de la persona con la luz mandada por el golpe. Lee antes
   `v2/notas/apariciones.md` (qué se midió en los cinco vídeos). Sujeto: silueta de Motion Detect (`P.motion.mask`) + profundidad de la cámara; sin cámara, una figura
   trazada por distancias (`FS_FIG`). Escena en RGBA16F (r = luz, g = luz × cercanía, b = cobertura normalizada) y el color, los cercos y el grano salen en `FS_FIN`.
+- **LEA-FAR Vídeo** (carpeta `video/`, https://rafaelrr1981.github.io/visuales-fiesta/video/) es **otra app**, con su propio service worker (`leafar-video-vN` en `video/sw.js`:
+  súbelo en cada cambio) y almacenamiento `lfv.*`. Todo se hace en el móvil con WebCodecs a través de Mediabunny (`video/lib/`, MPL-2.0). `medios.js` (abrir, codificar, guardar en
+  OPFS), `bucle.js` (vídeo + copia al revés, 2N−2 fotogramas), `analiza.js` (mira cada clip: luz, nitidez, temblor, acción, sonido, personas), `director.js` (`CARACTERES` y `monta()`: qué
+  planos, cuánto duran y cómo se pasa de uno a otro), `musica.js` (compone la música y saca el compás de la canción del usuario), `render.js` (dibuja, mezcla y codifica), `cerebro.js`
+  (opcional: modelo de visión abierto por Hugging Face con la clave del usuario, solo fotogramas pequeños). El botón «Alargar» espera a que el usuario confirme el motor de interpolación.
