@@ -12,7 +12,7 @@ adb shell am start -W -n $P/.Inicio --ei organiza 100
 for i in $(seq 1 200); do sleep 3; [ "$i" = 4 ] && foto 3-aprende; [ "$i" = 12 ] && foto 4-medio; N=$(adb shell "ls '$R/V_SnapTube Video' | wc -l" | tr -d '\r '); [ "$N" -le 1 ] && break; done
 sleep 5; foto 5-resultado; adb shell "cd $R && ls -R" | tee pantallas/reparto.txt; adb logcat -d -s Organiza:V AndroidRuntime:E chromium:E | tail -60 | tee pantallas/registro.txt
 mal=0; for e in pixel:V_Pixel lineas:V_Lineas nubes:V_Nubes fractal:V_Fractal; do c=${e%%:*}; d=${e##*:}; for n in 6 7; do adb shell "[ -f $R/$d/${c}_$n.mp4 ] && echo si" | grep -q si && echo "bien $c $n" || { echo "MAL $c $n"; mal=$((mal+1)); }; done; done
-adb shell "[ -f $R/V_largos/largo_3.mp4 ] && echo si" | grep -q si && echo "bien largo 3" || { echo "MAL largo 3"; mal=$((mal+2)); }
+adb shell "[ -f $R/V_Pixel/largo_3.mp4 ] && echo si" | grep -q si && echo "bien largo 3" || { echo "MAL largo 3"; mal=$((mal+2)); }
 [ "$(adb shell "ls $R/V_1crema | wc -l" | tr -d '\r ')" = 2 ] && echo "bien: nada nuevo en favoritos" || { echo "MAL: hay algo nuevo en favoritos"; mal=$((mal+2)); }
 adb shell "[ -f '$R/V_SnapTube Video/roto.mp4' ] && echo 'el roto sigue en su sitio'"
 # lo que se lee en la pantalla y el botón Deshacer (dos toques)

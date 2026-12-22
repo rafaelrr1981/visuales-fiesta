@@ -16,7 +16,7 @@ G=[
  ('circulos','circul|geometr','Todo dentro de una figura: círculos, cuadrados, cilindros, columnas.',0,['a glowing circle on a black background','concentric circles and rings, geometric motion graphics','a sphere made of particles centered on black','an abstract cylinder or column shape centered on black','a cube made of lines centered on black','a mandala of circles']),
  ('fotograficos','fotogr','Imagen fotográfica, sin partículas, glitch ni colores.',0,['a cinematic photograph of a real place','a real photo of a person','a movie still, realistic film footage','a photo of a city street','a photo of a landscape','realistic live action footage of nature']),
  ('funny','funny|kitsch|gracios','Graciosos: dibujos animados, gatitos, ratones bailando.',0,['a funny cartoon character dancing','a cute cat, funny meme','a dancing mouse cartoon','a kitsch colorful retro cartoon','a silly funny animal video','a vintage children cartoon']),
- ('largos','larg','Más de 40 segundos.',0,[]),
+ ('largos','larg','Más de minuto y medio, si no encajan mejor en otra.',0,[]),
  ('lento','lent','Movimientos muy lentos.',0,[]),
  ('rapidos','rapid','Muy rápidos, para hacer estrobos.',0,[]),
  ('estrobo','estrob|strob','Destellos y parpadeos.',0,[]),

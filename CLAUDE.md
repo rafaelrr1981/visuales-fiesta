@@ -123,6 +123,6 @@
   (`huella.onnx`, lo crea `herramientas/modelo.sh` en el despliegue: no está en git); `Clasifica.java` aprende de lo que ya hay en cada carpeta (regresión con núcleo); `Base.java` guarda huellas y paquetes en
   SQLite (Deshacer); las correcciones del usuario pesan el triple. `Guia.java` suma lo que el usuario contó de cada carpeta (22-dic-2026; la guía entera está en `herramientas/guia.py`, que crea
   `assets/guia.json` y `guia.bin`: frases pasadas por la torre de texto del mismo modelo): reconoce la carpeta por su nombre y compara; `Rasgos.java` mide duración, velocidad, destellos, detalle, contraste y
-  color con MediaCodec. Reglas fijas: más de 40 s va a «largos»; en las carpetas «crema» y «colmena» no entra nada (la crema de VHS sí enseña cómo es el VHS). El peso de la guía lo elige `conGuia()` con los
+  color con MediaCodec. Manda la estética (lo dijo el usuario): a «largos» solo van los de más de minuto y medio que no encajan mejor en otra. En las carpetas «crema» y «colmena» no entra nada (la crema de VHS sí enseña cómo es el VHS). El peso de la guía lo elige `conGuia()` con los
   vídeos del propio usuario. «Repasar» vuelve a mirar lo ya repartido con lo que sabe ahora. Tras cambiar `Guia` o `Clasifica`, pruébalas en Java normal: no usan nada de Android. Mueve todo sin preguntar, porque así lo pidió. `organiza-prueba.yml` lo prueba en un Android virtual con carpetas de ejemplo.
 - Botón «Otra semilla»: cualquier `<button data-semilla="clave">`. Miniaturas de fábrica: 192×144 en `v2/thumbs/<nombre>.webp`.

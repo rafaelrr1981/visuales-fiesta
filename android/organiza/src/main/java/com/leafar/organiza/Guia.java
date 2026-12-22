@@ -7,7 +7,7 @@ import java.text.Normalizer;
 // Sin nada de Android para poder probarla en cualquier ordenador.
 final class Guia {
     static final int DUR = 0, LADO = 1, C10 = 2, C100 = 3, DES = 4, VAI = 5, LUZ = 6, CON = 7, OSC = 8, DET = 9, SAT = 10, COL = 11, NR = 12;   // las medidas (Rasgos)
-    static final double LARGO = 40; static final int NT = 9;
+    static final double LARGO = 90; static final int NT = 8;
     final String[] id, claves, texto; final boolean[] solo; final double[] media; final float[][][] frases;
 
     Guia(String[] id, String[] claves, String[] texto, boolean[] solo, int[] n, double[] media, byte[] bin) {
@@ -32,6 +32,7 @@ final class Guia {
         double g = v * 10; String i = id[c]; boolean m = r != null && r[C10] >= 0; double lado = r == null ? 720 : r[LADO], q = 0;
         switch (i) {
             case "cine": g -= 0.2; break; case "funny": g -= 0.3; break; case "fotograficos": g -= 0.12; break; case "neogames": g -= 0.05; break; case "vegetales": g += 0.12; break;
+            case "largos": g = r != null && r[DUR] > LARGO ? 0.15 : -1; break;   // la duración solo desempata: manda la estética
             case "lento": g = m ? 0.9 * sube(-Math.log10(r[C100] + 0.003), 1.2, 2.1) - 0.35 - (r[C100] > 0.12 ? 0.6 : 0) : -0.5; break;
             case "rapidos": g = m ? 1.0 * sube(r[C10], 0.2, 0.45) - 0.3 - (r[C10] < 0.15 ? 1 : 0) : -0.5; break;
             case "estrobo": g = m ? 1.1 * sube(r[DES], 1.5, 6) + 0.3 * sube(r[VAI], 0.5, 3) - 0.3 - (r[DES] < 1 ? 1 : 0) : -0.5; break;
@@ -46,7 +47,7 @@ final class Guia {
     // lo que no puede ser, diga lo que diga el resto
     boolean imposible(int c, float[] r) { if (c < 0 || r == null) return false; if (id[c].equals("largos")) return r[DUR] > 0 && r[DUR] <= LARGO; return id[c].equals("4k") && r[LADO] > 0 && r[LADO] < 700; }
 
-    // las medidas como parte de la huella, para que también se aprenda de ellas (medias y desviaciones de 170 vídeos del usuario)
-    static float[] suma(float[] h, float[] r) { float[] v = java.util.Arrays.copyOf(h, h.length + NT); if (r == null) return v; double[][] t = {{Math.log10(Math.max(1, r[DUR])), 1.32, 0.40}, {Math.log10(Math.max(100, r[LADO])), 2.83, 0.12}, {r[C10] < 0 ? 9e9 : Math.log10(r[C10] + 0.003), -1.31, 0.72}, {r[C10] < 0 ? 9e9 : Math.log10(r[C100] + 0.003), -0.72, 0.68}, {r[C10] < 0 ? 9e9 : Math.log10(r[DES] + 0.3), -0.33, 0.45}, {r[C10] < 0 ? 9e9 : r[CON], 0.143, 0.058}, {r[C10] < 0 ? 9e9 : r[OSC], 0.36, 0.27}, {r[C10] < 0 ? 9e9 : Math.log10(r[DET] + 0.004), -1.38, 0.34}, {r[C10] < 0 ? 9e9 : Math.log10(r[COL] + 0.004), -1.50, 0.50}};
+    // las medidas (menos la duración, que no dice nada de la estética) como parte de la huella, para que también se aprenda de ellas (medias y desviaciones de 170 vídeos del usuario)
+    static float[] suma(float[] h, float[] r) { float[] v = java.util.Arrays.copyOf(h, h.length + NT); if (r == null) return v; double[][] t = {{Math.log10(Math.max(100, r[LADO])), 2.83, 0.12}, {r[C10] < 0 ? 9e9 : Math.log10(r[C10] + 0.003), -1.31, 0.72}, {r[C10] < 0 ? 9e9 : Math.log10(r[C100] + 0.003), -0.72, 0.68}, {r[C10] < 0 ? 9e9 : Math.log10(r[DES] + 0.3), -0.33, 0.45}, {r[C10] < 0 ? 9e9 : r[CON], 0.143, 0.058}, {r[C10] < 0 ? 9e9 : r[OSC], 0.36, 0.27}, {r[C10] < 0 ? 9e9 : Math.log10(r[DET] + 0.004), -1.38, 0.34}, {r[C10] < 0 ? 9e9 : Math.log10(r[COL] + 0.004), -1.50, 0.50}};
         for (int i = 0; i < NT; i++) v[h.length + i] = t[i][0] > 1e8 ? 0 : (float) (0.16 * Math.max(-2.5, Math.min(2.5, (t[i][0] - t[i][1]) / t[i][2]))); return v; }
 }
