@@ -7,7 +7,8 @@
 <meta name="referrer" content="no-referrer">
 <title>Mando · LEA-FAR Visuals</title>
 <link rel="manifest" href="mando.webmanifest">
-<link rel="icon" href="icon.svg">
+<link rel="icon" href="icon-mando-192.png">
+<link rel="apple-touch-icon" href="icon-mando-192.png">
 <style>
 @font-face{font-family:"Silkscreen";src:url(fonts/silkscreen-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"VT323";src:url(fonts/vt323-latin-400-normal.woff2) format("woff2");font-display:swap}
@@ -28,7 +29,7 @@ header{display:flex;align-items:stretch;gap:8px;height:52px;padding:4px 12px}
 #dot{align-self:center;flex:none;width:12px;height:12px;background:var(--sel)}#dot.ok{background:#39ff14}#dot.mal{background:var(--air)}
 #pnow{flex:1;text-align:left;font-size:24px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #dope{flex:none;max-width:46vw;padding:0 12px;font:400 12px/1 var(--px);color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc);overflow:hidden;white-space:nowrap}#dope.on{background:var(--acc);color:#000}
-#lock{flex:none;width:44px;display:grid;place-items:center}#lock svg,nav svg{width:24px;height:24px;fill:currentColor;shape-rendering:crispEdges}
+#inst{flex:none;padding:0 12px;font:400 12px/1 var(--px);color:#000;background:var(--sel)}#lock{flex:none;width:44px;display:grid;place-items:center}#lock svg,nav svg{width:24px;height:24px;fill:currentColor;shape-rendering:crispEdges}
 main{position:relative;overflow:hidden}
 main>section{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 12px 20px;scrollbar-width:none;display:none}main>section::-webkit-scrollbar{display:none}
 body[data-v=tocar] #v-tocar,body[data-v=pre] #v-pre,body[data-v=cam] #v-cam,body[data-v=man] #v-man,body[data-v=mas] #v-mas{display:block}
@@ -69,7 +70,7 @@ body.tumbada #cams{grid-template-columns:repeat(4,1fr)}
 </style>
 </head>
 <body data-v="tocar">
-<header><i id="dot" role="img" aria-label="Conectando"></i><button id="pnow" type="button" aria-label="Preset actual">Conectando…</button><button id="dope" type="button" aria-pressed="false">DOPE!</button><button id="lock" type="button" aria-label="Bloquear la pantalla"></button></header>
+<header><i id="dot" role="img" aria-label="Conectando"></i><button id="pnow" type="button" aria-label="Preset actual">Conectando…</button><button id="dope" type="button" aria-pressed="false">DOPE!</button><button id="lock" type="button" aria-label="Bloquear la pantalla"></button><button id="inst" type="button" hidden>Instalar</button></header>
 <main>
   <section id="v-tocar" aria-label="Superficie táctil"><div id="pad"><img id="vis" alt="" hidden><canvas id="lienzo"></canvas><div id="hud"></div><div id="guia">Toca: menú · ↕ elige · ↔ cambia<br>Mantén y mueve: girar</div><div id="menu"></div><div id="lbar" role="toolbar" aria-label="Menú de la capa" hidden></div></div></section>
   <section id="v-pre" aria-label="Presets"><div id="prehead"><div class="tira" id="modo"></div><div class="tira" id="fam"></div></div><div id="pres"></div></section>

@@ -48,9 +48,9 @@
   deben usar el `t` que reciben y no `performance.now()`), cámara y cambios de preset. Antes de tocar las reglas, pasa
   `node v2/tools/director/evalua.mjs <carpeta>` (canciones anotadas, las crea `gen.py`). `v2/energia.js` sale de medir los presets
   (`tools/director/energia.py`). Efectos que funcionan sin cámara: solo la lista `SOLOS` de `v2/render.js`.
-- **Navegación de Visuales 2 (22-dic-2026):** sin pantallas a la izquierda ni flecha ←. El nombre de arriba abre el índice (`renderDrop`): **una sola miniatura por familia** (`famUI`; la del último subtipo usado o la de
-  `FAM_CARA`), más Favoritos y Recientes. Los subtipos se eligen en una ventana igual (`renderSub`, apartados en `SUBSEC`) que abre el botón de miniaturas, lo primero de la pestaña Preset (`p-sub`). Mantener = capa nueva encima.
-  El mando a distancia tiene el mismo índice. `all()` es una lista compartida: no la modifiques, usa `clone()`. Familia nueva = su preset en `FAM_CARA`.
+- **Navegación de Visuales 2 (22-dic-2026):** arriba a la izquierda, `#pidx` abre siempre el índice (`renderDrop`): **una sola miniatura por familia** (`famUI`; la del último subtipo usado o la de `FAM_CARA`), más
+  Favoritos y Recientes. El nombre del preset (`#pbtn`) abre los subtipos de su familia (`renderSub`, apartados en `SUBSEC`). Las dos ventanas ocupan toda la pantalla, sin título, solo con la ×; los subtipos, de seis en
+  seis. Mantener = capa nueva encima. El mando a distancia tiene el mismo índice. `all()` es una lista compartida: no la modifiques, usa `clone()`. Familia nueva = su preset en `FAM_CARA`.
   El icono de capas abre `#lpanel` por la derecha (`renderLPanel`), que sustituye a la hoja. La hoja (`#sheet`) tiene tres pestañas: Fuente
   (`src`), Preset (`pre`, el panel de la familia y, al final, el audio por bandas y la cámara, `p-music`) y Ajustes (`aj`); su ☰ lleva Proyectos, Audio, Salida (proyector) y App.
   La pestaña Fuente ofrece todas las entradas (`srcOpts`); la ventana de las cámaras de amigos (`#rcwin`) solo sale al elegir esa entrada. **Sin textos de ayuda en los paneles (lo pidió el usuario):** escribe las
@@ -126,7 +126,8 @@
 - **Mando a distancia** (`v2/mando.js` en la app, `v2/mando.html` + `v2/mando-ui.js` en el otro teléfono o tableta): se empareja por QR (sala y llave en el `#`; ☰ → Mando a distancia) y va directo por WebRTC con dos
   canales: `orden` (seguro) y `dedos` (sin reenvíos: dedos y niveles). La app manda secciones de estado solo cuando cambian (`secciones()`); el mando pinta y envía órdenes (`orden()`), nunca decide. Los dedos se
   convierten en `PointerEvent` sobre el lienzo, así que los gestos son los mismos (`mandoToca` evita que un toque abra los menús). Las imágenes se comprimen en un Worker: `canvas.toBlob` no llega a ejecutarse con la
-  página a tope. Para probarlo aquí: `npm i peer` y `?sig=127.0.0.1:9000/` en las dos páginas. Una función nueva de la app que valga en directo debe tener su orden en el mando.
+  página a tope. Para probarlo aquí: `npm i peer` y `?sig=127.0.0.1:9000/` en las dos páginas. Una función nueva de la app que valga en directo debe tener su orden en el mando. Se instala como app (`mando.webmanifest`, botón «Instalar») y se
+  recarga sola cuando `sw.js` cambia de versión (`mira()`): por eso cada publicación tiene que subir `visuales2-app-vN`.
 - **LEA-FAR Organizar** (`android/organiza/`, app Android nativa en Java, paquete `com.leafar.organiza`, APK `LeaFar-Organizar.apk` en la publicación «android»; se abre desde la tarjeta
   «Organizar» de LEA-FAR Vídeo): mueve los vídeos de `DCIM/videomaping/V_SnapTube Video` a la carpeta `V_…` que más se les parece. `Huella.java` saca 8 fotogramas y los pasa por OpenCLIP ViT-B/32
   (`huella.onnx`, lo crea `herramientas/modelo.sh` en el despliegue: no está en git); `Clasifica.java` aprende de lo que ya hay en cada carpeta (regresión con núcleo); `Base.java` guarda huellas y paquetes en
