@@ -1293,6 +1293,36 @@ export const FO_PARAMS = [
   { g: FOG.k, k: 'foOnda', l: 'Onda del bombo por la profundidad', min: 0, max: 2.5, d: 1 },
   { g: FOG.k, k: 'foChispa', l: 'Chispas con los agudos', min: 0, max: 3, d: 1 },
 ];
+// fuerza de cada banda en los presets que la llevan de serie: sale en la tarjeta de Graves, Medios y Agudos del bloque de audio
+export const BANDA_F = { trazo: [['tzGrave', 'Piezas grandes'], ['tzMedio', 'Trazados finos y tramas'], ['tzAgudo', 'Piezas menudas']] };
+// TRAZOS (trazos.js): señal vectorial con línea de barrido, cinco familias de formas y semillas
+const TZG = { a: 'Audio: qué mueve cada banda', c: 'Color', e: 'Composición', s: 'Señal' };
+export const TZ_PARAMS = [
+  { g: TZG.c, k: 'tzTrazado', l: 'Trazado', min: 0, max: 4, d: 0, step: 1, opts: ['Circuito (el del vídeo)', 'Ornamento de arquitectura', 'Naturaleza', 'Girih: estrellas y lacería', 'Bauhaus: cuartos y módulos'] },
+  { g: TZG.c, k: 'tzPal', l: 'Colores', min: 0, max: 5, d: 0, step: 1, opts: ['Señal', 'Coral', 'Hielo', 'Oro', 'Ácido', 'Violeta'] },
+  { g: TZG.a, k: 'tzGrave', l: 'Graves · piezas grandes', min: 0, max: 2, d: 1 },
+  { g: TZG.a, k: 'tzMedio', l: 'Medios · trazados finos y tramas', min: 0, max: 2, d: 1 },
+  { g: TZG.a, k: 'tzAgudo', l: 'Agudos · piezas menudas', min: 0, max: 2, d: 1 },
+  { g: TZG.c, k: 'tzColV', l: 'Velocidad a la que entran los colores', min: 0.1, max: 4, d: 1 },
+  { g: TZG.c, k: 'tzColor', l: 'Tiempo en color ↔ en blanco', min: 0, max: 1, d: 0.6 },
+  { g: TZG.c, k: 'tzFondo', l: 'Fondo', min: 0, max: 4, d: 1 },
+  { g: TZG.e, k: 'tzSeed', l: 'Semilla', min: 1, max: 999, d: 7, step: 1 },
+  { g: TZG.e, k: 'tzN', l: 'Cantidad de piezas', min: 0.3, max: 2.2, d: 1 },
+  { g: TZG.e, k: 'tzEsc', l: 'Tamaño de las piezas', min: 0.4, max: 2.5, d: 1 },
+  { g: TZG.e, k: 'tzVel', l: 'Velocidad', min: 0.2, max: 3, d: 1 },
+  { g: TZG.e, k: 'tzEscena', l: 'Cambio de composición (compases)', min: 1, max: 32, d: 6, step: 1 },
+  { g: TZG.e, k: 'tzEscalera', l: 'Escalera de copias con el golpe', min: 0, max: 2.5, d: 1 },
+  { g: TZG.e, k: 'tzRamas', l: 'Ramas que brotan', min: 0, max: 2, d: 1 },
+  { g: TZG.e, k: 'tzZoom', l: 'Salto con el golpe', min: 0, max: 3, d: 1 },
+  { g: TZG.s, k: 'tzEstira', l: 'Línea que estira los colores', min: 0, max: 1, d: 1, step: 1 },
+  { g: TZG.s, k: 'tzCorte', l: 'Dónde está la línea', min: 0.1, max: 0.98, d: 0.61 },
+  { g: TZG.s, k: 'tzTiron', l: 'Tirón de la línea con el golpe', min: 0, max: 2, d: 0.6 },
+  { g: TZG.s, k: 'tzRgb', l: 'Rojo y azul separados', min: 0, max: 4, d: 1 },
+  { g: TZG.s, k: 'tzEco', l: 'Eco hacia la izquierda', min: 0, max: 4, d: 1 },
+  { g: TZG.s, k: 'tzEcoL', l: 'Largo del eco', min: 0, max: 1, d: 0.8 },
+  { g: TZG.s, k: 'tzLin', l: 'Líneas de monitor', min: 0, max: 3, d: 1 },
+  { g: TZG.s, k: 'tzHalo', l: 'Resplandor', min: 0, max: 2, d: 0 },
+];
 // MULTICÁMARA (multicam.js): hasta cuatro cámaras en una escena con un realizador que las pincha
 const MCG = { d: 'Director', p: 'Pantalla', i: 'Imagen' };
 export const MC_PARAMS = [
@@ -1578,6 +1608,7 @@ for (const p of MD_PARAMS) BASE[p.k] = p.d;
 for (const p of FO_PARAMS) BASE[p.k] = p.d;
 for (const p of AP_PARAMS) BASE[p.k] = p.d;
 for (const p of MC_PARAMS) BASE[p.k] = p.d;
+for (const p of TZ_PARAMS) BASE[p.k] = p.d;
 for (const p of RIDE_PARAMS) if (p.k.startsWith('rd')) BASE[p.k] = p.d;
 for (const p of Q3_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { q3Sys: 0, q3Pal: 'Original' });
@@ -2042,6 +2073,9 @@ export const FACTORY = [
   ...[['Viaje', { foMode: 4 }], ['Muro de recuerdos', { foMode: 0, foVel: 0.9 }], ['Dentro de la foto', { foMode: 1, foLleno: 1, foRompe: 0.75, foRel: 1.15 }], ['Esfera', { foMode: 2, foLleno: 1, foRompe: 0.7, foHalo: 0.8 }],
     ['Alrededor', { foMode: 3, foLleno: 0.35, foN: 120, foRompe: 0.3 }], ['Cámara viva', { foMode: 0, foSrc: 1, foN: 120, foMomento: 0.9 }]
   ].map(([n, o]) => ({ name: 'Foto 3D · ' + n, ...BASE, view: 'foto', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
+  // TRAZOS: el del vídeo 1000531916 y cuatro lenguajes más con la misma señal
+  ...[['Circuito', {}], ['Catedral', { tzTrazado: 1, tzPal: 3, tzSeed: 12, tzRgb: 0.7 }], ['Herbario', { tzTrazado: 2, tzPal: 4, tzSeed: 31, tzEscalera: 0.7 }], ['Alhambra', { tzTrazado: 3, tzPal: 2, tzSeed: 5 }], ['Módulos', { tzTrazado: 4, tzPal: 1, tzSeed: 21, tzEsc: 1.15 }]
+  ].map(([n, o]) => ({ name: 'Trazos · ' + n, ...BASE, view: 'trazo', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // MULTICÁMARA: la misma mesa con distinto reparto y ritmo de partida
   ...[['Directo', {}], ['Partida', { mcVis: 1, mcPaso: 0, mcGolpe: 0.7 }], ['Franjas', { mcVis: 4, mcPaso: 7, mcFr: 9, mcInc: 0.4, mcEmpuje: 1 }], ['Doble exposición', { mcVis: 5, mcPaso: 1, mcPasoT: 2, mcDoble: 1.1, contrast: 1.15, saturation: 0.75 }], ['Mosaico', { mcVis: 2, mcPaso: 0, mcMarco: 1.4 }], ['Sala de control', { mcVis: 3, mcPaso: 0, mcIgual: 0.8 }]
   ].map(([n, o]) => ({ name: 'Multicámara · ' + n, ...BASE, view: 'mc', bloom: 0.12, vignette: 0.15, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),

@@ -95,3 +95,8 @@
   otra). El preset de cada cámara es una capa `fx` escondida con `mcP` (id de la escena), `mcS` (hueco) y entrada `mc`: al recorrer `layers`, cuéntala o sáltala a propósito. Solo se dibujan las
   cámaras que se ven. El preset de toda la escena es una capa anidada normal encima. Los huecos se guardan en `vf2.mc` y, en los proyectos, en `st.mc`. Decisiones del realizador sin navegador:
   importa `multicam.js` en node con un `document` de mentira y llama a `tick`. No metas todos los repartos y pasos en un solo sombreador: al compilarlo se comía la memoria.
+- **Motor vectorial** (`v2/trazo.js`): `Trazo` dibuja miles de piezas por fórmula de distancia en una sola llamada (`pon(F.x, …)`, `caja`, `circ`, `arco`, `lin`, `poli`; tramas `TR`, revelado `d0`-`d1`),
+  `Compas` da bandas, golpe y pasos de semicorchea (con pulso propio si no hay música), y `lienzo`/`pasa` son texturas y pasadas. Úsalo para presets de formas.
+- **Trazos** (`v2/trazos.js`, vista `trazo`, mandos `TZ_PARAMS`, prefijo `tz`): del vídeo 1000531916. Piezas grandes = graves, trazados finos = medios, menudas = agudos. Cinco trazados (`G`, `FINO`, `MENU`,
+  una lista por trazado). `BANDA_F` (`presets.js`) dice qué mando de fuerza sale en cada tarjeta de audio; un preset que responda por bandas de serie debe tener ahí sus tres claves.
+- Botón «Otra semilla»: cualquier `<button data-semilla="clave">`. Miniaturas de fábrica: 192×144 en `v2/thumbs/<nombre>.webp`.
