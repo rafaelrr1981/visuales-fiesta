@@ -19,7 +19,7 @@ for n,t,k in KK:
         base=en(k,i)
         if n in ('n','n8','n9','N2','q') and base[4]<.03: q=base
         elif i in r and max(abs(a-b) for a,b in zip(r[i][:4],base[:4]))<=(6 if base[4]<.03 else 14) and (n not in PL or r[i][4]<.03) and r[i][5]>=(.55 if t[0] in (2,4,0) or r[i][4]>.05 else .72): q=r[i][:5]
-        elif i in k: q=base
+        elif i in k or i-1 in man or i+1 in man: q=base
         else: continue
         q=list(q)
         if n in PL: q[4]=0
