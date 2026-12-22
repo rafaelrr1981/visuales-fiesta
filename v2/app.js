@@ -71,7 +71,10 @@ const clone = o => JSON.parse(JSON.stringify(o));
 
 // ---------- estado ----------
 let userPresets = store.get('presets', []);
-const all = () => [...FACTORY.map(p => ({ ...clone(p), factory: true })), ...userPresets];
+// la lista se crea una vez: antes copiaba los 350 presets en cada llamada (unos 100 ms en un móvil). Quien vaya a cambiar uno, que use clone()
+const FAB = FACTORY.map(p => ({ ...clone(p), factory: true })); let allC = null, allU = null, allN = -1;
+if (new URLSearchParams(location.search).has('test')) for (const p of FAB) Object.freeze(p);   // en las pruebas, un cambio por error salta a la vista
+const all = () => { if (allU !== userPresets || allN !== userPresets.length) { allC = [...FAB, ...userPresets]; allU = userPresets; allN = userPresets.length; } return allC; };
 let cur = clone(all()[0]); let curIdx = 0;
 const audio = new AudioEngine();
 audio.bands = store.get('bands', audio.bands); audio.sens = store.get('sens', 1);
@@ -267,7 +270,7 @@ function selectPreset(i) {
 // fila «Variante» de Partículas 3D: el mismo atractor con otro motor u otra óptica
 function markVar() { const w = $('p3varw'), box = $('p3var'); if (!w || !box) return; const list = all(), g = cur.grupo; w.hidden = !g || !isP3D(cur); box.innerHTML = ''; if (w.hidden) return;
   list.forEach((p, i) => { if (p.grupo !== g) return; const b = document.createElement('button'); b.type = 'button'; b.textContent = p.variante || p.name; b.className = p.name === cur.name ? 'on' : ''; b.onclick = () => selectPreset(i); box.appendChild(b); }); }
-function refreshUI() { try { markVar(); } catch {} try { markIa(); } catch {} try { markHdLM(); } catch {} moshB = moshSnap(); try { markMosh(); } catch {} thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; try { renderGestList(); } catch {} try { markSynth(); } catch {} try { syncFxPane(); } catch {} try { markRings(); } catch {} try { markMesh(); } catch {} try { renderLayers(); navSync(); } catch {} try { markP3D(); } catch {} try { markFil(); } catch {} try { markRide(); } catch {} try { markMn(); } catch {} try { markQ3(); markOpb(); } catch {} try { markV3(); if (isV3(cur)) v3Restore(); } catch {} try { markSkel(); } catch {} try { markDio(); } catch {} syncSoon(0); }
+function refreshUI() { try { renderSubBtn(); } catch {} try { markVar(); } catch {} try { markIa(); } catch {} try { markHdLM(); } catch {} moshB = moshSnap(); try { markMosh(); } catch {} thumbWant = performance.now() + 2500; renderPresetList(); buildParams(); buildMods(); buildMesa(); markPal(); markView(); markEngine(); markBlend(); presetName(); $('mirror').checked = !!cur.mirror; try { renderGestList(); } catch {} try { markSynth(); } catch {} try { syncFxPane(); } catch {} try { markRings(); } catch {} try { markMesh(); } catch {} try { renderLayers(); navSync(); } catch {} try { markP3D(); } catch {} try { markFil(); } catch {} try { markRide(); } catch {} try { markMn(); } catch {} try { markQ3(); markOpb(); } catch {} try { markV3(); if (isV3(cur)) v3Restore(); } catch {} try { markSkel(); } catch {} try { markDio(); } catch {} syncSoon(0); }
 // miniaturas: las de fábrica vienen hechas (thumbs/); las tuyas se capturan solas de la pantalla al usarlas
 const slug = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 let liveThumbs = store.get('thumbs', {});
@@ -343,76 +346,78 @@ function markMosh() { for (const [id, k] of [['lqon', 'lq'], ['mhon', 'mh']]) { 
   const f = $('moshfijo'); f.classList.toggle('on', moshFijo); f.setAttribute('aria-pressed', moshFijo); f.hidden = !((cur.lq || 0) > 0.004 || (cur.mh || 0) > 0.004); }
 function moshPon(k) { cur[k] = (cur[k] || 0) > 0.004 ? 0 : Math.max(0.15, moshUlt[k]); for (const q of MOSH_PARAMS) if (knobUI[q.k]) drawKnob(q.k); dirty(); syncSoon(0); if (cur[k] && $('p-mosh')) for (const s of $('p-mosh').querySelectorAll('.lr')) if (s.querySelector(`[data-k="${k}"]`) && !s.classList.contains('open')) s.setOpen(true); }
 // ---------- desplegable de presets (arriba, al tocar el nombre) ----------
-// Miniaturas grandes y fijas en 3 columnas; arriba, chips: Recientes, Favoritos y cada familia. Un toque cambia el preset de la capa que
-// se está editando; mantener el dedo añade ese preset como capa nueva encima. Familias tal como las ve el usuario (famUI): los
-// esqueletos y juegos van en «Fiesta», Rostro 3D y Manos dentro de Cara 3D, Vector 3D dentro de Vectors.
+// Índice (22-dic-2026, lo pidió el usuario): una sola miniatura por familia, la del último subtipo que usó (o la elegida en FAM_CARA). Al tocarla
+// entra en ella; los subtipos se eligen en una ventana igual (renderSub) que se abre con el botón de miniaturas del panel (p-sub). «Favoritos» y
+// «Recientes» abren la suya. Mantener el dedo en cualquier miniatura la añade como capa nueva encima.
 const FAM_ICO = { Recientes: 'fRecientes', Favoritos: 'fFavoritos', 'Nube 3D': 'fNube', Mesa: 'fMesa', 'Mesa 2': 'fMesa2', Vectors: 'fVectors', 'Motion Detect': 'fMotion', 'Foto 3D': 'fFoto', 'Apariciones': 'fApar', 'Multicámara': 'fMulti', 'Esculturas': 'fEu', 'IA': 'fIa', 'Anémonas': 'fAn', 'Trazos': 'fTz', Cuerpo: 'fCuerpo', 'Flor 3D': 'fFlor',
   Estratos: 'fEstratos', 'Long Movie': 'long', 'Cara 3D': 'head', Fiesta: 'fFiesta', Crecer: 'fCrecer', 'Física': 'fFisica', 'Mosaico LED': 'fMosaico', 'Flujo de color': 'fFlujo',
   Circuito: 'fCircuito', Create: 'fCreate', Mundos: 'fMundos', Espectro: 'fEspectro', Sintetizador: 'fSinte', 'Partículas 3D': 'fP3D', 'Partículas3': 'fQ3', Filamentos: 'fFil', Lugares: 'fLugares' };
-const FAMS_UI = FAMS.flatMap(f => f === 'Cara 3D' ? ['Cara 3D', 'Fiesta'] : f === 'Rostro 3D' || f === 'Manos' || f === 'Rayos X' || f === 'Vector 3D' ? [] : [f]);
-function famUI(p) { if (isSkel(p)) return 'Fiesta'; const f = famOf(p); return f === 'Rostro 3D' || f === 'Manos' || f === 'Rayos X' ? 'Cara 3D' : f === 'Vector 3D' ? 'Vectors' : f; }
+const FAMS_UI = FAMS.flatMap(f => f === 'Cara 3D' ? ['Cara 3D', 'Fiesta'] : [f]);
+function famUI(p) { return isSkel(p) ? 'Fiesta' : famOf(p); }
+// la cara de cada familia en el índice mientras no se haya usado ninguno de sus presets
+const FAM_CARA = ['Neón escaneado', 'Mesa · Relieve iridiscente', 'Long · Cebra térmica', 'Cara · Líneas · Arcoíris líquido', 'Cara · Esqueletos neón', 'Crecer · Neuronas', 'Física · Coral', 'Mosaico · Neón', 'Sinte · Barras de neón', 'Flujo · Ártico',
+  'Cuerpo · Ola de tiempo radial', 'Vec · Campo eléctrico', 'Mundo · Templo synthwave', 'Create · Vaporwave', 'Circuito · Laberinto neón', 'Partículas · Galaxia', 'Lugares · Aurora', 'Motion Detect · Esfera', 'Foto 3D · Dentro de la foto', 'Trazos · Alhambra',
+  'Anémonas · Orquídea', 'IA · Metal líquido', 'Esculturas · Pan de oro', 'Multicámara · Mosaico', 'Apariciones · Exposición múltiple', 'Filamentos · Planeta de oro', 'Partículas3 · Cinta plegada'];
+let famUlt = store.get('famUlt', {}) || {};
+const famCara = (g, ids) => { const L = all(), de = n => ids.find(i => L[i].name === n); return de(famUlt[g]) ?? ids.find(i => FAM_CARA.includes(L[i].name)) ?? ids[0]; };
+// apartados dentro de las familias grandes
+const SUBSEC = { 'Cara 3D': p => !p.hdFx ? 'La cabeza' : /^ln/.test(p.hdFx) ? 'Líneas' : p.hdFx === 'mesh' ? 'Red de colores' : 'Efectos', 'Fiesta': p => /Esqueletos/.test(p.name) ? 'Esqueletos' : 'Juegos', 'Mesa': p => p.view === 'rings' ? 'Anillos' : 'Con tu imagen', 'Partículas 3D': p => ['three.js', 'Babylon', 'PlayCanvas', 'WebGPU', 'OGL'][Math.round(p.p3Engine || 0)] };
 const shortName = p => p.name.replace(/^(Nube|Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas|Vector 3D|Partículas3|Manos|Rayos X|Motion Detect|Esculturas|IA|Anémonas|Trazos|Multicámara|Apariciones|Foto 3D|Filamentos|Lugares) · /, '') + (p.factory ? '' : ' ★');
-let recientes = store.get('recientes', []), dropFam = null, dropMode = null;
-function notaReciente(name) { recientes = [name, ...recientes.filter(n => n !== name)].slice(0, 12); store.set('recientes', recientes); }
+let recientes = store.get('recientes', []), dropMode = null;
+function notaReciente(name) { const q = all().find(p => p.name === name); if (q) { famUlt[famUI(q)] = name; store.set('famUlt', famUlt); } recientes = [name, ...recientes.filter(n => n !== name)].slice(0, 12); store.set('recientes', recientes); }
 function dropGroups() { const list = all(), G = new Map();
   const rc = recientes.map(n => list.findIndex(p => p.name === n)).filter(i => i >= 0); if (rc.length) G.set('Recientes', rc);
   const fv = list.map((p, i) => i).filter(i => isFav(list[i].name)); if (fv.length) G.set('Favoritos', fv);
   const byF = {}; list.forEach((p, i) => { if (p.oculto) return; if (!(p.view || '').startsWith('ar-') || inAR) (byF[famUI(p)] ||= []).push(i); });
   for (const f of FAMS_UI) if (byF[f]) G.set(f, byF[f]); for (const f in byF) if (!G.has(f)) G.set(f, byF[f]);
   return G; }
+let dropSub = null;   // familia abierta en la ventana de subtipos (null = índice)
+function dropCab(txt, atras) { const h = document.createElement('div'); h.className = 'pdhead'; if (atras) { const b = document.createElement('button'); b.type = 'button'; b.className = 'pdx'; b.textContent = '‹'; b.setAttribute('aria-label', 'Volver al índice'); b.onclick = () => { dropSub = null; renderDrop(); }; h.append(b); }
+  const t = document.createElement('b'); t.className = 'pdt'; t.textContent = txt; const x = document.createElement('button'); x.type = 'button'; x.className = 'pdx'; x.textContent = '×'; x.setAttribute('aria-label', 'Cerrar'); x.onclick = closeDrop; h.append(t, x); return h; }
+function dropCard(p, txt, n) { const b = document.createElement('button'); b.type = 'button'; b.className = 'pdc'; b.setAttribute('role', 'option'); const th = thumbOf(p);
+  if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.onerror = () => { im.replaceWith(swatch(p)); }; b.appendChild(im); } else b.appendChild(swatch(p)); const s = document.createElement('span'); s.textContent = txt; b.appendChild(s);
+  if (n > 1) { const e = document.createElement('em'); e.textContent = n; b.appendChild(e); b.setAttribute('aria-label', txt + ', ' + n + ' presets'); } return b; }
+function dropGrid() { const g = document.createElement('div'); g.className = 'pdgrid'; g.setAttribute('role', 'listbox'); return g; }
 function renderDrop() {
-  const box = $('pdrop'), G = dropGroups(); if (!dropFam || !G.has(dropFam)) dropFam = famUI(cur) && G.has(famUI(cur)) ? famUI(cur) : [...G.keys()][0];
-  box.innerHTML = '';
-  // familias como iconos en una sola línea; debajo, todas las familias seguidas, cada una con su título. Al deslizar, el icono de la
-  // familia que se está viendo se enciende en amarillo; tocar un icono lleva a su familia.
-  const head = document.createElement('div'); head.className = 'pdhead'; const chips = document.createElement('div'); chips.className = 'pdchips pdicons'; chips.setAttribute('role', 'tablist');
-  const ico = new Map(), secs = [];
-  const grid = document.createElement('div'); grid.className = 'pdgrid'; grid.setAttribute('role', 'listbox'); grid.setAttribute('aria-label', 'Presets');
-  const nom = document.createElement('p'); nom.className = 'pdname';
-  const mark = g => { if (g === dropFam && nom.textContent) return; dropFam = g; for (const [k, c] of ico) { const on = k === g; c.classList.toggle('on', on); c.setAttribute('aria-selected', on); } nom.textContent = g + ' · ' + G.get(g).length; };
-  for (const g of G.keys()) { const c = document.createElement('button'); c.type = 'button'; c.innerHTML = icoSVG(FAM_ICO[g] || 'fOtro'); c.setAttribute('role', 'tab');
-    c.setAttribute('aria-label', g); c.title = g; if (g === 'Recientes' || g === 'Favoritos') c.classList.add('fix');
-    c.onclick = () => { const h = secs.find(x => x.g === g); if (!h) return; lock = performance.now() + 700; mark(g); grid.scrollTo({ top: h.el.offsetTop - 2, behavior: 'smooth' }); }; chips.appendChild(c); ico.set(g, c); }
-  const x = document.createElement('button'); x.type = 'button'; x.className = 'pdx'; x.textContent = '×'; x.setAttribute('aria-label', 'Cerrar'); x.onclick = closeDrop;
-  head.append(chips, x);
-  const list = all(); let onEl = null, famEl = null;
-  for (const [g, ids] of G) { const h = document.createElement('h4'); h.className = 'pdsec'; h.textContent = g + ' · ' + ids.length; grid.appendChild(h); secs.push({ g, el: h });
-    for (const i of ids) { const p = list[i]; const b = document.createElement('button'); b.type = 'button'; b.className = 'pdc'; b.setAttribute('role', 'option');
-      const on = p.name === cur.name || (!!cur.grupo && p.grupo === cur.grupo); b.setAttribute('aria-selected', on); if (on) { b.classList.add('on'); if (!onEl) onEl = b; if (g === famUI(cur)) famEl = b; } if (isFav(p.name)) b.classList.add('isfav');
-      const th = thumbOf(p); if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.onerror = () => { im.replaceWith(swatch(p)); }; b.appendChild(im); } else b.appendChild(swatch(p));
-      const n = document.createElement('span'); n.textContent = shortName(p); b.appendChild(n);
-      dropHold(b, i); grid.appendChild(b); } }
-  let lock = 0, raf = 0;
-  const spy = () => { raf = 0; if (performance.now() < lock) return; const y = grid.scrollTop + 8; let g = secs[0] && secs[0].g; for (const s of secs) { if (s.el.offsetTop <= y) g = s.g; else break; }
-    if (grid.scrollTop + grid.clientHeight >= grid.scrollHeight - 2 && secs.length) { const last = secs[secs.length - 1]; if (last.el.offsetTop > y) g = last.g; }
-    if (g) mark(g); };
-  grid.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(spy); }, { passive: true });
-  box.classList.toggle('adding', dropMode === 'add');
-  if (dropMode === 'add') { const t = document.createElement('p'); t.className = 'pdtitle'; t.textContent = 'Capa nueva encima: elige su preset'; box.append(t); }
-  box.append(head, nom, grid);
-  const el = famEl || onEl; mark(dropFam);
-  requestAnimationFrame(() => { if (el) { grid.scrollTop = Math.max(0, el.offsetTop - grid.clientHeight / 2 + el.offsetHeight / 2); } else { const h = secs.find(s => s.g === dropFam); if (h) grid.scrollTop = h.el.offsetTop - 2; } spy(); });
-  return el;
+  const box = $('pdrop'), G = dropGroups(), list = all(), yo = famUI(cur), grid = dropGrid(); let onEl = null; box.innerHTML = ''; box.classList.remove('sub'); box.classList.toggle('adding', dropMode === 'add'); grid.setAttribute('aria-label', 'Familias de presets');
+  for (const [g, ids] of G) { const esp = g === 'Recientes' || g === 'Favoritos', i = esp ? ids[0] : famCara(g, ids), b = dropCard(list[i], g, ids.length); if (esp) b.classList.add('esp');
+    if (!esp && g === yo && dropMode !== 'add') { b.classList.add('on'); b.setAttribute('aria-selected', true); onEl = b; }
+    if (esp || g === yo && dropMode !== 'add') { b.onclick = () => { dropSub = g; renderSub(); }; } else dropHold(b, i); grid.appendChild(b); }
+  box.append(dropCab(dropMode === 'add' ? 'Capa nueva encima: elige' : 'Presets'), grid); if (onEl) requestAnimationFrame(() => { grid.scrollTop = Math.max(0, onEl.offsetTop - grid.clientHeight / 2 + onEl.offsetHeight / 2); });
 }
+// los subtipos de una familia. Al tocar uno se pone y la ventana sigue abierta, para probar otro
+function renderSub() {
+  const box = $('pdrop'), G = dropGroups(), ids = G.get(dropSub), list = all(); if (!ids) { dropSub = null; renderDrop(); return; } const grid = dropGrid(); let onEl = null; box.innerHTML = ''; box.classList.add('sub'); box.classList.toggle('adding', dropMode === 'add'); grid.setAttribute('aria-label', dropSub);
+  const sec = SUBSEC[dropSub], S = new Map(); for (const i of ids) { const k = sec ? sec(list[i]) : ''; if (!S.has(k)) S.set(k, []); S.get(k).push(i); }
+  for (const [k, L] of S) { if (k && S.size > 1) { const h = document.createElement('h4'); h.className = 'pdsec'; h.textContent = k; grid.appendChild(h); }
+    for (const i of L) { const p = list[i], b = dropCard(p, shortName(p)), on = p.name === cur.name || (!!cur.grupo && p.grupo === cur.grupo); b.dataset.i = i; b.setAttribute('aria-selected', on); if (on) { b.classList.add('on'); onEl ||= b; } if (isFav(p.name)) b.classList.add('isfav'); dropHold(b, i, true); grid.appendChild(b); } }
+  box.append(dropCab(dropSub, true), grid); if (onEl) requestAnimationFrame(() => { grid.scrollTop = Math.max(0, onEl.offsetTop - grid.clientHeight / 2 + onEl.offsetHeight / 2); });
+}
+// botón de miniaturas, lo primero del panel del preset: abre los subtipos de su familia
+function renderSubBtn() { const b = $('subbtn'); if (!b) return; const g = famUI(cur), ids = dropGroups().get(g) || [], L = all(), f = g + '|' + cur.name + '|' + ids.length; $('p-sub').hidden = ids.length < 2; if (b.dataset.f === f || ids.length < 2) return; b.dataset.f = f;
+  const yo = ids.findIndex(i => L[i].name === cur.name || (!!cur.grupo && L[i].grupo === cur.grupo)), k = Math.max(0, yo), T = [k, 1, 2, 3].map((d, j) => j ? (k + d) % ids.length : k).filter((x, j, a) => a.indexOf(x) === j); b.innerHTML = ''; const t = document.createElement('div'); t.className = 'sbt';
+  for (const j of T) { const p = L[ids[j]], th = thumbOf(p); if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.decoding = 'async'; im.onerror = () => im.replaceWith(swatch(p)); t.append(im); } else t.append(swatch(p)); }
+  const s = document.createElement('span'); s.textContent = shortName(cur); const n = document.createElement('em'); n.textContent = g + ' · ' + ids.length + ' ▾'; b.append(t, s, n); b.setAttribute('aria-label', 'Elegir otro preset de ' + g + ': ' + ids.length); }
 function swatch(p) { const x = document.createElement('i'); x.style.background = `linear-gradient(135deg,${(p.palette || ['#222', '#444']).join(',')})`; return x; }
 // un toque: este preset en la capa que se edita; mantener 0,55 s: capa nueva encima con este preset
-function dropHold(b, i) { let t = 0, x0 = 0, y0 = 0, held = false;
+function dropHold(b, i, sigue) { let t = 0, x0 = 0, y0 = 0, held = false;
   b.addEventListener('pointerdown', e => { held = false; x0 = e.clientX; y0 = e.clientY; clearTimeout(t); b.classList.add('press');
     t = setTimeout(() => { held = true; b.classList.remove('press'); try { navigator.vibrate?.(15); } catch {} closeDrop(); notaReciente(all()[i].name); addPresetLayer(i); }, 550); });
   b.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 10) { clearTimeout(t); b.classList.remove('press'); } });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { clearTimeout(t); b.classList.remove('press'); });
   b.addEventListener('contextmenu', e => e.preventDefault());
-  b.onclick = () => { if (held) { held = false; return; } const add = dropMode === 'add'; closeDrop(); notaReciente(all()[i].name); if (add) { addPresetLayer(i); return; } const L = activeL;
-    if (L && L.removed) unremoveMain(); selectPreset(i); }; }
+  b.onclick = () => { if (held) { held = false; return; } const add = dropMode === 'add'; if (!sigue || add || b.classList.contains('on')) closeDrop(); const ya = b.classList.contains('on'); notaReciente(all()[i].name); if (add) { addPresetLayer(i); return; } if (sigue && ya) return; const L = activeL;
+    if (L && L.removed) unremoveMain(); selectPreset(i); if (sigue) for (const q of $('pdrop').querySelectorAll('.pdc')) { const on = q === b; q.classList.toggle('on', on); q.setAttribute('aria-selected', on); } }; }
 function addPresetLayer(i) {
   const top = layers.find(x => !x.removed && x.kind !== 'mask');
   makeFxLayer('layer', top ? top.id : 'below', i).then(L => { L.mode = 0; layers.unshift(L); if (top) setLayerSrc(L, top.id, true); activateLayer(L, true); renderLayers(); askLayerSrc(L); })
     .catch(e => toast('No se pudo crear la capa: ' + (e.message || e)));
 }
-function closeDrop() { $('pdrop').hidden = true; dropMode = null; $('pbtn').setAttribute('aria-expanded', 'false'); }
-function openDrop(mode) { dropMode = mode || null; dropFam = null; renderDrop(); $('pdrop').hidden = false; $('pbtn').setAttribute('aria-expanded', 'true'); }
+function closeDrop() { $('pdrop').hidden = true; dropMode = null; dropSub = null; $('pbtn').setAttribute('aria-expanded', 'false'); }
+function openSub(g = famUI(cur)) { dropMode = null; dropSub = g; renderSub(); $('pdrop').hidden = false; $('pbtn').setAttribute('aria-expanded', 'true'); }
+function openDrop(mode) { dropMode = mode || null; dropSub = null; renderDrop(); $('pdrop').hidden = false; $('pbtn').setAttribute('aria-expanded', 'true'); }
 $('pbtn').onclick = e => { e.stopPropagation(); const d = $('pdrop'); if (!d.hidden) { closeDrop(); return; } openDrop(); };
-addEventListener('pointerdown', e => { const d = $('pdrop'); if (!d.hidden && !d.contains(e.target) && e.target !== $('pbtn') && !$('pbtn').contains(e.target)) closeDrop(); }, true);
+addEventListener('pointerdown', e => { const d = $('pdrop'); if (!d.hidden && !d.contains(e.target) && e.target !== $('pbtn') && !$('pbtn').contains(e.target) && !e.target.closest('#subbtn')) { closeDrop(); if (e.target === canvas) gs.traga = e.pointerId; } }, true);
 addEventListener('keydown', e => { if (e.key === 'Escape') closeDrop(); });
 // icono de la cámara: abre o cierra la segunda línea con objetivo, enfoque y exposición
 $('camb').onclick = () => { const on = !document.body.classList.contains('camopen'); document.body.classList.toggle('camopen', on); $('camb').setAttribute('aria-expanded', on ? 'true' : 'false'); store.set('camopen', on);
@@ -425,7 +430,7 @@ $('psave').onclick = () => {
 };
 $('pupd').onclick = () => {
   if (cur.factory) { toast('Los presets de fábrica no se sobrescriben: usa «Guardar como nuevo»'); return; }
-  const i = curIdx - FACTORY.length; const p = clone(cur); delete p.dirty; userPresets[i] = p; store.set('presets', userPresets); cur.dirty = false; presetName(); toast('Preset actualizado');
+  const i = curIdx - FACTORY.length; const p = clone(cur); delete p.dirty; userPresets[i] = p; allN = -1; store.set('presets', userPresets); cur.dirty = false; presetName(); toast('Preset actualizado');
 };
 $('pdel').onclick = () => {
   if (cur.factory) { toast('Los presets de fábrica no se borran'); return; }
@@ -1608,11 +1613,12 @@ lrify($('p-presets'), 'Presets'); lrify($('p-projects'), 'Proyectos'); lrify($('
   for (const s of [...src.querySelectorAll(':scope > .lr')]) { const k = s.dataset.key || ''; if (/Proyector/.test(k)) sal.appendChild(s); else if (!/\/(Cámara|Cámaras de amigos)$/.test(k)) ap.appendChild(s); }
   for (const s of [...sal.querySelectorAll('.lr'), ...ap.querySelectorAll(':scope > .lr')]) if (!s.classList.contains('open')) s.setOpen?.(true);
   const s2 = document.createElement('section'); s2.className = 'pane'; s2.id = 'p-src2'; src.before(s2); }
+{ const p = document.createElement('section'); p.className = 'pane'; p.id = 'p-sub'; p.innerHTML = '<button id="subbtn" type="button"></button>'; sheetBody.prepend(p); $('subbtn').onclick = e => { e.stopPropagation(); $('pdrop').hidden ? openSub() : closeDrop(); }; }
 const MODS = { mando: ['p-mando'], proy: ['p-projects'], audio: ['p-audio'], salida: ['p-salida'], app: ['p-app'] };
 const famPane = () => 'p-' + (FXTAB[famOf(cur)] || 'cloud');
 let curSec = null, lastFamPane = null; const secScroll = {};
 function paneIds(sec) { if (sec === 'fx') return [...paneIds('pre'), ...paneIds('aj')];   // todo lo del efecto (Preset y Ajustes)
-  return sec === 'pre' ? [famPane(), 'p-music'] : sec === 'aj' ? ['p-mosh', ...(cur.view === 'rings' ? ['p-rings'] : []), 'p-params', ...(pfxHere() ? ['p-pfx'] : []), 'p-bake'] : sec === 'src' ? ['p-src2', 'p-source'] : sec === 'md' ? ['p-md'] : MODS[sec] || []; }
+  return sec === 'pre' ? ['p-sub', famPane(), 'p-music'] : sec === 'aj' ? ['p-mosh', ...(cur.view === 'rings' ? ['p-rings'] : []), 'p-params', ...(pfxHere() ? ['p-pfx'] : []), 'p-bake'] : sec === 'src' ? ['p-src2', 'p-source'] : sec === 'md' ? ['p-md'] : MODS[sec] || []; }
 function showSec(sec, boot) {
   if (curSec) secScroll[curSec] = sheetBody.scrollTop;
   if (!['src', 'pre', 'aj', 'md', ...Object.keys(MODS)].includes(sec)) sec = 'aj';
@@ -1771,7 +1777,8 @@ var mandoToca = false;   // el toque viene del mando a distancia: no abre ni esc
 const gest = new Gestures(canvas, ev => {
   if (ev.type === 'tap') {
     if (ev.n === 2) { const sp = curSpec(); if (sp.t2 === 'play') playPause(); else if (gestOn) resetGestures(); return; }
-    if (ev.n !== 1) return; const r = canvas.getBoundingClientRect(), fx = (ev.x - r.left) / r.width, fy = (ev.y - r.top) / r.height, oculto = document.body.classList.contains('hidden');
+    if (ev.n !== 1) return; if (gs.traga != null) { gs.traga = null; return; }   // ese toque solo cerraba la ventana de presets
+    const r = canvas.getBoundingClientRect(), fx = (ev.x - r.left) / r.width, fy = (ev.y - r.top) / r.height, oculto = document.body.classList.contains('hidden');
     if (!dz.on && isWorld(cur) && R && R.world) { const res = R.world.hit(fx, fy); if (res) { if (res.remove) removeWorldItem(res.remove.id); return; } }
     if (mandoToca) return;   // el mando tiene su propio menú
     if (!$('sheet').classList.contains('closed')) { $('sheet').classList.add('closed'); return; }
@@ -1784,7 +1791,7 @@ const gest = new Gestures(canvas, ev => {
     if (oculto && pfxHere() && pfxCfg.tap && pfxCfg.on) { pfxFire(pfxCfg.pick, fx, fy); return; }
     dz.abre(); return;
   }
-  if (ev.type === 'hold') { if (gestOn && !(R && R.world && R.world.drag)) try { navigator.vibrate?.(10); } catch {} return; }
+  gs.traga = null; if (ev.type === 'hold') { if (gestOn && !(R && R.world && R.world.drag)) try { navigator.vibrate?.(10); } catch {} return; }
   if (ev.type === 'holdend') return;
   if (ev.type === 'wheel') { if (!gestOn) return; const s = curSpec().p2; if (!s || !s.k) return; gs.base = gval(s.k); gApply(s, 'p2', ev.s); dirty(); return; }
   const g = ev.g;
@@ -3353,7 +3360,7 @@ markIa();
 
 // ---------- mando a distancia (mando.js): otro teléfono o tableta controla la app ----------
 const haySemilla = () => { const p = $(famPane()); return p && [...p.querySelectorAll('[data-semilla]')].find(b => !b.hidden) || null; };
-var mando = montaMando({ $, store, toast, RC, mcui, audio, canvas, updateAudioLabel, all, corto: shortName, famUI, thumbOf, isFav, dropGroups, icono: g => icoSVG(FAM_ICO[g] || 'fOtro'), notaReciente, addPresetLayer, selectPreset, curOf, curSpec, gval, syncParam: k => { syncParam(k); try { syncKnobs(); } catch {} dirty(); }, info: k => ALLP[k], mandos: () => snapList().filter(q => q.k[0] !== '@'),
+var mando = montaMando({ $, store, toast, RC, mcui, audio, canvas, updateAudioLabel, all, corto: shortName, famUI, thumbOf, isFav, dropGroups, famCara, notaReciente, addPresetLayer, selectPreset, curOf, curSpec, gval, syncParam: k => { syncParam(k); try { syncKnobs(); } catch {} dirty(); }, info: k => ALLP[k], mandos: () => snapList().filter(q => q.k[0] !== '@'),
   cur: () => cur, layers: () => layers, activa: () => activeL, titulo: L => layerTitle(L), activateLayer: (L, q) => { activateLayer(L, q); renderLayers(); }, removeLayer, renderLayers, syncLayerOp: L => { try { syncLayerOp(L); renderLPanel(); } catch {} }, dir, dirPulsa, dopeFuerza: v => { dir.cfg.fuerza = v; $('dirfz').value = v; $('dirfz').oninput(); }, dopeCambia: v => { if (!!dir.cfg.cambia !== v) $('dircam').click(); },
   tocando: v => { mandoToca = v; }, top: () => snapTop(), capaSel: () => LT.sel ? LT.tool : '', capaTool: k => ltTool(k), semilla: () => haySemilla()?.click(), haySemilla: () => !!haySemilla(), menus: on => document.body.classList.toggle('hidden', !on), favorito: n => { const i = all().findIndex(p => p.name === n); if (i < 0) return; if (n === cur.name) { toggleFav(); return; } favs = isFav(n) ? favs.filter(x => x !== n) : [n, ...favs]; store.set('favs', favs); renderPresetList(); },
   lv: () => [...audio.levels, audio.kick], recientes: () => recientes, favs: () => favs, nUser: () => userPresets.map(p => p.name).join('|').length + userPresets.length, caras: () => wItems.filter(i => i.type === 'char' && i.sub === 'person'), quitaCara: id => removeWorldItem(id), cara: async (cv, nombre) => { for (let i = 0; wBusy && i < 60; i++) await new Promise(r => setTimeout(r, 500)); return addWorldItem('char', cv, { quieto: true, persona: true, nombre }); } });

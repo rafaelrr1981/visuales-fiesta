@@ -46,9 +46,9 @@
   deben usar el `t` que reciben y no `performance.now()`), cámara y cambios de preset. Antes de tocar las reglas, pasa
   `node v2/tools/director/evalua.mjs <carpeta>` (canciones anotadas, las crea `gen.py`). `v2/energia.js` sale de medir los presets
   (`tools/director/energia.py`). Efectos que funcionan sin cámara: solo la lista `SOLOS` de `v2/render.js`.
-- **Navegación de Visuales 2 (17-dic-2026):** sin pantallas a la izquierda ni flecha ←. El nombre de arriba abre el desplegable de presets
-  (`renderDrop`: miniaturas en 3 columnas, chips Recientes/Favoritos/familias; familias tal como las ve el usuario con `famUI`: «Fiesta» =
-  esqueletos y juegos, Rostro 3D y Manos dentro de Cara 3D, Vector 3D dentro de Vectors; toque = capa activa, mantener = capa nueva encima).
+- **Navegación de Visuales 2 (22-dic-2026):** sin pantallas a la izquierda ni flecha ←. El nombre de arriba abre el índice (`renderDrop`): **una sola miniatura por familia** (`famUI`; la del último subtipo usado o la de
+  `FAM_CARA`), más Favoritos y Recientes. Los subtipos se eligen en una ventana igual (`renderSub`, apartados en `SUBSEC`) que abre el botón de miniaturas, lo primero de la pestaña Preset (`p-sub`). Mantener = capa nueva encima.
+  El mando a distancia tiene el mismo índice. `all()` es una lista compartida: no la modifiques, usa `clone()`. Familia nueva = su preset en `FAM_CARA`.
   El icono de capas abre `#lpanel` por la derecha (`renderLPanel`), que sustituye a la hoja. La hoja (`#sheet`) tiene tres pestañas: Fuente
   (`src`), Preset (`pre`, el panel de la familia y, al final, el audio por bandas y la cámara, `p-music`) y Ajustes (`aj`); su ☰ lleva Proyectos, Audio, Salida (proyector) y App. El «+» de arriba y
   la pestaña Fuente ofrecen todas las entradas (`srcOpts`).
