@@ -1,0 +1,10 @@
+#!/bin/sh
+# carpetas V_ de mentira con cuatro estéticas distintas (dibujadas por ffmpeg) y una carpeta de descargas con vídeos por repartir
+set -e
+D="$1/videomaping"; mkdir -p "$D/V_Pixel" "$D/V_Lineas" "$D/V_Nubes" "$D/V_Fractal" "$D/V_SnapTube Video" "$D/V_Vacia"
+v() { ffmpeg -v error -y -f lavfi -i "$1" -t 4 -r 24 -pix_fmt yuv420p -c:v libx264 -g "${3:-48}" "$2"; }
+n=0; for d in V_Pixel V_Pixel V_Pixel V_Pixel V_Pixel "V_SnapTube Video" "V_SnapTube Video"; do n=$((n+1)); v "life=s=40x72:mold=10:r=12:seed=$n:ratio=0.$((n%4+1)):death_color=#$((n*11+10))0060:life_color=#00ff$((n*9+20)),scale=720:1280:flags=neighbor" "$D/$d/pixel_$n.mp4" 300; done
+n=0; for d in V_Lineas V_Lineas V_Lineas V_Lineas V_Lineas "V_SnapTube Video" "V_SnapTube Video"; do n=$((n+1)); v "nullsrc=s=720x1280,geq=lum='255*lt(mod(Y+$((n*7+20))*sin(X/$((n*9+30))+T*2)\,$((n*3+22)))\,3)':cb=$((n*20+60)):cr=128" "$D/$d/lineas_$n.mp4"; done
+n=0; for d in V_Nubes V_Nubes V_Nubes V_Nubes V_Nubes "V_SnapTube Video" "V_SnapTube Video"; do n=$((n+1)); v "gradients=s=720x1280:c0=0x$((n*9+10))2060:c1=0xff$((n*8+20))60:c2=0x2040$((n*9+20)):x0=$((n*50)):y0=0:x1=700:y1=1200:nb_colors=3:seed=$n:speed=0.05,gblur=40" "$D/$d/nubes_$n.mp4"; done
+n=0; for d in V_Fractal V_Fractal V_Fractal V_Fractal V_Fractal "V_SnapTube Video" "V_SnapTube Video"; do n=$((n+1)); v "mandelbrot=s=720x1280:start_scale=$((n+1)):end_scale=0.0$n:end_pts=60:inner=convergence" "$D/$d/fractal_$n.mp4"; done
+echo roto > "$D/V_SnapTube Video/roto.mp4"; head -c 5000 /dev/urandom >> "$D/V_SnapTube Video/roto.mp4"; find "$D" -type f | sort
