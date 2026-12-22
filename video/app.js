@@ -15,6 +15,10 @@ function ve(p) { if (('#' + p) !== location.hash) history.pushState(null, '', p 
 function pinta() { const d = location.hash === '#director' && clips.length, l = location.hash === '#alargar' && al.file; $('casa').hidden = !!(d || l); $('pdir').hidden = !d; $('palar').hidden = !l; $('atras').hidden = !(d || l); $('tit').innerHTML = d ? 'DIRECTOR' : l ? 'ALARGAR' : '<b>LEA-FAR</b> VÍDEO'; if (l) $('pvid').play().catch(() => {}); else $('pvid').pause(); if (d || l) scrollTo(0, 0); if (d) tiras(); }
 addEventListener('popstate', () => { if (!$('res').hidden) { cierraRes(true); } pinta(); }); $('atras').onclick = () => history.length > 1 ? history.back() : ve('');
 
+// ---------- instalar (icono en el escritorio o en el móvil): solo sale cuando el navegador lo permite ----------
+let inst = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); inst = e; $('inst').hidden = false; }); addEventListener('appinstalled', () => { $('inst').hidden = true; avisa('Instalada: ya tienes el icono'); });
+$('inst').onclick = async () => { if (!inst) return; const e = inst; inst = null; await e.prompt(); $('inst').hidden = (await e.userChoice).outcome === 'accepted'; if (!$('inst').hidden) inst = e; };
+
 // ---------- cola de trabajos ----------
 const cola = []; let act = null;
 function encola(j) { return new Promise((ok, no) => { cola.push({ ...j, ok, no }); sigue(); }); }
