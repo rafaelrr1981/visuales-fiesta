@@ -1294,7 +1294,7 @@ export const FO_PARAMS = [
   { g: FOG.k, k: 'foChispa', l: 'Chispas con los agudos', min: 0, max: 3, d: 1 },
 ];
 // fuerza de cada banda en los presets que la llevan de serie: sale en la tarjeta de Graves, Medios y Agudos del bloque de audio
-export const BANDA_F = { anem: [['anGrave', 'Abrirse, crecer y onda'], ['anMedio', 'Vaivén y corriente'], ['anAgudo', 'Chispas y bolas']], trazo: [['tzGrave', 'Piezas grandes'], ['tzMedio', 'Trazados finos y tramas'], ['tzAgudo', 'Piezas menudas']] };
+export const BANDA_F = { iag: [['iaGrave', 'Graves'], ['iaMedio', 'Medios'], ['iaAgudo', 'Agudos']], anem: [['anGrave', 'Abrirse, crecer y onda'], ['anMedio', 'Vaivén y corriente'], ['anAgudo', 'Chispas y bolas']], trazo: [['tzGrave', 'Piezas grandes'], ['tzMedio', 'Trazados finos y tramas'], ['tzAgudo', 'Piezas menudas']] };
 // TRAZOS (trazos.js): señal vectorial con línea de barrido, cinco familias de formas y semillas
 const TZG = { a: 'Audio: qué mueve cada banda', c: 'Color', e: 'Composición', s: 'Señal' };
 export const TZ_PARAMS = [
@@ -1367,6 +1367,15 @@ export const AN_PARAMS = [
   { g: ANG.l, k: 'anNegro', l: 'Oscuridad del hueco', min: 0, max: 1, d: 0.8 },
   { g: ANG.l, k: 'anHalo', l: 'Resplandor', min: 0, max: 2, d: 0.5 },
   { g: ANG.l, k: 'anExp', l: 'Exposición', min: 0.4, max: 2.5, d: 1 },
+];
+// IA (ia.js): visuales escritos por un modelo de lenguaje, red neuronal que dibuja y tejidos vivos. iaTipo: 'cod' | 'mente' | 'viva'
+const IAG = { a: 'Audio: qué mueve cada banda', m: 'Mandos de este visual', g: 'General' };
+export const IA_PARAMS = [
+  { g: IAG.m, k: 'iaPal', l: 'Colores', min: 0, max: 7, d: 0, step: 1, opts: ['Azul noche', 'Hueso y sangre', 'Arrecife', 'Estallido', 'Abisal', 'Oro negro', 'Orquídea', 'Plata'] },
+  { g: IAG.m, k: 'iaTej', l: 'Tejido', min: 0, max: 3, d: 0, step: 1, opts: ['Noche', 'Estallido', 'Arrecife', 'Ojo'] },
+  { g: IAG.m, k: 'iaM1', l: 'Mando 1', min: 0, max: 1, d: 0.5 }, { g: IAG.m, k: 'iaM2', l: 'Mando 2', min: 0, max: 1, d: 0.5 }, { g: IAG.m, k: 'iaM3', l: 'Mando 3', min: 0, max: 1, d: 0.5 }, { g: IAG.m, k: 'iaM4', l: 'Mando 4', min: 0, max: 1, d: 0.5 },
+  { g: IAG.a, k: 'iaGrave', l: 'Graves', min: 0, max: 2, d: 1 }, { g: IAG.a, k: 'iaMedio', l: 'Medios', min: 0, max: 2, d: 1 }, { g: IAG.a, k: 'iaAgudo', l: 'Agudos', min: 0, max: 2, d: 1 },
+  { g: IAG.g, k: 'iaVel', l: 'Velocidad', min: 0.1, max: 4, d: 1 }, { g: IAG.g, k: 'iaSeed', l: 'Semilla', min: 1, max: 999, d: 1, step: 1 }, { g: IAG.g, k: 'iaExp', l: 'Exposición', min: 0.3, max: 2.5, d: 1 }, { g: IAG.g, k: 'iaRes', l: 'Finura (menos = más fluido)', min: 0.3, max: 1, d: 0.85 },
 ];
 // MULTICÁMARA (multicam.js): hasta cuatro cámaras en una escena con un realizador que las pincha
 const MCG = { d: 'Director', p: 'Pantalla', i: 'Imagen' };
@@ -1653,6 +1662,7 @@ for (const p of MD_PARAMS) BASE[p.k] = p.d;
 for (const p of FO_PARAMS) BASE[p.k] = p.d;
 for (const p of AP_PARAMS) BASE[p.k] = p.d;
 for (const p of MC_PARAMS) BASE[p.k] = p.d;
+for (const p of IA_PARAMS) BASE[p.k] = p.d;
 for (const p of AN_PARAMS) BASE[p.k] = p.d;
 for (const p of TZ_PARAMS) BASE[p.k] = p.d;
 for (const p of RIDE_PARAMS) if (p.k.startsWith('rd')) BASE[p.k] = p.d;
@@ -2130,6 +2140,10 @@ export const FACTORY = [
     ['Orquídea', { anPal: 6, anSeed: 31, anFocos: 6, anRaiz: 0.8, anLargo: 0.75, anFuerza: 1.6, anPeine: 0.1, anRizo: 0.8, anCrespo: 0.5, anAnillo: 1.3, anHueco: 0.8, anCoral: 0.25, anGiro: 1.6, anAbre: 1.6 }],
     ['Plata', { anPal: 7, anSeed: 47, anFocos: 0, anRaiz: 0, anCuerpo: 0.7, anLargo: 0.6, anN: 1.4, anRizo: 2, anCrespo: 0.5, anBrillo: 1, anMechon: 0.9, anVario: 0.35, anVaiven: 2.2, anCoral: 0, anBase: 0 }]
   ].map(([n, o]) => ({ name: 'Anémonas · ' + n, ...BASE, view: 'anem', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
+  // IA: red neuronal que dibuja, visuales de código y la imagen de un vídeo generado
+  ...[['Mente', { iaTipo: 'mente', iaPal: 4, iaSeed: 1, iaM4: 0.2 }], ['Mente ácida', { iaTipo: 'mente', iaPal: 3, iaSeed: 2, iaM1: 0.6, iaM3: 0.75, iaM4: 0.15 }], ['Tótem', { iaTipo: 'mente', iaPal: 5, iaSeed: 3, iaM4: 0.6, iaM3: 0.6 }], ['Mente roja', { iaTipo: 'mente', iaPal: 1, iaSeed: 12, iaM1: 0.45, iaM4: 0.25 }],
+    ['Metal líquido', { iaId: 'metal', iaPal: 0 }], ['Catedral de luz', { iaId: 'catedral', iaPal: 4 }], ['Tinta que recuerda', { iaId: 'tinta', iaPal: 3 }], ['Interferencia', { iaId: 'interferencia', iaPal: 7, iaM4: 0.35 }], ['Vídeo con vida', { iaId: 'video', iaPal: 6, iaM3: 0, iaM2: 0.35 }]
+  ].map(([n, o]) => ({ name: 'IA · ' + n, ...BASE, view: 'iag', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // MULTICÁMARA: la misma mesa con distinto reparto y ritmo de partida
   ...[['Directo', {}], ['Partida', { mcVis: 1, mcPaso: 0, mcGolpe: 0.7 }], ['Franjas', { mcVis: 4, mcPaso: 7, mcFr: 9, mcInc: 0.4, mcEmpuje: 1 }], ['Doble exposición', { mcVis: 5, mcPaso: 1, mcPasoT: 2, mcDoble: 1.1, contrast: 1.15, saturation: 0.75 }], ['Mosaico', { mcVis: 2, mcPaso: 0, mcMarco: 1.4 }], ['Sala de control', { mcVis: 3, mcPaso: 0, mcIgual: 0.8 }]
   ].map(([n, o]) => ({ name: 'Multicámara · ' + n, ...BASE, view: 'mc', bloom: 0.12, vignette: 0.15, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),

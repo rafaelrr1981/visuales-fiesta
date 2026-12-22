@@ -103,4 +103,8 @@
   cercanía al foco, luz), `FS_PASO` avanza todas las fibras un tramo por pasada (RGBA32F: posición y dirección) y `copyTexSubImage3D` las guarda en una textura de capas; `VS_FIBRA` las dibuja como cintas
   con sombra a los lados. Lo que decide si una fibra existe (racimos) usa ruido **sin tiempo**, o las fibras saltarían. Al cambiar de semilla se mezclan dos campos (`mk`), nunca se cortan. No dejes NaN:
   el resplandor sale de los mipmaps y una sola celda mancha un cuadro entero.
+- **IA** (`v2/ia.js` motor, `v2/ia-crea.js` encargo y servicios, `v2/ia-ui.js` panel; vista `iag`, mandos `IA_PARAMS`, prefijo `ia`): `iaTipo` = `cod` (GLSL escrito por un modelo: `iaCod` en el propio
+  preset, o `iaId` de `IA_FAB`), `mente` (red de pesos al azar, 4 capas de 12 neuronas) o `viva` (autómata celular neuronal, pesos en `v2/tejidos.bin`). El código de la IA solo define
+  `vec3 visual(vec2 uv, vec2 p)`; lo que tiene a mano está en `PRELUDIO` y se explica en `ENCARGO`: si cambias uno, cambia el otro. `vigila()` rechaza bucles sin tope antes de compilar y `prueba()` mira que no
+  salga negro, liso o quieto. Modelos: OpenRouter por OAuth (`vf2.orKey`, solo en el móvil) o la clave de Hugging Face; vídeo, por los Spaces de `ESPACIOS` con sus mandos rellenados por nombre.
 - Botón «Otra semilla»: cualquier `<button data-semilla="clave">`. Miniaturas de fábrica: 192×144 en `v2/thumbs/<nombre>.webp`.

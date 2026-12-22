@@ -648,6 +648,7 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
 .sheet .row>input[type=range]{grid-column:1/-1!important;grid-row:2;height:24px}
 .sheet .chk{min-height:38px;font:21px/1.1 var(--tx)}
 .sheet .note{font:19px/1.15 var(--tx)}
+#iatxt{width:100%;box-sizing:border-box;min-height:84px;margin:4px 0;padding:10px;border:0;border-radius:0;background:#000;color:#fff;box-shadow:var(--pxb);font:19px/1.2 var(--tx);resize:vertical}#iatxt:focus{outline:2px solid var(--acc);outline-offset:1px}#iaest{color:#fff;min-height:1.2em}#iaest.mal{color:#ff8a8a}#iaest:empty{display:none}
 .sheet .body .btns{gap:6px;margin:6px 0}
 .sheet .body .btns button,.sheet .body .mtop button,.sheet .body>.pane button:not(.lrh):not(.ddb):not(.ib):not(.mb):not(.sycor):not(.mkplus){font-size:13px}
 .sheet .body .btns button{min-height:34px}
@@ -791,7 +792,7 @@ body.innav .nlayers{display:none}
   </div>
   <div class="tabs" role="tablist">
     <button class="ib" data-sec="lib" data-tab="projects" data-ico="folder" aria-label="Proyectos"></button><button class="ib" data-sec="lib" data-tab="favs" data-ico="heart" aria-label="Favoritos"></button><button class="ib on" data-sec="lib" data-tab="presets" data-ico="grid" aria-label="Presets"></button>
-    <button data-sec="fx" data-tab="cloud">Nube 3D</button><button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button><button data-sec="fx" data-tab="circ">Circuito</button><button data-sec="fx" data-tab="create">Create</button><button data-sec="fx" data-tab="world">Mundos</button><button data-sec="fx" data-tab="spectro">Espectro</button><button data-sec="fx" data-tab="synth">Sintetizador</button><button data-sec="fx" data-tab="p3d">Partículas 3D</button><button data-sec="fx" data-tab="dio">Lugares</button><button data-sec="fx" data-tab="v3d">Vector 3D</button><button data-sec="fx" data-tab="q3">Partículas3</button><button data-sec="fx" data-tab="mn">Manos</button><button data-sec="fx" data-tab="rx">Rayos X</button><button data-sec="fx" data-tab="tz">Trazos</button><button data-sec="fx" data-tab="an">Anémonas</button><button data-sec="fx" data-tab="mc">Multicámara</button><button data-sec="fx" data-tab="apar">Apariciones</button><button data-sec="fx" data-tab="foto">Foto 3D</button><button data-sec="fx" data-tab="mdfx">Motion Detect</button><button data-sec="fx" data-tab="fil">Filamentos</button>
+    <button data-sec="fx" data-tab="cloud">Nube 3D</button><button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button><button data-sec="fx" data-tab="circ">Circuito</button><button data-sec="fx" data-tab="create">Create</button><button data-sec="fx" data-tab="world">Mundos</button><button data-sec="fx" data-tab="spectro">Espectro</button><button data-sec="fx" data-tab="synth">Sintetizador</button><button data-sec="fx" data-tab="p3d">Partículas 3D</button><button data-sec="fx" data-tab="dio">Lugares</button><button data-sec="fx" data-tab="v3d">Vector 3D</button><button data-sec="fx" data-tab="q3">Partículas3</button><button data-sec="fx" data-tab="mn">Manos</button><button data-sec="fx" data-tab="rx">Rayos X</button><button data-sec="fx" data-tab="tz">Trazos</button><button data-sec="fx" data-tab="an">Anémonas</button><button data-sec="fx" data-tab="ia">IA</button><button data-sec="fx" data-tab="mc">Multicámara</button><button data-sec="fx" data-tab="apar">Apariciones</button><button data-sec="fx" data-tab="foto">Foto 3D</button><button data-sec="fx" data-tab="mdfx">Motion Detect</button><button data-sec="fx" data-tab="fil">Filamentos</button>
     <button class="ib" data-sec="scene" data-tab="layers" data-ico="layers" aria-label="Capas"></button><button class="ib" data-sec="scene" data-tab="source" data-ico="camera" aria-label="Fuente"></button><button class="ib" data-sec="scene" data-tab="audio" data-ico="speaker" aria-label="Audio"></button><button class="ib" data-sec="scene" data-tab="params" data-ico="sliders" aria-label="Ajustes"></button>
   </div>
   <div class="body">
@@ -1149,6 +1150,24 @@ body.innav .nlayers{display:none}
       <div class="btns" id="anpals"></div>
       <div id="anknobs"></div>
       <p class="note">Decenas de miles de fibras peinadas por una corriente. <b>Graves</b>: los focos se abren, las fibras crecen y sale una onda. <b>Medios</b>: el vaivén y la corriente. <b>Agudos</b>: chispas en las puntas y bolas. Al cambiar de semilla las fibras no saltan: se vuelven a peinar.</p>
+    </section>
+    <section class="pane" id="p-ia">
+      <h3>Presets de IA</h3>
+      <div class="tgrid" id="iaplist"></div>
+      <h3>Crear con IA</h3>
+      <textarea id="iatxt" rows="3" maxlength="600" aria-label="Qué quieres ver" placeholder="Escribe qué quieres ver. Por ejemplo: medusas de cristal que se abren con el bombo"></textarea>
+      <div class="btns"><button id="iacrea" class="primary" type="button">Crear visual</button><button id="iacambia" type="button" hidden>Cambiar este</button><button id="iavaria" type="button" hidden>Hacer una variante</button><button id="iaidea" type="button">Dame una idea</button><button id="iapara" type="button" hidden>Parar</button></div>
+      <p class="note" id="iaest" role="status" aria-live="polite"></p>
+      <div class="btns"><button id="iavideo" type="button">Crear vídeo</button><button id="iafoto" type="button" aria-pressed="false">desde lo que se ve</button></div>
+      <div id="iavidw" hidden><p class="note">Tus vídeos:</p><div class="btns" id="iavids"></div></div>
+      <h3>Qué IA se usa</h3>
+      <p class="note" id="iaquien"></p>
+      <div class="btns"><button id="iacon" type="button">Conectar IA gratis</button><button id="iacopia" type="button">Copiar encargo</button><button id="iapega" type="button">Pegar respuesta</button></div>
+      <h3>Este visual</h3>
+      <div class="btns"><button data-semilla="iaSeed" type="button">Otra semilla</button></div>
+      <div class="btns" id="iapals"></div><div class="btns" id="iatejs"></div>
+      <div id="iaknobs"></div>
+      <p class="note">«Crear visual» le pide el código a un modelo abierto, lo prueba aquí y lo arregla si falla; lo que sale se queda en tus presets y funciona sin internet. «Crear vídeo» usa modelos abiertos en Hugging Face: con tu clave (Cara 3D → IA en la nube) tienes 5 minutos de GPU gratis al día. Lo que escribes, y la imagen si la incluyes, se envía a esos servicios.</p>
     </section>
     <section class="pane" id="p-mc">
       <h3>Presets de Multicámara</h3>
