@@ -37,8 +37,9 @@ body.tra main{padding-bottom:calc(var(--ab) + 160px)}
 /* resultado */
 #res{position:fixed;inset:0;z-index:30;background:#000;display:flex;flex-direction:column;padding:var(--ar) 0 var(--ab)}#res .v{flex:1;min-height:0;position:relative}#res video{width:100%;height:100%;object-fit:contain;display:block}#res .to{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 16px}#res .to b{flex:1;font:400 20px/1.2 SK;color:var(--c);overflow:hidden;text-overflow:ellipsis}#res .to button{width:48px;height:48px;font:14px P2}
 #res .da{color:var(--s);padding:8px 16px 0}#res .bo{padding:10px 16px 14px;display:grid;gap:9px}#res .fi{display:flex;gap:8px}#son{position:absolute;right:12px;bottom:12px;background:#000c;border:2px solid var(--c);padding:7px 12px;min-height:42px;color:var(--c)}
+#org{position:fixed;inset:0;z-index:40;background:#000c;display:grid;align-items:end}#org>div{background:#000;border-top:2px solid var(--c);padding:22px 16px calc(var(--ab) + 20px);max-width:620px;width:100%;margin:0 auto}#org b{font:400 21px SK;color:var(--c)}#org p{color:var(--s);margin:10px 0}#org .gr{width:100%}#org a{display:grid;place-items:center;text-decoration:none;margin-top:10px}#org a.seg{background:#000;color:var(--c);border:2px solid var(--c)}#orgx{min-height:48px;width:100%;color:var(--s)}
 #avi{position:fixed;left:16px;right:16px;top:calc(var(--ar) + 58px);z-index:50;background:#000;border:2px solid var(--a);color:var(--a);padding:12px 14px;max-width:560px;margin:auto}#avi.mal{border-color:var(--r);color:#ff8fb3}
-@media(min-width:900px){#casa{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:start}#casa,#pdir{max-width:none}#palar{max-width:720px;margin:auto}main{max-width:1180px}#cars{display:grid;grid-template-columns:1fr 1fr;gap:16px}.ca{margin:0}.pt{margin:0}#traido{grid-column:1/-1;margin:0}#los5{margin-top:16px}}
+@media(min-width:900px){#casa{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;align-items:start}#casa,#pdir{max-width:none}#palar{max-width:720px;margin:auto}main{max-width:1180px}#cars{display:grid;grid-template-columns:1fr 1fr;gap:16px}.ca{margin:0}.pt{margin:0}#traido{grid-column:1/-1;margin:0}#los5{margin-top:16px}}
 </style></head><body>
 <header><button id="atras" aria-label="Volver" hidden>&lt;</button><h1 id="tit"><b>LEA-FAR</b> VÍDEO</h1><button id="inst" hidden>Instalar</button></header>
 <main>
@@ -47,6 +48,7 @@ body.tra main{padding-bottom:calc(var(--ab) + 160px)}
   <button class="pt" id="b1"><canvas></canvas><span><b>BUCLE INFINITO</b><i>Tu vídeo y su copia al revés, sin corte</i></span></button>
   <button class="pt" id="b2"><canvas></canvas><span><b>DIRECTOR</b><i>La IA mira tus vídeos y los monta: cinco caracteres</i></span></button>
   <button class="pt" id="b3"><canvas></canvas><span><b>ALARGAR</b><i>Más duración con fotogramas nuevos de RIFE</i></span></button>
+  <button class="pt" id="b4"><canvas></canvas><span><b>ORGANIZAR</b><i>Reparte tus descargas en las carpetas V_ según su estética</i></span></button>
 </section>
 <section id="pdir" hidden>
   <div id="clips"></div><p id="estado"></p>
@@ -76,5 +78,6 @@ body.tra main{padding-bottom:calc(var(--ab) + 160px)}
 <div id="tra" hidden><canvas width="54" height="96"></canvas><div><b></b><span></span><div class="ba"><i></i></div></div><button aria-label="Cancelar">X</button></div>
 <div id="res" hidden><div class="to"><b></b><button aria-label="Cerrar">X</button></div><div class="v"><video playsinline loop autoplay muted></video><button id="son">Activar sonido</button></div><div class="da"></div><div class="bo"><div class="op" id="resop"></div><div class="fi" id="sigue"><button class="gr li" id="sibu">BUCLE</button><button class="gr li" id="sial">ALARGAR</button></div><div class="fi"><button class="gr" id="comp">COMPARTIR</button><button class="gr li" id="guar">GUARDAR</button></div><button class="gr li" id="otra">OTRA VERSIÓN</button></div></div>
 <div id="avi" role="status" hidden></div>
+<div id="org" hidden><div><b>ORGANIZAR</b><p id="orgt"></p><button class="gr" id="orga">ABRIR</button><a class="gr" id="orgi" href="https://github.com/rafaelrr1981/visuales-fiesta/releases/download/android/LeaFar-Organizar.apk">INSTALAR LA APP</a><p id="orgn"></p><button id="orgx">Cerrar</button></div></div>
 <input type="file" id="f1" accept="video/*" hidden><input type="file" id="f2" accept="video/*" multiple hidden><input type="file" id="f4" accept="video/*" hidden><input type="file" id="f3" accept="audio/*,video/*" hidden>
 <script type="module" src="app.js"></script></body></html>
