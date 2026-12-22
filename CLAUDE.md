@@ -86,7 +86,10 @@
   súbelo en cada cambio) y almacenamiento `lfv.*`. Todo se hace en el móvil con WebCodecs a través de Mediabunny (`video/lib/`, MPL-2.0). `medios.js` (abrir, codificar, guardar en
   OPFS), `bucle.js` (vídeo + copia al revés, 2N−2 fotogramas), `analiza.js` (mira cada clip: luz, nitidez, temblor, acción, sonido, personas), `director.js` (`CARACTERES` y `monta()`: qué
   planos, cuánto duran y cómo se pasa de uno a otro), `musica.js` (compone la música y saca el compás de la canción del usuario), `render.js` (dibuja, mezcla y codifica), `cerebro.js`
-  (opcional: modelo de visión abierto por Hugging Face con la clave del usuario, solo fotogramas pequeños). El botón «Alargar» espera a que el usuario confirme el motor de interpolación.
+  (opcional: modelo de visión abierto por Hugging Face con la clave del usuario, solo fotogramas pequeños). `alarga.js` + `rife-worker.js` (botón «Alargar»): RIFE 4.25 (MIT,
+  elegido por el usuario) en `video/lib/rife/rife425.onnx`, creado con `video/tools/rife/exporta.py`. RIFE solo calcula en pequeño (640 o 1024 px) a dónde se mueve cada píxel; `Mueve` mueve los
+  originales a tamaño completo. Usa ONNX Runtime Web de `../v2/lib/pose/` con WebGPU y, si no hay o falla la autocomprobación (`prueba()`), WebAssembly. Ojo: ONNX Runtime Web 1.31 con WebGPU calcula
+  mal las convoluciones cuya entrada tiene más de 4 canales y no es múltiplo de 4 (por eso la primera lleva un canal vacío). Los cortes de plano se detectan por correlación y no se interpolan.
 - **Multicámara** (`v2/multicam.js`, `v2/multicam-ui.js`, vista `mc`, mandos `MC_PARAMS`, prefijo `mc`): hasta cuatro cámaras (amigos por QR, las del móvil o vídeos). `MC` (clase `MultiCam`) guarda
   los huecos y decide los cortes (`tick`: fija, al azar o Dope!, con el oído de `director.js` aunque Dope! esté apagado); `MultiCamFX` dibuja (una pasada; tres mientras dura el paso de una cámara a
   otra). El preset de cada cámara es una capa `fx` escondida con `mcP` (id de la escena), `mcS` (hueco) y entrada `mc`: al recorrer `layers`, cuéntala o sáltala a propósito. Solo se dibujan las

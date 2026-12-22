@@ -30,6 +30,7 @@ input[type=text],input[type=password]{width:100%;background:#000;border:2px soli
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:42px;background:none;margin:0}input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--l)}input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:30px;margin-top:-13px;background:var(--k1);border:0;border-radius:0}input[type=range].au::-webkit-slider-thumb{background:var(--s)}
 .ac{display:flex;gap:8px;padding:12px 14px 14px}.gr{flex:1;min-height:50px;font:400 19px/1.2 SK;border:2px solid var(--k1,var(--c));color:#000;background:var(--k1,var(--c));padding:8px 12px}.gr.li{background:none;color:var(--k1,var(--c))}.gr:disabled{opacity:.4}
 .ca.hecho .ac .gr:first-child{background:var(--k1)}#los5{width:100%;margin:2px 0 10px}
+#pvid{display:block;width:100%;height:clamp(180px,38vh,460px);object-fit:contain;background:#05090a;border:2px solid var(--l)}.du{display:flex;align-items:baseline;gap:14px;margin:14px 0 10px}#adur{font:400 40px/1 SK;color:var(--c);white-space:nowrap}#aant{color:var(--s)}.gra{display:grid!important;grid-template-columns:repeat(4,1fr)}.gra button{min-height:50px;font-size:24px}#arng{margin:8px 0 10px;--k1:var(--c)}#ahaz{width:100%}#anota{color:var(--s);margin:10px 0 0;min-height:1.25em}
 /* trabajo */
 #tra{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#000;border-top:2px solid var(--c);padding:12px 16px calc(var(--ab) + 14px);display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}#tra canvas{height:96px;width:auto;max-width:150px;background:#0b1518;display:block}#tra b{display:block;font:400 18px/1.2 SK;color:var(--c)}#tra span{display:block;color:var(--s)}#tra .ba{height:6px;background:var(--l);margin-top:8px}#tra .ba i{display:block;height:100%;width:0;background:var(--c)}#tra button{width:48px;height:48px;border:2px solid var(--l);font:12px P2}
 body.tra main{padding-bottom:calc(var(--ab) + 160px)}
@@ -37,7 +38,7 @@ body.tra main{padding-bottom:calc(var(--ab) + 160px)}
 #res{position:fixed;inset:0;z-index:30;background:#000;display:flex;flex-direction:column;padding:var(--ar) 0 var(--ab)}#res .v{flex:1;min-height:0;position:relative}#res video{width:100%;height:100%;object-fit:contain;display:block}#res .to{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 16px}#res .to b{flex:1;font:400 20px/1.2 SK;color:var(--c);overflow:hidden;text-overflow:ellipsis}#res .to button{width:48px;height:48px;font:14px P2}
 #res .da{color:var(--s);padding:8px 16px 0}#res .bo{padding:10px 16px 14px;display:grid;gap:9px}#res .fi{display:flex;gap:8px}#son{position:absolute;right:12px;bottom:12px;background:#000c;border:2px solid var(--c);padding:7px 12px;min-height:42px;color:var(--c)}
 #avi{position:fixed;left:16px;right:16px;top:calc(var(--ar) + 58px);z-index:50;background:#000;border:2px solid var(--a);color:var(--a);padding:12px 14px;max-width:560px;margin:auto}#avi.mal{border-color:var(--r);color:#ff8fb3}
-@media(min-width:900px){#casa{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:start}#casa,#pdir{max-width:none}main{max-width:1180px}#cars{display:grid;grid-template-columns:1fr 1fr;gap:16px}.ca{margin:0}.pt{margin:0}#traido{grid-column:1/-1;margin:0}#los5{margin-top:16px}}
+@media(min-width:900px){#casa{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:start}#casa,#pdir{max-width:none}#palar{max-width:720px;margin:auto}main{max-width:1180px}#cars{display:grid;grid-template-columns:1fr 1fr;gap:16px}.ca{margin:0}.pt{margin:0}#traido{grid-column:1/-1;margin:0}#los5{margin-top:16px}}
 </style></head><body>
 <header><button id="atras" aria-label="Volver" hidden>&lt;</button><h1 id="tit"><b>LEA-FAR</b> VÍDEO</h1></header>
 <main>
@@ -45,7 +46,7 @@ body.tra main{padding-bottom:calc(var(--ab) + 160px)}
   <div id="traido" hidden></div>
   <button class="pt" id="b1"><canvas></canvas><span><b>BUCLE INFINITO</b><i>Tu vídeo y su copia al revés, sin corte</i></span></button>
   <button class="pt" id="b2"><canvas></canvas><span><b>DIRECTOR</b><i>La IA mira tus vídeos y los monta: cinco caracteres</i></span></button>
-  <button class="pt es" id="b3"><canvas></canvas><span><b>ALARGAR</b><i>Falta que confirmes el motor de interpolación</i></span></button>
+  <button class="pt" id="b3"><canvas></canvas><span><b>ALARGAR</b><i>Más duración con fotogramas nuevos de RIFE</i></span></button>
 </section>
 <section id="pdir" hidden>
   <div id="clips"></div><p id="estado"></p>
@@ -59,9 +60,21 @@ body.tra main{padding-bottom:calc(var(--ab) + 160px)}
   </div></details>
   <div id="cars"></div><button class="gr" id="los5">CREAR LOS 5</button>
 </section>
+<section id="palar" hidden>
+  <video id="pvid" playsinline muted loop></video>
+  <div class="du"><output id="adur"></output><span id="aant"></span></div>
+  <div class="op gra" id="afac"></div>
+  <input type="range" id="arng" min="0" max="1" step="0.001" aria-label="Duración final">
+  <details id="aju3"><summary>Ajustes<span id="resu3"></span></summary><div class="aj">
+    <div><div class="et">Sonido</div><div class="op" data-j="ason"></div></div>
+    <div><div class="et">Fluidez</div><div class="op" data-j="aflu"></div></div>
+    <div><div class="et">Cálculo del movimiento</div><div class="op" data-j="amax"></div></div>
+  </div></details>
+  <button class="gr" id="ahaz">ALARGAR</button><p id="anota"></p>
+</section>
 </main>
 <div id="tra" hidden><canvas width="54" height="96"></canvas><div><b></b><span></span><div class="ba"><i></i></div></div><button aria-label="Cancelar">X</button></div>
-<div id="res" hidden><div class="to"><b></b><button aria-label="Cerrar">X</button></div><div class="v"><video playsinline loop autoplay muted></video><button id="son">Activar sonido</button></div><div class="da"></div><div class="bo"><div class="op" id="resop"></div><div class="fi"><button class="gr" id="comp">COMPARTIR</button><button class="gr li" id="guar">GUARDAR</button></div><button class="gr li" id="otra">OTRA VERSIÓN</button></div></div>
+<div id="res" hidden><div class="to"><b></b><button aria-label="Cerrar">X</button></div><div class="v"><video playsinline loop autoplay muted></video><button id="son">Activar sonido</button></div><div class="da"></div><div class="bo"><div class="op" id="resop"></div><div class="fi" id="sigue"><button class="gr li" id="sibu">BUCLE</button><button class="gr li" id="sial">ALARGAR</button></div><div class="fi"><button class="gr" id="comp">COMPARTIR</button><button class="gr li" id="guar">GUARDAR</button></div><button class="gr li" id="otra">OTRA VERSIÓN</button></div></div>
 <div id="avi" role="status" hidden></div>
-<input type="file" id="f1" accept="video/*" hidden><input type="file" id="f2" accept="video/*" multiple hidden><input type="file" id="f3" accept="audio/*,video/*" hidden>
+<input type="file" id="f1" accept="video/*" hidden><input type="file" id="f2" accept="video/*" multiple hidden><input type="file" id="f4" accept="video/*" hidden><input type="file" id="f3" accept="audio/*,video/*" hidden>
 <script type="module" src="app.js"></script></body></html>
