@@ -1,0 +1,5 @@
+<!doctype html><body style="margin:0;background:#000"><canvas id=c></canvas><script type=module>
+const q=new URLSearchParams(location.search),W=+q.get('w')||360,H=+q.get('h')||640;const c=document.getElementById('c');c.width=W;c.height=H;const gl=c.getContext('webgl2',{antialias:false,preserveDrawingBuffer:true});gl.getExtension('EXT_color_buffer_float');
+const m=await import('../../nuevos.js');const N=new m.Nuevos(gl);window.T=0;
+window.va=(P,seg,fps=30)=>{const n=Math.round(seg*fps);const t0=performance.now();for(let i=0;i<n;i++){T+=1/fps;const b=T*124/60,f=b%1,h=(b*2)%1;const s=P.mudo?0:1;N.draw({...P,lv:[s*(.95*Math.exp(-f*3.2)+.05),s*(.38+.3*Math.sin(T*1.7)+.2*Math.exp(-((b+.5)%1)*4)),s*(.15+.6*Math.exp(-h*5)),s*(f<.08?1:Math.exp(-f*7)*.5)]},W,H,T,null)}gl.finish();const e=gl.getError();return [Math.round((performance.now()-t0)/n),e]};window.lista=1;
+</script>

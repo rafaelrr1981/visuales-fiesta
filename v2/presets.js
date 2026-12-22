@@ -1299,7 +1299,7 @@ export const FO_PARAMS = [
   { g: FOG.k, k: 'foChispa', l: 'Chispas con los agudos', min: 0, max: 3, d: 1 },
 ];
 // fuerza de cada banda en los presets que la llevan de serie: sale en la tarjeta de Graves, Medios y Agudos del bloque de audio
-export const BANDA_F = { escu: [['euGraves', 'Láminas, onda y urna'], ['euMedios', 'Luz rasante, aire y boca'], ['euAgudos', 'Brasas y destellos']], head: [['hdAsiente', 'Asiente con el golpe'], ['hdGesto', 'Canta: boca y cejas'], ['hdAire', 'Movimiento del pelo']], iag: [['iaGrave', 'Graves'], ['iaMedio', 'Medios'], ['iaAgudo', 'Agudos']], anem: [['anGrave', 'Abrirse, crecer y onda'], ['anMedio', 'Vaivén y corriente'], ['anAgudo', 'Chispas y bolas']], trazo: [['tzGrave', 'Piezas grandes'], ['tzMedio', 'Trazados finos y tramas'], ['tzAgudo', 'Piezas menudas']] };
+export const BANDA_F = { nuev: [['nvGrave', 'Lo grande: abrir, crecer, saltar'], ['nvMedio', 'Lo que fluye'], ['nvAgudo', 'Chispas y detalle']], pix2: [['p2Grave', 'Escena, bandas y cadenas'], ['p2Medio', 'Goteo, cables e interferencias'], ['p2Agudo', 'Cabezas, engranajes y grano']], escu: [['euGraves', 'Láminas, onda y urna'], ['euMedios', 'Luz rasante, aire y boca'], ['euAgudos', 'Brasas y destellos']], head: [['hdAsiente', 'Asiente con el golpe'], ['hdGesto', 'Canta: boca y cejas'], ['hdAire', 'Movimiento del pelo']], iag: [['iaGrave', 'Graves'], ['iaMedio', 'Medios'], ['iaAgudo', 'Agudos']], anem: [['anGrave', 'Abrirse, crecer y onda'], ['anMedio', 'Vaivén y corriente'], ['anAgudo', 'Chispas y bolas']], trazo: [['tzGrave', 'Piezas grandes'], ['tzMedio', 'Trazados finos y tramas'], ['tzAgudo', 'Piezas menudas']] };
 // TRAZOS (trazos.js): señal vectorial con línea de barrido, cinco familias de formas y semillas
 const TZG = { a: 'Audio: qué mueve cada banda', c: 'Color', e: 'Composición', s: 'Señal' };
 export const TZ_PARAMS = [
@@ -1445,6 +1445,70 @@ export const EU_PARAMS = [
   { g: EUG.c, k: 'euEl', l: 'Altura de la cámara', min: -50, max: 60, d: 4, step: 1 },
   { g: EUG.c, k: 'euY', l: 'Subir y bajar', min: -1, max: 1, d: 0 },
   { g: EUG.c, k: 'euFoco', l: 'Desenfoque de lo lejano', min: 0, max: 2, d: 0 },
+];
+// PIXEL 2 (pixel2.js, pixel2c.js): autómata de arena, láminas de ciclo de paleta y cebra
+const P2G = { a: 'Audio: qué mueve cada banda', c: 'Color', e: 'Composición', p: 'Píxel', m: 'Movimiento' };
+export const P2_PARAMS = [
+  { g: P2G.c, k: 'p2Modo', l: 'Mundo', min: 0, max: 3, d: 0, step: 1, opts: ['Arena', 'Ficha', 'Taller', 'Cebra'] },
+  { g: P2G.c, k: 'p2Pal', l: 'Colores', min: 0, max: 8, d: 0, step: 1, opts: ['Violeta', 'Taller', 'Arcade', 'Fósforo', 'Ámbar', 'Hielo', 'Tinta', 'Cebra', 'Neón'] },
+  { g: P2G.a, k: 'p2Grave', l: 'Graves', min: 0, max: 2, d: 1 },
+  { g: P2G.a, k: 'p2Medio', l: 'Medios', min: 0, max: 2, d: 1 },
+  { g: P2G.a, k: 'p2Agudo', l: 'Agudos', min: 0, max: 2, d: 1 },
+  { g: P2G.a, k: 'p2Golpe', l: 'Fuerza del golpe', min: 0, max: 2.5, d: 1 },
+  { g: P2G.a, k: 'p2Sacude', l: 'Temblor horizontal por bloques', min: 0, max: 3, d: 0.5 },
+  { g: P2G.e, k: 'p2Seed', l: 'Semilla', min: 1, max: 999, d: 7, step: 1 },
+  { g: P2G.e, k: 'p2N', l: 'Cabezas / bandas', min: 3, max: 24, d: 12, step: 1 },
+  { g: P2G.e, k: 'p2Gran', l: 'Tamaño de las piezas', min: 0.6, max: 2.2, d: 1 },
+  { g: P2G.e, k: 'p2Lleno', l: 'Cuántas piezas', min: 0.2, max: 1, d: 0.94 },
+  { g: P2G.e, k: 'p2Muta', l: 'Piezas que cambian con el golpe', min: 0, max: 3, d: 0.5 },
+  { g: P2G.e, k: 'p2Escena', l: 'Otro encuadre en cada frase', min: 0, max: 1, d: 0.6 },
+  { g: P2G.e, k: 'p2Zoom', l: 'Zoom', min: 0.4, max: 4, d: 1 },
+  { g: P2G.e, k: 'p2Giro', l: 'Giro (°)', min: -180, max: 180, d: 0, step: 1 },
+  { g: P2G.m, k: 'p2Vel', l: 'Velocidad', min: 0.1, max: 4, d: 1 },
+  { g: P2G.m, k: 'p2Paseo', l: 'Paseo de la cámara', min: 0, max: 4, d: 0.4 },
+  { g: P2G.m, k: 'p2Salto', l: 'Colores a saltos', min: 0, max: 1, d: 1, step: 1 },
+  { g: P2G.m, k: 'p2Cola', l: 'Largo de la estela', min: 0.5, max: 7, d: 3 },
+  { g: P2G.m, k: 'p2Goteo', l: 'Goteo de las líneas', min: 0, max: 2, d: 1 },
+  { g: P2G.m, k: 'p2Caida', l: 'Bajada de la escena con los graves', min: 0, max: 3, d: 1 },
+  { g: P2G.m, k: 'p2Suelo', l: 'La arena se amontona', min: 0, max: 1, d: 1, step: 1 },
+  { g: P2G.m, k: 'p2Corte', l: 'Banda nueva cada… (semicorcheas)', min: 0, max: 4, d: 2, step: 1, opts: ['32', '16', '8', '4', '2'] },
+  { g: P2G.m, k: 'p2Pausa', l: 'Pausas', min: 0, max: 1, d: 0.25 },
+  { g: P2G.m, k: 'p2Entrada', l: 'Entrada del color al empezar (s)', min: 0, max: 40, d: 10 },
+  { g: P2G.m, k: 'p2Espejo', l: 'Simetría', min: 0, max: 1, d: 0.35 },
+  { g: P2G.p, k: 'p2Lin', l: 'Número de líneas', min: 6, max: 90, d: 26 },
+  { g: P2G.p, k: 'p2Grosor', l: 'Grosor de las líneas', min: 0.1, max: 0.9, d: 0.5 },
+  { g: P2G.p, k: 'p2Curva', l: 'Curvas de la cebra', min: 0, max: 3, d: 1 },
+  { g: P2G.p, k: 'p2Inter', l: 'Interferencias con los medios', min: 0, max: 3, d: 1 },
+  { g: P2G.p, k: 'p2Celda', l: 'Grano de las bandas viejas', min: 0.5, max: 10, d: 1.8 },
+  { g: P2G.p, k: 'p2Viva', l: 'Ancho de la banda viva', min: 0.2, max: 3, d: 1 },
+  { g: P2G.p, k: 'p2Res', l: 'Cuántos píxeles de ancho', min: 90, max: 640, d: 320, step: 1 },
+  { g: P2G.p, k: 'p2Hueco', l: 'Separación entre píxeles', min: 0, max: 0.7, d: 0.12 },
+  { g: P2G.c, k: 'p2Tintas', l: 'Cuántos colores', min: 1, max: 7, d: 5, step: 1 },
+  { g: P2G.c, k: 'p2Color', l: 'Cuánto color', min: 0, max: 1, d: 0.7 },
+  { g: P2G.c, k: 'p2Rgb', l: 'Rojo, verde y azul separados', min: 0, max: 3, d: 0 },
+  { g: P2G.c, k: 'p2Halo', l: 'Resplandor', min: 0, max: 2, d: 0.35 },
+  { g: P2G.c, k: 'p2Lineas', l: 'Líneas de monitor', min: 0, max: 1, d: 0 },
+  { g: P2G.c, k: 'p2Bri', l: 'Brillo', min: 0.3, max: 2, d: 1 },
+];
+// NUEVOS (nuevos.js): veinte mundos, uno por vídeo. «nvFx» dice cuál es y no se enseña: cada preset es el suyo
+const NVG = { a: 'Audio: qué mueve cada banda', c: 'Color y luz', e: 'Escena' };
+export const NV_PARAMS = [
+  { g: NVG.c, k: 'nvPal', l: 'Color', min: 0, max: 7, d: 0, step: 1, opts: ['El del vídeo', 'Giro verde', 'Giro azul', 'Contrario', 'Blanco y negro', 'Brasa', 'Hielo', 'Rosa y menta'] },
+  { g: NVG.a, k: 'nvGrave', l: 'Graves', min: 0, max: 2, d: 1 },
+  { g: NVG.a, k: 'nvMedio', l: 'Medios', min: 0, max: 2, d: 1 },
+  { g: NVG.a, k: 'nvAgudo', l: 'Agudos', min: 0, max: 2, d: 1 },
+  { g: NVG.a, k: 'nvGolpe', l: 'Fuerza del golpe', min: 0, max: 2.5, d: 1 },
+  { g: NVG.e, k: 'nvSeed', l: 'Semilla', min: 1, max: 999, d: 1, step: 1 },
+  { g: NVG.e, k: 'nvVel', l: 'Velocidad', min: 0.1, max: 4, d: 1 },
+  { g: NVG.e, k: 'nvN', l: 'Cantidad', min: 0.2, max: 2, d: 1 },
+  { g: NVG.e, k: 'nvEsc', l: 'Tamaño', min: 0.4, max: 3, d: 1 },
+  { g: NVG.e, k: 'nvForma', l: 'Deformación', min: 0, max: 1, d: 0.5 },
+  { g: NVG.e, k: 'nvDet', l: 'Detalle', min: 0, max: 1, d: 0.5 },
+  { g: NVG.e, k: 'nvCam', l: 'Paseo de la cámara', min: 0, max: 3, d: 1 },
+  { g: NVG.c, k: 'nvHalo', l: 'Resplandor', min: 0, max: 2, d: 0.5 },
+  { g: NVG.c, k: 'nvRgb', l: 'Rojo y azul separados', min: 0, max: 3, d: 0 },
+  { g: NVG.c, k: 'nvLin', l: 'Líneas de monitor', min: 0, max: 1, d: 0 },
+  { g: NVG.c, k: 'nvBri', l: 'Brillo', min: 0.3, max: 2, d: 1 },
 ];
 // MULTICÁMARA (multicam.js): hasta cuatro cámaras en una escena con un realizador que las pincha
 const MCG = { d: 'Director', p: 'Pantalla', i: 'Imagen' };
@@ -1731,6 +1795,8 @@ for (const p of MD_PARAMS) BASE[p.k] = p.d;
 for (const p of FO_PARAMS) BASE[p.k] = p.d;
 for (const p of AP_PARAMS) BASE[p.k] = p.d;
 for (const p of MC_PARAMS) BASE[p.k] = p.d;
+for (const p of NV_PARAMS) BASE[p.k] = p.d; BASE.nvFx = 0;
+for (const p of P2_PARAMS) BASE[p.k] = p.d;
 for (const p of EU_PARAMS) BASE[p.k] = p.d;
 for (const p of IA_PARAMS) BASE[p.k] = p.d;
 for (const p of AN_PARAMS) BASE[p.k] = p.d;
@@ -2232,6 +2298,15 @@ export const FACTORY = [
     ['Metamorfosis', { euCambia: 8, euCuerpo: 2, euGrano: 1, euPal: 1, euLuz: 1, euHumo: 0.3, euBrasa: 0.2, euGiro: 5 }],
     ['Álbum', { euFig: 2, euCambia: 8, euHumo: 0.2, euCorte: 0.25, euBal: 0.8 }]
   ].map(([n, o]) => ({ name: 'Esculturas · ' + n, ...BASE, view: 'escu', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
+  // PIXEL 2: los tres vídeos de píxel (Arena, Ficha y Taller) y la cebra de bandas
+  ...[['Laberinto', { p2Pal: 2, p2Hueco: 0.25 }], ['Lluvia de fósforo', { p2Pal: 3, p2Hueco: 0.3, p2N: 18, p2Goteo: 1.8, p2Suelo: 0, p2Tintas: 4, p2Seed: 21 }], ['Dunas de neón', { p2Pal: 8, p2Hueco: 0.1, p2N: 8, p2Goteo: 1.5, p2Caida: 0.4, p2Seed: 33 }], ['Tinta', { p2Pal: 6, p2Hueco: 0.2, p2N: 14, p2Res: 420, p2Tintas: 3, p2Halo: 0.1, p2Seed: 12 }],
+    ['Fábrica', { p2Modo: 1 }], ['Placa base', { p2Modo: 1, p2Pal: 5, p2Seed: 14, p2Gran: 0.75, p2Res: 420 }], ['Reactor', { p2Modo: 1, p2Pal: 4, p2Seed: 25, p2Gran: 1.4, p2Muta: 1.2 }], ['Bazar', { p2Modo: 1, p2Pal: 8, p2Seed: 41, p2Lleno: 1 }],
+    ['Taller inclinado', { p2Modo: 2, p2Pal: 1, p2Giro: -35, p2Rgb: 0.45, p2Hueco: 0.05 }], ['Taller nocturno', { p2Modo: 2, p2Pal: 5, p2Giro: 22, p2Rgb: 0.3, p2Seed: 18, p2Hueco: 0.05 }], ['Taller de tinta', { p2Modo: 2, p2Pal: 6, p2Giro: -90, p2Seed: 9, p2Hueco: 0 }],
+    ['Cebra', { p2Modo: 3, p2Pal: 7, p2N: 9, p2Halo: 0.12 }], ['Cebra de humo', { p2Modo: 3, p2Pal: 6, p2Color: 0.15, p2Curva: 1.6, p2Lin: 34, p2N: 8, p2Seed: 19 }], ['Cebra eléctrica', { p2Modo: 3, p2Pal: 8, p2N: 14, p2Corte: 3, p2Inter: 1.8, p2Sacude: 1.2, p2Color: 0.95, p2Seed: 28 }], ['Cebra lenta', { p2Modo: 3, p2Pal: 5, p2N: 6, p2Corte: 1, p2Curva: 2, p2Lin: 18, p2Espejo: 0.8, p2Seed: 37 }]
+  ].map(([n, o]) => ({ name: 'Pixel 2 · ' + n, ...BASE, view: 'pix2', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
+  // NUEVOS: veinte mundos de los vídeos del usuario
+  ...[['Pliegues', { nvHalo: 0.1, nvSeed: 5 }], ['Rayas', { nvHalo: 0, nvCam: 0 }], ['Estallido polar', { nvHalo: 0.35 }], ['Coral gemelo', { nvHalo: 0.9 }], ['Telar', { nvHalo: 0.35, nvCam: 0 }], ['Planeta de polvo', { nvHalo: 0.7 }], ['Maraña', { nvHalo: 0.7, nvCam: 0.3 }], ['Circuito de plasma', { nvHalo: 0.6, nvCam: 0 }], ['Máquina de hielo', { nvHalo: 0.3, nvCam: 0.3 }], ['Piedras', { nvHalo: 0.1 }], ['Fragmentos', { nvHalo: 0.3 }], ['Agujas', { nvHalo: 0.25 }], ['Dibujo anotado', { nvHalo: 0.25, nvCam: 0 }], ['Costillas de oro', { nvHalo: 0.15, nvCam: 0.3 }], ['Polvo y bloques', { nvHalo: 0.3 }], ['Polvo cian', { nvHalo: 0.4, nvSeed: 4 }], ['Radiografía de árboles', { nvHalo: 0.35 }], ['Escáner', { nvHalo: 0.5 }], ['Enjambre', { nvHalo: 0.5 }], ['Mosh azul', { nvHalo: 0.05 }]
+  ].map(([n, o], i) => ({ name: 'Nuevos · ' + n, ...BASE, view: 'nuev', nvFx: i, bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // MULTICÁMARA: la misma mesa con distinto reparto y ritmo de partida
   ...[['Directo', {}], ['Partida', { mcVis: 1, mcPaso: 0, mcGolpe: 0.7 }], ['Franjas', { mcVis: 4, mcPaso: 7, mcFr: 9, mcInc: 0.4, mcEmpuje: 1 }], ['Doble exposición', { mcVis: 5, mcPaso: 1, mcPasoT: 2, mcDoble: 1.1, contrast: 1.15, saturation: 0.75 }], ['Mosaico', { mcVis: 2, mcPaso: 0, mcMarco: 1.4 }], ['Sala de control', { mcVis: 3, mcPaso: 0, mcIgual: 0.8 }]
   ].map(([n, o]) => ({ name: 'Multicámara · ' + n, ...BASE, view: 'mc', bloom: 0.12, vignette: 0.15, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),

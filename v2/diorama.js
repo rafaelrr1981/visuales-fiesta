@@ -166,7 +166,7 @@ export class Diorama {
   }
   camera(P, sh, t, sa, pa, z) {
     const A = P.dioMove ?? 0.6, cam = sh.cam, dur = Math.max(3, this.dur || 10), u = Math.min(1, Math.max(0, (t - sh.t0) / dur)), e = ease(u), s = sh.sgn || 1;
-    const zMid = z.mid, piv = [0, 0, -zMid]; let yaw = 0.01 * Math.sin(t * 0.45), pitch = 0.006 * Math.sin(t * 0.31), T = [0, 0, 0], zoom = 1.08 + 0.1 * A;
+    const zMid = z.mid, piv = [0, 0, -zMid]; let yaw = 0.01 * Math.sin(t * 0.45) + (P.gYaw || 0) * 0.003, pitch = 0.006 * Math.sin(t * 0.31) + (P.gPit || 0) * 0.004, T = [0, 0, 0], zoom = 1.08 + 0.1 * A;
     if (cam === 'avance') T[2] = -0.16 * A * zMid * e;
     else if (cam === 'deslizar') T[0] = s * 0.1 * A * zMid * (e * 2 - 1);
     else if (cam === 'giro') yaw += s * 0.11 * A * (e * 2 - 1);
@@ -174,7 +174,7 @@ export class Diorama {
     zoom *= 1 + 0.012 * this.beatEnv;
     if (sh.fly) { const f = sh.fly * sh.fly, fz = 1 / (sh.fd * (z.iN - z.iF) + z.iF), tp = [(sh.fx * 2 - 1) * z.tanX * fz, (1 - sh.fy * 2) * z.tanY * fz, -fz]; T[0] += tp[0] * f * 0.85; T[1] += tp[1] * f * 0.85; T[2] += tp[2] * f * 0.85; }
     if (cam === 'maqueta') {   // isométrica: proyección paralela, desde arriba, girando despacio
-      const yw = s * (0.38 + 0.22 * A * (e * 2 - 1)) + 0.02 * Math.sin(t * 0.5), pt = 0.34 + 0.04 * Math.sin(t * 0.23), D = zMid * 4;
+      const yw = s * (0.38 + 0.22 * A * (e * 2 - 1)) + 0.02 * Math.sin(t * 0.5) + (P.gYaw || 0) * Math.PI / 180, pt = Math.max(-0.2, Math.min(1.4, 0.34 + 0.04 * Math.sin(t * 0.23) + (P.gPit || 0) * Math.PI / 180)), D = zMid * 4;
       const eye = [piv[0] + Math.sin(yw) * Math.cos(pt) * D, piv[1] + Math.sin(pt) * D, piv[2] + Math.cos(yw) * Math.cos(pt) * D];
       const V = lookAt(eye, piv); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
       for (const zz of [1 / z.iN, 1 / z.iF]) for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const P = [sx * z.tanX * zMid, sy * z.tanY * zMid, -zz];

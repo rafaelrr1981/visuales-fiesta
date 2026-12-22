@@ -202,19 +202,19 @@ export class Growth {
     if (this.tips.length) { let cx = 0, cy = 0, cz = 0, m = 0; for (const tp of this.tips) { cx += tp.p[0]; cy += tp.p[1]; cz += tp.p[2]; } const k = 1 / this.tips.length; cx *= k; cy *= k; cz *= k;
       for (const tp of this.tips) m = Math.max(m, Math.hypot(tp.p[0] - cx, tp.p[1] - cy, tp.p[2] - cz));
       const a = 1 - Math.exp(-dt * 1.2); this.center = this.center.map((v, i) => v + ([cx, cy, cz][i] - v) * a); this.radius += (Math.max(0.6, Math.min(1.6, m)) - this.radius) * a; }
-    let eye, tgt;
+    let eye, tgt; const gy = (P.gYaw || 0) * Math.PI / 180, gp = (P.gPit || 0) * Math.PI / 180;   // girar con el dedo
     if (mode === 'flight') {
       c.fyaw += dt * 0.12; const sp = dt * 0.25 * (P.grCamSpeed ?? 1);
-      c.fx = Math.sin(c.fyaw) * 1.2; c.fz = Math.cos(c.fyaw) * 1.2; c.fy = 0.25 * Math.sin(t * 0.13);
-      eye = [c.fx, c.fy, c.fz]; tgt = [Math.sin(c.fyaw + 0.9) * 0.8, 0, Math.cos(c.fyaw + 0.9) * 0.8]; c.yaw += sp;
+      const fy = c.fyaw + gy; c.fx = Math.sin(fy) * 1.2; c.fz = Math.cos(fy) * 1.2; c.fy = 0.25 * Math.sin(t * 0.13);
+      eye = [c.fx, c.fy, c.fz]; tgt = [Math.sin(fy + 0.9) * 0.8, Math.sin(gp) * 0.8, Math.cos(fy + 0.9) * 0.8]; c.yaw += sp;
     } else {
       const speed = mode === 'still' ? 0 : mode === 'orbit' ? 0.25 : mode === 'director' ? 0.06 : 0.1;
       c.yaw += dt * speed * (P.grCamSpeed ?? 1);
       if (mode === 'director' && (kickEdge || t - c.cut > 9) && t - c.cut > 2.5) { c.cut = t; c.yaw = Math.random() * 6.28; c.pitch = (Math.random() - 0.3) * 0.9; c.dist = 1.6 + Math.random() * 1.8; }
       const targetD = mode === 'framed' ? this.radius * 2.6 : mode === 'director' ? c.dist : 2.6;
       if (mode !== 'director') c.dist += (targetD - c.dist) * (1 - Math.exp(-dt * 0.8));
-      const ctr = mode === 'framed' || mode === 'director' ? this.center : [0, 0, 0], D = c.dist / zoom * (1 - (this.punch || 0) * 0.12), pt = mode === 'still' ? 0.2 : c.pitch + 0.12 * Math.sin(t * 0.17);
-      eye = [ctr[0] + Math.sin(c.yaw) * Math.cos(pt) * D, ctr[1] + Math.sin(pt) * D, ctr[2] + Math.cos(c.yaw) * Math.cos(pt) * D]; tgt = ctr;
+      const ctr = mode === 'framed' || mode === 'director' ? this.center : [0, 0, 0], D = c.dist / zoom * (1 - (this.punch || 0) * 0.12), yw = c.yaw + gy, pt = Math.max(-1.45, Math.min(1.45, (mode === 'still' ? 0.2 : c.pitch + 0.12 * Math.sin(t * 0.17)) + gp));
+      eye = [ctr[0] + Math.sin(yw) * Math.cos(pt) * D, ctr[1] + Math.sin(pt) * D, ctr[2] + Math.cos(yw) * Math.cos(pt) * D]; tgt = ctr;
     }
     return [eye, tgt];
   }

@@ -326,7 +326,7 @@ export class Vectors {
     gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null);
   }
   mvp(P, t, W, H) {
-    const rs = (P.vRot ?? 1) * 0.25; return mul(persp(40 * Math.PI / 180, W / H, 0.1, 20), mul(trans(0, 0, -2.4 / (P.zoom || 1)), mul(rotX(0.42 + 0.12 * Math.sin(t * rs * 0.7)), rotY(t * rs + 0.6))));
+    const rs = (P.vRot ?? 1) * 0.25; return mul(persp(40 * Math.PI / 180, W / H, 0.1, 20), mul(trans(0, 0, -2.4 / (P.zoom || 1)), mul(rotX(0.42 + 0.12 * Math.sin(t * rs * 0.7) + (P.gPit || 0) * Math.PI / 180), rotY(t * rs + 0.6 + (P.gYaw || 0) * Math.PI / 180))));
   }
   // ---------- cubo de rejilla erosionado (GPU) ----------
   erode(P, t, W, H) {
