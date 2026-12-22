@@ -31,6 +31,8 @@ jobs:
           mkdir -p _site/v2 && cp -r v2/. _site/v2/ && cp -r third_party model.json weights.js _site/v2/
           # LEA-FAR Vídeo (carpeta video/): otra app, en /video/; usa las fuentes y los modelos de personas de ../v2/
           mkdir -p _site/video && cp -r video/. _site/video/
+          # LEA-FAR Materia (carpeta materia/): otra app, en /materia/; usa audio.js, director.js y deslizar.js de ../v2/
+          mkdir -p _site/materia && cp -r materia/. _site/materia/
           # Esqueletos: MediaPipe Tasks Vision (Google, Apache 2.0) y los modelos de cuerpo, manos y caras, comprobados por su huella
           mkdir -p /tmp/mpt && cd /tmp/mpt && npm pack @mediapipe/tasks-vision@1.3.0 ptmaker-vision-models@1.1.0 --silent
           mkdir tv md && tar xzf mediapipe-tasks-vision-1.3.0.tgz -C tv && tar xzf ptmaker-vision-models-1.1.0.tgz -C md

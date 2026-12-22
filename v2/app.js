@@ -2613,6 +2613,8 @@ $('s-live').onclick = async () => {
   updateAudioLabel(); hideStart();
 };
 $('s-file').onclick = () => $('file').click();
+// Materia (carpeta materia/): escenas en 3D hechas de granos. Otra app, en la misma ventana; desde ella se vuelve con «Ir a Visuales»
+$('s-mat').onclick = $('irmateria').onclick = () => { const u = new URL(/\/v2\/[^/]*$/.test(location.pathname) ? '../materia/' : './materia/', location.href); u.search = u.hash = ''; location.href = u.href; };
 
 // ---------- bucle principal ----------
 const FIT = new URLSearchParams(location.search).get('fit') || 'stretch';

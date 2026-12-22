@@ -405,7 +405,7 @@ select{color:var(--ink);font:18px var(--tx)}
 .start .box::after{content:"PULSA PARA EMPEZAR";font:400 10px var(--ttl);color:var(--acc);text-align:center;margin-top:10px;animation:blink 1.1s steps(1) infinite}
 .start .ld{height:10px;border:1px solid var(--acc);box-shadow:0 0 8px rgba(0,240,255,.45),inset 0 0 6px rgba(0,240,255,.25);padding:2px;margin:4px 0 0}
 .start .ld i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--acc) 0 6px,rgba(0,240,255,.55) 6px 8px);box-shadow:0 0 10px rgba(0,240,255,.8)}
-.start .ldp{font:400 10px var(--ttl);color:var(--acc);text-align:center;letter-spacing:.1em;min-height:106px}   /* mismo alto que los botones: el logo no salta al terminar */
+.start .ldp{font:400 10px var(--ttl);color:var(--acc);text-align:center;letter-spacing:.1em;min-height:130px}   /* mismo alto que los botones: el logo no salta al terminar */
 .start:not(.ok) button,.start:not(.ok) .box::after{display:none}
 .start.ok .ld,.start.ok .ldp{display:none}
 .start.ok button{animation:ldin .35s ease-out both}
@@ -1401,7 +1401,7 @@ body.innav .nlayers{display:none}
       <label class="chk"><input type="checkbox" id="tv"> Modo TV: ocultar controles a los 3 s</label>
       <label class="chk"><input type="checkbox" id="hudchk" checked> Mostrar medidores y FPS</label>
       <h3>LEA-FAR Vídeo</h3>
-      <div class="btns"><button id="irvideo">Abrir la app de vídeo</button></div>
+      <div class="btns"><button id="irvideo">Abrir la app de vídeo</button><button id="irmateria">Abrir Materia</button></div>
       <p class="note">Otra app: convierte un vídeo en un bucle infinito o monta tus vídeos con un director de cinco caracteres.</p>
       <h3>Proyector por cable</h3>
       <p class="note" id="projnote"></p>
@@ -1431,6 +1431,7 @@ body.innav .nlayers{display:none}
     <div class="ld" id="ld" role="progressbar" aria-label="Cargando" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="ldbar"></i></div>
     <div class="ldp" id="ldp">CARGANDO 0 %</div>
     <button class="primary" id="s-live">Cámara y micrófono</button>
+    <button id="s-mat">Materia: escenas en 3D</button>
     <button id="s-file" hidden>Usar un vídeo del teléfono</button>
     <div id="err"></div>
   </div>

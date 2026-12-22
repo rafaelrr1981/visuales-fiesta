@@ -101,6 +101,13 @@
   elegido por el usuario) en `video/lib/rife/rife425.onnx`, creado con `video/tools/rife/exporta.py`. RIFE solo calcula en pequeño (640 o 1024 px) a dónde se mueve cada píxel; `Mueve` mueve los
   originales a tamaño completo. Usa ONNX Runtime Web de `../v2/lib/pose/` con WebGPU y, si no hay o falla la autocomprobación (`prueba()`), WebAssembly. Ojo: ONNX Runtime Web 1.31 con WebGPU calcula
   mal las convoluciones cuya entrada tiene más de 4 canales y no es múltiplo de 4 (por eso la primera lleva un canal vacío). Los cortes de plano se detectan por correlación y no se interpolan.
+- **LEA-FAR Materia** (carpeta `materia/`, https://rafaelrr1981.github.io/visuales-fiesta/materia/) es **otra app** (lo eligió el usuario: «aparte con puente»): escenas en 3D hechas de granos. Service worker propio
+  (`leafar-materia-vN` en `materia/sw.js`: súbelo en cada cambio; las escenas van en la caché `leafar-materia-esc-1`), almacenamiento `leafar-materia`. Se entra por el segundo botón de la portada de Visuales 2 (`#s-mat`), por
+  ☰ → App y por la tarjeta de LEA-FAR Vídeo. `motor.js` (WebGL2, sin librerías): casa de cada grano en texturas, estado en dos (posición+suelta, velocidad+brillo), `FS_SIM` lo calcula; `VS_G` dibuja puntos opacos; los
+  trazos se calculan tramo a tramo (`FS_CAM`, 15 pasadas en texturas de capas) y `FS_FIN` acaba. Una materia es una fila de números en `MATERIAS` (se mezclan al cambiar). `app.js`: escenas (`ESCENAS`), colores, música, Dope!
+  (`dirige`), gobernador de granos y resolución (`gobierna`), gestos y «Medir». Usa `audio.js`, `director.js` y `deslizar.js` de `../v2/`: si los cambias, prueba también Materia. Salida siempre en 1080p como mucho (no quiere 4K).
+  Escenas `.mat` = `LFM1` + cabecera JSON + posición, color, normal y, si `tam`, tamaño de cada grano; las crean `materia/tools/` (esc.c dibuja y captura, empaca*.py funde). `?prueba` deja `window.MT` para probar sin gráfica.
+  Estilo: Archivo con anchura variable; tonos Sal, Tinta, Hondo, Cota y Agua (ver `:root`). Entregas que faltan: Rápida (vídeo o cámara con profundidad por IA), Paseo, Directo (puente con Visuales 2), Taller (portátil) y En vivo.
 - **Multicámara** (`v2/multicam.js`, `v2/multicam-ui.js`, vista `mc`, mandos `MC_PARAMS`, prefijo `mc`): hasta cuatro cámaras (amigos por QR, las del móvil o vídeos). `MC` (clase `MultiCam`) guarda
   los huecos y decide los cortes (`tick`: fija, al azar o Dope!, con el oído de `director.js` aunque Dope! esté apagado); `MultiCamFX` dibuja (una pasada; tres mientras dura el paso de una cámara a
   otra). El preset de cada cámara es una capa `fx` escondida con `mcP` (id de la escena), `mcS` (hueco) y entrada `mc`: al recorrer `layers`, cuéntala o sáltala a propósito. Solo se dibujan las
