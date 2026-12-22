@@ -99,4 +99,8 @@
   `Compas` da bandas, golpe y pasos de semicorchea (con pulso propio si no hay música), y `lienzo`/`pasa` son texturas y pasadas. Úsalo para presets de formas.
 - **Trazos** (`v2/trazos.js`, vista `trazo`, mandos `TZ_PARAMS`, prefijo `tz`): del vídeo 1000531916. Piezas grandes = graves, trazados finos = medios, menudas = agudos. Cinco trazados (`G`, `FINO`, `MENU`,
   una lista por trazado). `BANDA_F` (`presets.js`) dice qué mando de fuerza sale en cada tarjeta de audio; un preset que responda por bandas de serie debe tener ahí sus tres claves.
+- **Anémonas** (`v2/anemonas.js`, vista `anem`, mandos `AN_PARAMS`, prefijo `an`): fibras trazadas de nuevo en cada fotograma. `FS_CAMPO` pinta el mapa (A: dirección, racimo, poro; B: color, cuerpo,
+  cercanía al foco, luz), `FS_PASO` avanza todas las fibras un tramo por pasada (RGBA32F: posición y dirección) y `copyTexSubImage3D` las guarda en una textura de capas; `VS_FIBRA` las dibuja como cintas
+  con sombra a los lados. Lo que decide si una fibra existe (racimos) usa ruido **sin tiempo**, o las fibras saltarían. Al cambiar de semilla se mezclan dos campos (`mk`), nunca se cortan. No dejes NaN:
+  el resplandor sale de los mipmaps y una sola celda mancha un cuadro entero.
 - Botón «Otra semilla»: cualquier `<button data-semilla="clave">`. Miniaturas de fábrica: 192×144 en `v2/thumbs/<nombre>.webp`.

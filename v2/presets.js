@@ -1294,7 +1294,7 @@ export const FO_PARAMS = [
   { g: FOG.k, k: 'foChispa', l: 'Chispas con los agudos', min: 0, max: 3, d: 1 },
 ];
 // fuerza de cada banda en los presets que la llevan de serie: sale en la tarjeta de Graves, Medios y Agudos del bloque de audio
-export const BANDA_F = { trazo: [['tzGrave', 'Piezas grandes'], ['tzMedio', 'Trazados finos y tramas'], ['tzAgudo', 'Piezas menudas']] };
+export const BANDA_F = { anem: [['anGrave', 'Abrirse, crecer y onda'], ['anMedio', 'Vaivén y corriente'], ['anAgudo', 'Chispas y bolas']], trazo: [['tzGrave', 'Piezas grandes'], ['tzMedio', 'Trazados finos y tramas'], ['tzAgudo', 'Piezas menudas']] };
 // TRAZOS (trazos.js): señal vectorial con línea de barrido, cinco familias de formas y semillas
 const TZG = { a: 'Audio: qué mueve cada banda', c: 'Color', e: 'Composición', s: 'Señal' };
 export const TZ_PARAMS = [
@@ -1322,6 +1322,51 @@ export const TZ_PARAMS = [
   { g: TZG.s, k: 'tzEcoL', l: 'Largo del eco', min: 0, max: 1, d: 0.8 },
   { g: TZG.s, k: 'tzLin', l: 'Líneas de monitor', min: 0, max: 3, d: 1 },
   { g: TZG.s, k: 'tzHalo', l: 'Resplandor', min: 0, max: 2, d: 0 },
+];
+// ANÉMONAS (anemonas.js): fibras peinadas por un campo de flujo, con luz que corre por ellas
+const ANG = { a: 'Audio: qué mueve cada banda', f: 'Fibras', c: 'Campo', e: 'Elementos', l: 'Luz y color' };
+export const AN_PARAMS = [
+  { g: ANG.l, k: 'anPal', l: 'Colores', min: 0, max: 7, d: 0, step: 1, opts: ['Azul noche', 'Hueso y sangre', 'Arrecife', 'Estallido', 'Abisal', 'Oro negro', 'Orquídea', 'Plata'] },
+  { g: ANG.a, k: 'anGrave', l: 'Graves · se abren, crecen y sueltan la onda', min: 0, max: 2, d: 1 },
+  { g: ANG.a, k: 'anMedio', l: 'Medios · vaivén y corriente', min: 0, max: 2, d: 1 },
+  { g: ANG.a, k: 'anAgudo', l: 'Agudos · chispas en las puntas y bolas', min: 0, max: 2, d: 1 },
+  { g: ANG.a, k: 'anOnda', l: 'Onda del bombo', min: 0, max: 3, d: 1 },
+  { g: ANG.a, k: 'anAbre', l: 'Cuánto se abren los focos', min: 0, max: 3, d: 1 },
+  { g: ANG.a, k: 'anVaiven', l: 'Vaivén', min: 0, max: 4, d: 1 },
+  { g: ANG.c, k: 'anSeed', l: 'Semilla', min: 1, max: 999, d: 3, step: 1 },
+  { g: ANG.c, k: 'anCambio', l: 'Cambio de composición (compases, 0 = nunca)', min: 0, max: 64, d: 16, step: 1 },
+  { g: ANG.c, k: 'anPaso', l: 'Cuánto dura el cambio (s)', min: 0.5, max: 12, d: 5 },
+  { g: ANG.c, k: 'anVel', l: 'Velocidad', min: 0.1, max: 4, d: 1 },
+  { g: ANG.c, k: 'anFocos', l: 'Focos', min: 0, max: 8, d: 3, step: 1 },
+  { g: ANG.c, k: 'anFuerza', l: 'Fuerza de los focos', min: 0, max: 2.5, d: 0.9 },
+  { g: ANG.c, k: 'anHueco', l: 'Tamaño del hueco', min: 0.3, max: 3, d: 1 },
+  { g: ANG.c, k: 'anGiro', l: 'Remolino', min: -3, max: 3, d: 1 },
+  { g: ANG.c, k: 'anPeine', l: 'Peinado hacia un lado', min: 0, max: 2.5, d: 0.6 },
+  { g: ANG.c, k: 'anDir', l: 'Dirección del peinado (grados)', min: 0, max: 360, d: 0, step: 1 },
+  { g: ANG.c, k: 'anRizo', l: 'Curvas grandes', min: 0, max: 3, d: 1 },
+  { g: ANG.c, k: 'anEsc', l: 'Escala del dibujo', min: 0.4, max: 2.5, d: 1 },
+  { g: ANG.f, k: 'anN', l: 'Cantidad de fibras', min: 0.3, max: 2.5, d: 1 },
+  { g: ANG.f, k: 'anLargo', l: 'Largo', min: 0.12, max: 2.5, d: 1 },
+  { g: ANG.f, k: 'anGrueso', l: 'Grosor', min: 0.4, max: 3, d: 1 },
+  { g: ANG.f, k: 'anCrespo', l: 'Rizado fino', min: 0, max: 2.5, d: 0.7 },
+  { g: ANG.f, k: 'anRaiz', l: 'Nacen de los focos ↔ de todas partes', min: 0, max: 1, d: 0.4 },
+  { g: ANG.f, k: 'anHaz', l: 'Agrupadas en haces', min: 0, max: 1, d: 0 },
+  { g: ANG.f, k: 'anMechon', l: 'Mechones', min: 0, max: 1.5, d: 0.6 },
+  { g: ANG.e, k: 'anCoral', l: 'Racimos de coral', min: 0, max: 1, d: 0.2 },
+  { g: ANG.e, k: 'anCuerpo', l: 'Cuerpos sobre negro', min: 0, max: 1, d: 0 },
+  { g: ANG.e, k: 'anPerlas', l: 'Bolas', min: 0, max: 1, d: 0 },
+  { g: ANG.e, k: 'anBola', l: 'Tamaño de las bolas', min: 0.4, max: 2.5, d: 1 },
+  { g: ANG.e, k: 'anPoros', l: 'Poros', min: 0, max: 1, d: 0 },
+  { g: ANG.e, k: 'anCelda', l: 'Separación de bolas y poros', min: 0.5, max: 2.5, d: 1 },
+  { g: ANG.l, k: 'anLuz', l: 'Luz que corre por las fibras', min: 0, max: 3, d: 1 },
+  { g: ANG.l, k: 'anBrillo', l: 'Brillo de pelo peinado', min: 0, max: 1, d: 0.7 },
+  { g: ANG.l, k: 'anAnillo', l: 'Color del núcleo alrededor de los focos', min: 0, max: 1.5, d: 0.8 },
+  { g: ANG.l, k: 'anVario', l: 'Mezcla de colores entre fibras', min: 0, max: 1, d: 0.16 },
+  { g: ANG.l, k: 'anBase', l: 'Color de debajo', min: 0, max: 0.6, d: 0.02 },
+  { g: ANG.l, k: 'anSombra', l: 'Sombra entre fibras', min: 0, max: 1, d: 0.8 },
+  { g: ANG.l, k: 'anNegro', l: 'Oscuridad del hueco', min: 0, max: 1, d: 0.8 },
+  { g: ANG.l, k: 'anHalo', l: 'Resplandor', min: 0, max: 2, d: 0.5 },
+  { g: ANG.l, k: 'anExp', l: 'Exposición', min: 0.4, max: 2.5, d: 1 },
 ];
 // MULTICÁMARA (multicam.js): hasta cuatro cámaras en una escena con un realizador que las pincha
 const MCG = { d: 'Director', p: 'Pantalla', i: 'Imagen' };
@@ -1608,6 +1653,7 @@ for (const p of MD_PARAMS) BASE[p.k] = p.d;
 for (const p of FO_PARAMS) BASE[p.k] = p.d;
 for (const p of AP_PARAMS) BASE[p.k] = p.d;
 for (const p of MC_PARAMS) BASE[p.k] = p.d;
+for (const p of AN_PARAMS) BASE[p.k] = p.d;
 for (const p of TZ_PARAMS) BASE[p.k] = p.d;
 for (const p of RIDE_PARAMS) if (p.k.startsWith('rd')) BASE[p.k] = p.d;
 for (const p of Q3_PARAMS) BASE[p.k] = p.d;
@@ -2076,6 +2122,14 @@ export const FACTORY = [
   // TRAZOS: el del vídeo 1000531916 y cuatro lenguajes más con la misma señal
   ...[['Circuito', {}], ['Catedral', { tzTrazado: 1, tzPal: 3, tzSeed: 12, tzRgb: 0.7 }], ['Herbario', { tzTrazado: 2, tzPal: 4, tzSeed: 31, tzEscalera: 0.7 }], ['Alhambra', { tzTrazado: 3, tzPal: 2, tzSeed: 5 }], ['Módulos', { tzTrazado: 4, tzPal: 1, tzSeed: 21, tzEsc: 1.15 }]
   ].map(([n, o]) => ({ name: 'Trazos · ' + n, ...BASE, view: 'trazo', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
+  // ANÉMONAS: las cuatro primeras, de los vídeos 1000534464, 466, 463 y 465; las demás, propias
+  ...[['Noche', { anCoral: 0.1 }], ['Estallido', { anPal: 3, anSeed: 2, anFocos: 1, anRaiz: 0.9, anHaz: 1, anCoral: 0.7, anLargo: 1.9, anPeine: 0, anVario: 0.25, anAnillo: 0, anRizo: 0.6, anCrespo: 0.25, anFuerza: 1.4, anGiro: 0.3, anMechon: 0.9 }], ['Ojo', { anPal: 1, anSeed: 5, anFocos: 2, anRaiz: 0.35, anCrespo: 1, anCoral: 0.4, anPeine: 1, anVario: 0.4, anAnillo: 0.3, anFuerza: 0.7, anLargo: 1.2 }],
+    ['Arrecife', { anPal: 2, anSeed: 9, anFocos: 0, anRaiz: 0, anCuerpo: 1, anPoros: 1, anPerlas: 0.5, anLargo: 0.24, anAnillo: 0, anCrespo: 0.9, anNegro: 0, anCoral: 0, anRizo: 1.5, anCelda: 0.8, anBola: 1.1, anEsc: 0.8, anVario: 0.1, anGrueso: 0.75, anN: 1.7, anBase: 0.09, anBrillo: 0.35, anExp: 1.3, anMechon: 0.4 }],
+    ['Abisal', { anPal: 4, anSeed: 14, anFocos: 4, anRaiz: 0.85, anHaz: 0.8, anN: 0.6, anLargo: 1.4, anPeine: 0.2, anRizo: 1.4, anCrespo: 0.3, anLuz: 2.4, anPerlas: 0.12, anBola: 0.6, anCoral: 0, anAnillo: 0.4, anBase: 0, anHalo: 1.1, anBrillo: 0.3, anVaiven: 1.8, anExp: 0.95 }],
+    ['Oro negro', { anPal: 5, anSeed: 22, anFocos: 1, anRaiz: 0.15, anPeine: 1.7, anRizo: 1.8, anLargo: 1.7, anCrespo: 0.15, anBrillo: 1, anGrueso: 1.15, anVario: 0.3, anCoral: 0, anMechon: 1.1, anAnillo: 0.2, anLuz: 1.3, anGiro: 1.8 }],
+    ['Orquídea', { anPal: 6, anSeed: 31, anFocos: 6, anRaiz: 0.8, anLargo: 0.75, anFuerza: 1.6, anPeine: 0.1, anRizo: 0.8, anCrespo: 0.5, anAnillo: 1.3, anHueco: 0.8, anCoral: 0.25, anGiro: 1.6, anAbre: 1.6 }],
+    ['Plata', { anPal: 7, anSeed: 47, anFocos: 0, anRaiz: 0, anCuerpo: 0.7, anLargo: 0.6, anN: 1.4, anRizo: 2, anCrespo: 0.5, anBrillo: 1, anMechon: 0.9, anVario: 0.35, anVaiven: 2.2, anCoral: 0, anBase: 0 }]
+  ].map(([n, o]) => ({ name: 'Anémonas · ' + n, ...BASE, view: 'anem', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // MULTICÁMARA: la misma mesa con distinto reparto y ritmo de partida
   ...[['Directo', {}], ['Partida', { mcVis: 1, mcPaso: 0, mcGolpe: 0.7 }], ['Franjas', { mcVis: 4, mcPaso: 7, mcFr: 9, mcInc: 0.4, mcEmpuje: 1 }], ['Doble exposición', { mcVis: 5, mcPaso: 1, mcPasoT: 2, mcDoble: 1.1, contrast: 1.15, saturation: 0.75 }], ['Mosaico', { mcVis: 2, mcPaso: 0, mcMarco: 1.4 }], ['Sala de control', { mcVis: 3, mcPaso: 0, mcIgual: 0.8 }]
   ].map(([n, o]) => ({ name: 'Multicámara · ' + n, ...BASE, view: 'mc', bloom: 0.12, vignette: 0.15, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
