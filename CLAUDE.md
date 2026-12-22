@@ -50,7 +50,7 @@
   (`renderDrop`: miniaturas en 3 columnas, chips Recientes/Favoritos/familias; familias tal como las ve el usuario con `famUI`: «Fiesta» =
   esqueletos y juegos, Rostro 3D y Manos dentro de Cara 3D, Vector 3D dentro de Vectors; toque = capa activa, mantener = capa nueva encima).
   El icono de capas abre `#lpanel` por la derecha (`renderLPanel`), que sustituye a la hoja. La hoja (`#sheet`) tiene tres pestañas: Fuente
-  (`src`), Preset (`pre`, el panel de la familia) y Ajustes (`aj`); su ☰ lleva Proyectos, Audio, Salida (proyector) y App. El «+» de arriba y
+  (`src`), Preset (`pre`, el panel de la familia y, al final, el audio por bandas y la cámara, `p-music`) y Ajustes (`aj`); su ☰ lleva Proyectos, Audio, Salida (proyector) y App. El «+» de arriba y
   la pestaña Fuente ofrecen todas las entradas (`srcOpts`).
 - **Capas anidadas:** una capa de efecto con entrada `layer` procesa otra capa (`input.src` = su id) o todo lo de debajo (`'below'`); la
   procesada va justo debajo (`blockOf`, `setLayerSrc`) y se dibuja aunque esté oculta; `Renderer.uploadTex` mete su imagen como si fuera la

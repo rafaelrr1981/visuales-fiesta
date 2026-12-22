@@ -1,4 +1,4 @@
-// VISUALES 2 · AUDIO DE CADA PRESET: bloque fijo al final del panel de cualquier efecto.
+// VISUALES 2 · AUDIO DE CADA PRESET: bloque fijo al final de la pestaña Preset de cualquier efecto.
 //  · Arriba, las franjas de Hz (se arrastran) con su nivel en directo. Si las cambias aquí, se guardan con este preset.
 //  · Una tarjeta por franja (graves, medios, agudos y golpe): qué efectos mueve, cuánto y si responde rápido o suave.
 //  · «＋ Efecto» abre un selector con botones agrupados. Al tocar uno se asigna y se ve al momento: la app simula esa franja
