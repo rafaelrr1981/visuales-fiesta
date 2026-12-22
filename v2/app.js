@@ -1,5 +1,6 @@
 import './v2data.js';
-import { HAIR_SEX, HAIR_STYLES, HAIR_DEF } from './hair.js';
+import { Cabeza, CAB, PEINA, generica } from './cabeza.js';
+import { crea as creaCabeza, deArchivos, escanea, imita, imitando, mini as miniCabeza } from './cabeza-ui.js';
 import { RemoteCams } from './remote.js';
 import { Places, makePlace, STYLES, styleOpts, learnStyle, thumb } from './lugares.js';
 import { CLIMAS } from './diorama.js';
@@ -257,8 +258,8 @@ function selectPreset(i) {
   try { const h = (RM || R)?.head; if (h) h.lmOn = false; } catch {}   // Long Movie: al abrir o reiniciar un preset, planos barajados de nuevo
   if (activeL && activeL.removed) unremoveMain();
   const list = all(); curIdx = (i + list.length) % list.length; cur = { ...clone(DEFAULTS), ...clone(list[curIdx]) }; moshSigue(list[curIdx]);
-  refreshUI(); if (cur.view === 'head' && cur.hdFx === 'coche') rideEnter(); else if (cur.view === 'head' && cur.hdFx) setTimeout(() => { try { applyFxSrc(); if (!headFront && !headGLB && !fxStill) toast('Sin foto: cabeza genérica. Sube la tuya en Efectos → Cara 3D (de frente o foto fija)'); } catch {} }, 300);
-  if (cur.view === 'head' && cur.hdMode === 'busto') setTimeout(() => { try { if (!headFront && !headGLB) toast('Sube la foto de una cara: Efectos → Cara 3D → Foto de frente'); } catch {} }, 300);
+  refreshUI(); if (cur.view === 'head' && cur.hdFx === 'coche') rideEnter(); else if (cur.view === 'head' && cur.hdFx) setTimeout(() => { try { applyFxSrc(); if (!hayCabeza() && !fxStill) toast('Cara inventada: crea la tuya en Preset → Escanear con la cámara'); } catch {} }, 300);
+  if (cur.view === 'head' && cur.hdMode === 'busto') setTimeout(() => { try { if (!hayCabeza()) toast('Cara inventada: crea la tuya en Preset → Escanear con la cámara'); } catch {} }, 300);
   requestAnimationFrame(() => { const c = document.querySelector('.pane.on .tcard.on'); if (c && !$('sheet').classList.contains('closed')) c.scrollIntoView({ block: 'nearest' }); });
   if (cur.view.startsWith('ar-') && !inAR && typeof inAR !== 'undefined') toast('Efecto AR: pulsa «AR» y mueve el móvil por la sala'); store.set('last', curIdx);
 }
@@ -611,107 +612,85 @@ Object.keys(HD_PALS).forEach(name => { const b = document.createElement('button'
 const kv = { db: null, open() { return this.db ||= new Promise((res, rej) => { const r = indexedDB.open('visuales2-kv', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
   async get(k) { try { const db = await this.open(); return await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); } catch { return null; } },
   async set(k, v) { try { const db = await this.open(); await new Promise(res => { const tx = db.transaction('kv', 'readwrite'); v == null ? tx.objectStore('kv').delete(k) : tx.objectStore('kv').put(v, k); tx.oncomplete = res; tx.onerror = res; }); } catch {} } };
-let headFailed = false, headSrc = false, headFront = null, headSide = null, headFlip = false, headBusy = false, headQueued = false, headGLB = null, headKind = 'photo', headRot = 0;
-function headR() { if (!R) return null; if (!R.head) { R.head = new Head3D(gl, R); R.head.setHair(hairCfg); } return R.head; }
-// ---------- pelo 3D (hair.js): Auto / Hombre / Mujer, peinado, largo y volumen; vale para la cabeza de todas las capas
-let hairCfg = window.__hairCfg = { ...HAIR_DEF, ...store.get('hair', {}) };
-function hairApply() { store.set('hair', hairCfg); window.__hairCfg = hairCfg; for (const r of [RM, ...layers.filter(L => L.kind === 'fx' && L.ctx && L.ctx.R).map(L => L.ctx.R)]) if (r && r.head) r.head.setHair(hairCfg); markHair(); }
-function markHair() {
-  const h = R && R.head, hc = h && h.hairNow, info = hc && hc.info;
-  [...$('hairsex').children].forEach(b => b.classList.toggle('on', hairCfg.sex === b.dataset.v));
-  [...$('hairsty').children].forEach(b => b.classList.toggle('on', (hc ? hc.style : hairCfg.style) === b.dataset.v));
-  const len = hairCfg.len ?? (hc ? hc.len : 0.85); $('hairlen').value = len; $('hairlenv').textContent = hairCfg.len == null ? 'auto' : len.toFixed(2);
-  $('hairvol').value = hairCfg.vol ?? 1; $('hairvolv').textContent = (hairCfg.vol ?? 1).toFixed(2);
-  $('hairst').textContent = !hc ? '' : (hc.auto ? (info && info.has ? (hc.sex === 'm' ? 'Auto: en la foto el pelo baja ' + (info.cut ? 'más allá de la foto' : 'hasta ' + (info.len > 0 ? 'por debajo de la barbilla' : 'la barbilla')) + ' → pelo 3D de mujer.' : 'Auto: pelo corto en la foto → pelo pintado (hombre). Toca «Mujer» para ponerle melena.') : 'Auto: sin foto o sin pelo a la vista → pelo pintado (hombre). Toca «Mujer» para ponerle melena.') : hc.sex === 'm' ? 'Pelo 3D de mujer: ' + (HAIR_STYLES.find(s => s[0] === hc.style) || [, ''])[1].toLowerCase() + '. Color sacado de la foto.' : 'Hombre: el pelo va pintado en el cráneo.');
-}
-for (const [v, t] of HAIR_SEX) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.v = v; b.onclick = () => { hairCfg.sex = v; if (v === 'auto') hairCfg.len = null; headR(); hairApply(); }; $('hairsex').appendChild(b); }
-for (const [v, t] of HAIR_STYLES) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.v = v; b.onclick = () => { hairCfg.style = v; if (hairCfg.sex === 'h') hairCfg.sex = 'm'; headR(); hairApply(); }; $('hairsty').appendChild(b); }
-let hairT = 0; const hairLater = () => { clearTimeout(hairT); hairT = setTimeout(hairApply, 120); };
-$('hairlen').oninput = e => { hairCfg.len = +e.target.value; if (hairCfg.sex === 'h') hairCfg.sex = 'm'; $('hairlenv').textContent = hairCfg.len.toFixed(2); hairLater(); };
-$('hairvol').oninput = e => { hairCfg.vol = +e.target.value; $('hairvolv').textContent = hairCfg.vol.toFixed(2); hairLater(); };
+// ---------- Cabeza 3D (cabeza.js y cabeza-ui.js): una sola cabeza para todas las capas; las que has hecho se guardan en una galería
+// ficha: { id, nombre, mini, pelo, front (foto de frente) } y además pack (cabeza hecha con fotos), inv (semilla de una inventada) o glb (modelo propio)
+let headFailed = false, headSrc = false, headAct = null, headLib = [], headBusy = false;
+const hayCabeza = () => !!headAct;
+function headR() { if (!R) return null; if (!R.head) R.head = new Head3D(gl, R); return R.head; }
 function headStatus(t) { $('hdstatus').textContent = t; }
-function headThumbs() { for (const [id, b] of [['hdfront', headFront], ['hdside', headSide]]) { const im = $(id).querySelector('img'); if (im.dataset.url) URL.revokeObjectURL(im.dataset.url); if (b) { im.dataset.url = URL.createObjectURL(b); im.src = im.dataset.url; } else { im.removeAttribute('src'); im.dataset.url = ''; } } }
+const headGuarda = () => { kv.set('hdLib', headLib); kv.set('hdAct', headAct ? headAct.id : null); };
 function markHead() {
   [...$('hdmodes').children].forEach(b => b.classList.toggle('on', (cur.hdMode || 'foto') === b.dataset.m));
   [...$('hdpals').children].forEach(b => b.classList.toggle('on', (cur.hdMode || 'foto') !== 'foto' && (cur.hdPal || 'Mármol') === b.dataset.p));
-  $('hdsrc').classList.toggle('on', headSrc); $('hdflip').classList.toggle('on', headFlip); markFx(); try { markHair(); } catch {}
-  if (cur.view === 'head' && (headFront || headGLB) && R && (!R.head || R.head.generic) && !headBusy && !headFailed) headAuto();   // tras un fallo no reintenta en bucle (tapaba el mensaje)
-}
-// hecho sin que el usuario lo pida (al abrir la app o al entrar en un preset): en silencio, nunca durante la portada y, si falla, no se repite cada vez
-let headPend = false; const headAuto = () => { if (headFailed) return; if (document.getElementById('start')) { headPend = true; return; } buildHead(true); };
-async function buildHead(auto) {
-  if (headKind === 'glb' && headGLB) return loadHeadGLB(auto);
-  if (!headFront) return; if (headBusy) { headQueued = true; headStatus('Recibida la otra foto: la uso en cuanto termine la anterior…'); return; } await ready; headBusy = true;
-  if (!auto && cur.view !== 'head') { const i = all().findIndex(isHead); if (i >= 0) selectPreset(i); }
-  if (!auto) toast('Creando la cabeza 3D…');
-  try { let tm; const r = await Promise.race([headR().build(headFront, headSide, { flip: headFlip, findFace: fullFace }, headStatus),
-      new Promise((_, rej) => { tm = setTimeout(() => rej(new Error('Ha tardado demasiado (el móvil va justo de memoria). Cierra otras apps, recarga y vuelve a probar.')), 150000); })]).finally(() => clearTimeout(tm));
-    if (!auto) { if (!headSrc) setHeadSrc(true, true);
-    if (cur.view !== 'head') { const i = all().findIndex(isHead); if (i >= 0) selectPreset(i); } }
-    kv.set('hdMala', false); const hn = headR().hairNow; if (!auto) toast((r.side ? 'Cabeza 3D lista (frente y perfil)' : 'Cabeza 3D lista') + (hn && hn.sex === 'm' ? ' · con pelo 3D' : ''));
-    headFailed = false;
-  } catch (e) { const m = e.message || String(e); headFailed = true; headStatus(m); kv.set('hdMala', true); if (auto) { if (headSrc) setHeadSrc(false, true); } else toast(m); console.warn(e); }
-  headBusy = false; markHead(); if (headQueued) { headQueued = false; buildHead(); }
-}
-async function loadHeadGLB(auto) {
-  if (!headGLB) return; if (headBusy) { headQueued = true; return; } await ready; headBusy = true; headStatus('Cargando el modelo 3D…');
-  try { const r = await headR().loadGLB(headGLB, headRot);
-    headStatus(`Modelo cargado: ${r.verts.toLocaleString('es')} vértices, ${r.tris.toLocaleString('es')} triángulos${r.tex ? ', con textura' : r.vc ? ', con color por vértice' : ', sin color (usa Liso o Escaneo)'}.`);
-    if (!auto) { if (!headSrc) setHeadSrc(true, true); if (cur.view !== 'head') { const i = all().findIndex(isHead); if (i >= 0) selectPreset(i); } } kv.set('hdMala', false);
-  } catch (e) { headFailed = true; kv.set('hdMala', true); if (auto && headSrc) setHeadSrc(false, true); headStatus(e.message || String(e)); console.warn(e); }
-  headBusy = false; markHead(); if (headQueued) { headQueued = false; buildHead(); }
-}
+  $('cabaca').hidden = !!cur.hdFx; $('hdsrc').classList.toggle('on', headSrc); $('cabimi').classList.toggle('on', imitando()); markPelo(); markFx();
+  if (cur.view === 'head' && headAct && !headFailed && (!CAB.act || CAB.act.ficha !== headAct.id) && !CAB.glb) headAuto(); }
+function markPelo() { const c = CAB.act, box = $('cabpelo'); box.hidden = !c || !!CAB.glb; if (box.hidden) return; const p = c.pelo; [...$('cabest').children].forEach(b => { b.classList.toggle('on', p.estilo === b.dataset.v); if (b.dataset.v === 'auto') b.textContent = p.estilo === 'auto' ? 'Auto: ' + (PEINA.find(e => e[0] === c.auto) || ['', 'corto'])[1].toLowerCase() : 'Auto'; }); [...$('cabcol').children].forEach(b => b.classList.toggle('on', b.dataset.v !== undefined && (p.color || '') === b.dataset.v)); for (const [id, k] of [['cablar', 'largo'], ['cabvol', 'vol'], ['cabcan', 'cant']]) { $(id).value = p[k]; $(id + 'v').textContent = (+p[k]).toFixed(2); } }
+let peloT = 0; function peloCambia(ya) { clearTimeout(peloT); peloT = setTimeout(() => { try { CAB.peina(); } catch (e) { console.warn(e); } if (headAct) { headAct.pelo = { ...CAB.act.pelo }; headGuarda(); clearTimeout(peloCambia.m); peloCambia.m = setTimeout(() => headMini(headAct), 900); } markPelo(); }, ya ? 0 : 140); }
+const conPelo = (f, ya) => { if (!CAB.act) return; f(CAB.act.pelo); markPelo(); peloCambia(ya); };
+PEINA.forEach(([v, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.v = v; b.onclick = () => conPelo(p => { p.estilo = v; }, true); $('cabest').appendChild(b); });
+[['', 'El suyo'], '#1c1614', '#46301f', '#8a5a34', '#d9b36c', '#a8381c', '#e9e6e0', '#ff3fa4', '#2f7bff', '#25e08a'].forEach(c => { const b = document.createElement('button'), v = Array.isArray(c) ? c[0] : c; b.type = 'button'; b.dataset.v = v; if (Array.isArray(c)) { b.textContent = c[1]; b.className = 't'; } else { b.style.background = c; b.ariaLabel = 'Pelo de color ' + c; } b.onclick = () => conPelo(p => { p.color = v || null; }, true); $('cabcol').appendChild(b); });
+{ const l = document.createElement('label'), i = document.createElement('input'); i.type = 'color'; i.ariaLabel = 'Otro color de pelo'; i.oninput = () => conPelo(p => { p.color = i.value; }); l.append(i); $('cabcol').appendChild(l); }
+for (const [id, k] of [['cablar', 'largo'], ['cabvol', 'vol'], ['cabcan', 'cant']]) $(id).oninput = e => conPelo(p => { p[k] = +e.target.value; });
+// galería: tocar una la pone; la ✕ de la que está puesta la borra
+function headGaleria() { const box = $('cabgal'); box.innerHTML = ''; for (const f of headLib) { const b = document.createElement('button'), n = document.createElement('span'); b.type = 'button'; b.className = 'cabt' + (headAct && headAct.id === f.id ? ' on' : ''); if (f.mini) b.style.backgroundImage = `url(${f.mini})`; n.textContent = f.nombre || 'Cabeza'; b.append(n); b.onclick = () => ponFicha(f); if (headAct && headAct.id === f.id) { const x = document.createElement('u'); x.textContent = '✕'; x.title = 'Borrar esta cabeza'; x.onclick = async e => { e.stopPropagation(); if (await ask({ title: '¿Borrar «' + (f.nombre || 'Cabeza') + '»?', ok: 'Borrar', cancel: 'No' })) quitaFicha(f); }; b.append(x); } box.append(b); } }
+function quitaFicha(f) { headLib = headLib.filter(x => x.id !== f.id); headAct = null; headGuarda(); if (headLib.length) ponFicha(headLib[0]); else { CAB.act = null; CAB.glb = null; generica(12)?.then(c => { if (!headAct && c) { CAB.pon(c); markHead(); } }); headR(); } headGaleria(); markHead(); }
+function headMini(f) { try { const h = headR(); if (!h || !f) return; f.mini = miniCabeza(h); headGuarda(); headGaleria(); } catch (e) { console.warn('Miniatura', e); } }
+function headAlta(f) { f.id = 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1e3); headLib = [f, ...headLib].slice(0, 30); return f; }
+const irACara = () => { if (cur.view !== 'head') { const i = all().findIndex(isHead); if (i >= 0) selectPreset(i); } };
+// pone una cabeza de la galería. auto = al abrir la app o un proyecto: en silencio
+async function ponFicha(f, auto) { if (headBusy) return; headBusy = true; await ready; headAct = f; headGaleria(); try { let c = null; headStatus('Cargando «' + (f.nombre || 'Cabeza') + '»…');
+    if (f.glb) { CAB.info = (r, e) => { CAB.info = null; if (e) { headStatus(e.message || String(e)); return; } headStatus(`Modelo cargado: ${r.tris.toLocaleString('es')} triángulos${r.tex ? ', con textura' : ''}.`); markHead(); if (!f.mini) headMini(f); }; CAB.ponGLB(f.glb, f.rot || 0); headR().toma(); }
+    else { c = f.pack ? await Cabeza.abre(f.pack) : f.inv ? await Cabeza.inventa(f.inv) : f.front ? await creaCabeza(await deArchivos([f.front], { findFace: fullFace, dile: headStatus }), headStatus) : null; if (!c) throw new Error('Esa cabeza está vacía'); if (!f.pack && !f.inv) f.pack = await c.guarda(); if (f.pelo) c.pelo = { ...c.pelo, ...f.pelo }; c.ficha = f.id; CAB.pon(c); headR().toma(); if (!f.mini) headMini(f); headStatus('Puesta: ' + (f.nombre || 'Cabeza') + '.'); }
+    headFailed = false; kv.set('hdMala', false); headGuarda(); if (!auto) irACara();
+  } catch (e) { headFailed = true; kv.set('hdMala', true); headStatus(e.message || String(e)); if (!auto) toast(e.message || String(e)); else if (headSrc) setHeadSrc(false, true); console.warn(e); } headBusy = false; markHead(); }
+// hecho sin que el usuario lo pida: en silencio, nunca durante la portada y, si falla, no se repite cada vez
+let headPend = false; const headAuto = () => { if (headFailed || !headAct) return; if (document.getElementById('start')) { headPend = true; return; } ponFicha(headAct, true); };
+// una cabeza nueva a partir de vistas (cámara o archivos)
+async function cabezaNueva(vistas) { if (headBusy) return; headBusy = true; await ready; toast('Creando la cabeza…'); try { const V = await vistas(); if (!V) { headBusy = false; headStatus('Escaneo cancelado.'); return; } const c = await creaCabeza(V, headStatus), f = headAlta({ nombre: 'Cabeza ' + (headLib.filter(x => !x.inv).length + 1), front: c.frente, pelo: { ...c.pelo } }); c.ficha = f.id; headAct = f; CAB.pon(c); headR().toma(); irACara(); headFailed = false; kv.set('hdMala', false); headMini(f); headStatus(c.vistas > 1 ? `Hecha con ${c.vistas} vistas de tu cara.` : 'Hecha con una vista. Con el escaneo, o con más fotos girando la cabeza, los lados salen mejor.'); toast('Cabeza 3D lista'); f.pack = await c.guarda(); headGuarda(); } catch (e) { headStatus(e.message || String(e)); toast(e.message || String(e)); console.warn(e); } headBusy = false; markHead(); }
+$('cabcam').onclick = () => cabezaNueva(async () => { const r = await escanea(); if (r instanceof Error) throw r; return r; });
+$('cabfile').onclick = () => $('cabf').click(); $('cabf').onchange = e => { const l = [...e.target.files]; e.target.value = ''; if (l.length) cabezaNueva(() => deArchivos(l, { findFace: fullFace, dile: headStatus })); };
+$('cabinv').onclick = async () => { if (headBusy) return; const s = 1 + Math.floor(Math.random() * 99999), a = headLib[0]; if (a && a.inv && !a.fija && headAct === a && (!a.pelo || a.pelo.estilo === 'auto')) headLib.shift(); toast('Inventando una cara…'); const f = headAlta({ nombre: 'Inventada ' + s, inv: s }); await ponFicha(f); };
+$('cabimi').onclick = async () => { try { if (!imitando()) headStatus('Preparando la cámara…'); const on = await imita(!imitando(), headStatus); headStatus(on ? 'La cabeza copia tus gestos. Ponte delante de la cámara.' : 'La cabeza vuelve a moverse sola.'); if (on) irACara(); } catch (e) { headStatus(e.message); toast(e.message); } markHead(); };
 function setHeadSrc(on, quiet) { headSrc = on; kv.set('hdSrc', on); markHead(); try { markHdLM(); } catch {}
   if (!quiet) toast(on ? 'La cabeza 3D sustituye a la cámara en todos los efectos' : 'Vuelve la cámara'); }
-for (const [id, key] of [['hdfront', 'front'], ['hdside', 'side']]) $(id).querySelector('input').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  if (key === 'front') headFront = f; else headSide = f; kv.set('hd_' + key, f); headKind = 'photo'; kv.set('hdKind', 'photo'); headFailed = false; headThumbs(); buildHead(); };
+$('hdsrc').onclick = () => { if (!headSrc) headR(); setHeadSrc(!headSrc); };
 $('hdglb').onclick = () => $('hdglbf').click();
-$('hdglbf').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; headGLB = f; headKind = 'glb'; headRot = 0; kv.set('hd_glb', f); kv.set('hdKind', 'glb'); kv.set('hdRot', 0); loadHeadGLB(); };
-$('hdrot').onclick = () => { if (headKind !== 'glb' || !headGLB) { toast('Enderezar sirve para los modelos .glb cargados'); return; } headRot = (headRot + 1) % 4; kv.set('hdRot', headRot); loadHeadGLB(); };
-$('hdsrc').onclick = () => { if (!headSrc && !headFront && !(R && R.head)) headR(); setHeadSrc(!headSrc); };
-$('hdflip').onclick = () => { headFlip = !headFlip; headFailed = false; kv.set('hdFlip', headFlip); markHead(); if (headSide) buildHead(); };
-$('hdclear').onclick = () => { headFront = headSide = headGLB = null; headKind = 'photo'; for (const k of ['hd_front', 'hd_side', 'hd_glb']) kv.set(k, null); kv.set('hdKind', 'photo'); headThumbs(); if (R && R.head) R.head.resetGeneric(); headStatus('Fotos y modelo quitados: vuelve la cabeza genérica.'); };
+$('hdglbf').onchange = e => { const g = e.target.files[0]; e.target.value = ''; if (g) ponFicha(headAlta({ nombre: g.name.replace(/\.glb$/i, ''), glb: g, rot: 0 })); };
+$('hdrot').onclick = () => { if (!headAct || !headAct.glb) { toast('Enderezar sirve para los modelos .glb'); return; } headAct.rot = ((headAct.rot || 0) + 1) % 4; headAct.mini = null; ponFicha(headAct); };
 // IA en la nube: el token se guarda solo en este dispositivo
 let hdEngine = store.get('hdEngine', 'trellis2'), hdCloudBusy = false;
 CLOUD_ENGINES.forEach(([k, l]) => { const b = document.createElement('button'); b.textContent = l; b.dataset.e = k; b.onclick = () => { hdEngine = k; store.set('hdEngine', k); markEng(); }; $('hdeng').appendChild(b); });
 function markEng() { [...$('hdeng').children].forEach(b => b.classList.toggle('on', b.dataset.e === hdEngine)); }
 markEng(); $('hdtok').value = store.get('hfToken', ''); $('hdtok').onchange = () => store.set('hfToken', $('hdtok').value.trim());
 $('hdcloud').onclick = async () => {
-  if (hdCloudBusy) return; if (!headFront) { $('hdcstatus').textContent = 'Primero sube la foto de frente (arriba).'; return; }
+  if (hdCloudBusy) return; const fr = headAct && headAct.front; if (!fr) { $('hdcstatus').textContent = 'Primero crea arriba una cabeza con tu cámara o una foto.'; return; }
   hdCloudBusy = true; $('hdcloud').classList.add('on'); const st = t => { $('hdcstatus').textContent = t; };
-  try { const f = await cloudHead(hdEngine, headFront, $('hdtok').value.trim(), st);
-    headGLB = f; headKind = 'glb'; headRot = 0; kv.set('hd_glb', f); kv.set('hdKind', 'glb'); kv.set('hdRot', 0);
-    st('Listo: cabeza generada por la IA. Si sale tumbada o de espaldas, usa «Enderezar» y «Ángulo».'); await loadHeadGLB();
+  try { const g = await cloudHead(hdEngine, fr, $('hdtok').value.trim(), st); st('Lista. Si sale tumbada o de espaldas, usa «Enderezar» y «Ángulo».'); await ponFicha(headAlta({ nombre: 'IA · ' + (headAct.nombre || 'Cabeza'), glb: g, rot: 0, front: fr }));
   } catch (e) { st(e.message); }
   hdCloudBusy = false; $('hdcloud').classList.remove('on');
 };
-// ---------- efectos de vídeo de Cara 3D: la cara de origen (cabeza 3D o foto fija con relieve) y el texto en pantalla
+// ---------- efectos de vídeo de Cara 3D: usan la cabeza 3D o una foto plana con relieve
 var fxSrc = store.get('fxSrc', '3d'), fxStill = null, fxRelBusy = false, fxRelQueued = false, fxRelFor = null;
 function fxStatus(t) { $('fxstatus').textContent = t; }
-function stillThumb() { const im = $('fxstill').querySelector('img'); if (im.dataset.url) URL.revokeObjectURL(im.dataset.url);
-  if (fxStill) { im.dataset.url = URL.createObjectURL(fxStill); im.src = im.dataset.url; } else { im.removeAttribute('src'); im.dataset.url = ''; } }
-function markFx() { if (!$('fxsrc') || !fxSrc) return; [...$('fxsrc').children].forEach(b => b.classList.toggle('on', b.dataset.v === fxSrc));
+function markFx() { if (!$('cabplana') || !fxSrc) return; $('cabplana').classList.toggle('on', fxSrc === 'photo'); $('cabplanano').hidden = fxSrc !== 'photo';
   if (cur && document.activeElement !== $('fxstr')) $('fxstr').value = cur.fxStr ?? ''; }
-// prepara la foto fija (la propia o, si no hay, la de frente) y le dice a la cabeza cuál usar
 async function applyFxSrc() {
-  const h = headR(); if (!h) return; h.fxUsePhoto = fxSrc === 'photo';
-  if (fxSrc !== 'photo') return;
-  const blob = fxStill || headFront; if (!blob) { if (cur.hdFx) toast('Sube una foto fija: Efectos → Cara 3D → Foto fija'); return; }
+  const h = headR(); if (!h) return; h.fxUsePhoto = fxSrc === 'photo' && !!fxStill;
+  if (!h.fxUsePhoto) return; const blob = fxStill;
   if (fxRelFor === blob && h.fxPhotoRel) return;
   if (fxRelBusy) { fxRelQueued = true; return; } fxRelBusy = true; await ready;
-  try { h.fxPhotoRel = await photoRelief(blob, fxStatus); fxRelFor = blob; toast('Foto fija lista para los efectos'); } catch (e) { fxStatus(e.message || String(e)); console.warn(e); }
+  try { h.fxPhotoRel = await photoRelief(blob, fxStatus); fxRelFor = blob; toast('Foto plana lista para los efectos'); } catch (e) { fxStatus(e.message || String(e)); console.warn(e); }
   fxRelBusy = false; if (fxRelQueued) { fxRelQueued = false; applyFxSrc(); }
 }
-$('fxsrc').querySelectorAll('button').forEach(b => b.onclick = () => { fxSrc = b.dataset.v; store.set('fxSrc', fxSrc); markFx(); applyFxSrc();
-  if (fxSrc === '3d') toast(headFront || headGLB ? 'Los efectos usan la cabeza 3D' : 'Los efectos usan la cabeza 3D (sube una foto de frente para que sea la tuya)'); });
-$('fxstill').querySelector('input').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  fxStill = f; kv.set('fx_still', f); stillThumb(); fxSrc = 'photo'; store.set('fxSrc', 'photo'); markFx(); applyFxSrc(); };
+$('cabplana').onclick = () => $('cabpf').click(); $('cabplanano').onclick = () => { fxSrc = '3d'; store.set('fxSrc', fxSrc); fxStatus(''); markFx(); applyFxSrc(); };
+$('cabpf').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; fxStill = f; kv.set('fx_still', f); fxSrc = 'photo'; store.set('fxSrc', 'photo'); markFx(); applyFxSrc(); };
 $('fxstr').oninput = () => { cur.fxStr = $('fxstr').value; dirty(); };
-(async () => { fxStill = await kv.get('fx_still'); stillThumb(); markFx(); if (fxSrc === 'photo') { await ready; applyFxSrc(); } })();
-// al abrir la app: recupera las fotos y, si la cabeza era la fuente, reconstruye el modelo
-(async () => { headFront = await kv.get('hd_front'); headSide = await kv.get('hd_side'); headFlip = !!(await kv.get('hdFlip')); headGLB = await kv.get('hd_glb'); headKind = (await kv.get('hdKind')) || 'photo'; headRot = (await kv.get('hdRot')) || 0; headFailed = !!(await kv.get('hdMala')); headThumbs();
-  if (await kv.get('hdSrc')) { await ready; if (headFailed) { kv.set('hdSrc', false); return; } headSrc = true; if (headFront || headGLB) headAuto(); else headR(); markHead(); } })();
+(async () => { fxStill = await kv.get('fx_still'); markFx(); if (fxSrc === 'photo' && fxStill) { await ready; applyFxSrc(); } })();
+// al abrir la app: la galería y la cabeza que estaba puesta. Quien venía de la versión anterior recupera su foto de frente o su modelo como primera cabeza
+const headProy = async (put) => headAct ? { ficha: { nombre: headAct.nombre, inv: headAct.inv || 0, rot: headAct.rot || 0, pelo: headAct.pelo || null, mini: headAct.mini || null }, pack: await put(headAct.pack, 'cabeza.leafar'), front: await put(headAct.front, 'frente.jpg'), glb: await put(headAct.glb, 'cabeza.glb'), src: headSrc } : undefined;
+async function headDeProy(st, get) { const [pack, front, glb] = [await get(st.pack), await get(st.front), await get(st.glb)], d = st.ficha || { nombre: 'Del proyecto', rot: st.rot || 0 }, usaG = glb && (st.ficha || st.kind === 'glb'), ig = headLib.find(x => (d.inv && x.inv === d.inv) || (pack && x.pack && x.pack.size === pack.size) || (usaG && x.glb && x.glb.size === glb.size)); const f = ig || headAlta({ ...d, pack: pack || null, front: front || null, glb: usaG ? glb : null }); if (d.pelo) f.pelo = d.pelo; if (!!st.src !== headSrc) setHeadSrc(!!st.src, true); if (f.pack || f.inv || f.glb || f.front) await ponFicha(f, true); }
+(async () => { headLib = (await kv.get('hdLib')) || []; headFailed = !!(await kv.get('hdMala')); if (!headLib.length && !(await kv.get('hdPaso'))) { const g = (await kv.get('hdKind')) === 'glb' ? await kv.get('hd_glb') : null, p = await kv.get('hd_front'); headFailed = false; if (g || p) { headLib = []; headAlta({ nombre: 'Cabeza 1', glb: g, front: p, rot: (await kv.get('hdRot')) || 0 }); headAct = headLib[0]; } kv.set('hdPaso', true); headGuarda(); } else { const a = await kv.get('hdAct'); headAct = headLib.find(f => f.id === a) || null; } headGaleria();
+  if (await kv.get('hdSrc')) { await ready; if (headFailed) { kv.set('hdSrc', false); return; } headSrc = true; if (headAct) headAuto(); else headR(); markHead(); } else if (cur.view === 'head') markHead(); })();
 // ---------- pestaña Crecimiento ----------
 buildKnobs('grknobs', GROW_PARAMS);
 GR_PATTERNS.forEach((pt, i) => { const b = document.createElement('button'); b.textContent = (i + 1) + ' ' + pt.name; b.dataset.v = i; b.onclick = () => { cur.view = 'grow'; cur.grPat = i; markGrow(); markView(); dirty(); }; $('grpats').appendChild(b); });
@@ -1170,7 +1149,7 @@ setInterval(() => { if (isP3D(cur) && !$('sheet').classList.contains('closed')) 
 // ---------- Vector 3D: modelo o foto recortada, tipo de partícula, aspecto y paleta ----------
 buildKnobs('v3knobs', V3_PARAMS);
 { const mk = (id, list, set) => list.forEach(([v, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.v = v; b.onclick = () => { set(v); markV3(); dirty(); }; $(id).appendChild(b); });
-  mk('v3srcs', V3_SRCS, v => { cur.v3Src = v; if (v === 'foto' && !V3.photo) $('v3foto').click(); if (v === 'glb' && !V3.glb) $('v3glb').click(); if (v === 'cabeza' && !headFront && !headGLB) toast('Cabeza genérica: sube tu foto en Cara 3D para que sea la tuya'); });
+  mk('v3srcs', V3_SRCS, v => { cur.v3Src = v; if (v === 'foto' && !V3.photo) $('v3foto').click(); if (v === 'glb' && !V3.glb) $('v3glb').click(); if (v === 'cabeza' && !hayCabeza()) toast('Cara inventada: crea la tuya en Cara 3D'); });
   mk('v3styles', V3_STYLES.map((n, i) => [i, n]), v => { cur.v3Style = +v; if (+v === 2 && (cur.v3Body ?? 0) < 0.3) cur.v3Body = 0.95; if (+v !== 2 && cur.v3Body > 0.5) cur.v3Body = 0.1; refreshUI(); });
   mk('v3looks', V3_LOOKS.map(([n], i) => [i, n]), v => { Object.assign(cur, clone(V3_LOOKS[v][1]), { v3Look: +v }); refreshUI(); });
   mk('v3dirs', V3_DIRS.map((n, i) => [i, n]), v => { cur.v3Dir = +v; });
@@ -1218,7 +1197,7 @@ async function rideEnter() { if (!isRide(cur)) return; await ride.init(); for (l
 // Recorre los deslizadores del panel del efecto: fuera los que no cambian nada (activos.js) y los grupos que se quedan vacíos.
 const pfxHere = () => isWorld(cur) && !isCreate(cur) || isDio(cur);   // Pixel FX y su galería: solo en Mundos y en Lugares (paisajes)
 const OPC = { iatejs: () => cur.iaTipo === 'viva',   // botones, textos y colores que dependen del modo
-  hdmodes: () => !cur.hdFx, hdpals: () => !cur.hdFx && (cur.hdMode || 'foto') !== 'foto', fxstr: () => !!cur.hdFx && fxHasText(cur.hdFx), fxsrc: () => !!cur.hdFx && cur.hdFx !== 'coche', fxstill: () => !!cur.hdFx && cur.hdFx !== 'coche',
+  hdmodes: () => !cur.hdFx, hdpals: () => !cur.hdFx && (cur.hdMode || 'foto') !== 'foto', fxstr: () => !!cur.hdFx && fxHasText(cur.hdFx),
   blends: () => cur.view === 'cloud', vapulse: () => ['ribbons', 'field'].includes(cur.vmode || 'field'), vpulse: () => ['ribbons', 'field'].includes(cur.vmode || 'field'), vseed: () => cur.vmode !== 'ribbons', vaseed: () => cur.vmode !== 'ribbons',
   baxes: () => (cur.bmode || 'slit') === 'slit', bonly: () => (cur.bmode || 'slit') === 'slit', brel: () => ['flock', 'swarm'].includes(cur.bmode), bgather: () => ['flock', 'swarm'].includes(cur.bmode), bauto: () => ['flock', 'swarm'].includes(cur.bmode), bink: () => ['flock', 'swarm'].includes(cur.bmode),
   m2wipe: () => Math.round(cur.m2mode || 0) === 1, m2bcol: () => Math.round(cur.m2mode || 0) === 1, m2kcol: () => Math.round(cur.m2mode || 0) === 3, m2kinv: () => [2, 3].includes(Math.round(cur.m2mode || 0)), m2vid: () => Math.round(cur.m2src || 0) === 0, wmode: () => cur.w1amt > 0 || cur.w2amt > 0, wmirror: () => cur.w1amt > 0 || cur.w2amt > 0, nTape: () => !!cur.ntsc, nLines: () => !!cur.ntsc, nVBlend: () => !!cur.ntsc,
@@ -1444,7 +1423,7 @@ function dirAplica(P) { const o = dir.d.o, B = dirBandas(P);
   if (!dir.on && Math.abs(o.luz - 1) + Math.abs(o.zoom - 1) + o.negro + o.tunel < 0.01) return;
   P.dir = o; P.dirDens = o.dens; if (!P.mesa && !P.mesa2) P.black = Math.min(0.9, (P.black || 0) + o.negro); const D = DIR_DENS[P.view]; if (D && P[D[0]] != null) P[D[0]] *= D[1] + (1 - D[1]) * Math.min(1, o.dens); }
 const dirCompat = p => { const v = p.view || 'cloud'; if (v.startsWith('ar-') || v === 'long' || v === 'mc' || p.hdFx === 'coche' || isCreate(p) || dir.malos.has(p.name)) return false; if (p.skGame) return false;
-  if (v === 'head') return !!(headFront || headGLB); if (v === 'p3d') { const E = P3_ENGINES[Math.round(p.p3Engine || 0)] || P3_ENGINES[0]; return !Renderer.p3Fail[E.id] && (E.id === 'three' || (RM && RM.p3dKind === E.id)); }
+  if (v === 'head') return hayCabeza(); if (v === 'p3d') { const E = P3_ENGINES[Math.round(p.p3Engine || 0)] || P3_ENGINES[0]; return !Renderer.p3Fail[E.id] && (E.id === 'three' || (RM && RM.p3dKind === E.id)); }
   return v === 'skel' || v === 'manos' ? hasSource : SOLOS.has(v) || hasSource; };
 function dirLista() { const A = all().map((p, i) => ({ p, i, nombre: p.name, fam: famOf(p), vista: p.view || 'cloud', e: ENERGIA[p.name] ?? 0.55, fav: isFav(p.name) })).filter(x => dirCompat(x.p)), F = A.filter(x => x.fav), q = dir.cfg.cual;
   if (q === 'fam') { const f = famOf(cur), L = A.filter(x => x.fam === f); if (L.length > 1) return L; } return (q === 'fav' && F.length > 1) || (q === 'auto' && F.length >= 5) ? F : A; }
@@ -2436,7 +2415,7 @@ const asFile = (b, name) => b ? (b instanceof File ? b : new File([b], b.name ||
 function sceneSig() {
   try { const c = { ...mainCur() }; delete c.dirty;
     return JSON.stringify([c, layers.map(L => L.kind === 'fx' ? [L.kind, curOf(L).name, L.mode, L.opacity, L.visible, L.ctx.input.type, L.xf] : L.kind === 'video' ? [L.kind, L.file && L.file.size, L.file && L.file.name, L.mode, L.opacity, L.visible, L.fit, L.sound, L.xf] : L.kind === 'mask' ? [L.kind, L.nodes, L.closed, L.invert, L.width, L.feather, L.visible] : [L.kind, L.mode, L.opacity, L.visible, L.xf]),
-      srcKind, srcKind === 'camera' ? $('cams').value : srcFile && [srcFile.name, srcFile.size], lm.file && [lm.file.size, lm.seed, lm.order, lm.sync, lm.src], [headFront && headFront.size, headSide && headSide.size, headGLB && headGLB.size, headKind, headRot, headFlip, headSrc]]); } catch { return ''; }
+      srcKind, srcKind === 'camera' ? $('cams').value : srcFile && [srcFile.name, srcFile.size], lm.file && [lm.file.size, lm.seed, lm.order, lm.sync, lm.src], [headAct && headAct.id, headAct && headAct.rot, headAct && headAct.pelo, headSrc]]); } catch { return ''; }
 }
 function markSave() { const d = !!curProject && sceneSig() !== savedSig; for (const id of ['save2']) { $(id).classList.toggle('dirty', d); $(id).title = curProject ? 'Guardar «' + curProject.name + '»' + (d ? ' (cambios sin guardar)' : '') : 'Guardar como proyecto'; }
   $('prcur').textContent = curProject ? 'Proyecto abierto: «' + curProject.name + '»' + (d ? ' · cambios sin guardar' : ' · guardado') : 'Ningún proyecto abierto: el disquete guarda la escena actual como proyecto nuevo.'; }
@@ -2461,7 +2440,7 @@ async function captureState() {
     else if (L.kind === 'fx') { const fc = clone(curOf(L)); delete fc.dirty; st.layers.push({ kind: 'fx', mode: L.mode, opacity: L.opacity, visible: L.visible, xf: L.xf, cur: fc, input: { type: L.ctx.input.type, media: L.ctx.input.file ? await put(L.ctx.input.file) : null, src: L.ctx.input.type === 'layer' ? (L.ctx.input.src === 'below' ? 'below' : LS.findIndex(x => x.id === L.ctx.input.src)) : undefined } }); }
   }
   if (lm.file && lm.A) st.long = { media: await put(lm.file), thumbs: await put(await bitmapBlob(lm.A.thumbs), 'tira.webp'), A: { ...lm.A, thumbs: null }, seed: lm.seed, order: lm.order, sync: lm.sync, src: lm.src };
-  if (headFront || headGLB) st.head = { front: await put(headFront, 'frente.jpg'), side: await put(headSide, 'perfil.jpg'), glb: await put(headGLB, 'cabeza.glb'), kind: headKind, rot: headRot, flip: headFlip, src: headSrc };
+  if (headAct) st.head = await headProy(put);
   const parts = [st.source.kind === 'camera' ? (/front|frontal|user/i.test(st.source.label) ? 'cámara frontal' : 'cámara') : st.source.kind === 'file' ? (srcFile.type.startsWith('image/') ? 'foto' : 'vídeo') : null,
     (n => n ? n + (n === 1 ? ' capa' : ' capas') : null)(layers.filter(L => L.kind === 'video').length), layers.some(L => L.kind === 'mask') ? 'máscaras' : null, st.long ? 'Long Movie' : null, st.head ? 'Cara 3D' : null].filter(Boolean);
   return { st, ids: [...ids], summary: [cur.name, ...parts].join(' · ') };
@@ -2502,9 +2481,7 @@ async function openProject(id) {
     if (!layers.some(L => L.kind === 'main')) layers.push(activeL = { id: 'main', kind: 'main', name: 'Efecto principal', mode: 0, opacity: 1, visible: true, ctx: {} });
     renderLayers();
     // 3) Cara 3D
-    if (st.head) { headFront = await media.get(st.head.front); headSide = await media.get(st.head.side); headGLB = await media.get(st.head.glb); headKind = st.head.kind; headRot = st.head.rot || 0; headFlip = !!st.head.flip;
-      for (const [k, v] of [['hd_front', headFront], ['hd_side', headSide], ['hd_glb', headGLB], ['hdKind', headKind], ['hdRot', headRot], ['hdFlip', headFlip]]) kv.set(k, v);
-      headThumbs(); if (st.head.src !== headSrc) setHeadSrc(!!st.head.src, true); if (headFront || headGLB) buildHead(); }
+    if (st.head) await headDeProy(st.head, k => media.get(k));
     else if (headSrc) setHeadSrc(false, true);
     // 4) fuente: la misma cámara (o la frontal/trasera equivalente) o el archivo guardado
     const s = st.source || { kind: 'none' };
@@ -2684,7 +2661,7 @@ function frame(now) {
   // límite de fotogramas: en pantallas de 120 Hz evita hacer el doble de trabajo
   if (fpsCap && now - last < 1000 / fpsCap - 2) return;
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
-  if (inAR) return;
+  if (inAR || self.__quieto) return;   // mientras se escanea una cara, todo el móvil para el detector
   const c0 = performance.now();
   try { dirFrame(dt); } catch (e) { if (!window.__dirErr) { window.__dirErr = 1; console.warn('Director', e); } }
   const tv = now / 1000 + dir.reloj;   // reloj de los efectos: el director lo acelera o lo frena sin saltos
@@ -3027,7 +3004,7 @@ function pickPreset(i) {
       toast('Capa nueva ENCIMA: ' + layerTitle(L) + ' · ' + n + ' presets a la vez. Para quitarla: ← ← ← y papelera'); })
       .catch(e => toast('No se pudo crear la capa: ' + (e.message || e)));
   } else if (NV.target) { activateLayer(NV.target, true); if (NV.target.removed) unremoveMain(); selectPreset(i); }
-  if (type === 'head' && !headFront && !headGLB) setTimeout(() => toast('Cabeza genérica: sube tu foto en el panel → Cabeza 3D → Tus fotos'), 900);
+  if (type === 'head' && !hayCabeza()) setTimeout(() => toast('Cara inventada: crea la tuya en Preset → Escanear con la cámara'), 900);
   hideStart(); NV.file = null; navGo(0); openPanelAt('fx'); if (type === 'remote' && !RC.count) setTimeout(showRemotePanel, 450);
 }
 renderLayers(); navGo(0, true);
@@ -3266,7 +3243,7 @@ function srcPick(type) {
   if (type === 'long') { if (L.kind === 'main') { mainInput = 'long'; lm.src = true; try { markLong(); } catch {} } else setFxInput(L, 'long');
     if (!lm.M && !lm.file) { $('lmf').click(); toast('Elige el vídeo largo para el montaje'); } fin(); return; }
   if (type === 'head') { if (L.kind === 'main') { mainInput = 'head'; setHeadSrc(true); } else setFxInput(L, 'head');
-    if (!headFront && !headGLB) toast('Cabeza genérica: sube tu foto en Preset → Cara 3D'); fin(); return; }
+    if (!hayCabeza()) toast('Cara inventada: crea la tuya en Cara 3D → Escanear'); fin(); return; }
   const f = $('nvfile'); f.accept = type === 'video' ? 'video/*' : 'image/*'; f.value = '';
   f.onchange = () => { const x = f.files[0]; if (x) done(x); }; f.click();
 }
@@ -3332,7 +3309,7 @@ function rebuildGL() {
   }
   R = activeL && activeL.kind === 'fx' && activeL.ctx && activeL.ctx.R ? activeL.ctx.R : RM;
   if (Renderer._pfx) Renderer._pfx.resetGL(); pfxS.key = '';
-  if (headFront || headGLB) setTimeout(() => { try { buildHead(); } catch (e) { console.warn(e); } }, 60);
+  CAB.ver++;
   newFrame = true; console.info('Gráficos recuperados');
 }
 // si los gráficos no vuelven solos en unos segundos con la app a la vista, se recarga y se sigue donde estaba (sin portada)

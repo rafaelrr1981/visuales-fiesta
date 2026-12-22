@@ -2,6 +2,7 @@
 // Modelo: MediaPipe ImageSegmenter con selfie_multiclass_256x256 (0 fondo, 1 pelo, 2 piel del cuerpo, 3 piel de la cara, 4 ropa,
 // 5 otros). Si ese modelo no llega (sin red la primera vez), la silueta entera sale de las máscaras del detector de cuerpos
 // (pose_landmarker_lite, que la app ya trae): entonces no hay partes, solo la persona entera.
+import { tarea } from './mptareas.js';
 const MPT = 'lib/mpt/', abs = p => new URL(p, location.href).href;
 const MPT_CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/';
 const SEG = 'selfie_multiclass_256x256.tflite', SEG_CDN = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/' + SEG;
@@ -22,7 +23,7 @@ export class Personas {
       if (!wasm) throw new Error('no se pudo descargar MediaPipe: sin conexión');
       const fs = { wasmLoaderPath: base + 'wasm/vision_wasm_internal.js', wasmBinaryPath: URL.createObjectURL(new Blob([wasm], { type: 'application/wasm' })) };
       // la tarjeta gráfica con tiempo límite (en algunos móviles nunca arranca); si no, el procesador
-      const mk = async f => { if (navigator.webdriver) return f('CPU'); try { return await tmo(f('GPU'), 15000); } catch (e) { console.warn('Personas: uso el procesador', e); return f('CPU'); } };
+      const mk = async f => { const g = d => tarea(() => f(d)); if (navigator.webdriver) return g('CPU'); try { return await tmo(g('GPU'), 15000); } catch (e) { console.warn('Personas: uso el procesador', e); return g('CPU'); } };
       const seg = await bytesOf([abs(MPT + SEG), SEG_CDN]);
       if (seg) { this.S = await mk(d => V.ImageSegmenter.createFromOptions(fs, { baseOptions: { modelAssetBuffer: seg, delegate: d }, runningMode: 'VIDEO', outputCategoryMask: true, outputConfidenceMasks: false })); this.multi = true; }
       else { const pose = await bytesOf([abs(MPT + POSE), POSE_CDN]); if (!pose) throw new Error('no se pudo descargar el modelo de personas: sin conexión');

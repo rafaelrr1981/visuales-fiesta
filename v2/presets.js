@@ -849,7 +849,7 @@ export const GROW_PARAMS = [
   { g: GRG.s, k: 'grCamSpeed', l: 'Vel. cámara', min: 0, max: 3, d: 1 },
 ];
 // CARA 3D: avatar 3D de la cabeza (foto de frente + perfil) que gira; también sirve de fuente para todos los efectos
-const HDG = { lm: 'Long Movie', g: 'Giro', l: 'Luz', c: 'Color y malla', s: 'Escaneo', f: 'Forma', x: 'Efecto de vídeo', p: 'Fluido, partículas y glitch', m: 'Música' };
+const HDG = { lm: 'Long Movie', g: 'Giro', l: 'Luz', c: 'Color y malla', s: 'Escaneo', f: 'Forma', v: 'Vida', x: 'Efecto de vídeo', p: 'Fluido, partículas y glitch', m: 'Música' };
 // CARA · RED DE COLORES (facefx.js, look «mesh»): mandos propios (salen solo con ese efecto)
 const FMG = { r: 'Red', c: 'Color', x: 'Rayos de explosión', a: 'Audio (fuerza de cada banda)' };
 export const MESH_PARAMS = [
@@ -909,6 +909,11 @@ export const HEAD_PARAMS = [
   { g: HDG.s, k: 'hdGradeSp', l: 'Cambio tinte', min: 0, max: 3, d: 0.4 },
   { g: HDG.s, k: 'hdBoxes', l: 'Recuadros', min: 0, max: 8, d: 4, step: 1 },
   { g: HDG.s, k: 'hdFringe', l: 'Borde roto', min: 0, max: 0.5, d: 0.12 },
+  { g: HDG.v, k: 'hdVida', l: 'Vida (parpadeo, mirada)', min: 0, max: 2, d: 1 },
+  { g: HDG.v, k: 'hdGesto', l: 'Canta con los medios', min: 0, max: 1.6, d: 0.6 },
+  { g: HDG.v, k: 'hdAsiente', l: 'Asiente con el bombo', min: 0, max: 3, d: 1 },
+  { g: HDG.v, k: 'hdAire', l: 'Movimiento del pelo', min: 0, max: 3, d: 1 },
+  { g: HDG.l, k: 'hdDet', l: 'Detalle de la piel', min: 0, max: 3, d: 1 },
   { g: HDG.f, k: 'hdDepth', l: 'Profundidad', min: 0.4, max: 1.8, d: 1 },
   { g: HDG.f, k: 'hdBust', l: 'Busto y laurel', min: 0, max: 1, d: 1, step: 1 },
   { g: HDG.f, k: 'hdGlass', l: 'Cristal', min: 0, max: 1, d: 0 },
@@ -1294,7 +1299,7 @@ export const FO_PARAMS = [
   { g: FOG.k, k: 'foChispa', l: 'Chispas con los agudos', min: 0, max: 3, d: 1 },
 ];
 // fuerza de cada banda en los presets que la llevan de serie: sale en la tarjeta de Graves, Medios y Agudos del bloque de audio
-export const BANDA_F = { iag: [['iaGrave', 'Graves'], ['iaMedio', 'Medios'], ['iaAgudo', 'Agudos']], anem: [['anGrave', 'Abrirse, crecer y onda'], ['anMedio', 'Vaivén y corriente'], ['anAgudo', 'Chispas y bolas']], trazo: [['tzGrave', 'Piezas grandes'], ['tzMedio', 'Trazados finos y tramas'], ['tzAgudo', 'Piezas menudas']] };
+export const BANDA_F = { head: [['hdAsiente', 'Asiente con el golpe'], ['hdGesto', 'Canta: boca y cejas'], ['hdAire', 'Movimiento del pelo']], iag: [['iaGrave', 'Graves'], ['iaMedio', 'Medios'], ['iaAgudo', 'Agudos']], anem: [['anGrave', 'Abrirse, crecer y onda'], ['anMedio', 'Vaivén y corriente'], ['anAgudo', 'Chispas y bolas']], trazo: [['tzGrave', 'Piezas grandes'], ['tzMedio', 'Trazados finos y tramas'], ['tzAgudo', 'Piezas menudas']] };
 // TRAZOS (trazos.js): señal vectorial con línea de barrido, cinco familias de formas y semillas
 const TZG = { a: 'Audio: qué mueve cada banda', c: 'Color', e: 'Composición', s: 'Señal' };
 export const TZ_PARAMS = [

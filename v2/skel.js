@@ -10,6 +10,7 @@
 //   ACCESSORIES → lo que se pone encima (corona, aureola, gorro, gafas, orejas, cuernos, alas…): registerAccessory(id, def)
 //   look      → qué avatar y qué accesorios lleva cada persona (todos igual, uno distinto cada una o los que da el juego)
 // Cada persona trae también sus puntos 3D en metros (world), pensados para mover personajes 3D con huesos más adelante.
+import { tarea } from './mptareas.js';
 import { Groove } from './dance.js';
 import { DanceBattle } from './batalla.js';
 import { drawCrown } from './fx2d.js';
@@ -90,7 +91,7 @@ export class Detector {
       this.prog = 1;
       if (!this.wasmUrl) this.wasmUrl = URL.createObjectURL(new Blob([bytes['wasm/vision_wasm_internal.wasm']], { type: 'application/wasm' }));
       const fs = this.fs = { wasmLoaderPath: base + 'wasm/vision_wasm_internal.js', wasmBinaryPath: this.wasmUrl };
-      const mk = this.mk = (Cls, model, o, delegate) => Cls.createFromOptions(fs, { baseOptions: { modelAssetBuffer: (bytes[model] || null), modelAssetPath: bytes[model] ? undefined : abs(MPT + model), delegate }, runningMode: 'VIDEO', ...o });
+      const mk = this.mk = (Cls, model, o, delegate) => tarea(() => Cls.createFromOptions(fs, { baseOptions: { modelAssetBuffer: (bytes[model] || null), modelAssetPath: bytes[model] ? undefined : abs(MPT + model), delegate }, runningMode: 'VIDEO', ...o }));
       const po = { numPoses: maxP, minPoseDetectionConfidence: 0.45, minPosePresenceConfidence: 0.45, minTrackingConfidence: 0.45, outputSegmentationMasks: masks };
       const ho = { numHands: Math.min(8, maxP * 2), minHandDetectionConfidence: 0.45, minHandPresenceConfidence: 0.45, minTrackingConfidence: 0.45 };
       let dlg = force || lsGet(DLG_KEY) || (navigator.webdriver ? 'CPU' : 'GPU');

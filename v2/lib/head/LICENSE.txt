@@ -1,9 +1,8 @@
-Plantilla de cabeza para «Cara 3D» (head_template.bin, skin.jpg)
+Modelo de cabeza para «Cara 3D» (gnm.bin.gz)
 
-Malla y textura: «Lee Perry-Smith head» de Infinite-Realities (https://www.ir-ltd.net/),
-licencia Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/).
-Tomada de los ejemplos de three.js (examples/models/gltf/LeePerrySmith).
+GNM Head, de Google (https://github.com/google/GNM), licencia Apache 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+Modelo estadístico de cabeza humana: malla de 17.821 puntos con ojos, dientes y lengua, identidad y expresión.
 
-Cambios: la malla se ha convertido a un binario compacto (posiciones, normales, UV, índices) y se le han añadido
-las posiciones de los 468 puntos de cara de MediaPipe sobre la propia plantilla. En la app se deforma para encajar
-con la cara de la foto del usuario y se repinta con su tono de piel y color de pelo.
+Cambios (v2/tools/cabeza/construye.py): se ha reducido a 48 componentes de identidad y 68 de expresión en enteros
+pequeños, se le ha hecho un mapa de textura propio y se le han añadido la posición de los 468 puntos de cara de
+MediaPipe, el material de cada punto y la zona del cuero cabelludo.

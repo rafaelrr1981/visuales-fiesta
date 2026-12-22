@@ -11,15 +11,16 @@
 import { Pulso, VIAJA } from './luces.js';
 import { compile, FULLSCREEN_VS } from './depth.js';
 import { ProFX } from './fxpro.js';
+import { PIEL_VS } from './cabeza.js';
 
 // ------------------------------------------------------------------ geometría
 const VS_G = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aUF; layout(location=3) in vec2 aUS; layout(location=4) in vec3 aG; layout(location=5) in vec4 aC;
-uniform mat4 M, VP; uniform float zs, puff, half_; uniform vec3 offL, offR, soff;
+${PIEL_VS}uniform mat4 M, VP; uniform float zs, puff, half_; uniform vec3 offL, offR, soff;
 out vec3 vW; out vec3 vN; out vec3 vMN; out vec2 vUF; out vec2 vUS; out vec3 vG; out vec3 vM; out vec4 vC;
 void main(){
-  vec3 p = aP; p.z *= zs; vec3 n = normalize(vec3(aN.xy * zs, aN.z)); p += n * puff; p += half_ < -0.5 ? offL : half_ > 0.5 ? offR : vec3(0.0); p += soff;
+  vec3 p = aP; p.z *= zs; vec3 n = normalize(vec3(aN.xy * zs, aN.z)); p += n * puff; hueso(p, n, zs); p += half_ < -0.5 ? offL : half_ > 0.5 ? offR : vec3(0.0); p += soff;
   vec4 w = M * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(M) * n); vMN = n; vUF = aUF; vUS = aUS; vG = aG; vM = aP; vC = aC;
   gl_Position = VP * w; }`;
 // foto fija: rejilla con el relieve leído de una textura (alto en r, máscara en g)
@@ -993,7 +994,7 @@ export class FaceFX {
     const ph0 = this.photo, pv = ph ? [ph0.center[0], ph0.center[1] - 0.12 * ph0.unit, 0] : this.head.m.pivot;
     let M = mul4([sc, 0, 0, 0, 0, sc, 0, 0, 0, 0, sc, 0, 0, 0, 0, 1], mul4(Rz, mul4(Rx, Ry))); M = mul4(M, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -pv[0], -pv[1], -pv[2], 1]);
     M[13] += v.y * 0.6 * (ph && def.phZ ? 0.25 : 1) + bounce;
-    if (sh) { const m = this.head.m, yC = m.yChin ?? (m.yBot + (m.yTop - m.yBot) * 0.3), Hh = Math.max(0.3, m.yTop - yC), q = [sh.fx * Hh, yC + sh.fy * Hh, pv[2] + sh.fz * Hh];
+    if (sh) { const m = this.head.m, yC = m.yChin ?? (m.yBot + (m.yTop - m.yBot) * 0.3), Hh = Math.max(0.3, m.yTop - yC), q = [sh.fx * Hh, yC + sh.fy * Hh, (m.gnm ? -0.4 : pv[2]) + sh.fz * Hh];
       M[12] -= M[0] * q[0] + M[4] * q[1] + M[8] * q[2] + M[12]; M[13] -= M[1] * q[0] + M[5] * q[1] + M[9] * q[2] + M[13] - 0.05 - bounce; }
     const fov = (P.hdFov ?? 30) * D2R, tn = Math.tan(fov / 2), asp = W / H;
     // foto fija: encuadre de cabeza y hombros alrededor de la cara (sin salirse de la foto)
@@ -1013,7 +1014,7 @@ export class FaceFX {
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
     gl.useProgram(p.p); gl.uniformMatrix4fv(u.M, false, mt.M); gl.uniformMatrix4fv(u.VP, false, mt.VP);
     const pl = P.hdLMv ?? 26, az = ((P.hdLAz ?? -35) + pl * Math.sin(this.tt * 0.27)) * D2R, el = ((P.hdLEl ?? 25) + pl * 0.4 * Math.sin(this.tt * 0.19 + 1)) * D2R; gl.uniform3f(u.L, Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
-    gl.uniform1f(u.zs, (P.hdDepth ?? 1) * (ph ? 1 : 1)); gl.uniform1f(u.puff, (P.hdPuff || 0) * 0.05); gl.uniform1f(u.sat, P.hdSat ?? 1); gl.uniform3fv(u.offL, offs[0]); gl.uniform3fv(u.offR, offs[1]); gl.uniform1f(u.isPh, ph ? 1 : 0);
+    if (!ph) hd.huesos(u); gl.uniform1f(u.zs, (P.hdDepth ?? 1) * (ph ? 1 : 1)); gl.uniform1f(u.puff, (P.hdPuff || 0) * 0.05); gl.uniform1f(u.sat, P.hdSat ?? 1); gl.uniform3fv(u.offL, offs[0]); gl.uniform3fv(u.offR, offs[1]); gl.uniform1f(u.isPh, ph ? 1 : 0);
     gl.uniform3fv(u.sideGain, hd.sideGain); gl.uniform3fv(u.backCol, hd.backCol); gl.uniform3fv(u.skin, hd.skin);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ph ? this.TP : hd.TF); gl.uniform1i(u.TF, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, hd.TS); gl.uniform1i(u.TS, 1);

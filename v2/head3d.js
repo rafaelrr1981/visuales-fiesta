@@ -6,26 +6,25 @@
 //  · Se dibuja girando con varios acabados (foto, liso, degradado, iridiscente, bandas, alambre) y puede hacer de
 //    fuente para todos los efectos de la app: se pinta en la textura de vídeo y deja su profundidad exacta.
 import { Ride } from './coche.js';
-import { fitHead, genericHead } from './headfit.js';
 import { compile, FULLSCREEN_VS } from './depth.js';
 import { CANON_V, CANON_T } from './facemodel.js';
 import { FaceFX } from './facefx.js';
-import { analyzeHair, hairChoice, withHair, HAIR_DEF } from './hair.js';
+import { PIEL_VS, CAB, generica } from './cabeza.js';
 
 const VS = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aUF; layout(location=3) in vec2 aUS; layout(location=4) in vec3 aG; layout(location=5) in vec4 aC;
-uniform mat4 M, VP; uniform float flipY, zs, puff;
+${PIEL_VS}uniform mat4 M, VP; uniform float flipY, zs, puff;
 out vec3 vW; out vec3 vN; out vec3 vMN; out vec2 vUF; out vec2 vUS; out vec3 vG; out vec3 vM; out vec4 vC;
 void main(){
-  vec3 p = aP; p.z *= zs; vec3 n = normalize(vec3(aN.xy * zs, aN.z)); p += n * puff;
+  vec3 p = aP; p.z *= zs; vec3 n = normalize(vec3(aN.xy * zs, aN.z)); p += n * puff; hueso(p, n, zs);
   vec4 w = M * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(M) * n); vMN = n; vUF = aUF; vUS = aUS; vG = aG; vM = aP; vC = aC;
   gl_Position = VP * w; gl_Position.y *= flipY;
 }`;
 const FS = `#version 300 es
 precision highp float;
-in vec3 vW; in vec3 vN; in vec3 vMN; in vec2 vUF; in vec2 vUS; in vec3 vG; in vec3 vM; in vec4 vC;
-uniform sampler2D TF, TS; uniform float hasF, hasS, useVC, mode, photo, relight, wire, wireN, bands, sat, amb, spec, rim, light, t, gloss, yTop, yBot;
+in vec3 vW; in vec3 vN; in vec3 vMN; in vec2 vUF; in vec2 vUS; in vec3 vG; in vec3 vM; in vec4 vC; in vec4 vX;
+uniform sampler2D TF, TS; uniform float det3, hasF, hasS, useVC, mode, photo, relight, wire, wireN, bands, sat, amb, spec, rim, light, t, gloss, yTop, yBot;
 uniform float scanN, scanA, cyc, fans, fanSz, holes, pits, grade, gradeSp, fringe, gAsp, body;
 uniform vec3 L, eye, cA, cB, cC, sideGain, backCol, skin;
 out vec4 o;
@@ -42,8 +41,12 @@ float triMesh(vec2 p){ vec2 c = floor(p); float d = 1e9;
 vec3 hue(float h){ return clamp(abs(fract(h + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0); }
 void main(){
   vec3 n = normalize(vN), v = normalize(eye - vW), mn = normalize(vMN);
+  // cabeza nueva: el grano de la piel, las cejas y los labios de la foto se levantan un poco (relieve sacado de la textura)
+  float pielM = step(0.9, vX.x), ojoM = 1.0 - step(0.2, vX.x), peloM = step(0.7, vX.x) * step(vX.x, 0.8), so = det3 > 0.0 ? vX.y : 1.0;
+  if (det3 > 0.0 && pielM > 0.5) { const vec3 K = vec3(0.299, 0.587, 0.114); vec2 ux = dFdx(vUF), uy = dFdy(vUF); if (abs(ux.x) + abs(uy.x) < 0.3) { float lo = 4.0, h0 = dot(texture(TF, vUF).rgb - textureLod(TF, vUF, lo).rgb, K), hx = dot(texture(TF, vUF + ux).rgb - textureLod(TF, vUF + ux, lo).rgb, K), hy = dot(texture(TF, vUF + uy).rgb - textureLod(TF, vUF + uy, lo).rgb, K);
+    vec3 sx = dFdx(vW), sy = dFdy(vW), r1 = cross(sy, n), r2 = cross(n, sx); float dt_ = dot(sx, r1); vec3 gr = sign(dt_) * (clamp(hx - h0, -0.12, 0.12) * r1 + clamp(hy - h0, -0.12, 0.12) * r2) * 0.055 * det3; n = normalize(abs(dt_) * n - gr); } }
   float dif = max(dot(n, L), 0.0), fres = pow(1.0 - max(dot(n, v), 0.0), 3.0), sp = pow(max(dot(reflect(-L, n), v), 0.0), gloss);
-  float lit = amb + (1.0 - amb) * light * dif;
+  float lit = amb * mix(1.0, so * 1.25, step(0.001, det3)) + (1.0 - amb) * light * dif * mix(1.0, smoothstep(0.0, 0.55, so), step(0.001, det3));
   // color de las fotos: frente en la cara, perfil en los lados y la nuca
   float wF = max(vG.z, smoothstep(0.15, 0.6, mn.z));
   vec3 cf = useVC > 0.5 ? vC.rgb : hasF > 0.5 ? texture(TF, vUF).rgb : skin;
@@ -52,6 +55,14 @@ void main(){
   float pelo = useVC > 0.5 || hasF < 0.5 ? 0.0 : clamp((1.0 - texture(TF, vUF).a) / 0.37, 0.0, 1.0) * wF;
   float l = dot(ph, vec3(0.299, 0.587, 0.114)); ph = mix(vec3(l), ph, sat);
   vec3 photoLit = ph * mix(1.0, lit * 1.15, relight) + spec * sp * 0.35 * (1.0 - 0.85 * pelo);
+  if (det3 > 0.0) { // piel, pelo y ojos de verdad: luz principal, relleno frío y contraluz; la piel deja pasar algo de luz roja en el borde de la sombra
+    vec3 al = ph * ph, R1 = normalize(vec3(-L.x * 1.2 + 0.15, 0.35, -0.75)); float nl = dot(n, L), nv = max(dot(n, v), 0.0), osc = mix(0.55, 1.0, so);
+    vec3 dl = pielM > 0.5 ? smoothstep(vec3(-0.34, -0.12, -0.06), vec3(1.0, 1.02, 1.04), vec3(nl)) : vec3(max(nl * 0.8 + 0.2, 0.0)); vec3 H_ = normalize(L + v); float nh = max(dot(n, H_), 0.0), sh = smoothstep(0.02, 0.5, so);
+    vec3 lz = light * 1.65 * dl * sh * vec3(1.06, 1.0, 0.94) + (amb * 2.2 + 0.05) * so * mix(vec3(0.62, 0.72, 0.95), vec3(1.0), 0.5 + 0.5 * n.y); vec3 r_ = al * mix(vec3(1.25 * osc), lz, relight);
+    float es = pielM > 0.5 ? pow(nh, 18.0) * 0.10 + pow(nh, 70.0) * 0.13 : peloM > 0.5 ? 0.0 : 0.0; if (peloM > 0.5) { vec3 T = normalize(cross(vec3(1.0, 0.0, 0.0), n) + vec3(0.0, 1e-3, 0.0)); float th = dot(T, H_) + (h21(vec2(floor(vUF.x * 1400.0), 3.0)) - 0.5) * 0.34; es = (pow(max(0.0, 1.0 - th * th), 40.0) * (0.035 + 0.5 * dot(al, vec3(0.33)))) * sh; r_ += al * pow(max(0.0, 1.0 - th * th), 9.0) * 0.9 * light * sh * relight; }
+    r_ += vec3(1.0, 0.97, 0.92) * es * spec * 2.5 * light * sh; r_ += (pow(1.0 - nv, 3.0) * max(dot(n, R1), 0.0) * 1.6 + (peloM > 0.5 ? pow(max(dot(-v, R1) , 0.0), 4.0) * 0.1 : 0.0)) * rim * vec3(0.75, 0.85, 1.0) * so * (peloM > 0.5 ? al * 2.0 + 0.03 : vec3(1.0));
+    if (ojoM > 0.5) { r_ *= mix(0.55, 1.0, smoothstep(0.1, 0.6, so)); vec3 rf = reflect(-v, n); float vent = smoothstep(0.93, 0.965, dot(rf, normalize(L + vec3(0.0, 0.15, 0.25)))) * 0.9 + smoothstep(0.86, 0.95, dot(rf, normalize(vec3(-L.x, 0.5, 0.7)))) * 0.12; r_ += vent * (0.4 + 0.6 * light); }
+    r_ = max(r_, 0.0); photoLit = sqrt(r_ * (1.0 + r_ * 0.12) / (1.0 + 0.42 * r_)); }
   float hgt = clamp((vM.y - yBot) / max(yTop - yBot, 1e-3), 0.0, 1.0);
   vec3 c;
   if (mode < 0.5) c = photoLit;
@@ -109,6 +120,7 @@ void main(){
   else { float b = vM.z * bands + t * 0.15; float f = fract(b), w = fwidth(b) * 1.5;
     float line = 1.0 - smoothstep(0.0, w + 0.02, min(f, 1.0 - f));
     c = mix(mix(cB, cA, step(0.5, fract(b * 0.5))) * lit, cC * 1.4, line) + spec * sp + rim * fres * cC; }
+  if (det3 > 0.0 && mode > 0.5 && mode < 4.5) c *= mix(0.35, 1.0, smoothstep(0.0, 0.8, so));
   if (mode > 0.5 && mode < 4.5) c = mix(c, photoLit, photo);
   // malla de alambre sobre la rejilla del modelo
   vec2 g = vG.xy * vec2(wireN * 2.0, wireN); vec2 fw = fwidth(g); vec2 d = abs(fract(g + 0.5) - 0.5) / max(fw, 1e-4);
@@ -146,7 +158,7 @@ void main(){ vec2 f = gl_FragCoord.xy; vec3 col = texture(S, f / res).rgb;
   o = vec4(col, 1.0); }`;
 const FS_DEPTH = `#version 300 es
 precision highp float;
-in vec3 vW; in vec3 vN; in vec3 vMN; in vec2 vUF; in vec2 vUS; in vec3 vG; in vec3 vM;
+in vec3 vW; in vec3 vN; in vec3 vMN; in vec2 vUF; in vec2 vUS; in vec3 vG; in vec3 vM; in vec4 vX;
 uniform vec3 eye;
 out vec4 o;
 void main(){ o = vec4(length(vW - eye), 0.0, 0.0, 1.0); }`;
@@ -162,7 +174,7 @@ export const HD_MODES = [['foto', 'Foto'], ['liso', 'Liso'], ['grad', 'Degradado
 
 // ---------------------------------------------------------------- detectores (se cargan solo al crear el modelo)
 let fmP = null, ssP = null, fmI = null, ssI = null;
-const withTimeout = (p, ms, msg) => { let t; return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(new Error(msg)), ms); })]).finally(() => clearTimeout(t)); };
+export const withTimeout = (p, ms, msg) => { let t; return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(new Error(msg)), ms); })]).finally(() => clearTimeout(t)); };
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('no se pudo cargar ' + src)); document.head.appendChild(s); }); }
 function detector(kind) {
   // si algo falla (sin memoria, sin red) la promesa se descarta para poder reintentar; un envío que no responde ya no
@@ -193,15 +205,15 @@ function cropCanvas(src, cx, cy, side, max = 1024) { side = Math.min(side, Math.
 // foto de frente: se busca la cara en la foto entera y, si sale pequeña (foto de móvil de medio cuerpo, cara lejos),
 // se recorta la cabeza de la foto a resolución completa y se vuelve a analizar: más acierto y textura mucho más nítida.
 // Si Face Mesh no la encuentra, el detector de largo alcance localiza la cara y se intenta sobre el recorte
-async function findFront(blob, opt, status) {
-  const full = await toCanvas(blob, 3072), small = scaleCanvas(full, 1024), fm = await withTimeout(detector('fm'), 60000, 'No se pudo cargar el detector de caras. Cierra otras apps o recarga y vuelve a probar.');
+export async function findFront(blob, opt, status = () => {}) {
+  const full = blob instanceof HTMLCanvasElement ? blob : await toCanvas(blob, 3072), small = scaleCanvas(full, 1024), fm = await withTimeout(detector('fm'), 60000, 'No se pudo cargar el detector de caras. Cierra otras apps o recarga y vuelve a probar.');
   const boxOf = (l, ox = 0, oy = 0, sw = 1, sh = 1) => { const xs = l.map(p => p.x); return { cx: ox + (Math.min(...xs) + Math.max(...xs)) / 2 * sw, cy: oy + (l[10].y + l[152].y) / 2 * sh, fh: Math.abs(l[152].y - l[10].y) * sh }; };
   // recorta la cabeza de la foto a resolución completa (caja normalizada a la foto) y vuelve a leer la cara
   const refine = async B => { const fhp = B.fh * full.height; status('Recortando la cabeza a resolución completa…');
-    const crop = cropCanvas(full, B.cx * full.width, (B.cy + B.fh * 0.3) * full.height, fhp * 3.6, 1024),   // cabeza y hombros: el encuadre en el que mejor recorta la silueta
+    const crop = cropCanvas(full, B.cx * full.width, (B.cy + B.fh * 0.3) * full.height, fhp * 3.6, opt.max || 1024),   // cabeza y hombros: el encuadre en el que mejor recorta la silueta
       l = await fm(crop); return l ? { cv: crop, lm: l } : null; };
   const lm = await fm(small);
-  if (lm) { const B = boxOf(lm); if (B.fh < 0.38) { const r = await refine(B); if (r) return r; } return { cv: small, lm }; }
+  if (lm) { const B = boxOf(lm); if (B.fh < 0.38) { const r = await refine(B); if (r) return r; } return { cv: opt.max ? scaleCanvas(full, opt.max) : small, lm }; }
   if (opt.findFace) { status('Buscando la cara más lejos…'); const d = await opt.findFace(small).catch(() => null);
     if (d) { const b = d.boundingBox, r = await refine({ cx: b.xCenter, cy: b.yCenter, fh: b.height * 1.15 }); if (r) return r; } }
   // último recurso: recorre la foto a trozos solapados (caras lejanas en fotos grandes)
@@ -229,7 +241,7 @@ async function toCanvas(blob, max = 1024) {
   c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); return c;
 }
 function pixels(cv) { return cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, cv.width, cv.height).data; }
-async function maskOf(cv) {
+export async function maskOf(cv) {
   const seg = await detector('ss'), m = await seg(cv), w = Math.round(cv.width / 2), h = Math.round(cv.height / 2);
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(m, 0, 0, w, h);
   const d = x.getImageData(0, 0, w, h).data, out = new Float32Array(w * h); let amin = 255;
@@ -325,7 +337,7 @@ function faceFromCanon() {
   const H = Math.hypot(P[10][0] - P[152][0], P[10][1] - P[152][1]), O = P[168], zn = P[1][2];
   return P.map(p => [(p[0] - O[0]) / H, (p[1] - O[1]) / H, (p[2] - zn) / H]);
 }
-function analyzeFront(lm, cv, mask) {
+export function analyzeFront(lm, cv, mask) {
   const w = cv.width, h = cv.height, P = lm.map(p => [p.x * w, p.y * h, p.z * w]);
   const a = Math.atan2(P[263][1] - P[33][1], P[263][0] - P[33][0]), ca = Math.cos(a), sa = Math.sin(a), O = P[168];
   const H = Math.hypot(P[10][0] - P[152][0], P[10][1] - P[152][1]);
@@ -559,20 +571,24 @@ export class Head3D {
     this.gl = gl; this.R = R; this.pC = compile(gl, VS, FS); this.pD = compile(gl, VS, FS_DEPTH); this.pK = compile(gl, FULLSCREEN_VS, FS_COPY); this.pG = compile(gl, FULLSCREEN_VS, FS_GLASS); this.qv = gl.createVertexArray();
     this.ang = 0; this.lt = 0; this.kick = 0; this.kickV = 0; this.ready = false; this.hasF = false; this.hasS = false;
     this.sideGain = [1, 1, 1]; this.backCol = [0.12, 0.08, 0.06]; this.skin = [0.82, 0.66, 0.56];
-    this.TF = this.tex(); this.TS = this.tex(); this.setMesh(buildMesh(faceFromCanon(), null, null, {})); this.generic = true; this.hairCfg = { ...HAIR_DEF, ...(window.__hairCfg || {}) }; this.base = null;
-    // la cabeza genérica (sin foto) también sale de la plantilla real, en cuanto carga
-    genericHead().then(r => { if (this.generic && r) this.setBase(r.mesh, r.tex, r.face, null); }).catch(() => {});
-  }
+    this.TF = this.tex(); this.TS = this.tex(); this.setMesh(buildMesh(faceFromCanon(), null, null, {})); this.generic = true; this.cv = 0;
+    // sin foto sale una persona inventada, en cuanto carga el modelo (cabeza.js). Todas las capas comparten la misma cabeza (CAB)
+    if (!CAB.act && !CAB.glb) generica(window.__cabSem || 12); }
+  // la cabeza que hay puesta (CAB): la malla y la textura se suben cuando cambia; cada fotograma, solo los puntos que se mueven
+  toma() { if (this.cv === CAB.ver) return; this.cv = CAB.ver; if (CAB.glb) { this.vida = null; const v = this.cv; this.loadGLB(CAB.glb, CAB.rot).then(r => { if (v === this.cv) CAB.info?.(r); }).catch(e => CAB.info?.(null, e)); return; }
+    const c = CAB.act; if (!c || !c.sale) return; this.useVC = false; if (this.ct !== c.tex || this.cc !== c.pelo.color) { this.upTex(this.TF, c.textura()); this.ct = c.tex; this.cc = c.pelo.color; } this.hasF = true; this.hasS = false; this.setMesh(c.sale.mesh); this.vida = c.vida; this.vv = c.vida.ver; this.generic = !!c.inventada; }
+  vive(P) { this.toma(); const v = this.vida, m = this.m; if (!v || !m.gnm) return; v.tick({ vida: P.hdVida, gesto: P.hdGesto, asiente: P.hdAsiente, aire: P.hdAire, lv: P.lv, giro: this.giro || 0, copia: CAB.copia }); if (this.vv === v.ver) return; this.vv = v.ver; const gl = this.gl, a = m.npes * 3; [m.pos, m.nrm].forEach((d, k) => { gl.bindBuffer(gl.ARRAY_BUFFER, this.bufs[k]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d, 0, m.nk * 3); if (!k) gl.bufferSubData(gl.ARRAY_BUFFER, a * 4, d, a, d.length - a); }); }
   tex() { const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([200, 170, 150, 255]));
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; }
-  upTex(t, cv) { const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, cv); }
+  upTex(t, cv) { const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, cv); const g = cv instanceof ImageData; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, g ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, g ? gl.REPEAT : gl.CLAMP_TO_EDGE); if (g) { gl.generateMipmap(gl.TEXTURE_2D); const e = gl.getExtension('EXT_texture_filter_anisotropic'); if (e) gl.texParameterf(gl.TEXTURE_2D, e.TEXTURE_MAX_ANISOTROPY_EXT, 4); } }
   setMesh(m) {
     const gl = this.gl; this.m = m; this.useVC = !!m.col; if (!this.vao) { this.vao = gl.createVertexArray(); this.bufs = [0, 1, 2, 3, 4].map(() => gl.createBuffer()); this.ib = gl.createBuffer(); this.qvao = gl.createVertexArray(); }
     gl.bindVertexArray(this.vao);
-    [[m.pos, 3], [m.nrm, 3], [m.uvF, 2], [m.uvS, 2], [m.g, 3]].forEach(([a, n], k) => { gl.bindBuffer(gl.ARRAY_BUFFER, this.bufs[k]); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, gl.FLOAT, false, 0, 0); });
+    [[m.pos, 3], [m.nrm, 3], [m.uvF, 2], [m.uvS, 2], [m.g, 3]].forEach(([a, n], k) => { gl.bindBuffer(gl.ARRAY_BUFFER, this.bufs[k]); gl.bufferData(gl.ARRAY_BUFFER, a, k < 2 && m.gnm ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, gl.FLOAT, false, 0, 0); });
     if (!this.cbuf) this.cbuf = gl.createBuffer();
     if (m.col) { gl.bindBuffer(gl.ARRAY_BUFFER, this.cbuf); gl.bufferData(gl.ARRAY_BUFFER, m.col, gl.STATIC_DRAW); gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5, 4, gl.FLOAT, false, 0, 0); }
     else { gl.disableVertexAttribArray(5); gl.vertexAttrib4f(5, 1, 1, 1, 1); }
+    this.xbuf ||= gl.createBuffer(); if (m.mat) { gl.bindBuffer(gl.ARRAY_BUFFER, this.xbuf); gl.bufferData(gl.ARRAY_BUFFER, m.mat, gl.STATIC_DRAW); gl.enableVertexAttribArray(6); gl.vertexAttribPointer(6, 4, gl.FLOAT, false, 0, 0); } else gl.disableVertexAttribArray(6);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.idx, gl.STATIC_DRAW); gl.bindVertexArray(null);
     this.nIdx = m.idx.length; this.ready = true; this.extra = null;
     if (!m.col && !m.template) { try { const e = buildExtras(m); if (!this.xvao) { this.xvao = gl.createVertexArray(); this.xb = [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()]; }
@@ -580,58 +596,10 @@ export class Head3D {
       for (const k of [2, 3, 4, 5]) gl.disableVertexAttribArray(k);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.xb[2]); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, e.idx, gl.STATIC_DRAW); gl.bindVertexArray(null); this.extra = e.idx.length; } catch (er) { console.warn(er); } }
   }
-  resetGeneric() { this.base = null; this.setMesh(buildMesh(faceFromCanon(), null, null, {})); this.hasF = this.hasS = false; this.generic = true;
-    genericHead().then(r => { if (this.generic && r) this.setBase(r.mesh, r.tex, r.face, null); }).catch(() => {}); }
-  // pelo 3D (hair.js): la cabeza sin pelo se guarda y se le añade la melena según el ajuste (Auto / Hombre / Mujer, peinado)
-  setBase(mesh, tex, face, info) { this.base = { mesh, tex, face, info }; this.applyHair(); }
-  applyHair() { const b = this.base; if (!b) return; const hc = hairChoice(this.hairCfg, b.info); this.hairNow = hc; let r;
-    try { r = withHair(b, hc); } catch (e) { console.warn('Pelo 3D', e); r = { mesh: b.mesh, tex: b.tex }; }
-    this.upTex(this.TF, r.tex); this.hasF = true; this.setMesh(r.mesh); }
-  setHair(cfg) { this.hairCfg = { ...HAIR_DEF, ...(cfg || {}) }; if (this.base) this.applyHair(); }
-  // fotos → modelo. status(texto) informa del progreso
-  async build(frontBlob, sideBlob, opt = {}, status = () => {}) {
-    try { return await this.build0(frontBlob, sideBlob, opt, status); } finally { releaseDetectors(); }
-  }
-  async build0(frontBlob, sideBlob, opt, status) {
-    status('Cargando los modelos y buscando la cara… (la primera vez tarda unos segundos)'); const fr = await findFront(frontBlob, opt, status);
-    if (!fr) throw new Error('No encuentro una cara en la foto de frente. Prueba con una foto de frente, con la cara visible y bien iluminada.');
-    const fcv = fr.cv, lm = fr.lm;
-    status('Recortando la silueta…'); const fmask = await withTimeout(maskOf(fcv), 60000, 'No se pudo recortar la silueta (sin memoria). Recarga la app y vuelve a probar.'), F = analyzeFront(lm, fcv, fmask);
-    let S = null, scv = null;
-    if (sideBlob) { status('Leyendo el perfil…'); const sd = await findSide(sideBlob, status); scv = sd.cv; const smask = sd.mask, sa = analyzeSide(scv, smask, opt.flip);
-      if (!sa) status('No distingo la silueta del perfil: sigo solo con la foto de frente.');
-      if (sa) { const yTop0 = buildMesh(F.face, F, null, opt).yTop; sa.yTop = yTop0; sa.s = (F.face[1][1] - yTop0) / (sa.nose - sa.top); sa.sAbs = Math.abs(sa.s); S = sa; } }
-    // escala de profundidad de la cara ajustada al contorno del perfil (línea media)
-    if (S) { let num = 0, den = 0; for (const i of MID) { const p = F.face[i], r = S.top + (p[1] - S.yTop) / S.s, zf = S.dir * (S.fc(r) - S.fc(S.nose)) * S.sAbs; num += p[2] * zf; den += p[2] * p[2]; }
-      const kz = Math.max(0.6, Math.min(2.2, den > 1e-6 ? num / den : 1)); for (const p of F.face) p[2] *= kz; }
-    status('Construyendo la cabeza…');
-    // cabeza real: la plantilla escaneada se deforma a esta cara (si no carga, el método anterior)
-    let fit = null; try { fit = await fitHead(F.face, F, S, fcv, opt, status); } catch (e) { console.warn('Cabeza 3D: plantilla no disponible', e); }
-    const hinfo = analyzeHair(F, fcv, F.face);
-    if (fit) { this.bakeCv = fit.tex; this.hasS = false; this.sideGain = [1, 1, 1]; this.generic = false; this.setBase(fit.mesh, fit.tex, F.face, hinfo);
-      status(S ? 'Cabeza creada con la foto de frente y la de perfil.' : 'Cabeza creada con la foto de frente (con la de perfil afina la nuca y la nariz).');
-      return { side: !!S, dir: S ? S.dir : 0 }; }
-    const m = buildMesh(F.face, F, S, opt);
-    // color: textura frontal, perfil con el tono igualado, nuca de reserva
-    const fpx = pixels(fcv), cheek = [50, 280, 205, 425, 101, 330].map(i => [lm[i].x * fcv.width, lm[i].y * fcv.height]);
-    const skin = meanColor(fpx, fcv.width, cheek, 4) || this.skin; this.skin = skin;
-    const yF = F.face[10][1], hair = [[], [], []];
-    if (m.yTop - yF > 0.04) for (let j = 0; j <= 7; j++) for (let k = -4; k <= 4; k++) { const X = k * 0.06, Y = yF + (m.yTop - yF) * (0.12 + j * 0.1); if (F.inside(X, Y) < 0.35) continue;
-      const [u, v] = F.uv(X, Y), xi = Math.round(u * fcv.width), yi = Math.round(v * fcv.height); if (xi < 0 || yi < 0 || xi >= fcv.width || yi >= fcv.height) continue; const o = (yi * fcv.width + xi) * 4; for (let c = 0; c < 3; c++) hair[c].push(fpx[o + c] / 255); }
-    if (hair[0].length >= 4) this.backCol = hair.map(a => a.sort((p, q) => p - q)[a.length >> 1]);   // con pelo: su color; calvo o rapado: tono de piel algo más oscuro
-    else this.backCol = skin.map(v => v * 0.85);
-    if (S) { const spx = pixels(scv), kx = scv.width / S.w, ky = scv.height / S.h, pts = [];
-      for (const i of [205, 425, 50]) { const Y = F.face[i][1], r = S.top + (Y - S.yTop) / S.s, c = S.fc(r) - S.dir * 0.16 / S.sAbs; pts.push([c * kx, r * ky]); }
-      const sc = meanColor(spx, scv.width, pts, 3); this.sideGain = sc ? skin.map((v, i) => Math.max(0.7, Math.min(1.4, v / Math.max(0.05, sc[i])))) : [1, 1, 1];
-      this.upTex(this.TS, scv); this.hasS = true; } else this.hasS = false;
-    this.generic = false; this.setBase(m, fcv, F.face, hinfo);
-    status(S ? 'Modelo creado con la foto de frente y la de perfil.' : sideBlob ? 'Modelo creado con la foto de frente. El perfil no se pudo leer: prueba otra foto de perfil, de lado, con la cabeza entera y fondo liso.' : 'Modelo creado con la foto de frente (añade el perfil para afinar la nuca y la nariz).');
-    return { side: !!S, dir: S ? S.dir : 0 };
-  }
   matrices(P, w, h, t, dt, lv) {
     const D = Math.PI / 180, spin = P.hdSpin ?? 25, swing = P.hdSwing ?? 0;
     const edge = lv[3] > 0.5 && this.kick <= 0.5; this.kick = lv[3]; if (edge) this.kickV += (P.hdKick ?? 1) * 26;
-    this.kickV *= Math.exp(-dt * 3); this.ang += (spin + this.kickV) * dt;
+    this.kickV *= Math.exp(-dt * 3); this.ang += (spin + this.kickV) * dt; this.giro = (swing > 0 ? swing * D * 2 * Math.cos(this.ang * D * 2) : 1) * (spin + this.kickV) * D;
     let yaw = ((P.hdYaw || 0) + (swing > 0 ? swing * Math.sin(this.ang * D * 2) : this.ang)) * D, tilt = (P.hdTilt ?? 4) * D + 0.04 * Math.sin(t * 0.4) * (P.hdSway ?? 1), roll = (P.hdRoll || 0) * D;
     let sc = (P.hdZoom ?? 1) * (1 + lv[0] * (P.hdBass ?? 1) * 0.02); const pv = this.m.pivot;
     // Long Movie: secuencia de planos con cortes secos (planoDe); sustituye al giro, el zoom y la altura
@@ -644,7 +612,7 @@ export class Head3D {
     const mul = (a, b) => { const r = new Array(16).fill(0); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) r[i * 4 + j] += a[k * 4 + j] * b[i * 4 + k]; return r; };
     let M = mul(Rz, mul(Rx, Ry)); M = mul([sc, 0, 0, 0, 0, sc, 0, 0, 0, 0, sc, 0, 0, 0, 0, 1], M); M = mul(M, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -pv[0], -pv[1], -pv[2], 1]);
     if (sh) { // el punto que mira el plano (en la cara) queda en el centro de la imagen
-      const m = this.m, yC = m.yChin ?? (m.yBot + (m.yTop - m.yBot) * 0.3), Hh = Math.max(0.3, m.yTop - yC), q = [sh.fx * Hh, yC + sh.fy * Hh, pv[2] + sh.fz * Hh];
+      const m = this.m, yC = m.yChin ?? (m.yBot + (m.yTop - m.yBot) * 0.3), Hh = Math.max(0.3, m.yTop - yC), q = [sh.fx * Hh, yC + sh.fy * Hh, (m.gnm ? -0.4 : pv[2]) + sh.fz * Hh];
       const wx = M[0] * q[0] + M[4] * q[1] + M[8] * q[2] + M[12], wy = M[1] * q[0] + M[5] * q[1] + M[9] * q[2] + M[13];
       M[12] -= wx; M[13] -= wy - 0.05; }
     else M[13] += (P.hdY || 0) * 0.6;
@@ -668,10 +636,13 @@ export class Head3D {
     for (const key of ['yaw', 'tilt', 'roll', 'zoom', 'fx', 'fy', 'fz']) o[key] = a[key] + (b[key] - a[key]) * e;
     this.lmShot = this.lmOrd[i]; return o;
   }
+  // cuello y cabeza por separado (la cabeza nueva): los hombros se quedan quietos y la cabeza asiente
+  huesos(u) { const gl = this.gl, m = this.m, h = this.vida && this.vida.hueso; gl.vertexAttrib4f(6, 1, 1, 1, 0); if (!m.gnm || !h) { gl.uniform4f(u.jN, 0, 0, 0, 0); return; } gl.uniform4f(u.jN, ...m.jn, 1); gl.uniform4f(u.jH, ...m.jh, 1); gl.uniformMatrix3fv(u.rN, false, h.n); gl.uniformMatrix3fv(u.rH, false, h.h); gl.uniform4f(u.aire, ...h.aire); }
   uniforms(p, P, mt, t) {
     const gl = this.gl, u = p.u, pal = (HD_PALS[P.hdPal] || HD_PALS['Mármol']).map(hexc), D = Math.PI / 180;
     gl.uniformMatrix4fv(u.M, false, mt.M); gl.uniformMatrix4fv(u.VP, false, mt.VP); gl.uniform1f(u.zs, P.hdDepth ?? 1); gl.uniform1f(u.puff, (P.hdPuff || 0) * 0.05);
     if (u.eye) gl.uniform3fv(u.eye, mt.eye);
+    this.huesos(u);
     if (p === this.pD) return;
     // la cabeza casi quieta; lo que se mueve es la luz, que pasea despacio y descubre el relieve
     const pl = P.hdLMv ?? 26, lz = this.lmLuz, az = ((P.hdLAz ?? -35) + pl * Math.sin(t * 0.27)) * D + (lz ? lz[0] : 0), el = ((P.hdLEl ?? 25) + pl * 0.4 * Math.sin(t * 0.19 + 1)) * D - (lz ? lz[1] : 0);
@@ -682,7 +653,7 @@ export class Head3D {
     gl.uniform1f(u.light, P.hdLight ?? 1); gl.uniform1f(u.gloss, 8 + (P.hdGloss ?? 0.5) * 80); gl.uniform1f(u.t, t); gl.uniform1f(u.yTop, this.m.yTop); gl.uniform1f(u.yBot, this.m.yBot);
     gl.uniform3fv(u.cA, pal[0]); gl.uniform3fv(u.cB, pal[1]); gl.uniform3fv(u.cC, pal[2]);
     gl.uniform3fv(u.sideGain, this.sideGain); gl.uniform3fv(u.backCol, this.backCol); gl.uniform3fv(u.skin, this.skin);
-    gl.uniform1f(u.hasF, this.hasF ? 1 : 0); gl.uniform1f(u.hasS, this.hasS ? 1 : 0); gl.uniform1f(u.useVC, this.useVC ? 1 : 0);
+    gl.uniform1f(u.det3, this.m.gnm ? Math.max(0.001, P.hdDet ?? 1) : 0); gl.uniform1f(u.hasF, this.hasF ? 1 : 0); gl.uniform1f(u.hasS, this.hasS ? 1 : 0); gl.uniform1f(u.useVC, this.useVC ? 1 : 0);
     gl.uniform1f(u.scanN, P.hdScanN ?? 70); gl.uniform1f(u.scanA, P.hdScanA ?? 0.8); gl.uniform1f(u.cyc, P.hdCycle ?? 0.5); gl.uniform1f(u.fans, (P.hdFans ?? 0.25) * (1 + (P.lv ? P.lv[2] : 0) * (P.hdHigh ?? 0)));
     gl.uniform1f(u.fanSz, P.hdFanSz ?? 1); gl.uniform1f(u.holes, P.hdHoles ?? 0.45); gl.uniform1f(u.pits, P.hdPits ?? 0.35); gl.uniform1f(u.grade, P.hdGrade ?? 0.85);
     gl.uniform1f(u.gradeSp, P.hdGradeSp ?? 0.4); gl.uniform1f(u.fringe, P.hdFringe ?? 0.12); gl.uniform1f(u.gAsp, this.m.gAsp || 1.4); gl.uniform1f(u.body, 0);
@@ -704,8 +675,12 @@ export class Head3D {
     if (fmt === 'f') gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     const d = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+    if (o && o.ms) { gl.deleteFramebuffer(o.ms.fb); gl.deleteRenderbuffer(o.ms.c); gl.deleteRenderbuffer(o.ms.d); }
     const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d);
     return (this[key] = { t, fb, d, w, h, own: fmt !== 'video' }); }
+  // bordes suaves (el pelo son miles de hebras finas): se dibuja con varias muestras por píxel y se resuelve a la textura de siempre
+  suave(V) { const gl = this.gl, n = Math.min(4, gl.getParameter(gl.MAX_SAMPLES)); if (!this.m.gnm || n < 2) return null; if (V.ms) return V.ms; const c = gl.createRenderbuffer(), d = gl.createRenderbuffer(), fb = gl.createFramebuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, c); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.RGBA8, V.w, V.h); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.DEPTH_COMPONENT24, V.w, V.h); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, c); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { gl.deleteFramebuffer(fb); gl.deleteRenderbuffer(c); gl.deleteRenderbuffer(d); return null; } return (V.ms = { fb, c, d }); }
+  pinta(V, P, mt, t, flip, clear) { const gl = this.gl, S = this.suave(V); this.pass(this.pC, P, mt, t, S ? S.fb : V.fb, V.w, V.h, flip, clear); if (S) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, S.fb); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, V.fb); gl.blitFramebuffer(0, 0, V.w, V.h, 0, 0, V.w, V.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]); gl.bindFramebuffer(gl.FRAMEBUFFER, null); } }
   // recuadros que saltan sobre puntos visibles de la cabeza
   boxes(n, mt, W, H, t) {
     this.bx ||= []; const out = new Float32Array(32), m = this.m, nv = m.pos.length / 3;
@@ -756,10 +731,10 @@ export class Head3D {
     const m = { pos, nrm, uvF: uv || new Float32Array(nv * 2), uvS: new Float32Array(nv * 2), g: gA, col, idx, yTop, yBot, pivot: [0, 0, 0], gAsp: Math.PI * Math.max(mx[0] - mn[0], mx[2] - mn[2]) / Math.max(1e-6, mx[1] - mn[1]) * 0.8 };
     if (g.image) { const bm = await createImageBitmap(g.image); const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; c.getContext('2d').drawImage(bm, 0, 0); this.upTex(this.TF, c); this.hasF = true; }
     else this.hasF = false;
-    this.hasS = false; this.sideGain = [1, 1, 1]; this.base = null; this.setMesh(m); this.generic = false;
+    this.hasS = false; this.sideGain = [1, 1, 1]; this.ct = null; this.setMesh(m); this.generic = false;
     return { verts: nv, tris: idx.length / 3, tex: !!g.image, vc: !!col };
   }
-  step(P, t) { const dt = Math.min(0.1, Math.max(0, t - (this.lt || t))); this.lt = t; return dt; }
+  step(P, t) { const dt = Math.min(0.1, Math.max(0, t - (this.lt || t))); this.lt = t; this.vive(P); return dt; }
   // vista propia de la pestaña (con fondo)
   draw(P, W, H, t, outT) {
     // presets de efectos sacados de vídeos (facefx.js): cámara, escenas y acabado propios sobre esta cabeza o la foto fija
@@ -767,7 +742,7 @@ export class Head3D {
     if (P.hdFx) { const dt = this.step(P, t); (this.fx ||= new FaceFX(this.gl, this.R, this)).draw(P, W, H, t, dt, outT); return; }
     const lv = P.lv || [0, 0, 0, 0], dt = this.step(P, t), mt = this.matrices(P, W, H, t, dt, lv), bg = hexc(P.hdBg || '#000000');
     const V = this.rt('view', W, H, 'b');   // con búfer de profundidad propio
-    this.pass(this.pC, P, mt, t, V.fb, W, H, 1, [...bg, 1]);
+    this.pinta(V, P, mt, t, 1, [...bg, 1]);
     const gl = this.gl;
     if ((P.hdGlass || 0) > 0) { this.glass(P, mt, V, W, H, t, dt, lv, outT); return; }
     const u = this.pK.u; gl.useProgram(this.pK.p); this.R.bind(0, V.t, u.S); gl.uniform2f(u.res, W, H);
@@ -781,7 +756,7 @@ export class Head3D {
     if (R._vidOwner !== 'head' && this.src) { this.gl.deleteFramebuffer(this.src.fb); this.gl.deleteRenderbuffer(this.src.d); this.src = null; }
     R._vidOwner = 'head';
     const S = this.rt('src', w, h, 'video'), Dt = this.rt('dep', 224, 224, 'f'), mt = this.matrices(P, w, h, t, dt, lv);
-    this.pass(this.pC, P, mt, t, S.fb, w, h, -1, [0, 0, 0, 1]);
+    this.pinta(S, P, mt, t, -1, [0, 0, 0, 1]);
     this.pass(this.pD, P, mt, t, Dt.fb, 224, 224, -1, [mt.eye[2] + 4, 0, 0, 1]);
     R.vw = w; R.vh = h; R.depthOverride = Dt.t;
   }

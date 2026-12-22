@@ -58,6 +58,13 @@
 - **Máscaras (una por capa):** `type` = `people` (`personas.js`, MediaPipe selfie_multiclass por partes; de reserva, la silueta del detector de
   cuerpos), `free` (trazos que se cierran al soltar; `follow` = se mueve con la capa) o `nodes`. Se editan sobre los visuales (`#mkedit`).
 - Partículas 3D: las variantes de un atractor (`grupo`, `variante`, `oculto` en `presets.js`) salen como un preset con su fila «Variante».
+- **Cabeza 3D** (`v2/cabeza.js` motor, `v2/cabeza-ui.js` cámara, archivos y «que me imite»; el dibujo sigue en `head3d.js`/`facefx.js`): modelo GNM Head de Google (Apache 2.0) empaquetado en
+  `v2/lib/head/gnm.bin.gz` por `v2/tools/cabeza/construye.py`. `ajusta()` busca identidad, expresión y postura con los 468 puntos de MediaPipe de una o varias vistas; `retoca()` lo que falta (≤ 4 mm);
+  `hornea()` pinta la textura 2048 en su propio contexto WebGL y quita la luz de la foto; `melena()` son hebras de verdad (guías + mechones, `PEINADOS`); `Vida` mueve parpadeo, mirada, boca, cejas,
+  cuello y pelo. `CAB` es la única cabeza puesta en toda la app: cada `Head3D` la sube al cambiar `CAB.ver`. Atributo 6 = material, sombra propia y pesos de cabeza y cuello; el giro del cuello y el
+  aire del pelo van en `PIEL_VS`, que también usa `facefx.js`. Sin foto sale una persona inventada (`Cabeza.inventa(semilla)`, dibujada en 2D por `retrato()` y horneada igual). La galería son
+  «fichas» en IndexedDB (`hdLib`, `hdAct`): con fotos (`pack`), inventadas (`inv`) o .glb. En los proyectos van en `st.head`.
+- **MediaPipe antiguo y nuevo chocan** por la variable global `Module`: crea siempre los detectores de tasks-vision dentro de `tarea()` (`v2/mptareas.js`).
 - **Long Movie de Cara 3D** (botón arriba del panel de todos los presets de la cabeza, y en Fuente cuando la cabeza es la entrada de otro
   efecto): secuencia de planos con cortes secos, `HD_SHOTS` en `v2/head3d.js` (los 4 primeros medidos de un vídeo de referencia, 8 en total),
   `Head3D.plano()`; la usan `matrices()` y la cámara de `FaceFX`. Mandos `hdLM` (encendido), `hdLMN` (planos, 1-8) y `hdLMT` (duración total, s).

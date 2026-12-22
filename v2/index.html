@@ -503,6 +503,43 @@ input[type=color]{box-shadow:var(--pxb)}
 #dlg input{width:100%;padding:9px;margin:6px 0 10px;background:#000;color:var(--ink);border:0;box-shadow:var(--pxb);font:20px var(--tx)}
 #dlg input[hidden]{display:none}#dlg .note:empty{display:none}
 #lmprog{height:8px;background:#000;box-shadow:var(--pxb);margin:8px 0 4px}#lmprog i{display:block;height:100%;width:0;background:var(--acc)}#lmtl{width:100%;height:84px;display:block;background:#000;box-shadow:var(--pxb);margin:6px 0;image-rendering:pixelated}
+.cabgo button{flex:1 1 44%}
+.cabgo #cabcam{flex:1 1 100%;padding:15px 8px}
+#cabgal{display:flex;gap:9px;overflow-x:auto;padding:6px 3px 10px;scroll-snap-type:x proximity}
+#cabgal:empty{display:none}
+#cabgal .cabt{position:relative;flex:0 0 92px;height:114px;padding:0;overflow:hidden;background:#000 center/cover no-repeat;box-shadow:var(--pxb);scroll-snap-align:start;touch-action:manipulation}
+#cabgal .cabt.on{outline:3px solid var(--acc);outline-offset:1px}
+#cabgal .cabt span{position:absolute;left:0;right:0;bottom:0;padding:5px 3px;font:15px/1 var(--tx);text-transform:none;background:rgba(0,0,0,.72);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cabgal .cabt u{position:absolute;top:0;right:0;width:32px;height:32px;display:grid;place-items:center;text-decoration:none;background:rgba(0,0,0,.72);color:var(--ink);font:18px var(--tx)}
+.cabcol button{flex:0 0 38px;width:38px;height:38px;min-width:0;padding:0}
+.cabcol button.t{flex:0 0 auto;width:auto;padding:0 12px}
+.cabcol label{position:relative;width:38px;height:38px;box-shadow:var(--pxb);background:conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red);overflow:hidden}
+.cabcol label input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+.cabcol .on{outline:3px solid var(--acc);outline-offset:1px}
+#cabmas{margin:14px 0}
+#cabmas summary{padding:12px 4px;font:20px var(--tx);cursor:pointer}
+#cabscan{position:fixed;inset:0;z-index:9999;background:#000;overflow:hidden;color:#fff}
+#cabscan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cabscan .cbani{position:absolute;left:50%;top:44%;width:min(66vw,42vh);aspect-ratio:3/4;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 200vmax rgba(0,0,0,.62);border:5px solid rgba(255,255,255,.28)}
+#cabscan .cbani::before{content:"";position:absolute;inset:-5px;border-radius:50%;border:7px solid #5dff9b;opacity:var(--g,0)}
+#cabscan .cbani::after{content:"";position:absolute;top:50%;font:64px/1 var(--tx);transform:translateY(-50%);animation:cbv 1s ease-in-out infinite alternate}
+#cabscan .cbani[data-l=a]::after{content:"◀          ▶";white-space:pre;left:50%;transform:translate(-50%,-50%);word-spacing:0}
+#cabscan .cbani[data-l=i]::after{content:"◀";left:-46px}
+#cabscan .cbani[data-l=d]::after{content:"▶";right:-46px}
+@keyframes cbv{to{opacity:.25}}
+#cabscan .cbt{position:absolute;left:16px;right:16px;bottom:148px;text-align:center;display:grid;gap:5px}
+#cabscan .cbt b{font:34px/1 var(--tx)}
+#cabscan .cbt span{font:21px/1.15 var(--tx);opacity:.85}
+#cabscan .cbt em{font:22px/1.1 var(--tx);font-style:normal;color:#ffd84d;min-height:24px}
+#cabscan .cbp{position:absolute;left:0;right:0;bottom:112px;display:flex;gap:10px;justify-content:center}
+#cabscan .cbp i{width:46px;height:8px;background:rgba(255,255,255,.25)}
+#cabscan .cbp i.on{background:#fff}
+#cabscan .cbp i.ok{background:#5dff9b}
+#cabscan .cbb{position:absolute;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));display:flex;gap:12px;justify-content:center}
+#cabscan .cbb button{flex:1;max-width:260px;min-height:56px}
+#cabscan .cbx{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;width:54px;height:54px;font-size:24px}
+#cabscan.flash::after{content:"";position:absolute;inset:0;background:#fff;animation:cbf .35s forwards;pointer-events:none}
+@keyframes cbf{to{opacity:0}}
 .hdph{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 8px}
 .hdslot{position:relative;aspect-ratio:3/4;display:flex;align-items:flex-end;overflow:hidden;cursor:pointer;background:#000;box-shadow:var(--pxb)}
 .hdslot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.9}
@@ -939,31 +976,39 @@ body.innav .nlayers{display:none}
       <p class="note">Juegos: <b>Batalla libre</b> (puntos por bailar, combos y movimientos), <b>Imita la pose</b>, <b>Congelados</b> (al «¡QUIETOS!» o cuando para la música, quien se mueve pierde una vida), <b>Limbo</b> (una barra de neón que baja nivel a nivel, y desde el quinto arde), <b>Rey de la pista</b> (sin rondas, toda la noche: la corona es de quien más se mueve), <b>Ninja de frutas</b> (cortad la fruta que vuela con las manos; las bombas restan), <b>Duelo de Kamehameha</b> (izquierda contra derecha: cargad moviéndoos y empujad el rayo), <b>Muro imposible</b> (se acerca una pared con un hueco con forma de pose: encajad o ¡PLAF!), <b>Caras locas</b> (imitad la cara de la tarjeta; mejor cerca del móvil), <b>Simón dice</b> (solo si lo dice Simón; si no, ¡te pillé!), <b>Golpes al ritmo</b> (tocad las dianas en el golpe de la música), <b>Tira y afloja</b> (gana la mitad de la pantalla que más se mueve), <b>Esquiva</b> (bolas de pintura: tres manchas y fuera), <b>Foto de grupo</b> (todos a la vez, ¡patata!, y las fotos al Salón de la fama), <b>Pintores de luz</b> (pintad con las manos; la obra va al Salón) y <b>Fiesta automática</b> (una ruleta elige el juego siguiente, uno detrás de otro). Al final de cada ronda: repetición a cámara lenta del mejor momento, premios especiales sorteados con su corona (más rápido, más original, más energía, mejor salto, rey del ritmo, remontada, showman…) que suman puntos y pueden cambiar el podio, y las cartas del podio, que se guardan en el Salón de la fama. Las auras de fuego o electricidad salen alrededor de la silueta real de cada uno. Detecta hasta seis personas a la vez y sus manos con los dedos (MediaPipe de Google, Apache 2.0, funciona en el teléfono; la primera vez descarga unos 30 MB y después va sin internet). Cada persona tiene su número y su color mientras sigue en la imagen. En la Batalla de baile cada persona es un jugador: suma puntos por moverse (manos, pies, codos, rodillas y cabeza), combos por no parar y premios por saltar, girar, bajar al suelo, subir los brazos, abrir las manos y clavar los golpes del bombo. El primero lleva la corona de oro, y al acabar la ronda sale el podio con la foto de los tres mejores. En «Imita la pose» sale una pose de manga en una tarjeta y su silueta encajada en cada jugador (en verde lo que ya coincide); al acabar su tiempo, en el golpe de la música, salta el flash y se puntúa: Perfecto, Genial, Bien o Fallo, con más puntos por llegar antes y multiplicador si se encadenan.</p>
       </div>
       <div id="hdbox">
-      <h3>Cabeza 3D</h3>
-      <p class="note" style="margin:6px 0 4px">Acabado</p><div class="btns" id="hdmodes"></div>
-      <p class="note" style="margin:6px 0 4px">Colores</p><div class="btns" id="hdpals"></div>
-      <input id="fxstr" type="text" maxlength="40" autocomplete="off" placeholder="Texto en pantalla (Fósforo, Líneas de luz, Synthwave)" style="width:100%;margin:6px 0 8px;padding:9px;background:#000;color:var(--ink);border:0;box-shadow:var(--pxb);font:18px var(--tx)">
-      <div class="btns"><button id="hdsrc">Usar en todos los efectos</button><button id="hdflip">Perfil al revés</button><button id="hdclear">Quitar fotos y modelo</button></div>
-      <h3>Tus fotos</h3>
-      <div class="hdph"><label class="hdslot" id="hdfront"><img alt=""><span>Foto de frente</span><input type="file" accept="image/*"></label><label class="hdslot" id="hdside"><img alt=""><span>Foto de perfil</span><input type="file" accept="image/*"></label></div>
-      <p class="note" id="hdstatus">Sube una foto de frente (y, si puedes, otra de perfil) y la cabeza se construye sola. Mejor con buena luz, fondo liso y sin gafas. Con el pelo suelto, «Auto» le pone su melena en 3D.</p>
-      <h3>Pelo 3D</h3>
-      <p class="note" style="margin:6px 0 4px">Persona (Auto mira hasta dónde le llega el pelo en la foto)</p><div class="btns" id="hairsex"></div>
-      <p class="note" style="margin:6px 0 4px">Peinado (mujer)</p><div class="btns" id="hairsty"></div>
-      <div class="row"><label for="hairlen">Largo</label><output id="hairlenv"></output><input type="range" id="hairlen" min="0.15" max="1.3" step="0.01"></div>
-      <div class="row"><label for="hairvol">Volumen</label><output id="hairvolv"></output><input type="range" id="hairvol" min="0.4" max="2" step="0.01"></div>
-      <p class="note" id="hairst"></p>
-      <div class="btns"><button id="hdglb">Cargar modelo 3D (.glb)</button><button id="hdrot">Enderezar</button><input type="file" id="hdglbf" accept=".glb,model/gltf-binary" hidden></div>
-      <h3>Cara de los efectos</h3>
-      <div class="btns" id="fxsrc"><button data-v="3d">Cabeza 3D</button><button data-v="photo">Foto fija</button></div>
-      <div class="hdph"><label class="hdslot" id="fxstill"><img alt=""><span>Foto fija</span><input type="file" accept="image/*"></label><div><p class="note" id="fxstatus" style="margin:0">Los presets de efectos de vídeo (Mármol magenta, Fósforo, Vórtice, Corte de luz…) usan la cabeza 3D o, con «Foto fija», una foto tal cual con su relieve: un retrato, una persona de cuerpo entero o una estatua. Sin foto fija se usa la de frente.</p></div></div>
-      <h3>IA en la nube (mejor en el portátil)</h3>
-      <p class="note" style="margin:6px 0 4px">Motor</p><div class="btns" id="hdeng"></div>
-      <input id="hdtok" type="password" autocomplete="off" placeholder="Token de Hugging Face (opcional, da más cuota)" style="width:100%;margin:6px 0;padding:9px;background:#000;color:var(--ink);border:0;box-shadow:var(--pxb);font:18px var(--tx)">
-      <div class="btns"><button id="hdcloud" class="primary">Generar cabeza con IA</button></div>
-      <p class="note" id="hdcstatus">Usa la foto de frente y crea en un servidor con GPU una cabeza completa con pelo y textura (TRELLIS, modelo abierto de Microsoft). Tarda de medio minuto a unos minutos y necesita internet.</p>
+      <h3>Tu cabeza 3D</h3>
+      <div class="btns cabgo"><button id="cabcam" class="primary">📷 Escanear con la cámara</button><button id="cabfile">🖼 Foto o vídeo</button><button id="cabinv">🎲 Inventar una cara</button></div><input type="file" id="cabf" accept="image/*,video/*" multiple hidden>
+      <p class="note" id="hdstatus">Escanear: mira a la cámara y gira la cabeza a los lados; tarda unos 10 segundos. También vale una foto de frente, varias o un vídeo.</p>
+      <div id="cabgal"></div>
+      <div class="btns"><button id="hdsrc">Usar en todos los efectos</button><button id="cabimi">🪞 Que me imite</button></div>
+      <div id="cabpelo">
+      <h3>Pelo</h3>
+      <div class="btns" id="cabest"></div>
+      <div class="btns cabcol" id="cabcol"></div>
+      <div class="row"><label for="cablar">Largo</label><output id="cablarv"></output><input type="range" id="cablar" min="0.3" max="1.8" step="0.01"></div>
+      <div class="row"><label for="cabvol">Volumen</label><output id="cabvolv"></output><input type="range" id="cabvol" min="0.2" max="2.5" step="0.01"></div>
+      <div class="row"><label for="cabcan">Cantidad</label><output id="cabcanv"></output><input type="range" id="cabcan" min="0.3" max="1.6" step="0.01"></div>
+      </div>
+      <div id="cabaca">
+      <h3>Acabado</h3>
+      <div class="btns" id="hdmodes"></div>
+      <div class="btns" id="hdpals"></div>
+      </div>
+      <input id="fxstr" type="text" maxlength="40" autocomplete="off" placeholder="Texto en pantalla" style="width:100%;margin:6px 0 8px;padding:9px;background:#000;color:var(--ink);border:0;box-shadow:var(--pxb);font:18px var(--tx)">
       <div id="hdknobs"></div>
-      <p class="note">La cabeza parte del escaneo de una cabeza real, con orejas, nuca, cuello y hombros (Lee Perry-Smith, de Infinite-Realities, CC BY 3.0), que se deforma para encajar con los 468 puntos de tu cara y con tu silueta (MediaPipe Face Mesh y Selfie Segmentation, Apache 2.0, en el teléfono). Tu foto pinta la cara; los lados, la nuca y las orejas toman tu tono de piel, arriba y detrás va el color de tu pelo y en los hombros el de tu ropa. Con la foto de perfil se ajusta además el largo de la cabeza. «Foto» pinta la cabeza con tus colores; «Liso», «Degradado», «Iridiscente» y «Bandas» la convierten en una superficie de color (con «Color de la foto» mezclas tus colores encima) y «Malla» dibuja el alambre. Con «Usar en todos los efectos», la cabeza girando sustituye a la cámara en todas las pestañas, con su profundidad exacta. «Escaneo» imita un escaneo de fotogrametría: malla de triángulos, abanicos con huecos, picaduras, tinte cambiante y recuadros de seguimiento. Para un escaneo real, escanéate con una app de fotogrametría (Scaniverse, Polycam o KIRI Engine), exporta en .glb sin compresión y cárgalo con «Cargar modelo 3D»; si sale tumbado, pulsa «Enderezar».</p>
+      <details id="cabmas"><summary>Más formas de poner una cabeza</summary>
+      <p class="note">Foto plana: los efectos de vídeo usan una foto tal cual, con un relieve suave. Sirve para una estatua o una persona de cuerpo entero.</p>
+      <div class="btns"><button id="cabplana">Elegir foto plana</button><button id="cabplanano">Volver a la cabeza 3D</button></div><input type="file" id="cabpf" accept="image/*" hidden>
+      <p class="note" id="fxstatus"></p>
+      <p class="note">Modelo 3D propio (.glb), por ejemplo de un escáner.</p>
+      <div class="btns"><button id="hdglb">Cargar .glb</button><button id="hdrot">Enderezar</button></div><input type="file" id="hdglbf" accept=".glb,model/gltf-binary" hidden>
+      <p class="note">IA en la nube: una cabeza hecha en un servidor a partir de la foto de la cabeza puesta. Tarda de medio minuto a unos minutos.</p>
+      <div class="btns" id="hdeng"></div>
+      <input id="hdtok" type="password" autocomplete="off" placeholder="Token de Hugging Face (opcional, da más cuota)" style="width:100%;margin:6px 0;padding:9px;background:#000;color:var(--ink);border:0;box-shadow:var(--pxb);font:18px var(--tx)">
+      <div class="btns"><button id="hdcloud">Generar con IA</button></div>
+      <p class="note" id="hdcstatus"></p>
+      </details>
+      <p class="note">La cabeza sale del modelo GNM Head de Google (Apache 2.0), que se ajusta a tu cara con los puntos de MediaPipe. Todo se hace en tu teléfono: las fotos no salen de él.</p>
       </div>
     </section>
     <section class="pane" id="p-grow">
