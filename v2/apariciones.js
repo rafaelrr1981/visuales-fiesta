@@ -19,6 +19,7 @@ const PAL = [
   { f: [.004, .006, .012], a: [.035, .052, .085], b: [.34, .43, .56], c: [1, .95, .84], r1: [.1, .19, .34], r2: [.045, .1, .2], g: [.95, .82, .42], k: [.75, 1.1, .3, 0] },
   { f: [0, 0, .006], a: [.02, .03, .13], b: [.33, .44, .8], c: [.86, .95, 1], r1: [.06, .07, .24], r2: [.02, .025, .1], g: [.6, .7, 1], k: [.5, 0, .8, 0] },
   { f: [.006, .001, 0], a: [.09, .015, .01], b: [.85, .26, .06], c: [1, .93, .72], r1: [.5, .06, .1], r2: [.12, .03, .2], g: [1, .7, .35], k: [.8, .9, .5, 0] }];
+export const AP_MUES = PAL.map(p => [p.f, p.a, p.r1, p.r2, p.b, p.c, p.g].filter(c => c[0] + c[1] + c[2] > 0.04).map(c => `rgb(${c.map(v => Math.round(255 * Math.pow(Math.min(1, v), 0.45))).join()})`));   // para enseñarlas en el panel
 
 // ---------- el sujeto: r = cercanía (0..1), g = luz de la imagen, b = silueta ----------
 const FS_VIVO = H + `uniform sampler2D P, C, A, M; uniform vec2 res; uniform float mirror, corte, sig, per; out vec4 o;

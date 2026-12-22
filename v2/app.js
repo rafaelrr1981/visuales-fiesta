@@ -22,6 +22,11 @@ import { RIDE_PARAMS } from './presets.js';
 import { FL_KINDS, FL_VIEWS, FL_PALS } from './filamentos.js';
 import { RG_PALS, RG_PAL_NAMES, RG_PATS, RG_WMODES, RG_AUD } from './anillos.js';
 import { FM_AUD } from './facefx.js';
+import { AN_PALS } from './anemonas.js';
+import { TZ_PALS } from './trazos.js';
+import { EU_PALS } from './esculturas.js';
+import { AP_MUES } from './apariciones.js';
+import { P2_PALS } from './pixel2.js';
 import { CLIMA, RAFAGAS, TRANSICIONES } from './pfx.js';
 import { PFX_CATS } from './pfxcat.js';
 import { DepthNet } from './depth.js';
@@ -1186,7 +1191,10 @@ buildKnobs('q3knobs', Q3_PARAMS);
 Q3_SYS.forEach((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.dataset.v = i; b.onclick = () => { cur.q3Sys = i; markQ3(); markOpb(); dirty(); }; $('q3syss').appendChild(b); });
 Object.entries(Q3_PALS).forEach(([n, c]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.p = n; b.innerHTML = (c || Q3_SYSPAL[0]).map(x => `<i style="display:inline-block;width:7px;height:12px;background:${x}"></i>`).join('') + ' ' + n; b.onclick = () => { cur.q3Pal = n; markQ3(); markOpb(); dirty(); }; $('q3pals').appendChild(b); });
 // botones para un mando de opciones (se mantienen al día solos con el preset abierto)
-const OPB = []; function opBtns(id, key, opts) { opts.forEach((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.dataset.v = i; b.onclick = () => { cur[key] = i; markOpb(); try { syncParam(key); syncKnobs(); } catch {} dirty(); }; $(id).appendChild(b); }); OPB.push([id, key]); }
+// colores de cada paleta: el desplegable de colores enseña una línea de cuadraditos por opción
+const MUES = { anpals: Object.values(AN_PALS), iapals: Object.values(AN_PALS), tzpals: Object.values(TZ_PALS), eupals: Object.values(EU_PALS).map(c => c || ['#5a3826', '#8a5a3c', '#c98f6b', '#e8c9a8', '#f3e3d0']), appals: AP_MUES, p2pals: P2_PALS.map(p => p.slice(1, 9)),
+  nvpals: [['#19c04a', '#ff2f9a', '#3a4cff', '#ffb43c', '#f4f4f4', '#21d0e0'], ['#3a4cff', '#ffb43c', '#19c04a', '#21d0e0', '#f4f4f4', '#ff2f9a'], ['#ff5a2a', '#3ad8c0', '#e02a6a', '#8a4cff', '#f4f4f4', '#d0d020'], ['#e62fb0', '#00d065', '#ffd000', '#2a6cff', '#f4f4f4', '#ff4a2a'], ['#1c1c1c', '#5a5a5a', '#9a9a9a', '#ffffff'], ['#3a0a02', '#b83608', '#ff7a1a', '#ffdb8c'], ['#04143c', '#1450e0', '#58b0ff', '#d8ffff'], ['#300010', '#ff0d59', '#9a80a0', '#5affd8']] };
+const OPB = []; function opBtns(id, key, opts) { opts.forEach((n, i) => { const b = document.createElement('button'), mu = MUES[id]?.[i]; b.type = 'button'; if (mu) { b.dataset.p = n; b.innerHTML = mu.map(x => `<i style="background:${x}"></i>`).join('') + ' ' + n; } else b.textContent = n; b.dataset.v = i; b.onclick = () => { cur[key] = i; markOpb(); try { syncParam(key); syncKnobs(); } catch {} dirty(); }; $(id).appendChild(b); }); OPB.push([id, key]); }
 function markOpb() { for (const [id, k] of OPB) [...$(id).children].forEach(b => b.classList.toggle('on', +b.dataset.v === Math.round(cur[k] || 0))); }
 function markQ3() { if (!isQ3(cur)) return; const s = Math.round(cur.q3Sys || 0); $('q3pals').firstChild.querySelectorAll('i').forEach((e, i) => { e.style.background = Q3_SYSPAL[s][i]; }); [...$('q3pals').children].forEach(b => b.classList.remove('on')); [...$('q3syss').children].forEach(b => b.classList.toggle('on', +b.dataset.v === s)); [...$('q3pals').children].forEach(b => b.classList.toggle('on', b.dataset.p === (cur.q3Pal || 'Original'))); $('q3knobs').querySelectorAll('[data-sys]').forEach(e => { e.hidden = !e.dataset.sys.split(' ').includes(String(s)); }); $('q3status').textContent = R && R.part3 && R.part3.status || ''; }
 setInterval(() => { if (isQ3(cur) && !$('sheet').classList.contains('closed')) $('q3status').textContent = R && R.part3 && R.part3.status || ''; }, 1000);
@@ -1553,8 +1561,9 @@ const isKbox = el => el && (el.classList.contains('kbox') || /(knobs|faders)$|^p
 function swStrip(btn) { const w = document.createElement('span'); w.className = 'ddsw';
   if (btn) for (const e of btn.querySelectorAll('i[style], .swatch b')) { const x = document.createElement('b'); x.style.background = e.style.background; w.appendChild(x); }
   return w; }
-function closeDD() {}   // (los desplegables ya no se abren dentro del panel)
-// Cada grupo de opciones es una ficha con la captura de la que está puesta; al tocarla se abre una ventana a pantalla completa con la captura de
+function closeDD(menos) { document.querySelectorAll('.dd.open').forEach(x => { if (x !== menos) { x.classList.remove('open'); x.querySelector('.ddb').setAttribute('aria-expanded', 'false'); } }); }   // solo se abren en el panel los de colores
+// Los colores (lo pidió el usuario): un desplegable pequeño con una línea de cuadraditos por paleta, sin capturas ni nombres.
+// Cada uno de los demás grupos de opciones es una ficha con la captura de la que está puesta; al tocarla se abre una ventana a pantalla completa con la captura de
 // todas. Las capturas están en v2/opts/<grupo>-<opción>.webp (tools/miniaturas/capturas.py); si falta alguna, sale su nombre (o su paleta) en grande.
 const opSrc = (id, x) => 'opts/' + id + '-' + slug(x.dataset.p || x.textContent) + '.webp';
 function opImg(id, x) { const cae = () => { const d = document.createElement('i'), w = swStrip(x); d.className = 'optx'; if (w.children.length) d.append(w); else d.textContent = (x.dataset.p || x.textContent).trim(); return d; }; const im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.onerror = () => im.replaceWith(cae()); im.src = opSrc(id, x); return im; }
@@ -1571,13 +1580,14 @@ function ddify(id, label) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'ddb'; b.setAttribute('aria-haspopup', 'listbox'); b.innerHTML = '<span class="ddl"></span><span class="ddv"></span>'; b.firstChild.textContent = label; dd.append(b, c); c.classList.add('ddo');
   const tog = [...c.children].filter(x => x.id); if (tog.length) { const t = document.createElement('div'); t.className = 'btns'; t.append(...tog); dd.after(t); }
   let ult = null; const refresh = () => { const os = [...c.children].filter(x => !x.id), pal = os.some(x => x.dataset.p), tl = os.reduce((a, x) => a + x.textContent.trim().length, 0); dd.classList.toggle('pal', pal); dd.classList.toggle('seg', !pal && (os.length === 2 && tl <= 18 || os.length === 3 && tl <= 13));
-    const on = os.find(x => x.classList.contains('on')), t = on ? (on.dataset.p || on.textContent).trim() : '—'; if (ult === t) return; ult = t; b.querySelector('img,.optx')?.remove(); if (on) b.prepend(opImg(id, on)); b.lastChild.textContent = t; b.setAttribute('aria-label', label + ': ' + t); };
-  b.onclick = e => { e.stopPropagation(); openOpc(c, label); };
+    const on = os.find(x => x.classList.contains('on')), t = on ? (on.dataset.p || on.textContent).trim() : '—'; if (pal) { b.querySelector('img,.optx')?.remove(); b.lastChild.replaceChildren(swStrip(on)); b.setAttribute('aria-label', label + ': ' + t); for (const x of os) if (x.title !== x.dataset.p) { x.title = x.dataset.p; x.setAttribute('aria-label', x.dataset.p); } return; } if (ult === t) return; ult = t; b.querySelector('img,.optx')?.remove(); if (on) b.prepend(opImg(id, on)); b.lastChild.textContent = t; b.setAttribute('aria-label', label + ': ' + t); };
+  b.onclick = e => { e.stopPropagation(); if (!dd.classList.contains('pal')) { closeDD(); openOpc(c, label); return; } const o = !dd.classList.contains('open'); closeDD(dd); dd.classList.toggle('open', o); b.setAttribute('aria-expanded', o); if (o) requestAnimationFrame(() => (c.querySelector('.on') || c).scrollIntoView({ block: 'nearest' })); };
+  c.addEventListener('click', e => { if (dd.classList.contains('open') && e.target.closest('button')) setTimeout(() => closeDD(), 0); });
   new MutationObserver(refresh).observe(c, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); refresh();
 }
 // las fichas de opciones van lo primero de su panel (o del recuadro del que dependen, si solo sale en algún modo)
 function opArriba(pane) { const G = new Map(); for (const d of pane.querySelectorAll('.dd:not(.seg)')) { let e = d.parentElement; while (e !== pane && !e.id) e = e.parentElement; if (!G.has(e)) G.set(e, []); G.get(e).push(d); }
-  for (const [e, L] of G) { const g = document.createElement('div'); g.className = 'opg'; const sec = new Set(L.map(d => d.closest('.lr')).filter(Boolean)); g.append(...L); const t = [...e.children].find(x => x.classList.contains('topact')); if (t) t.after(g); else e.prepend(g);
+  for (const [e, L] of G) { const g = document.createElement('div'); g.className = 'opg'; const sec = new Set(L.map(d => d.closest('.lr')).filter(Boolean)); g.append(...L.filter(d => d.classList.contains('pal')), ...L.filter(d => !d.classList.contains('pal'))); const t = [...e.children].find(x => x.classList.contains('topact')); if (t) t.after(g); else e.prepend(g);
     for (const s of sec) if (e.contains(s) && ![...s.querySelector('.lrb').children].some(x => !x.matches('.note:not([id])'))) { s.classList.add('vacia'); } } }
 for (const [id, l] of Object.entries(DDL)) ddify(id, l);
 // cada pestaña → grupos plegables: cada título abre un grupo; las explicaciones largas van juntas al final, en «Cómo funciona» (plegado)
