@@ -648,7 +648,7 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
 .sheet .row>input[type=range]{grid-column:1/-1!important;grid-row:2;height:24px}
 .sheet .chk{min-height:38px;font:21px/1.1 var(--tx)}
 .sheet .note{font:19px/1.15 var(--tx)}
-#iatxt{width:100%;box-sizing:border-box;min-height:84px;margin:4px 0;padding:10px;border:0;border-radius:0;background:#000;color:#fff;box-shadow:var(--pxb);font:19px/1.2 var(--tx);resize:vertical}#iatxt:focus{outline:2px solid var(--acc);outline-offset:1px}#iaest{color:#fff;min-height:1.2em}#iaest.mal{color:#ff8a8a}#iaest:empty{display:none}
+#mandoqr{display:block;width:min(100%,300px);height:auto;margin:8px 0;image-rendering:pixelated}#iatxt{width:100%;box-sizing:border-box;min-height:84px;margin:4px 0;padding:10px;border:0;border-radius:0;background:#000;color:#fff;box-shadow:var(--pxb);font:19px/1.2 var(--tx);resize:vertical}#iatxt:focus{outline:2px solid var(--acc);outline-offset:1px}#iaest{color:#fff;min-height:1.2em}#iaest.mal{color:#ff8a8a}#iaest:empty{display:none}
 .sheet .body .btns{gap:6px;margin:6px 0}
 .sheet .body .btns button,.sheet .body .mtop button,.sheet .body>.pane button:not(.lrh):not(.ddb):not(.ib):not(.mb):not(.sycor):not(.mkplus){font-size:13px}
 .sheet .body .btns button{min-height:34px}
@@ -785,7 +785,7 @@ body.innav .nlayers{display:none}
 <div class="sheet ui closed" id="sheet">
   <div class="head">
     <div class="secs" role="tablist" aria-label="Secciones"><button id="smenu" class="ib" type="button" aria-label="Menú: proyectos, audio, salida y app" aria-haspopup="menu" aria-expanded="false">☰</button><button data-sec="src" type="button">Fuente</button><button data-sec="pre" type="button">Preset</button><button data-sec="aj" type="button">Ajustes</button><button data-sec="md" type="button">Motion Detect</button></div>
-    <div class="smenu" id="smenulist" role="menu" hidden><button data-sec="proy" role="menuitem" type="button">Proyectos</button><button data-sec="audio" role="menuitem" type="button">Audio</button><button data-sec="salida" role="menuitem" type="button">Salida (proyector)</button><button data-sec="app" role="menuitem" type="button">App: gestos, profundidad, rendimiento</button></div>
+    <div class="smenu" id="smenulist" role="menu" hidden><button data-sec="proy" role="menuitem" type="button">Proyectos</button><button data-sec="mando" role="menuitem" type="button">Mando a distancia</button><button data-sec="audio" role="menuitem" type="button">Audio</button><button data-sec="salida" role="menuitem" type="button">Salida (proyector)</button><button data-sec="app" role="menuitem" type="button">App: gestos, profundidad, rendimiento</button></div>
     <span class="hgap"></span>
     <button class="favbtn" id="fav2" aria-label="Añadir a favoritos" aria-pressed="false"></button><button class="savebtn" id="save2" aria-label="Guardar proyecto"></button>
     <button id="lrfold" class="ib bare" data-ico="fold" aria-label="Plegar o desplegar todos los grupos"></button><button id="close" class="ib bare" data-ico="close" aria-label="Cerrar panel"></button>
@@ -796,6 +796,14 @@ body.innav .nlayers{display:none}
     <button class="ib" data-sec="scene" data-tab="layers" data-ico="layers" aria-label="Capas"></button><button class="ib" data-sec="scene" data-tab="source" data-ico="camera" aria-label="Fuente"></button><button class="ib" data-sec="scene" data-tab="audio" data-ico="speaker" aria-label="Audio"></button><button class="ib" data-sec="scene" data-tab="params" data-ico="sliders" aria-label="Ajustes"></button>
   </div>
   <div class="body">
+    <section class="pane" id="p-mando">
+      <h3>Mando a distancia</h3>
+      <p class="note">Controla los visuales desde otro teléfono o una tableta: gestos, presets, cámaras y botones de directo.</p>
+      <div class="btns"><button id="mandoon" class="primary" type="button">Encender el mando</button></div>
+      <p class="note" id="mandoest" role="status"></p>
+      <div id="mandoqrw" hidden><canvas id="mandoqr" aria-label="Código para conectar el mando"></canvas><div class="btns"><button id="mandolink" type="button">Mandar el enlace</button><button id="mandonew" type="button">Cambiar el código</button></div></div>
+      <p class="note">Los dos aparatos en la misma wifi, o el otro conectado a la que comparte este móvil. Hace falta internet solo para conectar. Quien tenga este código puede manejar la app: si lo ha visto alguien que no debe, cámbialo.</p>
+    </section>
     <section class="pane" id="p-projects">
       <div class="btns ibs"><button id="prsave" class="ib primary" data-ico="save" aria-label="Guardar"></button><button id="prsaveas" class="ib" data-ico="saveas" aria-label="Guardar como…"></button><button id="prnew" class="ib" data-ico="new" aria-label="Proyecto nuevo"></button><button id="primport" class="ib" data-ico="import" aria-label="Importar archivo"></button></div>
       <input type="file" id="primportf" accept=".zip,.leafar,application/zip,application/x-zip-compressed" hidden>

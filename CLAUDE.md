@@ -107,4 +107,8 @@
   preset, o `iaId` de `IA_FAB`), `mente` (red de pesos al azar, 4 capas de 12 neuronas) o `viva` (autómata celular neuronal, pesos en `v2/tejidos.bin`). El código de la IA solo define
   `vec3 visual(vec2 uv, vec2 p)`; lo que tiene a mano está en `PRELUDIO` y se explica en `ENCARGO`: si cambias uno, cambia el otro. `vigila()` rechaza bucles sin tope antes de compilar y `prueba()` mira que no
   salga negro, liso o quieto. Modelos: OpenRouter por OAuth (`vf2.orKey`, solo en el móvil) o la clave de Hugging Face; vídeo, por los Spaces de `ESPACIOS` con sus mandos rellenados por nombre.
+- **Mando a distancia** (`v2/mando.js` en la app, `v2/mando.html` + `v2/mando-ui.js` en el otro teléfono o tableta): se empareja por QR (sala y llave en el `#`; ☰ → Mando a distancia) y va directo por WebRTC con dos
+  canales: `orden` (seguro) y `dedos` (sin reenvíos: dedos y niveles). La app manda secciones de estado solo cuando cambian (`secciones()`); el mando pinta y envía órdenes (`orden()`), nunca decide. Los dedos se
+  convierten en `PointerEvent` sobre el lienzo, así que los gestos son los mismos (`mandoToca` evita que un toque abra los menús). Las imágenes se comprimen en un Worker: `canvas.toBlob` no llega a ejecutarse con la
+  página a tope. Para probarlo aquí: `npm i peer` y `?sig=127.0.0.1:9000/` en las dos páginas. Una función nueva de la app que valga en directo debe tener su orden en el mando.
 - Botón «Otra semilla»: cualquier `<button data-semilla="clave">`. Miniaturas de fábrica: 192×144 en `v2/thumbs/<nombre>.webp`.

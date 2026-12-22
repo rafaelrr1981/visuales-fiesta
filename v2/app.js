@@ -55,6 +55,7 @@ import { CLOUD_ENGINES, cloudHead } from './cloud3d.js';
 import { Gestures, gestureSpec, GESTURE_NAMES } from './gestures.js';
 import { IA_FAB } from './ia.js';
 import { iaUI } from './ia-ui.js';
+import { montaMando } from './mando.js';
 import { Projector, LF, lfDownloads } from './proyector.js';
 
 const $ = id => document.getElementById(id);
@@ -955,20 +956,22 @@ loadItems().then(async it => { wItems = it; syncWorld(); renderWItems();
 function wStatus(s) { $('wstatus').textContent = s || ''; }
 function wName(it) { const n = wItems.filter(i => i.type === it.type && i.sub === it.sub).length + 1; return it.type === 'part' ? 'Pieza ' + n : it.type === 'scene' ? 'Escena' : it.type === 'char' ? (it.sub === 'dog' ? 'Perro ' : 'Invitado ') + n : it.type === 'obj' ? 'Objeto ' + n : 'Paisaje'; }
 async function addWorldItem(kind, cv, opt = {}) {
-  if (wBusy) return; wBusy = true; wStatus('Procesando la foto… (la primera vez carga el recorte, unos segundos)');
+  if (wBusy) return null; wBusy = true; let hecho = null; wStatus('Procesando la foto… (la primera vez carga el recorte, unos segundos)');
   try {
     const it = kind === 'char' || kind === 'dog' ? await makeCharacter(cv, kind === 'dog' ? 'dog' : undefined) : kind === 'obj' || kind === 'part' ? await makeObject(cv) : kind === 'scene' ? { type: 'scene', image: canvasOf(cv, 1600), thumb: cv } : makeLandscape(cv);
     if (kind === 'part') { it.type = 'part'; it.slot = opt.slot || 'suelo'; it.size = 1; delete it.cat; }
     if (it.type === 'char' && cur.wWorld === 'create' && $('cconly').checked) it.cstyle = cur.wCStyle || '';
     it.id = 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); it.created = Date.now(); it.name = wName(it); it.seed = (Math.random() * 1e9) | 0;
     for (const one of ['land', 'scene']) if (it.type === one) { for (const o of wItems.filter(i => i.type === one)) deleteItem(o.id); wItems = wItems.filter(i => i.type !== one); }
-    wItems.push(it); syncWorld(); renderWItems(); saveItem(it).catch(e => console.warn(e));
+    if (opt.persona && it.sub !== 'person') throw new Error('no encuentro una cara');
+    if (opt.nombre) it.name = opt.nombre; wItems.push(it); hecho = it; syncWorld(); renderWItems(); saveItem(it).catch(e => console.warn(e));
+    if (opt.quieto) { wBusy = false; return it; }
     if ((it.type === 'scene' || it.type === 'part') && !isCreate(cur)) { const i = all().findIndex(isCreate); if (i >= 0) selectPreset(i); }
     else if (!isWorld(cur)) { const i = all().findIndex(p => p.view === 'world'); if (i >= 0) selectPreset(i); }
     if (it.type === 'scene' || it.type === 'part') toast(it.type === 'scene' ? 'Escena convertida en pixel art' : 'Pieza recortada: arrástrala para colocarla');
     wStatus(it.type === 'char' ? (it.sub === 'dog' ? 'Entra como perro (o animal) completo, a cuatro patas. Si era una persona, toca «⇄ Persona».' : 'Cara detectada: ya pasea con su cuerpo estándar. Si era un perro, toca «⇄ Perro».') : it.type === 'obj' ? 'Objeto recortado. Elige qué es para que lo usen con lógica.' : 'Paisaje aplicado al mundo.');
   } catch (e) { console.error(e); wStatus('No se pudo procesar la foto: ' + (e.message || e)); }
-  wBusy = false;
+  wBusy = false; return hecho;
 }
 // un personaje que salió como persona y es un perro (o al revés): se vuelve a recortar desde su foto
 async function convertChar(it) {
@@ -1625,7 +1628,7 @@ lrify($('p-presets'), 'Presets'); lrify($('p-projects'), 'Proyectos'); lrify($('
   for (const s of [...src.querySelectorAll(':scope > .lr')]) { const k = s.dataset.key || ''; if (/Proyector/.test(k)) sal.appendChild(s); else if (!/\/(Cámara|Cámaras de amigos)$/.test(k)) ap.appendChild(s); }
   for (const s of [...sal.querySelectorAll('.lr'), ...ap.querySelectorAll(':scope > .lr')]) if (!s.classList.contains('open')) s.setOpen?.(true);
   const s2 = document.createElement('section'); s2.className = 'pane'; s2.id = 'p-src2'; src.before(s2); }
-const MODS = { proy: ['p-projects'], audio: ['p-audio'], salida: ['p-salida'], app: ['p-app'] };
+const MODS = { mando: ['p-mando'], proy: ['p-projects'], audio: ['p-audio'], salida: ['p-salida'], app: ['p-app'] };
 const famPane = () => 'p-' + (FXTAB[famOf(cur)] || 'cloud');
 let curSec = null, lastFamPane = null; const secScroll = {};
 function paneIds(sec) { if (sec === 'fx') return [...paneIds('pre'), ...paneIds('aj')];   // todo lo del efecto (Preset y Ajustes)
@@ -1784,7 +1787,9 @@ function padLive() { const { x, y } = syPad, w = [(1 - x) * (1 - y), x * (1 - y)
 function mixHud() { const { x, y } = syPad, w = [(1 - x) * (1 - y), x * (1 - y), (1 - x) * y, x * y];
   ghud('Mezclador', w.map((v, i) => 'ABCD'[i] + ' ' + Math.round(v * 100)).join(' · '), x); }
 let legT;
+var mandoToca = false;   // el toque viene del mando a distancia: no abre ni esconde los menús
 const gest = new Gestures(canvas, ev => {
+  if (ev.type === 'tap' && mandoToca && ev.n === 1 && !(isWorld(cur) && R && R.world) && !pfxHere()) { audio.golpe(); return; }
   if (ev.type === 'tap') {
     if (ev.n === 2) { const sp = curSpec(); if (sp.t2 === 'play') playPause(); else if (gestOn) resetGestures(); return; }
     if (ev.n === 1 && isWorld(cur) && R && R.world && ev.x != null) { const r = canvas.getBoundingClientRect(), res = R.world.hit((ev.x - r.left) / r.width, (ev.y - r.top) / r.height);
@@ -1793,6 +1798,7 @@ const gest = new Gestures(canvas, ev => {
     // Pixel FX: con el panel escondido, tocar la pantalla lanza el efecto elegido donde está el dedo (arriba del todo, el panel)
     if (pfxHere() && pfxCfg.tap && pfxCfg.on && document.body.classList.contains('hidden') && $('sheet').classList.contains('closed') && ev.x != null) { const r = canvas.getBoundingClientRect(), fy = (ev.y - r.top) / r.height;
       if (fy > 0.12) { pfxFire(pfxCfg.pick, (ev.x - r.left) / r.width, fy); return; } }
+    if (mandoToca) return;
     if (!$('sheet').classList.contains('closed')) $('sheet').classList.add('closed');
     else if (document.body.classList.contains('hidden')) poke(); else document.body.classList.add('hidden');
     return;
@@ -2748,6 +2754,7 @@ function frame(now) {
     perfT = now; perfN = 0; perfAcc = 0; cpuAcc = 0;
   }
   fpsAcc += dt; fpsN++;
+  if (mando) try { mando.paso(now); } catch (e) { if (!window.__maErr) { window.__maErr = 1; console.warn('Mando', e); } }
   if (now - fpsT > 1000) { $('fps').textContent = Math.round(fpsN / fpsAcc) + ' fps · ' + (P.useDetail ? 'detalle ' + (detailN / fpsAcc).toFixed(1) : 'rápido ' + Math.round(depthN / fpsAcc)) + '/s · ' + W + '×' + H + (window.__perf ? ' · CPU ' + window.__perf.cpu.toFixed(1) + ' ms' : ''); fpsAcc = 0; fpsN = 0; depthN = 0; detailN = 0; fpsT = now; }
   window.__dbg = { lv: audio.levels.map(v => +v.toFixed(2)).concat(+audio.kick.toFixed(2)), fps: $('fps').textContent, range: R.range, grid: R.grid && [R.grid.w, R.grid.h] };
 }
@@ -3397,6 +3404,15 @@ const iaui = iaUI({ $, toast, kv, cur: () => cur, codigo: c => (IA_FAB[c.iaId] |
   nuevo: (o, nombre) => { const p = { ...clone(all().find(q => q.name === 'IA · Metal líquido')), ...o, iaTipo: 'cod', iaId: '', iaPal: cur.view === 'iag' ? cur.iaPal : 0, iaSeed: 1 + (Math.random() * 99 | 0) }; delete p.factory; let n = 'IA · ' + nombre, k = 2; while (all().some(q => q.name === n)) n = 'IA · ' + nombre + ' ' + k++; p.name = n; userPresets.push(p); store.set('presets', userPresets); selectPreset(FACTORY.length + userPresets.length - 1); },
   ponVideo: async f => { const L = activeL; if (!camaraDe(cur) && cur.view !== 'iag') selectPreset(all().findIndex(p => p.name === 'IA · Vídeo con vida')); else if (cur.view === 'iag' && cur.iaId !== 'video' && !/camara\s*\(/.test(cur.iaCod || '')) selectPreset(all().findIndex(p => p.name === 'IA · Vídeo con vida')); await applyInput(L, 'video', f); toast('El vídeo ya es tu fuente'); } });
 markIa();
+
+// ---------- mando a distancia (mando.js): otro teléfono o tableta controla la app ----------
+const haySemilla = () => { const p = $(famPane()); return p && [...p.querySelectorAll('[data-semilla]')].find(b => !b.hidden) || null; };
+var mando = montaMando({ $, store, toast, RC, mcui, audio, canvas, updateAudioLabel, all, corto: shortName, famUI, thumbOf, isFav, dropGroups, icono: g => icoSVG(FAM_ICO[g] || 'fOtro'), notaReciente, addPresetLayer, selectPreset, curOf, curSpec, gval, syncParam: k => { syncParam(k); try { syncKnobs(); } catch {} dirty(); }, info: k => ALLP[k], mandos: () => snapList().filter(q => q.k[0] !== '@'),
+  cur: () => cur, layers: () => layers, activa: () => activeL, titulo: L => layerTitle(L), activateLayer: (L, q) => { activateLayer(L, q); renderLayers(); }, removeLayer, renderLayers, syncLayerOp: L => { try { syncLayerOp(L); renderLPanel(); } catch {} }, dir, dirPulsa, dopeFuerza: v => { dir.cfg.fuerza = v; $('dirfz').value = v; $('dirfz').oninput(); }, dopeCambia: v => { if (!!dir.cfg.cambia !== v) $('dircam').click(); },
+  tocando: v => { mandoToca = v; }, gatillo: (k, on) => { if (TRIGGERS.some(t => t[0] === k)) trig.held[k] = on; }, sueltaTodo: () => { for (const [k] of TRIGGERS) trig.held[k] = false; }, semilla: () => haySemilla()?.click(), haySemilla: () => !!haySemilla(), menus: on => document.body.classList.toggle('hidden', !on), favorito: n => { const i = all().findIndex(p => p.name === n); if (i < 0) return; if (n === cur.name) { toggleFav(); return; } favs = isFav(n) ? favs.filter(x => x !== n) : [n, ...favs]; store.set('favs', favs); renderPresetList(); },
+  lv: () => [...audio.levels, audio.kick], recientes: () => recientes, favs: () => favs, nUser: () => userPresets.map(p => p.name).join('|').length + userPresets.length, caras: () => wItems.filter(i => i.type === 'char' && i.sub === 'person'), quitaCara: id => removeWorldItem(id), cara: async (cv, nombre) => { for (let i = 0; wBusy && i < 60; i++) await new Promise(r => setTimeout(r, 500)); return addWorldItem('char', cv, { quieto: true, persona: true, nombre }); } });
+// ensayo: el mando abre esta misma app dentro, sin menús, para ver un preset antes de lanzarlo
+{ const en = new URLSearchParams(location.search).get('ensayo'); if (en) ready.then(() => { try { hideStart(); } catch {} const i = all().findIndex(p => p.name === en); if (i >= 0) selectPreset(i); document.body.classList.add('hidden'); }); }
 
 // ---------- arranque terminado ----------
 // la pestaña Fuente guardada se pinta ahora, con las capas ya creadas; la portada sabe que la app ha arrancado entera

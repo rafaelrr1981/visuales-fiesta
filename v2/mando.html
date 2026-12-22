@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="referrer" content="no-referrer">
+<title>Mando · LEA-FAR Visuals</title>
+<link rel="manifest" href="mando.webmanifest">
+<link rel="icon" href="icon.svg">
+<style>
+@font-face{font-family:"Silkscreen";src:url(fonts/silkscreen-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"VT323";src:url(fonts/vt323-latin-400-normal.woff2) format("woff2");font-display:swap}
+:root{color-scheme:dark;--ink:#d9fcff;--dim:#6fb6c2;--acc:#00f0ff;--sel:#ffd23f;--air:#ff2d55;--bor:#17343a;--sup:#071013;--px:"Silkscreen","VT323",ui-monospace,monospace;--tx:"VT323",ui-monospace,monospace;--sa:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:20px/1.2 var(--tx);overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh;padding-top:env(safe-area-inset-top)}
+button,input{font:inherit;color:inherit;border:0;border-radius:0;background:none;padding:0;margin:0}
+button{touch-action:manipulation;cursor:pointer}button:disabled{opacity:.35}
+:focus-visible{outline:2px solid var(--sel);outline-offset:-2px}
+[hidden]{display:none!important}
+h2{font:400 12px/1 var(--px);text-transform:uppercase;letter-spacing:.06em;color:var(--acc);margin:22px 0 10px}h2:first-child{margin-top:4px}
+p{margin:0;color:var(--dim)}
+.b{min-height:48px;padding:0 14px;box-shadow:inset 0 0 0 2px var(--bor);background:var(--sup);white-space:nowrap}.b.on{box-shadow:inset 0 0 0 2px var(--sel);color:var(--sel)}.b.pri{box-shadow:inset 0 0 0 2px var(--acc);color:var(--acc)}.b:active{background:var(--acc);color:#000}
+.fila{display:flex;flex-wrap:wrap;gap:8px}.fila>.b{flex:1 1 auto}
+.tira{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;margin:0 -12px;padding:0 12px}.tira::-webkit-scrollbar{display:none}.tira>.b{flex:none}
+header{display:flex;align-items:stretch;gap:8px;height:52px;padding:4px 12px}
+#dot{align-self:center;flex:none;width:12px;height:12px;background:var(--sel)}#dot.ok{background:#39ff14}#dot.mal{background:var(--air)}
+#pnow{flex:1;text-align:left;font-size:24px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dope{flex:none;max-width:46vw;padding:0 12px;font:400 12px/1 var(--px);color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc);overflow:hidden;white-space:nowrap}#dope.on{background:var(--acc);color:#000}
+#lock{flex:none;width:44px;display:grid;place-items:center}#lock svg,nav svg{width:24px;height:24px;fill:currentColor;shape-rendering:crispEdges}
+main{position:relative;overflow:hidden}
+main>section{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 12px 20px;scrollbar-width:none;display:none}main>section::-webkit-scrollbar{display:none}
+body[data-v=tocar] #v-tocar,body[data-v=pre] #v-pre,body[data-v=cam] #v-cam,body[data-v=man] #v-man,body[data-v=mas] #v-mas{display:block}
+nav{display:grid;grid-template-columns:repeat(5,1fr);border-top:2px solid var(--bor);padding-bottom:var(--sa)}nav button{height:58px;display:grid;place-items:center;align-content:center;gap:4px;color:var(--dim);font-size:17px;line-height:1}nav button.on{color:var(--sel);box-shadow:inset 0 3px 0 var(--sel)}
+/* superficie táctil */
+body[data-v=tocar] #v-tocar,body.ancha #v-tocar{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:10px;overflow:hidden;padding-bottom:10px}
+#pad{position:relative;touch-action:none;overflow:hidden;background:#04090b;box-shadow:inset 0 0 0 2px var(--bor)}
+#pad img,#pad canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#pad img{object-fit:contain;opacity:.85}
+#hud{position:absolute;left:0;right:0;top:14px;text-align:center;font-size:28px;line-height:1.1;pointer-events:none;color:#fff;text-shadow:0 0 8px #000,0 0 3px #000}#hud b{display:block;font-weight:400;font-size:22px;color:var(--dim)}
+#gat{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#gat button{height:58px;font:400 11px/1.15 var(--px);text-transform:uppercase;box-shadow:inset 0 0 0 2px var(--bor);background:var(--sup);touch-action:none;overflow:hidden;padding:0 3px}#gat button.on{background:var(--sel);color:#000;box-shadow:none}#gat #g-golpe{color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}#gat #g-golpe.on{background:var(--acc);color:#000}
+#sigu{grid-column:span 2;display:grid;align-content:center;gap:4px}#sigu small{font:18px/1 var(--tx);text-transform:none;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* presets */
+#v-pre{padding-top:0}#prehead{position:sticky;top:0;z-index:2;background:#000;padding:8px 0;display:grid;gap:8px}#fam .b{width:48px;padding:0;display:grid;place-items:center;color:var(--dim)}#fam .b.on{color:var(--sel)}#fam svg{width:24px;height:24px}
+#pres h2{margin:16px 0 8px}#pres .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.pr{position:relative;text-align:left;background:var(--sup);overflow:hidden}.pr img,.pr i{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}.pr span{display:block;padding:4px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pr.on{outline:3px solid var(--sel);outline-offset:-3px;color:var(--sel)}.pr.esp{outline:3px dashed var(--acc);outline-offset:-3px;animation:late .5s infinite alternate}@keyframes late{to{outline-color:#0000}}.pr.fav::after{content:"♥";position:absolute;right:5px;top:3px;color:var(--air);text-shadow:0 0 4px #000}
+/* cámaras */
+#cams{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cam{position:relative;aspect-ratio:16/9;background:var(--sup);overflow:hidden;outline:2px solid var(--bor);outline-offset:-2px}.cam canvas{position:absolute;inset:0;width:100%;height:100%}.cam.air{outline:4px solid var(--air);outline-offset:-4px}.cam.off canvas{opacity:.3}.cam .n{position:absolute;left:0;top:0;max-width:calc(100% - 48px);padding:4px 8px;background:#000b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cam.air .n{background:var(--air);color:#fff}.cam .p{position:absolute;left:0;bottom:0;max-width:100%;padding:3px 8px;background:#000c;color:var(--sel);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cam .m{position:absolute;right:0;top:0;width:48px;height:44px;background:#000b;font-size:26px}.cam.mas{display:grid;place-items:center;align-content:center;gap:6px;outline-style:dashed;color:var(--acc)}.cam.mas b{font:400 26px/1 var(--px)}
+#ene{height:14px;background:var(--bor);overflow:hidden}#ene i{display:block;height:100%;width:0;background:linear-gradient(90deg,#00f0ff,#ffd23f 60%,#ff2d55)}
+/* mandos: toda la fila es la barra */
+.f{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;height:52px;margin-bottom:8px;padding:0 14px;background:var(--sup);box-shadow:inset 0 0 0 2px var(--bor);overflow:hidden;touch-action:pan-y}.f i{position:absolute;left:0;top:0;bottom:0;background:#0b4a56;pointer-events:none}.f span,.f output{position:relative;pointer-events:none}.f span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.f.act{box-shadow:inset 0 0 0 2px var(--acc)}.f.act i{background:#0f7f92}
+.lay{display:grid;grid-template-columns:minmax(0,1fr) 48px 48px;gap:8px;margin-bottom:8px}.lay .f{margin:0}.lay .b{padding:0}.lay.a .f span{color:var(--sel)}
+#caras{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin:10px 0}.cara{position:relative;background:var(--sup);text-align:center}.cara img{display:block;width:100%;aspect-ratio:1;object-fit:cover;image-rendering:pixelated}.cara span{display:block;padding:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:18px}.cara button{position:absolute;right:0;top:0;width:36px;height:36px;background:#000b}
+.rep{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:8px;margin-bottom:8px}.rep .b{text-align:left;overflow:hidden;text-overflow:ellipsis}.rep .b+.b{padding:0;text-align:center}
+input[type=text],input[type=password]{width:100%;min-height:48px;padding:0 12px;background:#000;box-shadow:inset 0 0 0 2px var(--bor);user-select:text;-webkit-user-select:text}label{display:block;margin:10px 0 4px;color:var(--dim)}
+/* hojas y avisos */
+.capa{position:fixed;inset:0;z-index:20;background:#000;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(var(--sa) + 16px);overflow-y:auto}.capa>.in{max-width:480px;margin:auto;min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:12px}.capa h2{margin:0}.qr{width:min(76vw,48vh,360px);height:auto;margin:0 auto;display:block;image-rendering:pixelated;background:#fff}
+#avis{position:fixed;left:12px;right:12px;bottom:calc(var(--sa) + 74px);z-index:40;padding:12px 14px;background:#062a30;box-shadow:inset 0 0 0 2px var(--acc);color:#fff;pointer-events:none;max-width:520px;margin:auto}#avis.mal{background:#3a0713;box-shadow:inset 0 0 0 2px var(--air)}
+body:has(#retr:not([hidden])) #avis{bottom:auto;top:calc(env(safe-area-inset-top) + 14px)}#retr{padding:0;background:#000}#retr video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#retr video.esp{transform:scaleX(-1)}#retr svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#retr .pie{position:absolute;left:0;right:0;bottom:0;padding:14px 16px calc(var(--sa) + 16px);background:linear-gradient(#0000,#000d 30%);display:grid;gap:12px}#retr .bs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}#tira{width:78px;height:78px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #000,0 0 0 7px #fff}#tira:active{background:var(--sel)}#tira:disabled{opacity:.4}
+#ens{padding:0}#ens iframe{position:absolute;inset:0;width:100%;height:100%;border:0}#ens .fila{position:absolute;left:12px;right:12px;bottom:calc(var(--sa) + 16px)}#ens .b{background:#000d}
+#bloq{position:fixed;inset:0;z-index:50;background:#000c;display:grid;place-items:center;align-content:center;gap:14px;text-align:center;touch-action:none}#bloq svg{width:64px;height:64px;fill:var(--sel);shape-rendering:crispEdges}#bloq div{width:180px;height:8px;background:var(--bor)}#bloq div i{display:block;height:100%;width:0;background:var(--sel)}#bloq.va div i{width:100%;transition:width .8s linear}
+#ini h1{font:400 26px/1.25 var(--px);color:var(--acc);margin:0;text-wrap:balance}#ini p{font-size:22px}
+/* tableta y horizontal: presets, superficie y cámaras a la vez */
+body.ancha{grid-template-columns:minmax(230px,27%) minmax(0,1fr) minmax(300px,34%);grid-template-rows:auto minmax(0,1fr) auto}body.ancha header{grid-column:1/-1}body.ancha main{display:contents}body.ancha main>section{position:static;grid-row:2/4}body.ancha #v-pre{display:block;grid-column:1}body.ancha #v-tocar{grid-column:2}body.ancha #v-cam,body.ancha #v-man,body.ancha #v-mas{grid-column:3;grid-row:2}body.ancha nav{grid-column:3;grid-row:3;grid-template-columns:repeat(3,1fr)}body.ancha nav [data-v=tocar],body.ancha nav [data-v=pre]{display:none}
+/* teléfono tumbado: la superficie a la izquierda y los botones a la derecha */
+body.tumbada{grid-template-columns:minmax(0,1fr) 72px;grid-template-rows:auto minmax(0,1fr)}body.tumbada header{grid-column:1/-1;height:46px}body.tumbada nav{grid-column:2;grid-template-columns:1fr;border-top:0;border-left:2px solid var(--bor);padding:0 env(safe-area-inset-right) 0 0}body.tumbada nav button{height:auto}body.tumbada nav button.on{box-shadow:inset 3px 0 0 var(--sel)}body.tumbada nav span{display:none}
+body.tumbada[data-v=tocar] #v-tocar{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) 264px}body.tumbada #gat{grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr}body.tumbada #gat button{height:auto;min-height:0}body.tumbada #cams{grid-template-columns:repeat(4,1fr)}
+@media(prefers-reduced-motion:reduce){.pr.esp{animation:none}}
+</style>
+</head>
+<body data-v="tocar">
+<header><i id="dot" role="img" aria-label="Conectando"></i><button id="pnow" type="button" aria-label="Preset actual">Conectando…</button><button id="dope" type="button" aria-pressed="false">DOPE!</button><button id="lock" type="button" aria-label="Bloquear la pantalla"></button></header>
+<main>
+  <section id="v-tocar" aria-label="Superficie táctil"><div id="pad"><img id="vis" alt="" hidden><canvas id="lienzo"></canvas><div id="hud"></div></div><div id="gat"></div></section>
+  <section id="v-pre" aria-label="Presets"><div id="prehead"><div class="tira" id="modo"></div><div class="tira" id="fam"></div></div><div id="pres"></div></section>
+  <section id="v-cam" aria-label="Cámaras"></section>
+  <section id="v-man" aria-label="Mandos"></section>
+  <section id="v-mas" aria-label="Más"></section>
+</main>
+<nav></nav>
+<div id="avis" role="status" aria-live="polite" hidden></div>
+<div id="hoja" class="capa" role="dialog" aria-modal="true" hidden><div class="in"></div></div>
+<div id="retr" class="capa" role="dialog" aria-modal="true" aria-label="Retrato para Mundos" hidden></div>
+<div id="ens" class="capa" role="dialog" aria-modal="true" aria-label="Ensayo" hidden></div>
+<div id="bloq" hidden></div>
+<div id="ini" class="capa"><div class="in"><h1>Mando de LEA-FAR Visuals</h1><p id="initx">Conectando con los visuales…</p><button id="inib" class="b pri" type="button" hidden>Reintentar</button></div></div>
+<script type="module" src="mando-ui.js"></script>
+</body>
+</html>

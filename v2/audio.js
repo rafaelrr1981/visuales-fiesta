@@ -34,6 +34,13 @@ export class AudioEngine {
     this.src.connect(this.an); this.src.connect(this.an2); this.src.connect(this.dest);
     this.label = 'Micrófono'; this.reset();
   }
+  // sonido que llega de otro aparato (el micrófono del mando a distancia). El <audio> mudo hace que Chrome entregue el sonido remoto a Web Audio
+  async useStream(s, label) {
+    await this.ensure(); this.disconnect(); this.eco ||= new Audio(); this.eco.muted = true; this.eco.srcObject = s; this.eco.play().catch(() => {});
+    this.src = this.ctx.createMediaStreamSource(s); this.src.connect(this.an); this.src.connect(this.an2); this.src.connect(this.dest); this.label = label; this.reset();
+  }
+  // golpe a mano: actúa como un bombo, haya música o no
+  golpe() { this.mano = performance.now(); this.lastKick = performance.now() / 1000; }
   async useMedia(el, audible = true) {
     await this.ensure(); this.disconnect();
     let n = this.mediaNodes.get(el);
@@ -43,7 +50,8 @@ export class AudioEngine {
   }
   reset() { this.max = [1e-6, 1e-6, 1e-6]; this.min = [1, 1, 1]; this.avg = [0, 0, 0]; }
   hzToBin(f) { return Math.max(1, Math.min(this.spec.length - 1, Math.round(f / (this.ctx.sampleRate / 2) * this.spec.length))); }
-  update(dt) {
+  update(dt) { this.updateReal(dt); const m = performance.now() - (this.mano ?? -1e9); if (m < 260) { const e = Math.exp(-m / 110); this.levels[0] = Math.max(this.levels[0], e); this.kick = m < 60 ? 1 : Math.max(this.kick, e * 0.45); } }
+  updateReal(dt) {
     if (!this.an || !this.src) { this.levels = this.levels.map(v => v * 0.9); this.kick *= 0.9; return; }
     this.an.getFloatFrequencyData(this.spec);
     const raw = this.bands.map(([lo, hi]) => {

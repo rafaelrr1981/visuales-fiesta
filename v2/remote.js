@@ -16,6 +16,10 @@ export function loadPeer() { return peerLib ||= new Promise((ok, ko) => { if (wi
 const TRANS = ['corte', 'fundido', 'destello'];
 const COLS = ['#ff3df0', '#00f0ff', '#ffe600', '#39ff14', '#ff7a00', '#9d6bff', '#ff2d55', '#00ffa3'];
 
+// QR de cualquier texto en un lienzo
+export function pintaQR(txt, px = 8) { const q = qrcode(0, 'M'); q.addData(txt); q.make(); const n = q.getModuleCount(), m = 4, c = document.createElement('canvas'); c.width = c.height = (n + m * 2) * px; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000'; for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect((k + m) * px, (r + m) * px, px, px); return c; }
+
 export class RemoteCams {
   constructor() {
     this.cams = []; this.state = 'off'; this.err = ''; this.subs = new Set(); this.n = 0; this.blocked = new Set();
@@ -30,8 +34,7 @@ export class RemoteCams {
   emit() { for (const f of this.subs) try { f(this); } catch (e) { console.warn(e); } }
   // enlace que abre la página de cámara en el móvil del amigo
   get url() { const u = new URL('./cam.html', location.href); u.search = SIG ? '?sig=' + encodeURIComponent(new URLSearchParams(location.search).get('sig')) : ''; u.hash = this.room; return u.href; }
-  qr(px = 8) { const q = qrcode(0, 'M'); q.addData(this.url); q.make(); const n = q.getModuleCount(), m = 4, c = document.createElement('canvas'); c.width = c.height = (n + m * 2) * px; const g = c.getContext('2d');
-    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000'; for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect((k + m) * px, (r + m) * px, px, px); return c; }
+  qr(px = 8) { return pintaQR(this.url, px); }
   get count() { return this.cams.filter(c => c.on).length; }
   status() { return this.state === 'off' ? 'Apagado' : this.state === 'connecting' ? 'Conectando con el servidor de enlace…' : this.state === 'reconnecting' ? 'Sin conexión con el servidor de enlace, reintentando… (las cámaras ya conectadas siguen)' :
     this.state === 'error' ? 'Sin conexión: ' + this.err : this.count ? `${this.count} ${this.count === 1 ? 'cámara conectada' : 'cámaras conectadas'}` : 'Esperando cámaras: que escaneen el QR'; }
