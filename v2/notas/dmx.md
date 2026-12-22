@@ -21,3 +21,5 @@ sin pasar por la mesa y, además, que la mesa pueda mover los visuales.
   250 kbps y volver a leer el registro (RF_SETUP bit 5); si no se queda, devolver la placa. Alternativa: Nano USB-C + módulo nRF24L01+ PA/LNA con adaptador de 3,3 V (se cambia solo el módulo).
 - **Patillas de la radio** según versión de la RF-Nano: CE/CSN = 10/9, 9/10 o 7/8. El programa debe probarlas todas al arrancar.
 - **Antes de emitir, escuchar:** con la mesa encendida, la placa recorre 126 canales × 7 grupos y confirma el protocolo con la mesa de verdad.
+- **Orden confirmado por el usuario (20:21):** rojo, verde, verde pistacho (= rojo + verde), azul, morado, turquesa, blanco y otra vez rojo. Es el orden publicado, 7 de 7: el color es el número de grupo en binario (rojo 1, verde 2,
+  azul 4), el mismo ID 1-7 que va en la dirección de radio. Queda por ver el verde intermitente con la mesa encendida y escuchar la radio con la placa.
