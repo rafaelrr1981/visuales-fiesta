@@ -2,12 +2,13 @@ import './v2data.js';
 import { Cabeza, CAB, PEINA, generica } from './cabeza.js';
 import { crea as creaCabeza, deArchivos, escanea, imita, imitando, mini as miniCabeza } from './cabeza-ui.js';
 import { RemoteCams } from './remote.js';
+import { Deslizar } from './deslizar.js';
 import { Places, makePlace, STYLES, styleOpts, learnStyle, thumb } from './lugares.js';
 import { CLIMAS } from './diorama.js';
 import { Bandas } from './bandas.js';
 import { LM_FX } from './longfx.js';
 import { V3, V3_STYLES, V3_DIRS, V3_SRCS, V3_PALS, V3_PAL_NAMES, v3SetPhoto, v3SetGLB } from './vec3d.js';
-import { V3_PARAMS, V3_LOOKS, FL_PARAMS, TT_PARAMS, MN_PARAMS, Q3_PARAMS, RX_PARAMS, MD_PARAMS, FO_PARAMS, AP_PARAMS, MC_PARAMS, TZ_PARAMS, AN_PARAMS, IA_PARAMS, BANDA_F } from './presets.js';
+import { V3_PARAMS, V3_LOOKS, FL_PARAMS, TT_PARAMS, MN_PARAMS, Q3_PARAMS, RX_PARAMS, MD_PARAMS, FO_PARAMS, AP_PARAMS, MC_PARAMS, TZ_PARAMS, AN_PARAMS, IA_PARAMS, EU_PARAMS, BANDA_F } from './presets.js';
 import { montaMC } from './multicam-ui.js';
 import { montaMotion } from './motion-ui.js';
 import { Q3_SYS, Q3_PALS, Q3_SYSPAL } from './part3.js';
@@ -231,14 +232,14 @@ showFocus(); showExpo();
 // iconos de píxel (estándar reconocibles), dibujados como SVG nítido
 const ICONS = {"books":["##.##....","##.##.##.","##.##.##.","#..#..##.","##.##.##.","##.##.##.","##.##.##.","##.##.##.","#########"],"spark":["...#.....","...#.....","..###....","#######..","..###....","...#...#.","...#..###",".......#.","........."],"clap":["#..#..#..","##.##.##.","#########",".........","#########","#.......#","#.......#","#.......#","#########"],"folder":[".........","####.....","#...####.","#########","#.......#","#.......#","#.......#","#########","........."],"heart":[".##.##.","#######","#######",".#####.","..###..","...#..."],"grid":["####.####","####.####","####.####","####.####",".........","####.####","####.####","####.####","####.####"],"sliders":["..##.....","#########","..##.....",".....##..","#########",".....##..",".##......","#########",".##......"],"layers":["....#....","..##.##..","##.....##","..##.##..","##..#..##","..##.##..","##..#..##","..##.##..","....#...."],"camera":[".........","######...","#....#..#","#....#.##","#....####","#....#.##","#....#..#","######...","........."],"speaker":["...#.....","..##...#.","###.#...#","#...#.#.#","#...#.#.#","#...#.#.#","###.#...#","..##...#.","...#....."],"close":["#.......#",".#.....#.","..#...#..","...#.#...","....#....","...#.#...","..#...#..",".#.....#.","#.......#"],"save":["##....#.","##..#.##","##....##","########","########","#......#","#.####.#","#......#"],"saveas":["##....#.","##..#.##","##....##","########","########","#..#...#","#.###..#","#..#...#"],"new":["#####...","#...##..","#...#.#.","#...####","#..#...#","#.###..#","#..#...#","#......#","########"],"import":["....#....","....#....","....#....","..#####..","...###...","....#....","#.......#","#.......#","#########"],"export":["....#....","...###...","..#####..","....#....","....#....","....#....","#.......#","#.......#","#########"],"pencil":["......##.",".....#..#","....#..#.","...#..#..","..#..#...",".#..#....","##.#.....","###......","........."],"copy":["...######","...#....#","######..#","#....#..#","#....#..#","#....####","#....#...","#....#...","######..."],"trash":["...###...","#########",".#.....#.",".#.#.#.#.",".#.#.#.#.",".#.#.#.#.",".#.#.#.#.",".#.....#.",".#######."],"invert":["..#####..",".#..####.","#...#####","#...#####","#...#####","#...#####","#...#####",".#..####.","..#####.."],"play":["##.......","####.....","######...","########.","#########","########.","######...","####.....","##......."],"fold":["#########",".........","....#....","...###...","..#####..",".........","..#####..","...###...","....#...."],"plus":["....#....","....#....","....#....","....#....","#########","....#....","....#....","....#....","....#...."]};
 // iconos de las familias del desplegable de presets (9 × 9, como los demás)
-Object.assign(ICONS, {"fRecientes": ["..#####..", ".#.....#.", "#...#...#", "#...#...#", "#...###.#", "#.......#", "#.......#", ".#.....#.", "..#####.."], "fFavoritos": [".##...##.", "#########", "#########", "#########", ".#######.", "..#####..", "...###...", "....#....", "........."], "fNube": [".........", "...#.#...", "..#.#.#..", ".#.#.#.#.", "#.#.#.#.#", ".#.#.#.#.", "#.#.#.#.#", ".#.#.#.#.", "........."], "fMesa": [".#.....#.", "..#...#..", "#########", "#.......#", "#.#####.#", "#.......#", "#.#####.#", "#.......#", "#########"], "fMesa2": ["#########", "#.......#", "#..###..#", "#....#..#", "#..###..#", "#..#....#", "#..###..#", "#.......#", "#########"], "fVectors": [".........", "#...#...#", "#..#.#..#", ".#.#.#.#.", ".#.#.#.#.", "..#...#..", "..#...#..", ".........", "........."], "fTz": ["#########", "#.......#", ".#.....#.", "..#####..", ".........", "..#####..", ".#.....#.", "#.......#", "#########"], "fAn": ["#...#...#", ".#..#..#.", ".#..#..#.", "..#.#.#..", "#..###..#", ".##...##.", "...###...", "..#...#..", ".#.....#."], "fIa": ["....#....", "....#....", "...###...", "..#####..", "#########", "..#####..", "...###...", "....#....", "....#...."], "fMulti": ["####.####", "#..#.#..#", "#..#.#..#", "####.####", ".........", "####.####", "#..#.####", "#..#.####", "####.####"], "fApar": ["..#.#.#..", ".#.#.#.#.", "..#.#.#..", "....#....", ".#.#.#.#.", "#.#.#.#.#", ".#.#.#.#.", "#.#.#.#.#", ".#.#.#.#."], "fFoto": ["#########", "#.......#", "#.#.#.#.#", "#.......#", "#.#.###.#", "#...###.#", "#.#.###.#", "#.......#", "#########"], "fMotion": ["#...#...#", ".#.###.#.", "..#####..", "...###...", "#..###..#", ".#.###.#.", "...#.#...", "..##.##..", "#.#...#.#"], "fCuerpo": ["...###...", "...###...", "....#....", ".#######.", "....#....", "....#....", "...#.#...", "..#...#..", ".#.....#."], "fFlor": ["...###...", "..#####..", "##..#..##", "###...###", "##..#..##", "..#####..", "...###...", "....#....", "...###..."], "fEstratos": ["#########", ".........", ".########", ".........", "#######..", ".........", ".########", ".........", "#########"], "fFiesta": [".........", "#...#...#", "##.###.##", "#########", "#########", "#.......#", "#########", ".........", "........."], "fCrecer": [".......##", ".##...###", "###...##.", ".###.##..", "..####...", "....#....", "....#....", "....#....", "..#####.."], "fFisica": ["....#....", "....#....", "...###...", "..#####..", ".#######.", ".#####.#.", ".####..#.", "..#...#..", "...###..."], "fMosaico": ["#.#.#.#.#", ".........", "#.#.#.#.#", ".........", "#.#.#.#.#", ".........", "#.#.#.#.#", ".........", "#.#.#.#.#"], "fFlujo": [".........", ".##...##.", "#..#.#..#", "....#....", ".........", ".##...##.", "#..#.#..#", "....#....", "........."], "fCircuito": [".#.#.#.#.", "#########", ".#.....#.", "##.###.##", ".#.#.#.#.", "##.###.##", ".#.....#.", "#########", ".#.#.#.#."], "fCreate": [".......##", "......###", ".....###.", "....###..", "...###...", "..###....", ".###.....", ".##......", "#........"], "fMundos": ["..#####..", ".#..#..#.", "#..#.#..#", "#########", "#..#.#..#", "#########", "#..#.#..#", ".#..#..#.", "..#####.."], "fEspectro": ["........#", "......#.#", "....#.#.#", "..#.#.#.#", "..#.#.#.#", "#.#.#.#.#", "#.#.#.#.#", "#.#.#.#.#", "#########"], "fSinte": ["#########", "##.#.##.#", "##.#.##.#", "##.#.##.#", "#.#.#.#.#", "#.#.#.#.#", "#.#.#.#.#", "#.#.#.#.#", "#########"], "fP3D": ["...###...", "..#...#..", ".#.....#.", "#...#...#", "#..###..#", "#...#...#", ".#.....#.", "..#...#..", "...###..."], "fQ3": ["#.......#", ".........", "...#.....", "..###..#.", "...#..###", ".......#.", ".#.......", "###......", ".#......."], "fFil": ["#........", ".#....##.", ".#...#..#", "..#.#....", "...#.....", "..#.#....", ".#...#..#", ".#....##.", "#........"], "fLugares": ["....#....", "...###...", "..#####..", ".#######.", "#########", ".#.....#.", ".#.##..#.", ".#.##..#.", ".#######."], "fOtro": ["#########", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#########"]});
+Object.assign(ICONS, {"fRecientes": ["..#####..", ".#.....#.", "#...#...#", "#...#...#", "#...###.#", "#.......#", "#.......#", ".#.....#.", "..#####.."], "fFavoritos": [".##...##.", "#########", "#########", "#########", ".#######.", "..#####..", "...###...", "....#....", "........."], "fNube": [".........", "...#.#...", "..#.#.#..", ".#.#.#.#.", "#.#.#.#.#", ".#.#.#.#.", "#.#.#.#.#", ".#.#.#.#.", "........."], "fMesa": [".#.....#.", "..#...#..", "#########", "#.......#", "#.#####.#", "#.......#", "#.#####.#", "#.......#", "#########"], "fMesa2": ["#########", "#.......#", "#..###..#", "#....#..#", "#..###..#", "#..#....#", "#..###..#", "#.......#", "#########"], "fVectors": [".........", "#...#...#", "#..#.#..#", ".#.#.#.#.", ".#.#.#.#.", "..#...#..", "..#...#..", ".........", "........."], "fTz": ["#########", "#.......#", ".#.....#.", "..#####..", ".........", "..#####..", ".#.....#.", "#.......#", "#########"], "fAn": ["#...#...#", ".#..#..#.", ".#..#..#.", "..#.#.#..", "#..###..#", ".##...##.", "...###...", "..#...#..", ".#.....#."], "fIa": ["....#....", "....#....", "...###...", "..#####..", "#########", "..#####..", "...###...", "....#....", "....#...."], "fEu": ["...###...", "..#####..", "..#####..", "...###...", "....#....", "..#####..", ".#######.", ".#######.", "#.#.#.#.#"], "fMulti": ["####.####", "#..#.#..#", "#..#.#..#", "####.####", ".........", "####.####", "#..#.####", "#..#.####", "####.####"], "fApar": ["..#.#.#..", ".#.#.#.#.", "..#.#.#..", "....#....", ".#.#.#.#.", "#.#.#.#.#", ".#.#.#.#.", "#.#.#.#.#", ".#.#.#.#."], "fFoto": ["#########", "#.......#", "#.#.#.#.#", "#.......#", "#.#.###.#", "#...###.#", "#.#.###.#", "#.......#", "#########"], "fMotion": ["#...#...#", ".#.###.#.", "..#####..", "...###...", "#..###..#", ".#.###.#.", "...#.#...", "..##.##..", "#.#...#.#"], "fCuerpo": ["...###...", "...###...", "....#....", ".#######.", "....#....", "....#....", "...#.#...", "..#...#..", ".#.....#."], "fFlor": ["...###...", "..#####..", "##..#..##", "###...###", "##..#..##", "..#####..", "...###...", "....#....", "...###..."], "fEstratos": ["#########", ".........", ".########", ".........", "#######..", ".........", ".########", ".........", "#########"], "fFiesta": [".........", "#...#...#", "##.###.##", "#########", "#########", "#.......#", "#########", ".........", "........."], "fCrecer": [".......##", ".##...###", "###...##.", ".###.##..", "..####...", "....#....", "....#....", "....#....", "..#####.."], "fFisica": ["....#....", "....#....", "...###...", "..#####..", ".#######.", ".#####.#.", ".####..#.", "..#...#..", "...###..."], "fMosaico": ["#.#.#.#.#", ".........", "#.#.#.#.#", ".........", "#.#.#.#.#", ".........", "#.#.#.#.#", ".........", "#.#.#.#.#"], "fFlujo": [".........", ".##...##.", "#..#.#..#", "....#....", ".........", ".##...##.", "#..#.#..#", "....#....", "........."], "fCircuito": [".#.#.#.#.", "#########", ".#.....#.", "##.###.##", ".#.#.#.#.", "##.###.##", ".#.....#.", "#########", ".#.#.#.#."], "fCreate": [".......##", "......###", ".....###.", "....###..", "...###...", "..###....", ".###.....", ".##......", "#........"], "fMundos": ["..#####..", ".#..#..#.", "#..#.#..#", "#########", "#..#.#..#", "#########", "#..#.#..#", ".#..#..#.", "..#####.."], "fEspectro": ["........#", "......#.#", "....#.#.#", "..#.#.#.#", "..#.#.#.#", "#.#.#.#.#", "#.#.#.#.#", "#.#.#.#.#", "#########"], "fSinte": ["#########", "##.#.##.#", "##.#.##.#", "##.#.##.#", "#.#.#.#.#", "#.#.#.#.#", "#.#.#.#.#", "#.#.#.#.#", "#########"], "fP3D": ["...###...", "..#...#..", ".#.....#.", "#...#...#", "#..###..#", "#...#...#", ".#.....#.", "..#...#..", "...###..."], "fQ3": ["#.......#", ".........", "...#.....", "..###..#.", "...#..###", ".......#.", ".#.......", "###......", ".#......."], "fFil": ["#........", ".#....##.", ".#...#..#", "..#.#....", "...#.....", "..#.#....", ".#...#..#", ".#....##.", "#........"], "fLugares": ["....#....", "...###...", "..#####..", ".#######.", "#########", ".#.....#.", ".#.##..#.", ".#.##..#.", ".#######."], "fOtro": ["#########", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#########"]});
 function icoSVG(n) { const R = ICONS[n]; if (!R) return ''; let d = '';
   R.forEach((row, y) => { let x = 0; while (x < row.length) { if (row[x] === '#') { let w = 1; while (row[x + w] === '#') w++; d += `M${x} ${y}h${w}v1h-${w}z`; x += w; } else x++; } });
   return `<svg viewBox="0 0 ${R[0].length} ${R.length}" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`; }
 function iconize(root = document) { root.querySelectorAll('[data-ico]').forEach(b => { if (b.dataset.icoDone === b.dataset.ico) return; b.innerHTML = icoSVG(b.dataset.ico); b.dataset.icoDone = b.dataset.ico; if (!b.title && b.getAttribute('aria-label')) b.title = b.getAttribute('aria-label'); }); }
 iconize();
 function rememberTab() { try { for (const b of document.querySelectorAll('.tabs button[data-sec=fx]')) { const pane = $('p-' + b.dataset.tab), el = plistOf(cur); if (pane && el && pane.contains(el)) { tabPre[b.dataset.tab] = cur.name; store.set('tabPre', tabPre); break; } } } catch {} }
-function presetName() { $('pname').textContent = cur.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas|Vector 3D|Partículas3|Manos|Rayos X|Motion Detect|IA|Anémonas|Trazos|Multicámara|Apariciones|Foto 3D|Filamentos) · /, '') + (cur.dirty ? ' •' : ''); markFav(); rememberTab(); }
+function presetName() { $('pname').textContent = cur.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas|Vector 3D|Partículas3|Manos|Rayos X|Motion Detect|Esculturas|IA|Anémonas|Trazos|Multicámara|Apariciones|Foto 3D|Filamentos) · /, '') + (cur.dirty ? ' •' : ''); markFav(); rememberTab(); }
 // ---------- favoritos: corazón junto al nombre del efecto abierto ----------
 let favs = store.get('favs', []);
 const HEART_ON = 'M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z';
@@ -292,22 +293,22 @@ const isP3D = p => p.view === 'p3d';
 const isDio = p => p.view === 'dio';
 const isV3 = p => p.view === 'v3d';
 const isQ3 = p => p.view === 'part3';
-const isMn = p => p.view === 'manos', isRx = p => p.view === 'rx', isMd = p => p.view === 'aura' || p.view === 'esfera', isFo = p => p.view === 'foto', isAp = p => p.view === 'apar', isAn = p => p.view === 'anem', isIa = p => p.view === 'iag', isMc = p => p.view === 'mc', isTz = p => p.view === 'trazo';
+const isMn = p => p.view === 'manos', isRx = p => p.view === 'rx', isMd = p => p.view === 'aura' || p.view === 'esfera', isFo = p => p.view === 'foto', isAp = p => p.view === 'apar', isAn = p => p.view === 'anem', isIa = p => p.view === 'iag', isEu = p => p.view === 'escu', isMc = p => p.view === 'mc', isTz = p => p.view === 'trazo';
 const isFil = p => p.view === 'fil' || p.view === 'techo', isTec = p => p.view === 'techo';
 const isMesa = p => !!p.mesa && !(p.view || '').startsWith('ar-') && !isVec(p);
-const FAMS = ['IA', 'Anémonas', 'Trazos', 'Multicámara', 'Motion Detect', 'Apariciones', 'Foto 3D', 'Nube 3D', 'Mesa', 'Mesa 2', 'Vectors', 'Cuerpo', 'Flor 3D', 'Estratos', 'Long Movie', 'Cara 3D', 'Crecer', 'Rostro 3D', 'Física', 'Mosaico LED', 'Flujo de color', 'Circuito', 'Create', 'Mundos', 'Espectro', 'Sintetizador', 'Partículas 3D', 'Vector 3D', 'Partículas3', 'Manos', 'Rayos X', 'Filamentos', 'Lugares'];
-function famOf(p) { return isIa(p) ? 'IA' : isAn(p) ? 'Anémonas' : isTz(p) ? 'Trazos' : isMc(p) ? 'Multicámara' : isAp(p) ? 'Apariciones' : isFo(p) ? 'Foto 3D' : isMd(p) ? 'Motion Detect' : isRx(p) ? 'Rayos X' : isQ3(p) ? 'Partículas3' : isMn(p) ? 'Manos' : isFil(p) ? 'Filamentos' : isV3(p) ? 'Vector 3D' : isDio(p) ? 'Lugares' : isP3D(p) ? 'Partículas 3D' : isSynth(p) ? 'Sintetizador' : isSpectro(p) ? 'Espectro' : isCreate(p) ? 'Create' : isWorld(p) ? 'Mundos' : isCirc(p) ? 'Circuito' : isLong(p) ? 'Long Movie' : isHead(p) ? 'Cara 3D' : isGrow(p) ? 'Crecer' : isFace(p) ? 'Rostro 3D' : isPhys(p) ? 'Física' : isMosaic(p) ? 'Mosaico LED' : isCflow(p) ? 'Flujo de color' : isStrata(p) ? 'Estratos' : isFlor(p) ? 'Flor 3D' : isBody(p) ? 'Cuerpo' : isM2(p) ? 'Mesa 2' : isVec(p) ? 'Vectors' : isMesa(p) ? 'Mesa' : 'Nube 3D'; }
+const FAMS = ['Esculturas', 'IA', 'Anémonas', 'Trazos', 'Multicámara', 'Motion Detect', 'Apariciones', 'Foto 3D', 'Nube 3D', 'Mesa', 'Mesa 2', 'Vectors', 'Cuerpo', 'Flor 3D', 'Estratos', 'Long Movie', 'Cara 3D', 'Crecer', 'Rostro 3D', 'Física', 'Mosaico LED', 'Flujo de color', 'Circuito', 'Create', 'Mundos', 'Espectro', 'Sintetizador', 'Partículas 3D', 'Vector 3D', 'Partículas3', 'Manos', 'Rayos X', 'Filamentos', 'Lugares'];
+function famOf(p) { return isEu(p) ? 'Esculturas' : isIa(p) ? 'IA' : isAn(p) ? 'Anémonas' : isTz(p) ? 'Trazos' : isMc(p) ? 'Multicámara' : isAp(p) ? 'Apariciones' : isFo(p) ? 'Foto 3D' : isMd(p) ? 'Motion Detect' : isRx(p) ? 'Rayos X' : isQ3(p) ? 'Partículas3' : isMn(p) ? 'Manos' : isFil(p) ? 'Filamentos' : isV3(p) ? 'Vector 3D' : isDio(p) ? 'Lugares' : isP3D(p) ? 'Partículas 3D' : isSynth(p) ? 'Sintetizador' : isSpectro(p) ? 'Espectro' : isCreate(p) ? 'Create' : isWorld(p) ? 'Mundos' : isCirc(p) ? 'Circuito' : isLong(p) ? 'Long Movie' : isHead(p) ? 'Cara 3D' : isGrow(p) ? 'Crecer' : isFace(p) ? 'Rostro 3D' : isPhys(p) ? 'Física' : isMosaic(p) ? 'Mosaico LED' : isCflow(p) ? 'Flujo de color' : isStrata(p) ? 'Estratos' : isFlor(p) ? 'Flor 3D' : isBody(p) ? 'Cuerpo' : isM2(p) ? 'Mesa 2' : isVec(p) ? 'Vectors' : isMesa(p) ? 'Mesa' : 'Nube 3D'; }
 function thumbOf(p) { return liveThumbs[p.name] || (p.factory && !(p.view || '').startsWith('ar-') ? 'thumbs/' + slug(p.name) + '.webp' : ''); }
-function plistOf(p) { return isIa(p) ? $('iaplist') : isAn(p) ? $('anplist') : isTz(p) ? $('tzplist') : isMc(p) ? $('mcplist') : isAp(p) ? $('applist') : isFo(p) ? $('foplist') : isMd(p) ? $('mdplist') : isRx(p) ? $('rxplist') : isQ3(p) ? $('q3plist') : isMn(p) ? $('mnplist') : isFil(p) ? $('filplist') : isV3(p) ? $('v3plist') : isDio(p) ? $('dioplist') : isP3D(p) ? $('p3plist') : isSynth(p) ? $('syplist') : isSpectro(p) ? $('sxplist') : isCreate(p) ? $('cplist') : isWorld(p) ? $('wplist') : isCirc(p) ? $('crplist') : isLong(p) ? $('lmplist') : isHead(p) ? $('hdplist') : isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist'); }
+function plistOf(p) { return isEu(p) ? $('euplist') : isIa(p) ? $('iaplist') : isAn(p) ? $('anplist') : isTz(p) ? $('tzplist') : isMc(p) ? $('mcplist') : isAp(p) ? $('applist') : isFo(p) ? $('foplist') : isMd(p) ? $('mdplist') : isRx(p) ? $('rxplist') : isQ3(p) ? $('q3plist') : isMn(p) ? $('mnplist') : isFil(p) ? $('filplist') : isV3(p) ? $('v3plist') : isDio(p) ? $('dioplist') : isP3D(p) ? $('p3plist') : isSynth(p) ? $('syplist') : isSpectro(p) ? $('sxplist') : isCreate(p) ? $('cplist') : isWorld(p) ? $('wplist') : isCirc(p) ? $('crplist') : isLong(p) ? $('lmplist') : isHead(p) ? $('hdplist') : isGrow(p) ? $('grplist') : isFace(p) ? $('faplist') : isPhys(p) ? $('phplist') : isMosaic(p) ? $('mzplist') : isCflow(p) ? $('cfplist') : isStrata(p) ? $('splist') : isFlor(p) ? $('fplist') : isBody(p) ? $('bplist') : isM2(p) ? $('m2plist') : isVec(p) ? $('vplist') : isMesa(p) ? $('mplist') : $('plist'); }
 function renderPresetList() {
-  const list = all(), favCards = [], lib = {}; $('favlist').innerHTML = ''; $('v3plist').innerHTML = ''; $('q3plist').innerHTML = ''; $('mnplist').innerHTML = ''; $('rxplist').innerHTML = ''; $('mdplist').innerHTML = ''; $('foplist').innerHTML = ''; $('applist').innerHTML = ''; $('mcplist').innerHTML = ''; $('iaplist').innerHTML = ''; $('anplist').innerHTML = ''; $('tzplist').innerHTML = ''; $('filplist').innerHTML = ''; $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = ''; $('grplist').innerHTML = ''; $('hdplist').innerHTML = ''; $('lmplist').innerHTML = ''; $('crplist').innerHTML = ''; $('wplist').innerHTML = ''; $('sxplist').innerHTML = ''; $('dioplist').innerHTML = '';
+  const list = all(), favCards = [], lib = {}; $('favlist').innerHTML = ''; $('v3plist').innerHTML = ''; $('q3plist').innerHTML = ''; $('mnplist').innerHTML = ''; $('rxplist').innerHTML = ''; $('mdplist').innerHTML = ''; $('foplist').innerHTML = ''; $('applist').innerHTML = ''; $('mcplist').innerHTML = ''; $('euplist').innerHTML = ''; $('iaplist').innerHTML = ''; $('anplist').innerHTML = ''; $('tzplist').innerHTML = ''; $('filplist').innerHTML = ''; $('plist').innerHTML = ''; $('mplist').innerHTML = ''; $('vplist').innerHTML = ''; $('m2plist').innerHTML = ''; $('bplist').innerHTML = ''; $('fplist').innerHTML = ''; $('splist').innerHTML = ''; $('cfplist').innerHTML = ''; $('mzplist').innerHTML = ''; $('phplist').innerHTML = ''; $('faplist').innerHTML = ''; $('grplist').innerHTML = ''; $('hdplist').innerHTML = ''; $('lmplist').innerHTML = ''; $('crplist').innerHTML = ''; $('wplist').innerHTML = ''; $('sxplist').innerHTML = ''; $('dioplist').innerHTML = '';
   list.forEach((p, i) => {
     if (p.oculto) return;   // variante de otro preset: se elige en su fila «Variante»
     const b = document.createElement('button'); b.className = 'tcard' + (i === curIdx || (cur.grupo && p.grupo === cur.grupo) ? ' on' : ''); b.setAttribute('aria-label', p.name);
     const th = thumbOf(p);
     if (th) { const im = document.createElement('img'); im.src = th; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.onerror = () => im.remove(); b.appendChild(im); }
     else { const s = document.createElement('div'); s.className = 'tsw'; p.palette.forEach(c => { const x = document.createElement('b'); x.style.background = c; s.appendChild(x); }); b.appendChild(s); }
-    const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas|Vector 3D|Partículas3|Manos|Rayos X|Motion Detect|IA|Anémonas|Trazos|Multicámara|Apariciones|Foto 3D|Filamentos) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
+    const n = document.createElement('span'); n.textContent = p.name.replace(/^(Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas|Vector 3D|Partículas3|Manos|Rayos X|Motion Detect|Esculturas|IA|Anémonas|Trazos|Multicámara|Apariciones|Foto 3D|Filamentos) · /, '') + (p.factory ? '' : ' ★'); b.appendChild(n);
     if (isFav(p.name)) b.classList.add('isfav');
     b.onclick = () => selectPreset(i);
     if (isFav(p.name)) { const f = b.cloneNode(true); f.onclick = () => selectPreset(i); favCards[favs.indexOf(p.name)] = f; }
@@ -345,12 +346,12 @@ function moshPon(k) { cur[k] = (cur[k] || 0) > 0.004 ? 0 : Math.max(0.15, moshUl
 // Miniaturas grandes y fijas en 3 columnas; arriba, chips: Recientes, Favoritos y cada familia. Un toque cambia el preset de la capa que
 // se está editando; mantener el dedo añade ese preset como capa nueva encima. Familias tal como las ve el usuario (famUI): los
 // esqueletos y juegos van en «Fiesta», Rostro 3D y Manos dentro de Cara 3D, Vector 3D dentro de Vectors.
-const FAM_ICO = { Recientes: 'fRecientes', Favoritos: 'fFavoritos', 'Nube 3D': 'fNube', Mesa: 'fMesa', 'Mesa 2': 'fMesa2', Vectors: 'fVectors', 'Motion Detect': 'fMotion', 'Foto 3D': 'fFoto', 'Apariciones': 'fApar', 'Multicámara': 'fMulti', 'IA': 'fIa', 'Anémonas': 'fAn', 'Trazos': 'fTz', Cuerpo: 'fCuerpo', 'Flor 3D': 'fFlor',
+const FAM_ICO = { Recientes: 'fRecientes', Favoritos: 'fFavoritos', 'Nube 3D': 'fNube', Mesa: 'fMesa', 'Mesa 2': 'fMesa2', Vectors: 'fVectors', 'Motion Detect': 'fMotion', 'Foto 3D': 'fFoto', 'Apariciones': 'fApar', 'Multicámara': 'fMulti', 'Esculturas': 'fEu', 'IA': 'fIa', 'Anémonas': 'fAn', 'Trazos': 'fTz', Cuerpo: 'fCuerpo', 'Flor 3D': 'fFlor',
   Estratos: 'fEstratos', 'Long Movie': 'long', 'Cara 3D': 'head', Fiesta: 'fFiesta', Crecer: 'fCrecer', 'Física': 'fFisica', 'Mosaico LED': 'fMosaico', 'Flujo de color': 'fFlujo',
   Circuito: 'fCircuito', Create: 'fCreate', Mundos: 'fMundos', Espectro: 'fEspectro', Sintetizador: 'fSinte', 'Partículas 3D': 'fP3D', 'Partículas3': 'fQ3', Filamentos: 'fFil', Lugares: 'fLugares' };
 const FAMS_UI = FAMS.flatMap(f => f === 'Cara 3D' ? ['Cara 3D', 'Fiesta'] : f === 'Rostro 3D' || f === 'Manos' || f === 'Rayos X' || f === 'Vector 3D' ? [] : [f]);
 function famUI(p) { if (isSkel(p)) return 'Fiesta'; const f = famOf(p); return f === 'Rostro 3D' || f === 'Manos' || f === 'Rayos X' ? 'Cara 3D' : f === 'Vector 3D' ? 'Vectors' : f; }
-const shortName = p => p.name.replace(/^(Nube|Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas|Vector 3D|Partículas3|Manos|Rayos X|Motion Detect|IA|Anémonas|Trazos|Multicámara|Apariciones|Foto 3D|Filamentos|Lugares) · /, '') + (p.factory ? '' : ' ★');
+const shortName = p => p.name.replace(/^(Nube|Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas|Vector 3D|Partículas3|Manos|Rayos X|Motion Detect|Esculturas|IA|Anémonas|Trazos|Multicámara|Apariciones|Foto 3D|Filamentos|Lugares) · /, '') + (p.factory ? '' : ' ★');
 let recientes = store.get('recientes', []), dropFam = null, dropMode = null;
 function notaReciente(name) { recientes = [name, ...recientes.filter(n => n !== name)].slice(0, 12); store.set('recientes', recientes); }
 function dropGroups() { const list = all(), G = new Map();
@@ -1217,7 +1218,7 @@ function syncKnobs() {
 let skT = 0; function syncSoon(ms = 120) { clearTimeout(skT); skT = setTimeout(() => { try { syncKnobs(); } catch (e) { console.warn('Mandos', e); } }, ms); }
 $('sheet').addEventListener('pointerup', () => syncSoon()); $('sheet').addEventListener('click', () => syncSoon()); $('sheet').addEventListener('change', () => syncSoon());
 // ---------- Manos en directo ----------
-buildKnobs('mnknobs', MN_PARAMS); buildKnobs('rxknobs', RX_PARAMS); buildKnobs('mdknobs', MD_PARAMS); buildKnobs('foknobs', FO_PARAMS.filter(q => q.k !== 'foMode' && q.k !== 'foSrc')); opBtns('fomodes', 'foMode', FO_PARAMS.find(q => q.k === 'foMode').opts); buildKnobs('tzknobs', TZ_PARAMS.filter(q => !q.opts)); opBtns('tztraz', 'tzTrazado', TZ_PARAMS.find(q => q.k === 'tzTrazado').opts); opBtns('tzpals', 'tzPal', TZ_PARAMS.find(q => q.k === 'tzPal').opts); buildKnobs('anknobs', AN_PARAMS.filter(q => !q.opts)); opBtns('anpals', 'anPal', AN_PARAMS.find(q => q.k === 'anPal').opts); buildKnobs('iaknobs', IA_PARAMS.filter(q => !q.opts)); opBtns('iapals', 'iaPal', IA_PARAMS.find(q => q.k === 'iaPal').opts); opBtns('iatejs', 'iaTej', IA_PARAMS.find(q => q.k === 'iaTej').opts); buildKnobs('mcknobs', MC_PARAMS.filter(q => !q.opts)); for (const [id, k] of [['mcdirs', 'mcDir'], ['mcviss', 'mcVis'], ['mcpasos', 'mcPaso'], ['mcquiens', 'mcQuien']]) opBtns(id, k, MC_PARAMS.find(q => q.k === k).opts); buildKnobs('apknobs', AP_PARAMS.filter(q => q.k !== 'apSrc' && q.k !== 'apPal')); opBtns('appals', 'apPal', AP_PARAMS.find(q => q.k === 'apPal').opts); opBtns('apsrcs', 'apSrc', AP_PARAMS.find(q => q.k === 'apSrc').opts); opBtns('fosrcs', 'foSrc', FO_PARAMS.find(q => q.k === 'foSrc').opts);
+buildKnobs('mnknobs', MN_PARAMS); buildKnobs('rxknobs', RX_PARAMS); buildKnobs('mdknobs', MD_PARAMS); buildKnobs('foknobs', FO_PARAMS.filter(q => q.k !== 'foMode' && q.k !== 'foSrc')); opBtns('fomodes', 'foMode', FO_PARAMS.find(q => q.k === 'foMode').opts); buildKnobs('tzknobs', TZ_PARAMS.filter(q => !q.opts)); opBtns('tztraz', 'tzTrazado', TZ_PARAMS.find(q => q.k === 'tzTrazado').opts); opBtns('tzpals', 'tzPal', TZ_PARAMS.find(q => q.k === 'tzPal').opts); buildKnobs('anknobs', AN_PARAMS.filter(q => !q.opts)); opBtns('anpals', 'anPal', AN_PARAMS.find(q => q.k === 'anPal').opts); buildKnobs('iaknobs', IA_PARAMS.filter(q => !q.opts)); opBtns('iapals', 'iaPal', IA_PARAMS.find(q => q.k === 'iaPal').opts); opBtns('iatejs', 'iaTej', IA_PARAMS.find(q => q.k === 'iaTej').opts); buildKnobs('euknobs', EU_PARAMS.filter(q => !q.opts)); opBtns('eufigs', 'euFig', EU_PARAMS.find(q => q.k === 'euFig').opts); opBtns('eucuer', 'euCuerpo', EU_PARAMS.find(q => q.k === 'euCuerpo').opts); opBtns('eugran', 'euGrano', EU_PARAMS.find(q => q.k === 'euGrano').opts); opBtns('eupals', 'euPal', EU_PARAMS.find(q => q.k === 'euPal').opts); opBtns('euluz', 'euLuz', EU_PARAMS.find(q => q.k === 'euLuz').opts); opBtns('euurn', 'euUrna', EU_PARAMS.find(q => q.k === 'euUrna').opts); buildKnobs('mcknobs', MC_PARAMS.filter(q => !q.opts)); for (const [id, k] of [['mcdirs', 'mcDir'], ['mcviss', 'mcVis'], ['mcpasos', 'mcPaso'], ['mcquiens', 'mcQuien']]) opBtns(id, k, MC_PARAMS.find(q => q.k === k).opts); buildKnobs('apknobs', AP_PARAMS.filter(q => q.k !== 'apSrc' && q.k !== 'apPal')); opBtns('appals', 'apPal', AP_PARAMS.find(q => q.k === 'apPal').opts); opBtns('apsrcs', 'apSrc', AP_PARAMS.find(q => q.k === 'apSrc').opts); opBtns('fosrcs', 'foSrc', FO_PARAMS.find(q => q.k === 'foSrc').opts);
 function markRx() { if (!isRx(cur)) return; const r = (RM || R) && (RM || R).rx; $('rxstatus').textContent = r ? r.status() : 'Cargando…'; }
 setInterval(() => { if (isRx(cur) && !$('sheet').classList.contains('closed')) markRx(); }, 1000);
 MN_STYLES.forEach((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.dataset.v = i; b.onclick = () => { cur.mnStyle = i; markMn(); dirty(); }; $('mnstyles').appendChild(b); });
@@ -1405,7 +1406,7 @@ function applyTriggers(P, dt, src) {
 const dir = { oi: new Oido(), d: new Director(), on: false, reloj: 0, cfg: Object.assign({ cambia: true, cual: 'auto', fuerza: 1, compases: 32 }, store.get('director', {})), sig: null, prep: 0, foto: null, tr: null, toque: -1e9, malos: new Set(), hist: [], hT: 0, uiT: 0, sucia: false };
 const dirSave = () => store.set('director', dir.cfg);
 // el parámetro que hace de «cantidad» en cada efecto y cuánto queda de él en la calma más vacía
-const DIR_DENS = { techo: ['ttDens', 0.3], fil: ['flPens', 0.4], rings: ['rgWhite', 0.3], mosaic: ['mzSpark', 0.25], cflow: ['cfSpark', 0.25], dio: ['dioParty', 0.2], world: ['wActivity', 0.4] };
+const DIR_DENS = { escu: ['euHumo', 0.35], techo: ['ttDens', 0.3], fil: ['flPens', 0.4], rings: ['rgWhite', 0.3], mosaic: ['mzSpark', 0.25], cflow: ['cfSpark', 0.25], dio: ['dioParty', 0.2], world: ['wActivity', 0.4] };
 // Dope! por bandas: cada banda se compara con su propia media (así se nota igual con música baja o alta) y mueve algo distinto de la imagen.
 // Graves = golpe de exposición, contraste, brillo difuso y un acercamiento corto; medios = color (saturación y un giro de tono pequeño);
 // agudos = aberración cromática y grano que chispea. Cuánto, según la parte de la canción (poco en calma, mucho en estallido) y la fuerza.
@@ -1481,11 +1482,11 @@ function famParams(p = cur) { return famAll(p).filter(q => !MOD_SKIP.has(q.k) &&
 const MESA_K = new Set(MESA_PARAMS.map(q => q.k)); activosDef(DEFAULTS);
 function famAll(p = cur) { const f = famOf(p); let L = { 'Nube 3D': CLOUD_PARAMS, 'Mesa': MESA_PARAMS, 'Mesa 2': MESA2_PARAMS, 'Vectors': VEC_PARAMS, 'Cuerpo': BODY_PARAMS, 'Flor 3D': FLOWER_PARAMS,
     'Estratos': STRATA_PARAMS, 'Long Movie': LONG_PARAMS, 'Cara 3D': HEAD_PARAMS, 'Crecer': GROW_PARAMS, 'Rostro 3D': FACE_PARAMS, 'Física': PHYS_PARAMS.filter(q => !q.m || q.m === (p.phMode || 'memb')),
-    'Mosaico LED': MOSAIC_PARAMS, 'Flujo de color': CFLOW_PARAMS, 'Circuito': CIRC_PARAMS, 'Mundos': WORLD_PARAMS, 'Create': CREATE_PARAMS.concat(WORLD_PARAMS), 'Espectro': SPECTRO_PARAMS, 'Sintetizador': SYN_PARAMS, 'Partículas 3D': P3D_PARAMS, 'Lugares': DIO_PARAMS, 'Vector 3D': V3_PARAMS, 'Partículas3': Q3_PARAMS, 'Manos': MN_PARAMS, 'Rayos X': RX_PARAMS, 'Motion Detect': MD_PARAMS, 'Foto 3D': FO_PARAMS, 'Apariciones': AP_PARAMS, 'Multicámara': MC_PARAMS, 'IA': IA_PARAMS, 'Anémonas': AN_PARAMS, 'Trazos': TZ_PARAMS, 'Filamentos': FL_PARAMS }[f] || PARAMS; if (isSkel(p)) L = SKEL_PARAMS; if (isTec(p)) L = TT_PARAMS; if (p.view === 'rings') L = RING_PARAMS.concat(MESA_PARAMS); if (p.view === 'head' && p.hdFx === 'mesh') L = MESH_PARAMS.concat(L); if (p.view === 'head' && p.hdFx === 'coche') L = RIDE_PARAMS;
+    'Mosaico LED': MOSAIC_PARAMS, 'Flujo de color': CFLOW_PARAMS, 'Circuito': CIRC_PARAMS, 'Mundos': WORLD_PARAMS, 'Create': CREATE_PARAMS.concat(WORLD_PARAMS), 'Espectro': SPECTRO_PARAMS, 'Sintetizador': SYN_PARAMS, 'Partículas 3D': P3D_PARAMS, 'Lugares': DIO_PARAMS, 'Vector 3D': V3_PARAMS, 'Partículas3': Q3_PARAMS, 'Manos': MN_PARAMS, 'Rayos X': RX_PARAMS, 'Motion Detect': MD_PARAMS, 'Foto 3D': FO_PARAMS, 'Apariciones': AP_PARAMS, 'Multicámara': MC_PARAMS, 'Esculturas': EU_PARAMS, 'IA': IA_PARAMS, 'Anémonas': AN_PARAMS, 'Trazos': TZ_PARAMS, 'Filamentos': FL_PARAMS }[f] || PARAMS; if (isSkel(p)) L = SKEL_PARAMS; if (isTec(p)) L = TT_PARAMS; if (p.view === 'rings') L = RING_PARAMS.concat(MESA_PARAMS); if (p.view === 'head' && p.hdFx === 'mesh') L = MESH_PARAMS.concat(L); if (p.view === 'head' && p.hdFx === 'coche') L = RIDE_PARAMS;
   if (p.view === 'long') L = L.filter(q => !q.fx || q.fx.includes(Math.round(p.lmFx || 0)));
   if (p.view === 'v3d') L = L.filter(q => !q.st || q.st.includes(Math.round(p.v3Style || 0)));
   return L.filter(q => q && q.min != null && q.max != null); }
-for (const L of [MOSH_PARAMS, Q3_PARAMS, AP_PARAMS, MC_PARAMS, IA_PARAMS, AN_PARAMS, TZ_PARAMS, FO_PARAMS, MD_PARAMS, RX_PARAMS, MN_PARAMS, TT_PARAMS, FL_PARAMS, V3_PARAMS, MESH_PARAMS, RING_PARAMS, DIO_PARAMS, PARAMS, CLOUD_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, LONG_PARAMS, HEAD_PARAMS, GROW_PARAMS, FACE_PARAMS, PHYS_PARAMS, MOSAIC_PARAMS, CFLOW_PARAMS, CIRC_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, P3D_PARAMS, SKEL_PARAMS])
+for (const L of [MOSH_PARAMS, Q3_PARAMS, AP_PARAMS, MC_PARAMS, EU_PARAMS, IA_PARAMS, AN_PARAMS, TZ_PARAMS, FO_PARAMS, MD_PARAMS, RX_PARAMS, MN_PARAMS, TT_PARAMS, FL_PARAMS, V3_PARAMS, MESH_PARAMS, RING_PARAMS, DIO_PARAMS, PARAMS, CLOUD_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, LONG_PARAMS, HEAD_PARAMS, GROW_PARAMS, FACE_PARAMS, PHYS_PARAMS, MOSAIC_PARAMS, CFLOW_PARAMS, CIRC_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, P3D_PARAMS, SKEL_PARAMS])
   for (const q of L || []) if (q && q.min != null && q.max != null && !MOD_INFO.has(q.k)) MOD_INFO.set(q.k, { r: (q.max - q.min) * 0.5, min: q.min, max: q.max, d: q.d, l: q.l });
 function modTargets() { const own = famParams(), ownK = new Set(own.map(q => q.k));
   const img = MOD_IMG.filter(k => !ownK.has(k)).map(k => { const T = TARGETS.find(t => t.k === k); const I = MOD_INFO.get(k); return { k, l: (T || I || { l: k }).l }; });
@@ -1538,7 +1539,7 @@ const sheetBody = document.querySelector('#sheet .body');
 for (const id of ['p-params', 'p-layers', 'p-source', 'p-audio']) sheetBody.appendChild($(id));
 $('p-presets').after($('p-projects'));
 // filas de botones excluyentes → desplegable (o conmutador si son 2-3 opciones cortas); las paletas, solo con sus tiras de color
-const DDL = { iapals: 'Colores', iatejs: 'Tejido', anpals: 'Colores', tztraz: 'Trazado', tzpals: 'Colores', mcdirs: 'Quién pincha', mcviss: 'Reparto', mcpasos: 'Paso', mcquiens: 'Qué cámara elige', appals: 'Colores', apsrcs: 'Sujeto', fomodes: 'Qué se ve', fosrcs: 'De dónde salen', q3syss: 'Sistema', q3pals: 'Paleta', mnstyles: 'Manos', filkinds: 'Materia', filviews: 'Forma', filpals: 'Paleta', v3srcs: 'Modelo', v3styles: 'Partículas', v3looks: 'Aspecto', v3dirs: 'Líneas', v3pals: 'Paleta', skstyles: 'Estilo', skbgs: 'Fondo', skaccs: 'Accesorios', skmodes: 'Juego', skauras: 'Auras', skcools: 'Movimiento chulo', p3modes: 'Modo', p3renders: 'Render', p3cby: 'Color según', p3pals: 'Paleta', p3shapes: 'Figura', views: 'Vista', pals: 'Paleta', blends: 'Mezcla', m2src: 'Fuente B', m2mode: 'Mezcla', m2wipe: 'Cortinilla', wmode: 'Retardo', wmirror: 'Espejo',
+const DDL = { eufigs: 'Figura', eucuer: 'Por dentro', eugran: 'Granos', eupals: 'Color', euluz: 'Luz', euurn: 'Urna', iapals: 'Colores', iatejs: 'Tejido', anpals: 'Colores', tztraz: 'Trazado', tzpals: 'Colores', mcdirs: 'Quién pincha', mcviss: 'Reparto', mcpasos: 'Paso', mcquiens: 'Qué cámara elige', appals: 'Colores', apsrcs: 'Sujeto', fomodes: 'Qué se ve', fosrcs: 'De dónde salen', q3syss: 'Sistema', q3pals: 'Paleta', mnstyles: 'Manos', filkinds: 'Materia', filviews: 'Forma', filpals: 'Paleta', v3srcs: 'Modelo', v3styles: 'Partículas', v3looks: 'Aspecto', v3dirs: 'Líneas', v3pals: 'Paleta', skstyles: 'Estilo', skbgs: 'Fondo', skaccs: 'Accesorios', skmodes: 'Juego', skauras: 'Auras', skcools: 'Movimiento chulo', p3modes: 'Modo', p3renders: 'Render', p3cby: 'Color según', p3pals: 'Paleta', p3shapes: 'Figura', views: 'Vista', pals: 'Paleta', blends: 'Mezcla', m2src: 'Fuente B', m2mode: 'Mezcla', m2wipe: 'Cortinilla', wmode: 'Retardo', wmirror: 'Espejo',
   nTape: 'Cinta', nLines: 'Líneas', lmorder: 'Orden', lmpals: 'Guion', lmfxs: 'Acabado', lmengs: 'Motor 3D', fxsrc: 'Cara', hdeng: 'Motor', hdmodes: 'Acabado', hdpals: 'Colores', grpats: 'Patrón',
   grpals: 'Paleta', grsrc: 'Fuente', grcam: 'Cámara', famode: 'Captura', faloop: 'Bucle', fadir: 'Líneas', fapals: 'Color', phmodes: 'Motor', mzpals: 'Paleta',
   cfpals: 'Paleta', cstyles: 'Estilo', ccstyles: 'Personajes', sxpals: 'Paleta', sxmodes: 'Color', sypals: 'Paleta', crpals: 'Paleta', crmodes: 'Trazo',
@@ -1685,16 +1686,16 @@ let idleT; function poke() { document.body.classList.remove('hidden'); clearTime
 
 // ---------- gestos táctiles sobre la imagen ----------
 const ALLP = {};
-for (const L of [MOSH_PARAMS, Q3_PARAMS, AP_PARAMS, MC_PARAMS, IA_PARAMS, AN_PARAMS, TZ_PARAMS, FO_PARAMS, MD_PARAMS, RX_PARAMS, MN_PARAMS, TT_PARAMS, FL_PARAMS, V3_PARAMS, MESH_PARAMS, RING_PARAMS, DIO_PARAMS, P3D_PARAMS, SKEL_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, CIRC_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
+for (const L of [MOSH_PARAMS, Q3_PARAMS, AP_PARAMS, MC_PARAMS, EU_PARAMS, IA_PARAMS, AN_PARAMS, TZ_PARAMS, FO_PARAMS, MD_PARAMS, RX_PARAMS, MN_PARAMS, TT_PARAMS, FL_PARAMS, V3_PARAMS, MESH_PARAMS, RING_PARAMS, DIO_PARAMS, P3D_PARAMS, SKEL_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, CIRC_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
   for (const p of L) if (!ALLP[p.k]) ALLP[p.k] = { ...p, d: p.d ?? DEFAULTS[p.k] };
 ALLP.tbar = { k: 'tbar', l: 'T-BAR', min: 0, max: 1, d: 1 }; ALLP.m2t = { k: 'm2t', l: 'T-BAR', min: 0, max: 1, d: 0 };
-let gestOn = store.get('gestures', true);
+let gestOn = store.get('gestos3', true);   // clave nueva (22-dic-2026): vuelve a estar encendido para todos
 const gs = { slot: null, base: 0, seekT: 0 };
 const vidMode = () => lm.player && lm.M && (cur.view === 'long' || lm.src) ? 'montage' : srcKind === 'file' && !image && video.src && !lm.src ? 'file' : null;
 // Motion Detect: la pestaña y el motor (motion-ui.js y motion.js)
 var md = montaMotion({ $, store, slug, toast, cur: () => cur, dirty, info: k => ALLP[k], mandos: () => modTargets(), curSpec: () => curSpec(), hay: () => hasSource, src: () => (typeof mcui !== 'undefined' && mcui && mcui.srcMD()) || (hasSource ? (image || video) : null), camara: () => startCamera(camFacing || 'environment'), dope: () => dirPulsa(),
   presets: () => all().filter(isMd).map(p => p.name), elige: n => selectPreset(all().findIndex(p => p.name === n)), salta: d => { const f = famOf(cur), L = all(), n = L.length; let i = curIdx; do i = (i + d + n) % n; while (famOf(L[i]) !== f && i !== curIdx); selectPreset(i); },
-  vistas: () => typeof layers === 'undefined' || !layers ? [cur.view] : [cur.view, ...layers.filter(L => L.visible !== false && !L.removed).map(L => L.kind === 'main' ? mainCur().view : L.ctx && L.ctx.cur && L.ctx.cur.view)], visible: () => curSec === 'md' && !$('sheet').classList.contains('closed'), aviso: (a, b) => ghud(a || 'Gesto', b || '') });
+  vistas: () => { const w = p => p && (p.view === 'escu' && (Math.round(p.euFig || 0) === 1 || p.euManos > 0.01) ? 'apar' : p.view); return typeof layers === 'undefined' || !layers ? [w(cur)] : [w(cur), ...layers.filter(L => L.visible !== false && !L.removed).map(L => L.kind === 'main' ? w(mainCur()) : L.ctx && w(L.ctx.cur))]; }, visible: () => curSec === 'md' && !$('sheet').classList.contains('closed'), aviso: (a, b) => ghud(a || 'Gesto', b || '') });
 const GEN_G = new Set(['contrast', 'saturation', 'bloom', 'kaleido', 'barreV', 'black', 'hue', 'crLo']);   // valen en cualquier familia
 const specOf = p => { const L = new Set(famAll(p).map(q => q.k)); return gestureSpec(isSkel(p) ? 'Esqueletos' : famOf(p), p, p === cur ? vidMode() : null, k => !!ALLP[k] && (L.has(k) || GEN_G.has(k)) && activa(k, p, MESA_K)); };
 let specC = null; const curSpec = () => { const t = performance.now(), v = vidMode(); if (!specC || specC.p !== cur || specC.v !== v || t - specC.t > 400) specC = { p: cur, v, t, s: specOf(cur) }; return specC.s; };
@@ -1706,7 +1707,7 @@ function syncParam(k) {
 }
 let hudT;
 function ghud(label, value, f) {
-  if (gs.snap) return;   // el menú de deslizar enseña su propio recuadro
+  if (gs.menu) return;   // el menú de deslizar enseña su propio recuadro
   const h = $('ghud'); h.querySelector('b').textContent = label; h.querySelector('i').textContent = value;
   const s = h.querySelector('span'); s.style.visibility = f == null ? 'hidden' : ''; if (f != null) s.firstElementChild.style.left = (Math.max(0, Math.min(1, f)) * 100) + '%';
   h.classList.add('on'); clearTimeout(hudT); if (!gs.live) hudT = setTimeout(() => h.classList.remove('on'), 900);   // visible mientras dura el gesto
@@ -1744,20 +1745,21 @@ function resetGestures() {
 // leyenda: qué hace cada gesto en el preset abierto (panel y al mantener pulsado)
 function gestRows() {
   const sp = curSpec(), N = GESTURE_NAMES, lab = s => s.act === 'scrub' ? 'Rebobinar / avanzar' : ALLP[s.k]?.l || s.k;
-  let rows = ['xy1', 'v1', 'h1', 'v2', 'h2', 'v3', 'r2', 'p2', 'p3', 'r3'].filter(g => sp[g]).map(g => [N[g], sp[g].act === 'mix' ? 'Mezclador de las 4 esquinas (A·B·C·D)' : sp[g].act === 'p3' ? 'Atraer o repeler las partículas' : sp[g].act === 'cam' ? 'Girar la cámara' : lab(sp[g])]);
-  if (typeof snapOn !== 'undefined' && snapOn) { const sel = snapList().find(q => q.k === snapSel[snapFam()]), free = rows.find(r => r[0] === N.xy1);
-    rows = [['1 dedo ↕', 'Menú: elegir el ajuste'], ['1 dedo ↔', 'Cambiar ' + (sel ? '«' + sel.l + '»' : 'el ajuste elegido')]].concat(free ? [['Mantener y arrastrar', free[1]]] : [], rows.filter(r => r[0] !== N.xy1 && r[0] !== N.v1 && r[0] !== N.h1)); }
-  if (typeof ltOn !== 'undefined' && ltOn && ltList().length >= 2) rows.unshift(['Tocar una capa', 'Elegirla · arrastrar: moverla · dos dedos: girarla y cambiar su tamaño'], ['Capa elegida', 'Arriba y abajo en el fondo: opacidad · doble toque: a su sitio · mantener: modo de fusión · tocar el fondo: soltarla']);
-  rows.push([N.t2, sp.t2 === 'play' ? 'Reproducir / pausa' : 'Volver a los valores del preset'], [N.t1, 'Mostrar u ocultar los controles']);
+  const rows = [['Un toque', 'Abre el menú de ajustes; otro toque lo cierra'], ['1 dedo ↕', 'Elegir el ajuste'], ['1 dedo ↔', 'Cambiar su valor']];
+  if (sp.xy1) rows.push(['Mantener 1 s y mover', sp.xy1.act === 'mix' ? 'Mezclador de las 4 esquinas (A·B·C·D)' : sp.xy1.act === 'p3' ? 'Atraer o repeler las partículas' : 'Girar el elemento 3D']);
+  if (ltOn) rows.push(['Mantener 3 s', 'Menú de la capa: mover, girar, tamaño, opacidad, fusión y eliminar']);
+  rows.push(['Dos toques', 'Mostrar u ocultar los botones']);
+  for (const g of ['v2', 'h2', 'v3', 'r2', 'p2', 'p3', 'r3']) if (sp[g]) rows.push([N[g], lab(sp[g])]);
+  rows.push([N.t2, sp.t2 === 'play' ? 'Reproducir / pausa' : 'Volver a los valores del preset']);
   return rows;
 }
 function renderGestList() {
   const html = gestRows().map(([g, l]) => `<div><b>${g}</b><span>${l}</span></div>`).join('');
-  $('gestlist').innerHTML = html; $('glegend').innerHTML = `<h4>${cur.name}</h4>` + html; $('gestchk').checked = gestOn;
+  $('gestlist').innerHTML = html; $('gestchk').checked = gestOn;
 }
 window.__dir = dir; window.__R = () => R; window.__g = { ff: cv => fullFace(cv), cur: () => cur, spec: () => curSpec(), specs: () => all().map(p => { const s = specOf(p); return [p.name, isSkel(p) ? 'Esqueletos' : famOf(p), Object.fromEntries(Object.entries(s).map(([g, x]) => [g, typeof x === 'string' ? x : x.k || x.act]))]; }), sel: i => selectPreset(i), names: () => all().map(p => p.name), vid: () => ({ t: video.currentTime, paused: video.paused }), gest: () => gest, R: () => R,
   wAdd: async (kind, url) => { const b = await (await fetch(url)).blob(); await addWorldItem(kind, await fileCanvas(b)); return wItems.map(i => [i.type, i.sub || i.cat, i.name]); }, wItems: () => wItems };   // para las pruebas automáticas
-$('gestchk').onchange = () => { gestOn = $('gestchk').checked; store.set('gestures', gestOn); };
+$('gestchk').onchange = () => { gestOn = $('gestchk').checked; store.set('gestos3', gestOn); if (!gestOn) dz.cierra(); };
 // mezclador sobre la imagen: ligero mientras se arrastra (solo los valores), y al soltar se refresca el panel
 function padLive() { const { x, y } = syPad, w = [(1 - x) * (1 - y), x * (1 - y), (1 - x) * y, x * y], top = w.indexOf(Math.max(...w));
   for (const q of SYN_PARAMS) cur[q.k] = q.step ? syCorners[top][q.k] : w.reduce((s, wi, i) => s + wi * syCorners[i][q.k], 0);
@@ -1765,121 +1767,79 @@ function padLive() { const { x, y } = syPad, w = [(1 - x) * (1 - y), x * (1 - y)
   cur.syMod = clone(syCorners[top].syMod); cur.syPal = ''; }
 function mixHud() { const { x, y } = syPad, w = [(1 - x) * (1 - y), x * (1 - y), (1 - x) * y, x * y];
   ghud('Mezclador', w.map((v, i) => 'ABCD'[i] + ' ' + Math.round(v * 100)).join(' · '), x); }
-let legT;
 var mandoToca = false;   // el toque viene del mando a distancia: no abre ni esconde los menús
 const gest = new Gestures(canvas, ev => {
-  if (ev.type === 'tap' && mandoToca && ev.n === 1 && !(isWorld(cur) && R && R.world) && !pfxHere()) { audio.golpe(); return; }
   if (ev.type === 'tap') {
     if (ev.n === 2) { const sp = curSpec(); if (sp.t2 === 'play') playPause(); else if (gestOn) resetGestures(); return; }
-    if (ev.n === 1 && isWorld(cur) && R && R.world && ev.x != null) { const r = canvas.getBoundingClientRect(), res = R.world.hit((ev.x - r.left) / r.width, (ev.y - r.top) / r.height);
-      if (res) { if (res.remove) removeWorldItem(res.remove.id); return; } }
-    if (ev.n !== 1 || (cur.view === 'cflow' && cur.cfFinger)) return;
-    // Pixel FX: con el panel escondido, tocar la pantalla lanza el efecto elegido donde está el dedo (arriba del todo, el panel)
-    if (pfxHere() && pfxCfg.tap && pfxCfg.on && document.body.classList.contains('hidden') && $('sheet').classList.contains('closed') && ev.x != null) { const r = canvas.getBoundingClientRect(), fy = (ev.y - r.top) / r.height;
-      if (fy > 0.12) { pfxFire(pfxCfg.pick, (ev.x - r.left) / r.width, fy); return; } }
-    if (mandoToca) return;
-    if (!$('sheet').classList.contains('closed')) $('sheet').classList.add('closed');
-    else if (document.body.classList.contains('hidden')) poke(); else document.body.classList.add('hidden');
-    return;
+    if (ev.n !== 1) return; const r = canvas.getBoundingClientRect(), fx = (ev.x - r.left) / r.width, fy = (ev.y - r.top) / r.height, oculto = document.body.classList.contains('hidden');
+    if (!dz.on && isWorld(cur) && R && R.world) { const res = R.world.hit(fx, fy); if (res) { if (res.remove) removeWorldItem(res.remove.id); return; } }
+    if (mandoToca) return;   // el mando tiene su propio menú
+    if (!$('sheet').classList.contains('closed')) { $('sheet').classList.add('closed'); return; }
+    if (!gestOn) { menusVe(); return; }
+    // dos toques seguidos: los botones de la app aparecen o se esconden. El primero abre el menú sin esperar, para que responda al momento
+    if (ev.t - (gs.tapT || 0) < 330) { gs.tapT = 0; dz.cierra(); menusVe(); return; } gs.tapT = ev.t;
+    if (dz.on) { dz.toca(ev.x, ev.y); return; }
+    if (oculto && fy < 0.09) { poke(); return; }   // con los botones escondidos, tocar donde estaban los trae de vuelta
+    // Pixel FX encendido y el panel escondido: el toque lanza el efecto donde está el dedo (el menú sale igual al deslizar)
+    if (oculto && pfxHere() && pfxCfg.tap && pfxCfg.on) { pfxFire(pfxCfg.pick, fx, fy); return; }
+    dz.abre(); return;
   }
-  // con capas que se pueden elegir manteniendo el dedo, la lista de gestos sale al soltar antes de los 2 s
-  if (ev.type === 'hold') { if (!gestOn || (R && R.world && R.world.drag)) return; gs.leg = LT.cand; if (LT.cand) return; renderGestList(); clearTimeout(legT); $('glegend').classList.add('on'); return; }
-  if (ev.type === 'holdend') { if (gs.leg && !LT.sel) { renderGestList(); clearTimeout(legT); $('glegend').classList.add('on'); legT = setTimeout(() => $('glegend').classList.remove('on'), 3200); return; } legT = setTimeout(() => $('glegend').classList.remove('on'), 1600); return; }
+  if (ev.type === 'hold') { if (gestOn && !(R && R.world && R.world.drag)) try { navigator.vibrate?.(10); } catch {} return; }
+  if (ev.type === 'holdend') return;
   if (ev.type === 'wheel') { if (!gestOn) return; const s = curSpec().p2; if (!s || !s.k) return; gs.base = gval(s.k); gApply(s, 'p2', ev.s); dirty(); return; }
   const g = ev.g;
   if (ev.type === 'start') gs.live = true;
   if (ev.type === 'end') { gs.live = false; clearTimeout(hudT); hudT = setTimeout(() => $('ghud').classList.remove('on'), 900); }
   if (!gestOn) return;
-  if (ev.type === 'start' && R && R.world && R.world.drag) { gs.slot = null; gs.snap = null; return; }   // arrastrando algo en un mundo
+  if (ev.type === 'start' && R && R.world && R.world.drag) { gs.slot = null; return; }   // arrastrando algo en un mundo
   if (ev.type === 'start') {
-    $('glegend').classList.remove('on'); gs.snap = null;
-    if (snapOn && (g === 'v1' || g === 'h1') && !(cur.view === 'cflow' && cur.cfFinger)) { gs.slot = null; snapStart(g); return; }   // menú de deslizar
+    if ((g === 'v1' || g === 'h1') && (dz.on || !(cur.view === 'cflow' && cur.cfFinger))) { gs.slot = null; dz.empieza(g === 'v1' ? 'v' : 'h'); return; }   // menú de deslizar
     const s = curSpec()[g]; gs.slot = s || null; if (!s) return;
     if ((g === 'v1' || g === 'h1') && cur.view === 'cflow' && cur.cfFinger) { gs.slot = null; return; }   // pintando con el dedo
     if (s.act === 'scrub') { const vm = vidMode(); gs.base = vm === 'montage' ? lm.player.lastTau : video.currentTime; scrub(0); return; }
     if (s.act === 'mix') { gs.base = { ...syPad }; mixHud(); return; }
-    if (s.act === 'cam') { gs.base = [gval(s.x), gval(s.y)]; return; }
+    if (s.act === 'cam') { dz.cierra(); gs.base = [s.x && gval(s.x), s.y && gval(s.y)]; if (s.p3) { const r = gest.el.getBoundingClientRect(); gs.p3 = [(gest.b.cx - r.left) / r.width, (gest.b.cy - r.top) / r.height]; Object.assign(p3T, { x: gs.p3[0], y: gs.p3[1], on: true }); } return; }
     if (s.act === 'p3') { const r = gest.el.getBoundingClientRect(); gs.base = { x: (gest.b.cx - r.left) / r.width, y: (gest.b.cy - r.top) / r.height }; Object.assign(p3T, gs.base, { on: true }); return; }
     if (s.k === 'fxScene' && cur.hdFx && R && R.head && R.head.fx) { cur.fxScene = R.head.fx.lastSP = R.head.fx.sc; }   // las escenas siguen desde la que se ve
     gs.base = gval(s.k); showParam(s.k); return;
   }
-  if (gs.snap) { snapMove(ev); return; }
+  if (dz.S) { dz.mueve(ev.dx, ev.dy); if (ev.type === 'end') dz.acaba(); return; }
   const s = gs.slot; if (!s) return;
   if (s.act === 'scrub') { scrub(ev.d, ev.type === 'end'); return; }
   if (s.act === 'p3') { if (ev.type === 'end') { gs.slot = null; p3T.on = false; return; } p3T.x = gs.base.x + ev.d[0]; p3T.y = gs.base.y + ev.d[1]; return; }
-  if (s.act === 'cam') { if (ev.type === 'end') { gs.slot = null; dirty(); return; } [s.x, s.y].forEach((k, i) => { const p = ALLP[k], n = p.max - p.min; let v = gs.base[i] + ev.d[i] * n * (i ? 0.7 : 0.55); if (!i && n >= 300) v = p.min + ((v - p.min) % n + n) % n; cur[k] = Math.max(p.min, Math.min(p.max, v)); syncParam(k); }); ghud('Girar la cámara', Math.round(cur[s.x]) + '° · ' + Math.round(cur[s.y]) + '°', (cur[s.x] - ALLP[s.x].min) / (ALLP[s.x].max - ALLP[s.x].min)); return; }
+  if (s.act === 'cam') { if (ev.type === 'end') { gs.slot = null; if (s.p3) p3T.on = false; dirty(); return; } if (s.p3) { p3T.x = gs.p3[0] + ev.d[0]; p3T.y = gs.p3[1] + ev.d[1]; }
+    [s.x, s.y].forEach((k, i) => { if (!k) return; const p = ALLP[k], n = p.max - p.min; let v = gs.base[i] + ev.d[i] * n * (i ? 0.7 : n >= 300 ? 0.75 : 0.9); if (!i && n >= 300) v = p.min + ((v - p.min) % n + n) % n; cur[k] = Math.max(p.min, Math.min(p.max, v)); syncParam(k); });
+    const k = s.x || s.y, q = ALLP[k], gr = v => q.max - q.min > 20 ? Math.round(v) + '°' : (+v).toFixed(2); ghud('Girar', [s.x, s.y].filter(Boolean).map(k => gr(cur[k])).join(' · '), (cur[k] - q.min) / (q.max - q.min)); return; }
   if (s.act === 'mix') { if (ev.type === 'end') { gs.slot = null; padMix(); return; } syPad = { x: Math.max(0, Math.min(1, gs.base.x + ev.d[0] * 1.3)), y: Math.max(0, Math.min(1, gs.base.y + ev.d[1] * 1.3)) }; padLive(); mixHud(); return; }
   gApply(s, g, ev.d);
   if (ev.type === 'end') { gs.slot = null; dirty(); }
 });
 gest.freeHold = () => gestOn && !!curSpec().xy1;   // el dedo libre del preset (mezclador, atraer partículas, girar la cámara) es «mantener y arrastrar»
 
-// ---------- menú de deslizar (como Snapseed) ----------
-// Un dedo arriba y abajo: junto al dedo aparece la columna con los ajustes del preset (los mismos del panel, solo los del motor 3D
-// elegido, y al final los de imagen) y se elige uno; a los lados: cambia el valor del elegido, con su nombre y valor arriba.
-// Se recuerda el último ajuste elegido en cada familia. Con los menús ocultos no sale nada en pantalla (los dedos siguen mandando).
-var snapOn = store.get('snapMenu2', false);   // desde el 21-dic-2026 apagado de serie: un dedo ↕ = cantidad y ↔ = velocidad
+// ---------- menú de deslizar (como Snapseed; deslizar.js, el mismo que usa el mando a distancia) ----------
+// Un toque en la imagen lo abre; dedo ↕ elige el ajuste y ↔ lo cambia. También se abre solo al deslizar. Se recuerda el último ajuste de cada familia.
 var snapSel = store.get('snapSel', {}) || {};
 const SNAP_IMG = ['barre', 'black', 'contrast', 'saturation', 'hue', 'temp', 'bloom', 'vignette', 'chroma'];
 const PIMG = Object.fromEntries(PARAMS.filter(q => SNAP_IMG.includes(q.k)).map(q => [q.k, q]));
-const SNAP_STEP = 30;   // alto de cada fila, igual que en el CSS
 const snapFam = () => isSkel(cur) ? 'Esqueletos' : famOf(cur);
-const snapEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 function snapList() {
   const out = [], seen = new Set(), sp = curSpec(), eng = isP3D(cur) ? (P3_ENGINES[Math.round(cur.p3Engine || 0)] || P3_ENGINES[0]).id : null;
   const add = q => { if (!q || seen.has(q.k)) return; seen.add(q.k); out.push(q); };
-  if (sp.h1 && sp.h1.act === 'scrub') add({ k: '@scrub', l: 'Rebobinar / avanzar' });
+  if (sp.h1 && sp.h1.act === 'scrub') add({ k: '@scrub', l: 'Rebobinar / avanzar', rel: true });
   for (const q of famParams()) if ((!q.eng || q.eng === eng) && (!q.sys || q.sys.includes(Math.round(cur.q3Sys || 0)))) add(q);
   for (const q of moshLista()) add(q);
   for (const k of SNAP_IMG) add(PIMG[k]);
   return out;
 }
-// El menú sale en un sitio fijo (el centro de la imagen) y ahí se queda: al mover el dedo arriba y abajo la lista se desliza
-// por debajo de la franja fija del centro, y el ajuste que queda en la franja es el elegido; a los lados, el panel del ajuste
-// muestra cómo sube o baja su valor.
-// Fluidez: la lista se crea una vez al empezar y después solo se mueven capas con transform, una vez por fotograma. Si los visuales
-// van a 30 fps, el navegador interpola el tramo entre dos posiciones en su hilo de composición, al refresco de la pantalla.
-const snapV = q => { if (q.k[0] === '@') return '↔'; return kfmt(ALLP[q.k] || q, gval(q.k)); };
-function snapStart(g) {
-  const L = snapList(); if (!L.length) return;
-  let i = L.findIndex(q => q.k === snapSel[snapFam()]); if (i < 0) i = 0;
-  const q = L[i]; clearTimeout(snapHideT); clearTimeout(hudT); $('ghud').classList.remove('on');
-  if (g === 'h1' && q.k === '@scrub') { $('snap').className = ''; gs.slot = { act: 'scrub' }; const vm = vidMode(); gs.base = vm === 'montage' ? lm.player.lastTau : video.currentTime; scrub(0); return; }
-  const S = gs.snap = { g, L, i0: i, i, selF: i, d: 0, t: performance.now(), E: snapDom() };
-  if (g === 'v1') { S.E.list.innerHTML = L.map(x => `<div class="it"><span>${snapEsc(x.l)}</span><em>${snapEsc(snapV(x))}</em></div>`).join(''); S.rows = S.E.list.children; S.rows[i].classList.add('sel'); }
-  else { S.slot = { k: q.k }; gs.base = gval(q.k); S.E.name.textContent = q.l; }
-  snapDraw(S, 0); $('snap').className = 'on m' + g;
-}
-let snapHideT = 0, snapE = null;
-function snapDom() {
-  if (snapE) return snapE; const el = $('snap');
-  el.innerHTML = '<div class="panel"><div class="band"></div><div class="list"></div></div><div class="val"><div class="vrow"><span></span><b></b></div><div class="vtrack"><i class="vfill"></i></div></div>';
-  return snapE = { list: el.querySelector('.list'), name: el.querySelector('.vrow span'), num: el.querySelector('.vrow b'), fill: el.querySelector('.vfill') };
-}
-// ms: lo que tarda en llegar a la posición nueva (el hueco entre fotogramas cuando los visuales van lentos)
-function snapDraw(S, ms, ease = 'linear') {
-  const E = S.E, tr = ms ? `transform ${Math.round(ms)}ms ${ease}` : 'none';
-  if (S.g === 'v1') {
-    const i = Math.round(S.selF); if (i !== S.i) { S.rows[S.i].classList.remove('sel'); S.rows[i].classList.add('sel'); S.i = i; try { navigator.vibrate && navigator.vibrate(4); } catch {} }
-    E.list.style.transition = tr; E.list.style.transform = `translate3d(0,${(-S.selF * SNAP_STEP).toFixed(2)}px,0)`; return;
-  }
-  // el valor: la barra crece desde el cero si el ajuste va de negativo a positivo
-  const q = S.L[S.i], p = ALLP[q.k] || q, v = gval(q.k), mn = p.min ?? 0, sp = ((p.max ?? 1) - mn) || 1, f = Math.max(0, Math.min(1, (v - mn) / sp)), z = mn < 0 && p.max > 0 ? -mn / sp : 0;
-  const tx = snapV(q); if (tx !== S.tx) E.num.textContent = S.tx = tx;
-  E.fill.style.transition = tr; E.fill.style.transform = `translateX(${(Math.min(f, z) * 100).toFixed(2)}%) scaleX(${Math.max(0.004, Math.abs(f - z)).toFixed(4)})`;
-}
-function snapFrame(S) {
-  S.raf = 0; const now = performance.now(), gap = now - S.t; S.t = now;
-  if (S.g === 'v1') S.selF = Math.max(0, Math.min(S.L.length - 1, S.i0 + S.d * gest.size()[1] / SNAP_STEP)); else gApply(S.slot, 'h1', S.d);
-  snapDraw(S, gap > 20 ? Math.min(gap, 50) : 0);
-}
-function snapMove(ev) {
-  const S = gs.snap; S.d = ev.d;
-  if (ev.type !== 'end') { if (!S.raf) S.raf = requestAnimationFrame(() => snapFrame(S)); return; }
-  if (S.raf) cancelAnimationFrame(S.raf); snapFrame(S);
-  if (S.g === 'v1') { S.selF = S.i; snapDraw(S, 140, 'ease-out'); snapSel[snapFam()] = S.L[S.i].k; store.set('snapSel', snapSel); } else dirty();
-  gs.snap = null; snapHideT = setTimeout(() => $('snap').classList.remove('on'), 550);
-}
+// los que más cambian el preset (cantidad, velocidad y los dos medidos en imágenes) van los primeros
+const snapTop = () => { const sp = curSpec(); return ['v1', 'h1', 'v2', 'h2'].map(g => sp[g] && sp[g].k).filter(Boolean); };
+function snapOrden() { const L = snapList(), T = snapTop(), top = T.map(k => L.find(q => q.k === k)).filter(Boolean); return [...L.filter(q => q.rel), ...top, ...L.filter(q => !q.rel && !top.includes(q))]; }
+const dz = new Deslizar($('snap'), { lista: snapOrden, val: gval, texto: (q, v) => kfmt(ALLP[q.k] || q, v), elegido: () => snapSel[snapFam()], elige: k => { if (snapSel[snapFam()] !== k) { snapSel[snapFam()] = k; store.set('snapSel', snapSel); } },
+  pon: (k, v, fin) => { if (cur[k] !== v) { cur[k] = v; syncParam(k); } if (fin) dirty(); }, ancho: () => gest.size()[0], cambia: on => { gs.menu = on; if (on) { clearTimeout(hudT); $('ghud').classList.remove('on'); } },
+  rel: (q, d, fase) => { if (!fase) { const vm = vidMode(); gs.base = vm === 'montage' ? lm.player.lastTau : video.currentTime; return; } scrub(d, fase === 2); },
+  pie: [[() => document.body.classList.contains('hidden') ? 'Mostrar los botones' : 'Esconder los botones', () => menusVe()]] });
+function menusVe(on = document.body.classList.contains('hidden')) { if (on) poke(); else { document.body.classList.add('hidden'); $('sheet').classList.add('closed'); } }
+canvas.addEventListener('pointerdown', () => { if (gestOn && !dz.on && !LT.sel && !mandoToca) try { dz.prepara(); } catch (e) { console.warn('Menú', e); } });
 // los botones de arrancar de cada efecto (los principales), arriba del todo de su panel: se ven al entrar sin bajar
 document.querySelectorAll('.pane').forEach(p => { if (p.id === 'p-head' || p.id === 'p-favs') return;
   const g = [...p.children].find(c => c.classList.contains('tgrid')); if (!g) return;
@@ -1887,8 +1847,6 @@ document.querySelectorAll('.pane').forEach(p => { if (p.id === 'p-head' || p.id 
   for (let k = 0; c && k < 3; k++, c = c.nextElementSibling) { if (c.tagName === 'H3') { hd = c; continue; } if (c.classList.contains('btns') && c.querySelector('button.primary')) break; if (c.tagName !== 'P') { c = null; break; } }
   if (!c || !c.classList.contains('btns')) return;
   const box = document.createElement('div'); box.className = 'topact'; if (hd && hd.nextElementSibling === c) box.append(hd); box.append(c); p.prepend(box); });
-$('snapchk').checked = snapOn;
-$('snapchk').onchange = () => { snapOn = $('snapchk').checked; store.set('snapMenu2', snapOn); renderGestList(); };
 addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '') || $('dlg').open) return; if (e.key === 'ArrowRight') selectPreset(curIdx + 1); if (e.key === 'ArrowLeft') selectPreset(curIdx - 1); if (e.key === 'h') document.body.classList.toggle('hidden'); });
 
 // ---------- capas (como en Photoshop) ----------
@@ -2751,13 +2709,14 @@ if (q) ready.then(async () => { const pv = new URLSearchParams(location.search).
 
 
 // ---------- capas con los dedos, sobre la imagen ----------
-// Mantener un dedo quieto 2 s sobre el contenido de una capa la elige (un aro se va llenando bajo el dedo). Elegida: un dedo la
+// Mantener un dedo quieto 3 s sobre el contenido de una capa la elige (un aro se va llenando bajo el dedo). Elegida: un dedo la
 // mueve, el pellizco la agranda o la achica, tres dedos la giran y dos dedos a los lados cambian su transparencia; la × la
-// elimina (con deshacer) y el ✓, o tocar donde no hay nada, la suelta. Doble toque: a su sitio. Cada gesto se queda en lo suyo
+// elimina (con deshacer) y el ✓, o tocar donde no hay nada, la suelta. Abajo sale el menú de la capa: con «Girar», «Tamaño», «Opacidad» o «Fusión»
+// puestos, un solo dedo a los lados hace eso (LT.tool). Doble toque: a su sitio. Cada gesto se queda en lo suyo
 // desde que se reconoce, así un pellizco no cambia la transparencia. Mientras no hay capa elegida, los dedos mandan en el efecto.
 var ltOn = store.get('layerTouch', true);
-const LT = { sel: null, ptr: new Map(), mode: null, base: null, moved: 0, t0: 0, lastTap: 0, wait: false, cand: null, holdT: 0, ringT: 0, idleT: 0, boxT: 0, box: [0, 0, 1, 1], undo: null };
-const LT_HOLD = 2000, LT_ID = () => ({ x: 0, y: 0, r: 0, s: 1 });
+const LT = { sel: null, ptr: new Map(), mode: null, base: null, moved: 0, t0: 0, lastTap: 0, wait: false, cand: null, holdT: 0, ringT: 0, idleT: 0, boxT: 0, box: [0, 0, 1, 1], undo: null, tool: 'm' };
+const LT_HOLD = 3000, LT_ID = () => ({ x: 0, y: 0, r: 0, s: 1 });
 const ltXf = L => L.xf || (L.xf = LT_ID());
 function ltList() { return layers.filter(L => L.visible && !L.removed && L.kind !== 'mask' && (L.kind !== 'video' || L.w) && (L.kind !== 'fx' || L.outTex)); }
 const ltActive = () => ltOn && ltList().length >= 1 && !(cur.view === 'cflow' && cur.cfFinger);
@@ -2808,11 +2767,11 @@ function ltDraw() {
   dx.hidden = ok.hidden = lb.hidden = false; let xd = K(cx - ex - 24, L0, R0 - 60), xo = K(cx + ex - 24, xd + 60, R0);
   dx.style.left = xd + 'px'; ok.style.left = xo + 'px'; dx.style.top = ok.style.top = y + 'px';
   let a = Math.round(-t.r * 180 / Math.PI) % 360; if (a > 180) a -= 360; if (a < -180) a += 360;
-  lb.textContent = LT.mode === 'o' ? `Opacidad ${Math.round(L.opacity * 100)} %` : LT.mode === 's' ? `Tamaño ${Math.round(t.s * 100)} %` : LT.mode === 'r' ? `Giro ${a}°` : `${layerTitle(L)} · ${Math.round(L.opacity * 100)} %`;
+  lb.textContent = LT.mode === 'b' ? `Fusión: ${BLENDS[L.mode || 0]}` : LT.mode === 'o' ? `Opacidad ${Math.round(L.opacity * 100)} %` : LT.mode === 's' ? `Tamaño ${Math.round(t.s * 100)} %` : LT.mode === 'r' ? `Giro ${a}°` : `${layerTitle(L)} · ${Math.round(L.opacity * 100)} %`;
   lb.style.left = K(cx - ex, L0, innerWidth - 150) + 'px'; lb.style.top = K(cy + ey + 8, top + 56, innerHeight - 40) + 'px';
 }
-function ltSelect(L) { LT.sel = L; LT.mode = null; clearInterval(LT.boxT); if (L) { ltBounds(L); LT.boxT = setInterval(() => { if (!LT.ptr.size && LT.sel) { ltBounds(LT.sel, true); ltDraw(); } }, 400); } ltDraw(); ltIdle();
-  if (L && !store.get('ltHint2', false)) { store.set('ltHint2', true); toast('Un dedo mueve la capa, el pellizco cambia su tamaño, tres dedos la giran y dos dedos a los lados su transparencia. × la elimina, ✓ la suelta'); } }
+function ltSelect(L) { if (L) dz.cierra(); if (L !== LT.sel) LT.tool = 'm'; LT.sel = L; LT.mode = null; clearInterval(LT.boxT); ltBarra(); if (L) { ltBounds(L); LT.boxT = setInterval(() => { if (!LT.ptr.size && LT.sel) { ltBounds(LT.sel, true); ltDraw(); } }, 400); } ltDraw(); ltIdle();
+  if (L && !store.get('ltHint3', false)) { store.set('ltHint3', true); toast('Un dedo mueve la capa y el pellizco cambia su tamaño. Abajo tienes girar, opacidad, fusión y eliminar; ✓ la suelta'); } }
 function ltIdle() { clearTimeout(LT.idleT); if (LT.sel) LT.idleT = setTimeout(() => { if (!LT.ptr.size) ltSelect(null); else ltIdle(); }, 12000); }
 function ltStats() { const a = [...LT.ptr.values()], n = a.length, mx = a.reduce((s, p) => s + p.x, 0) / n, my = a.reduce((s, p) => s + p.y, 0) / n; return { n, mx, my, d: Math.max(1, a.reduce((s, p) => s + Math.hypot(p.x - mx, p.y - my), 0) / n) }; }
 function ltBase() {   // punto de partida del gesto con los dedos que hay ahora
@@ -2827,14 +2786,16 @@ function ltApply(L, k, da, mx, my) {
 function ltCancelHold() { clearTimeout(LT.holdT); clearTimeout(LT.ringT); LT.cand = null; $('lring').hidden = true; }
 canvas.addEventListener('pointerdown', e => {
   if (e.ltSkip || (e.pointerType === 'mouse' && e.button !== 0)) return;
-  if (!LT.sel) {   // sin capa elegida: el dedo es para el efecto, pero si se queda quieto 2 s elige la capa que hay debajo
+  if (!LT.sel) {   // sin capa elegida: el dedo es para el efecto, pero si se queda quieto 3 s elige la capa que hay debajo
     LT.downs = (LT.downs || new Set()).add(e.pointerId); if (LT.downs.size > 1 || !ltActive()) { ltCancelHold(); return; }
     const x = e.clientX, y = e.clientY, id = e.pointerId; LT.cand = { x, y, id };
-    LT.ringT = setTimeout(() => { const c = LT.cand; if (!c) return; c.L = ltHit(x, y, true); if (!c.L) { LT.cand = null; clearTimeout(LT.holdT); return; } const g = $('lring'); g.style.left = x + 'px'; g.style.top = y + 'px'; g.hidden = false; }, 420);
-    LT.holdT = setTimeout(() => requestAnimationFrame(() => { const c = LT.cand; if (gest.g || !c || c.id !== id) { ltCancelHold(); return; } ltCancelHold();   // un fotograma más: si la app iba atascada, llegan antes los movimientos del dedo if (!c || !c.L) return; LT.downs.clear();
+    const ya = e.antes || 0;   // el mando a distancia avisa de cuánto lleva ya el dedo quieto
+    LT.ringT = setTimeout(() => { if (!LT.cand) return; const g = $('lring'); g.style.left = x + 'px'; g.style.top = y + 'px'; g.hidden = false; }, Math.max(0, 600 - ya));
+    // un fotograma más: si la app iba atascada, llegan antes los movimientos del dedo
+    LT.holdT = setTimeout(() => requestAnimationFrame(() => { const c = LT.cand; if (gest.g || !c || c.id !== id) { ltCancelHold(); return; } ltCancelHold(); c.L = ltHit(x, y, true); if (!c.L) return; LT.downs.clear();
       // el efecto suelta el dedo: desde aquí es de la capa
-      const ev = new PointerEvent('pointercancel', { pointerId: id, clientX: x, clientY: y, bubbles: true }); ev.ltSkip = true; canvas.dispatchEvent(ev); $('glegend').classList.remove('on');
-      try { navigator.vibrate && navigator.vibrate(30); } catch {} ltSelect(c.L); LT.ptr.set(id, { x, y }); LT.moved = 0; LT.t0 = -1e9; LT.wait = false; ltBase(); try { canvas.setPointerCapture(id); } catch {} }), LT_HOLD);
+      const ev = new PointerEvent('pointercancel', { pointerId: id, clientX: x, clientY: y, bubbles: true }); ev.ltSkip = true; canvas.dispatchEvent(ev);
+      try { navigator.vibrate && navigator.vibrate(30); } catch {} ltSelect(c.L); LT.ptr.set(id, { x, y }); LT.moved = 0; LT.t0 = -1e9; LT.wait = false; ltBase(); try { canvas.setPointerCapture(id); } catch {} }), Math.max(300, LT_HOLD - ya));
     return;
   }
   if (!LT.ptr.size) { LT.t0 = performance.now(); LT.moved = 0; LT.wait = false; LT.max = 0; }
@@ -2848,12 +2809,15 @@ canvas.addEventListener('pointermove', e => {
   const L = LT.sel, B = LT.base; if (!L || !B || LT.wait) return; const S = ltStats(), dx = S.mx - B.mx, dy = S.my - B.my, lk = Math.log(S.d / B.d);
   if (S.n === 3) { let da = 0; for (const q of LT.ptr.values()) { const a = Math.atan2(q.y - S.my, q.x - S.mx); da += Math.atan2(Math.sin(a - q.a), Math.cos(a - q.a)); q.a = a; } LT.rot += da / 3; }
   if (!LT.mode) {
-    if (S.n === 1) { if (Math.hypot(dx, dy) > 6) LT.mode = 'm'; }
+    if (S.n === 1) { if (Math.hypot(dx, dy) > 6) LT.mode = LT.tool; }
     else if (S.n === 2) { if (Math.abs(lk) > 0.07) LT.mode = 's'; else if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy)) LT.mode = 'o'; else if (Math.abs(dy) > 22) LT.mode = 'm'; }
     else if (S.n === 3 && Math.abs(LT.rot) > 0.09) LT.mode = 'r';
-    if (!LT.mode) return; const keep = LT.rot; ltBase(); if (LT.mode === 'r') LT.rot = 0; return;
+    if (!LT.mode) return; ltBase(); LT.uno = S.n === 1 && LT.tool !== 'm'; LT.base.m = L.mode || 0; if (LT.mode === 'r') LT.rot = 0; return;
   }
-  if (LT.mode === 'o') { L.opacity = Math.max(0.05, Math.min(1, B.op + dx / (canvas.getBoundingClientRect().width * 0.55))); syncLayerOp(L); }
+  // un solo dedo con una herramienta puesta: gira o cambia el tamaño alrededor del centro de la capa
+  if (LT.uno && (LT.mode === 'r' || LT.mode === 's')) { const r = canvas.getBoundingClientRect(), T = B.xf, mx = r.left + (0.5 + T.x) * r.width, my = r.top + (0.5 - T.y) * r.height, q = dx / r.width; B.mx = mx; B.my = my; ltApply(L, LT.mode === 's' ? Math.exp(q * 2.2) : 1, LT.mode === 'r' ? q * Math.PI * 1.5 : 0, mx, my); B.mx = S.mx - dx; B.my = S.my - dy; }
+  else if (LT.mode === 'b') { const n = BLENDS.length; L.mode = ((B.m + Math.trunc(dx / 34)) % n + n) % n; }
+  else if (LT.mode === 'o') { L.opacity = Math.max(0.05, Math.min(1, B.op + dx / (canvas.getBoundingClientRect().width * 0.55))); syncLayerOp(L); }
   else ltApply(L, LT.mode === 's' ? S.d / B.d : 1, LT.mode === 'r' ? LT.rot : 0, LT.mode === 'r' ? B.mx : S.mx, LT.mode === 'r' ? B.my : S.my);
   ltDraw();
 }, { capture: true });
@@ -2861,7 +2825,7 @@ const ltUp = e => {
   if (e.ltSkip) return; if (LT.downs) LT.downs.delete(e.pointerId); if (LT.cand) ltCancelHold();
   if (!LT.ptr.has(e.pointerId)) return; e.stopImmediatePropagation(); LT.ptr.delete(e.pointerId);
   if (LT.ptr.size) { LT.wait = true; return; }   // al levantar dedos no salta: espera a soltarlos todos
-  const tap = LT.moved < 12 && performance.now() - LT.t0 < 450 && LT.max === 1; LT.mode = null; LT.base = null;
+  const tap = LT.moved < 12 && performance.now() - LT.t0 < 450 && LT.max === 1; if (LT.mode === 'b') renderLayers(); LT.mode = null; LT.base = null; LT.uno = false;
   if (tap && e.type === 'pointerup') { const h = ltHit(e.clientX, e.clientY), now = performance.now();
     if (!h) ltSelect(null); else if (h !== LT.sel) ltSelect(h);
     else if (now - LT.lastTap < 350) { h.xf = LT_ID(); toast('Capa a su sitio'); LT.lastTap = 0; } else LT.lastTap = now; }
@@ -2872,6 +2836,11 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('resize', () => { if (LT.sel) ltDraw(); });
 $('lseldel').onclick = () => { const L = LT.sel; if (L) removeLayer(L); };
 $('lselok').onclick = () => ltSelect(null);
+// el menú de la capa: qué hace un dedo a los lados mientras está elegida
+const LT_TOOLS = [['m', 'Mover'], ['r', 'Girar'], ['s', 'Tamaño'], ['o', 'Opacidad'], ['b', 'Fusión'], ['x', 'Eliminar']];
+function ltTool(k) { if (!LT.sel) return; if (k === 'x') { removeLayer(LT.sel); return; } if (k === 'ok') { ltSelect(null); return; } LT.tool = k; ltBarra(); ltIdle(); }
+function ltBarra() { const b = $('lbar'); b.hidden = !LT.sel; for (const e of b.children) { const on = e.dataset.k === LT.tool; e.classList.toggle('on', on); e.setAttribute('aria-pressed', on); } }
+for (const [k, n] of LT_TOOLS) { const e = document.createElement('button'); e.type = 'button'; e.dataset.k = k; e.textContent = n; e.onclick = () => ltTool(k); $('lbar').append(e); }
 // quitar una capa de cualquier tipo; las de efecto, vídeo e imagen se pueden recuperar durante 7 s
 function removeLayer(L) {
   if (LT.sel === L) ltSelect(null);
@@ -2890,7 +2859,7 @@ function ltUndo(msg, back, end) {
   $('lundob').onclick = () => { clearTimeout(U.t); LT.undo = null; b.hidden = true; back(); };
 }
 function syncLayerOp(L) { document.querySelectorAll(`[data-id="${L.id}"] .op input[type=range]`).forEach(i => { i.value = L.opacity; const o = i.parentNode.querySelector('output'); if (o) o.textContent = Math.round(L.opacity * 100) + '%'; }); }
-window.__g.layers = () => layers; window.__g.addLayer = f => addLayerFromFile(f); window.__g.lt = () => LT; window.__g.addFx = (i, f) => makeFxLayer(f ? 'photo' : 'cam-back', f, i).then(L => { layers.unshift(L); renderLayers(); return L.id; }); window.__g.act = () => activeL && activeL.id; window.__g.plist = () => snapList(); window.__g.fam = () => famOf(cur);
+window.__g.layers = () => layers; window.__g.addLayer = f => addLayerFromFile(f); window.__g.lt = () => LT; window.__g.addFx = (i, f) => makeFxLayer(f ? 'photo' : 'cam-back', f, i).then(L => { layers.unshift(L); renderLayers(); return L.id; }); window.__g.act = () => activeL && activeL.id; window.__g.plist = () => snapList(); window.__g.dz = dz; window.__g.fam = () => famOf(cur);
 $('ltchk').checked = ltOn;
 $('ltchk').onchange = () => { ltOn = $('ltchk').checked; store.set('layerTouch', ltOn); if (!ltOn) ltSelect(null); };
 
@@ -3080,7 +3049,7 @@ function foSet(L) { foList = L; Foto3D.pon(L); const box = $('folist'); box.inne
 async function foHaz(src, W, H) { const s = Math.min(1, 1280 / Math.max(W, H)), cv = document.createElement('canvas'); cv.width = Math.round(W * s); cv.height = Math.round(H * s); cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height); const dep = await dioDepth(cv); if (!dep) throw new Error('no se pudo calcular la profundidad');
   const f = { id: 'F' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), dep: { data: Float32Array.from(dep.data), w: dep.w, h: dep.h } }; f.blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.9)); await foDB('readwrite', q => q.put(f)).catch(e => console.warn('Foto 3D: sin guardar', e)); return { ...f, cv }; }
 async function foAdd(files) { if (!files.length || foBusy) return; foBusy = true; let n = 0; for (const q of files) { foDi(`Calculando la profundidad de la foto ${++n} de ${files.length}…`); try { const b = await createImageBitmap(q, { imageOrientation: 'from-image' }), f = await foHaz(b, b.width, b.height); b.close?.(); foSet([...foList, f]); } catch (e) { console.warn(e); toast('No se pudo añadir ' + (q.name || 'la foto') + ': ' + e.message); } } foBusy = false; foDi(); }
-$('foadd').onclick = () => $('fofile').click(); $('fofile').onchange = e => { const L = [...e.target.files]; e.target.value = ''; foAdd(L); };
+$('foadd').onclick = () => $('fofile').click(); $('eufot').onclick = () => { cur.euFig = 2; markOpb(); dirty(); $('fofile').click(); }; $('eucab').onclick = () => { cur.euFig = 0; markOpb(); dirty(); $('cabcam').click(); }; $('fofile').onchange = e => { const L = [...e.target.files]; e.target.value = ''; foAdd(L); };
 $('fonow').onclick = async () => { if (foBusy) return; const v = video; if (!hasSource || !v.videoWidth) { toast('Enciende antes la cámara o abre un vídeo (pestaña Fuente)'); return; } foBusy = true; foDi('Calculando la profundidad…'); try { foSet([...foList, await foHaz(v, v.videoWidth, v.videoHeight)]); } catch (e) { toast(e.message); } foBusy = false; foDi(); };
 $('foclear').onclick = async () => { if (!foList.length) return; if ($('foclear').dataset.si !== '1') { $('foclear').dataset.si = '1'; $('foclear').textContent = 'Toca otra vez para quitarlas todas'; setTimeout(() => { $('foclear').dataset.si = ''; $('foclear').textContent = 'Quitar todas'; }, 3000); return; } await foDB('readwrite', s => s.clear()).catch(() => {}); foSet([]); };
 foDi(); (async () => { try { const L = (await foDB('readonly', s => s.getAll()) || []).sort((a, b) => a.t - b.t), out = []; for (const f of L) try { const b = await createImageBitmap(f.blob), cv = document.createElement('canvas'); cv.width = b.width; cv.height = b.height; cv.getContext('2d').drawImage(b, 0, 0); b.close?.(); out.push({ ...f, cv }); } catch {} if (out.length) foSet(out); } catch (e) { console.warn('Foto 3D', e); } })();
@@ -3386,7 +3355,7 @@ markIa();
 const haySemilla = () => { const p = $(famPane()); return p && [...p.querySelectorAll('[data-semilla]')].find(b => !b.hidden) || null; };
 var mando = montaMando({ $, store, toast, RC, mcui, audio, canvas, updateAudioLabel, all, corto: shortName, famUI, thumbOf, isFav, dropGroups, icono: g => icoSVG(FAM_ICO[g] || 'fOtro'), notaReciente, addPresetLayer, selectPreset, curOf, curSpec, gval, syncParam: k => { syncParam(k); try { syncKnobs(); } catch {} dirty(); }, info: k => ALLP[k], mandos: () => snapList().filter(q => q.k[0] !== '@'),
   cur: () => cur, layers: () => layers, activa: () => activeL, titulo: L => layerTitle(L), activateLayer: (L, q) => { activateLayer(L, q); renderLayers(); }, removeLayer, renderLayers, syncLayerOp: L => { try { syncLayerOp(L); renderLPanel(); } catch {} }, dir, dirPulsa, dopeFuerza: v => { dir.cfg.fuerza = v; $('dirfz').value = v; $('dirfz').oninput(); }, dopeCambia: v => { if (!!dir.cfg.cambia !== v) $('dircam').click(); },
-  tocando: v => { mandoToca = v; }, gatillo: (k, on) => { if (TRIGGERS.some(t => t[0] === k)) trig.held[k] = on; }, sueltaTodo: () => { for (const [k] of TRIGGERS) trig.held[k] = false; }, semilla: () => haySemilla()?.click(), haySemilla: () => !!haySemilla(), menus: on => document.body.classList.toggle('hidden', !on), favorito: n => { const i = all().findIndex(p => p.name === n); if (i < 0) return; if (n === cur.name) { toggleFav(); return; } favs = isFav(n) ? favs.filter(x => x !== n) : [n, ...favs]; store.set('favs', favs); renderPresetList(); },
+  tocando: v => { mandoToca = v; }, top: () => snapTop(), capaSel: () => LT.sel ? LT.tool : '', capaTool: k => ltTool(k), semilla: () => haySemilla()?.click(), haySemilla: () => !!haySemilla(), menus: on => document.body.classList.toggle('hidden', !on), favorito: n => { const i = all().findIndex(p => p.name === n); if (i < 0) return; if (n === cur.name) { toggleFav(); return; } favs = isFav(n) ? favs.filter(x => x !== n) : [n, ...favs]; store.set('favs', favs); renderPresetList(); },
   lv: () => [...audio.levels, audio.kick], recientes: () => recientes, favs: () => favs, nUser: () => userPresets.map(p => p.name).join('|').length + userPresets.length, caras: () => wItems.filter(i => i.type === 'char' && i.sub === 'person'), quitaCara: id => removeWorldItem(id), cara: async (cv, nombre) => { for (let i = 0; wBusy && i < 60; i++) await new Promise(r => setTimeout(r, 500)); return addWorldItem('char', cv, { quieto: true, persona: true, nombre }); } });
 // ensayo: el mando abre esta misma app dentro, sin menús, para ver un preset antes de lanzarlo
 { const en = new URLSearchParams(location.search).get('ensayo'); if (en) ready.then(() => { try { hideStart(); } catch {} const i = all().findIndex(p => p.name === en); if (i >= 0) selectPreset(i); document.body.classList.add('hidden'); }); }

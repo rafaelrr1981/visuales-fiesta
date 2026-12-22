@@ -19,7 +19,7 @@ export function montaMando(A) {
   function cierra() { store.set('mandoOn', false); clearTimeout(rt); for (const c of C.values()) { manda(c, { t: 'adios' }); setTimeout(() => { try { c.o.close(); } catch {} }, 150); } C.clear(); const p = peer; peer = null; estado = 'off'; setTimeout(() => { try { p?.destroy(); } catch {} }, 250); pinta(); }
   function entra(o) { const m = o.metadata || {}; if (m.k !== llave || !m.id) { o.on('open', () => { try { o.send({ t: 'no' }); } catch {} setTimeout(() => o.close(), 200); }); return; } const id = String(m.id).slice(0, 24);
     if (o.label === 'dedos') { o.on('open', () => { const c = C.get(id); if (c) c.d = o; }); o.on('data', d => { try { if (C.has(id)) rapido(d, C.get(id)); } catch (e) { console.warn(e); } }); return; }
-    o.on('open', () => { const v = C.get(id); if (v && v.o !== o) try { v.o.close(); } catch {} const c = { id, o, d: v?.d, nombre: String(m.nombre || 'Mando').slice(0, 24), ver: new Set(), s: {}, dedos: new Map() }; C.set(id, c); pinta(); toast(c.nombre + ' conectado como mando'); });
+    o.on('open', () => { const v = C.get(id); if (v && v.o !== o) { suelta(v); try { v.o.close(); } catch {} } const c = { id, o, d: v?.d, nombre: String(m.nombre || 'Mando').slice(0, 24), ver: new Set(), s: {}, dedos: new Map() }; C.set(id, c); pinta(); toast(c.nombre + ' conectado como mando'); });
     o.on('data', d => { const c = C.get(id); if (!c || c.o !== o) return; try { Promise.resolve(orden(d, c)).catch(e => dile(c, 'No se pudo: ' + (e.message || e), true)); } catch (e) { console.warn('Mando', e); dile(c, 'No se pudo: ' + (e.message || e), true); } });
     const fin = () => { const c = C.get(id); if (!c || c.o !== o) return; suelta(c); C.delete(id); pinta(); }; o.on('close', fin); o.on('error', fin); const pc = o.peerConnection; if (pc) pc.addEventListener('connectionstatechange', () => { if (/failed|closed/.test(pc.connectionState)) fin(); }); }
   // el micrófono del mando: suena aquí como si fuera el nuestro
@@ -27,8 +27,8 @@ export function montaMando(A) {
   const manda = (c, d) => { try { if (c.o.open) c.o.send(d); } catch {} }, todos = d => { for (const c of C.values()) manda(c, d); }, dile = (c, x, mal) => manda(c, { t: 'aviso', x, mal: !!mal });
 
   // ---------- los dedos: toques sobre la imagen, con el mismo tamaño aparente ----------
-  function toque(tipo, id, x, y) { const el = A.canvas, r = el.getBoundingClientRect(), m = Math.min(r.width, r.height); A.tocando(true); try { el.dispatchEvent(new PointerEvent(tipo, { pointerId: 9000 + id, pointerType: 'touch', isPrimary: id === 0, bubbles: true, cancelable: true, clientX: r.left + r.width / 2 + x * m, clientY: r.top + r.height / 2 + y * m, button: tipo === 'pointermove' ? -1 : 0, buttons: tipo === 'pointerup' ? 0 : 1 })); } finally { A.tocando(false); } }
-  const suelta = c => { for (const [id, p] of c.dedos) toque('pointercancel', id, p[0], p[1]); c.dedos.clear(); A.sueltaTodo(); };
+  function toque(tipo, id, x, y, antes) { const el = A.canvas, r = el.getBoundingClientRect(), m = Math.min(r.width, r.height); A.tocando(true); try { const ev = new PointerEvent(tipo, { pointerId: 9000 + id, pointerType: 'touch', isPrimary: id === 0, bubbles: true, cancelable: true, clientX: r.left + r.width / 2 + x * m, clientY: r.top + r.height / 2 + y * m, button: tipo === 'pointermove' ? -1 : 0, buttons: tipo === 'pointerup' ? 0 : 1 }); ev.antes = Math.min(2500, antes || 0); el.dispatchEvent(ev); } finally { A.tocando(false); } }
+  const suelta = c => { for (const [id, p] of c.dedos) toque('pointercancel', id, p[0], p[1]); c.dedos.clear(); };
   function rapido(d, c) { if (d.t === 'm') { for (const [id, x, y] of d.p) if (c.dedos.has(id)) { c.dedos.set(id, [x, y]); toque('pointermove', id, x, y); } } else if (d.t === 'inc') inclina(d.v); }
   // inclinar el mando gira la cámara del preset; si no tiene, mueve los dos mandos de los gestos de dos dedos
   function inclina(v) { if (!v) { inc = null; return; } const S = A.curSpec(), cur = A.cur(); let L; if (S.xy1 && S.xy1.act === 'cam') L = [S.xy1.x, S.xy1.y]; else L = [S.h2, S.v2].map(q => q && q.k); const n = cur.name; if (!inc || inc.n !== n) inc = { n, b: L.map(k => k ? A.gval(k) : 0) }; L.forEach((k, i) => { const p = k && A.info(k); if (!p) return; const q = p.max - p.min; cur[k] = Math.min(p.max, Math.max(p.min, inc.b[i] + v[i] * q * 0.35)); A.syncParam(k); }); }
@@ -38,12 +38,11 @@ export function montaMando(A) {
   function pon(n, modo) { const i = quien(n); if (i < 0) return; if (modo === 'golpe') { espera = { n, t: performance.now() }; return; } A.notaReciente(n); if (modo === 'capa') { A.addPresetLayer(i); return; } A.selectPreset(i); }
   const capa = id => A.layers().find(L => String(L.id) === String(id)), hueco = id => MC.de(id);
   async function orden(d, c) { if (!d || typeof d !== 'object') return; const cur = A.cur(); switch (d.t) {
-    case 'd': c.dedos.set(d.i, [d.x, d.y]); toque('pointerdown', d.i, d.x, d.y); break;
+    case 'd': c.dedos.set(d.i, [d.x, d.y]); toque('pointerdown', d.i, d.x, d.y, +d.h || 0); break;
     case 'u': if (c.dedos.delete(d.i)) toque(d.c ? 'pointercancel' : 'pointerup', d.i, d.x, d.y); break;
-    case 'golpe': A.audio.golpe(); break;
+    case 'lt': A.capaTool(String(d.k)); break;
     case 'pre': pon(d.n, d.m); break;
     case 'k': { const p = A.info(d.k); if (!p || typeof d.v !== 'number' || !isFinite(d.v)) break; let v = Math.min(p.max, Math.max(p.min, d.v)); if (p.step === 1) v = Math.round(v); cur[d.k] = v; A.syncParam(d.k); break; }
-    case 'gat': A.gatillo(d.k, !!d.on); break;
     case 'sem': A.semilla(); break;
     case 'dope': if (d.on != null) await A.dirPulsa(!!d.on); if (d.f != null) A.dopeFuerza(d.f); if (d.c != null) A.dopeCambia(!!d.c); break;
     case 'fav': A.favorito(d.n); break;
@@ -70,7 +69,7 @@ export function montaMando(A) {
   // ---------- lo que ve el mando ----------
   const minis = new Map(); const cara = it => { const k = it.id; if (minis.has(k)) return minis.get(k); let u = ''; try { const s = it.thumb || it.head || it.sprite, q = document.createElement('canvas'); q.width = q.height = 64; const z = Math.max(64 / s.width, 64 / s.height); q.getContext('2d').drawImage(s, (64 - s.width * z) / 2, (64 - s.height * z) / 2, s.width * z, s.height * z); u = q.toDataURL('image/webp', 0.7); } catch {} minis.set(k, u); return u; };
   function secciones(now) { const cur = A.cur(), D = A.dir, o = {}; o.cur = { n: cur.name, s: A.corto(cur), f: A.famUI(cur), fav: A.isFav(cur.name), sem: A.haySemilla(), esp: espera ? espera.n : '', mundo: cur.view === 'world', audio: A.audio.src ? A.audio.label : '' };
-    if (!manC || manC.n !== cur.name || now - manT > 700) { manT = now; manC = { n: cur.name, L: A.mandos() }; } o.man = manC.L.map(q => [q.k, q.l, q.min, q.max, q.step || 0, q.u || '', q.opts || null, q.g || '']); o.val = Object.fromEntries(manC.L.map(q => [q.k, +A.gval(q.k).toFixed(3)]));
+    if (!manC || manC.n !== cur.name || now - manT > 700) { manT = now; manC = { n: cur.name, L: A.mandos() }; } o.man = manC.L.map(q => [q.k, q.l, q.min, q.max, q.step || 0, q.u || '', q.opts || null, q.g || '']); o.top = A.top(); o.lt = A.capaSel(); o.val = Object.fromEntries(manC.L.map(q => [q.k, +A.gval(q.k).toFixed(3)]));
     o.dope = { on: D.on, x: $('dirb').textContent, f: D.cfg.fuerza ?? 1, c: !!D.cfg.cambia }; o.caps = A.layers().filter(L => !L.mcP && !L.removed && L.kind !== 'mask').map(L => ({ id: L.id, n: A.titulo(L), v: L.visible !== false, o: +(L.opacity ?? 1).toFixed(2), a: L === A.activa() }));
     const H = mcui.anfitrion(), v = mcui.valor, uso = MC.enUso(); o.mc = H ? { S: MC.slots.map(S => ({ id: S.id, n: mcui.nombre(S), off: S.off, air: uso.has(S), el: !!mcui.el(S), p: S.L ? A.corto(A.curOf(S.L)) : '', tipo: S.tipo })), dir: v('mcDir'), vis: v('mcVis'), paso: v('mcPaso'), pasoT: v('mcPasoT'), dur: v('mcDur'), min: v('mcMin'), max: v('mcMax'), quien: v('mcQuien'), comp: v('mcCompas'), ent: v('mcEntera'), escena: mcui.escena() || '', VIS: MC_VIS, PASO: MC_PASO } : null;
     if (o.mc) o.ene = [MC.est || '', Math.round((MC.energia || 0) * 20) / 20]; o.rc = { st: RC.state, x: RC.status(), url: RC.state === 'off' ? '' : RC.url, L: RC.cams.filter(q => q.on && !MC.slots.some(S => S.sel === q.id)).map(q => ({ id: q.id, n: q.name || 'Cámara ' + q.n })) }; o.caras = A.caras().map(it => ({ id: it.id, n: it.name, u: cara(it) })); o.ui = { menus: !document.body.classList.contains('hidden'), rec: $('rec').classList.contains('on') || /■/.test($('rec').textContent) }; const g = $('ghud'); o.hud = g.classList.contains('on') ? g.querySelector('b').textContent + '|' + g.querySelector('i').textContent : ''; return o; }

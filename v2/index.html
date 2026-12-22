@@ -23,7 +23,7 @@ body.pixelart #gl{image-rendering:pixelated}
 .ui{transition:opacity .35s}
 body.hidden .ui{opacity:0;pointer-events:none}
 /* con los menús ocultos no sale ningún texto encima de la imagen (avisos, valores de los gestos ni leyenda) */
-body.hidden .toast,body.hidden #ghud,body.hidden #glegend,body.hidden #snap{display:none!important}
+body.hidden .toast{display:none!important}
 button,select,input{font:inherit;color:inherit}
 button{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -161,15 +161,15 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 #ghud{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 92px);transform:translateX(-50%);z-index:8;pointer-events:none;opacity:0;transition:opacity .25s;padding:0;width:min(58vw,250px)}
 #ghud.on{opacity:1;transition:opacity .06s}
 /* menú de deslizar (como Snapseed): columna de ajustes junto al dedo */
-#snap{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;transition:opacity .35s}
-#snap.on{opacity:1;transition:opacity .05s}
+#snap{position:fixed;inset:0;z-index:8;pointer-events:none}
 #lsel{position:fixed;z-index:7;pointer-events:none;box-shadow:0 0 0 2px var(--acc),0 0 0 4px rgba(0,0,0,.55),var(--glow);transform-origin:50% 50%}
 #lsell{position:fixed;z-index:7;pointer-events:none;padding:2px 8px;font:400 16px var(--tx);color:#000;background:var(--acc);white-space:nowrap;max-width:80vw;overflow:hidden;text-overflow:ellipsis}
 .sl[hidden],.lr[hidden],.dd[hidden],.row[hidden],[data-opc][hidden]{display:none!important}
 #lseldel,#lselok{position:fixed;z-index:9;width:48px;height:48px;padding:0;border:0;border-radius:50%;font:700 30px/48px system-ui,sans-serif;text-align:center;color:#fff;background:#e5143c;box-shadow:0 0 0 2px #fff,0 4px 18px rgba(0,0,0,.7);touch-action:manipulation}
 #lselok{background:#0a7d4f;font-size:24px}#lseldel[hidden],#lselok[hidden]{display:none}
+#lbar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;display:grid;grid-template-columns:repeat(6,1fr);width:min(96vw,560px);background:#000d;box-shadow:0 0 0 2px var(--acc)}#lbar[hidden]{display:none}#lbar button{min-height:52px;padding:0;border:0;background:none;box-shadow:none;font:400 clamp(14px,4vw,19px)/1 var(--tx);letter-spacing:0;text-transform:none;color:var(--ink);touch-action:manipulation}#lbar button.on{background:var(--acc);color:#000}#lbar button:last-child{color:#ff6b87}
 #lring{position:fixed;z-index:8;pointer-events:none;width:120px;height:120px;margin:-60px 0 0 -60px}
-#lring i{position:absolute;inset:0;border-radius:50%;--p:0%;background:conic-gradient(var(--acc) var(--p),rgba(255,255,255,.18) 0);-webkit-mask:radial-gradient(closest-side,transparent 84%,#000 86%);mask:radial-gradient(closest-side,transparent 84%,#000 86%);animation:lring 1.58s linear forwards}
+#lring i{position:absolute;inset:0;border-radius:50%;--p:0%;background:conic-gradient(var(--acc) var(--p),rgba(255,255,255,.18) 0);-webkit-mask:radial-gradient(closest-side,transparent 84%,#000 86%);mask:radial-gradient(closest-side,transparent 84%,#000 86%);animation:lring 2.4s linear forwards}
 @property --p{syntax:'<percentage>';inherits:false;initial-value:0%}@keyframes lring{to{--p:100%}}#lring[hidden] i{animation:none}
 #lundo{position:fixed;z-index:9;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 84px);transform:translateX(-50%);display:flex;gap:12px;align-items:center;padding:8px 8px 8px 14px;background:rgba(0,0,0,.88);box-shadow:var(--pxb);color:var(--ink);font:16px var(--tx);max-width:92vw}#lundo[hidden]{display:none}
 #lundo span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lundo button{font:16px var(--tx);padding:8px 14px;border:0;color:#000;background:var(--acc)}
@@ -183,31 +183,16 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 #p-mosh .topact{margin-top:10px}#p-mosh .topact+#moshknobs .lr:first-child{margin-top:0}
 .topact{margin:0 0 10px;padding:8px 10px 10px;background:rgba(0,0,0,.35);box-shadow:var(--pxb)}
 .topact .note{margin:0 0 6px}
-/* como Snapseed: recuadro pequeño y oscuro sin contorno, filas con nombre y valor, y la fila elegida sobre una franja clara fija */
 /* menú de deslizar y aviso de gestos: sin fondos ni grises; solo letra píxel azul, y lo elegido se enciende */
-#snap,#ghud{--off:#1596c8;--lit:#00f0ff;--out:0 0 2px #000,0 0 3px #000,1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;font-family:var(--tx);color:var(--lit)}
-#snap .panel{position:absolute;left:50%;top:50%;width:min(58vw,250px);height:210px;margin:-105px 0 0 calc(min(58vw,250px) / -2);overflow:hidden;contain:strict;display:none;-webkit-mask:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(transparent,#000 22%,#000 78%,transparent)}
-#snap.mv1 .panel{display:block}
-#snap .band{display:none}
-#snap .list{position:absolute;left:0;right:0;top:90px;will-change:transform}
-#snap .it{display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;font-size:19px;line-height:30px;color:var(--off);text-shadow:var(--out);white-space:nowrap}
-#snap .it span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}#snap .it em{font-style:normal}
-#snap .it.sel,#snap .vrow,#ghud b,#ghud i{color:#3df6ff;text-shadow:var(--out),0 0 5px var(--lit),0 0 14px var(--lit),0 0 26px #00a8ff}
-#snap .val{position:absolute;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 92px);width:min(58vw,250px);margin-left:calc(min(58vw,250px) / -2);display:none}
-#snap.mh1 .val{display:block}
-#snap .vrow{display:flex;align-items:center;justify-content:space-between;gap:10px;height:32px;padding:0 4px;font-size:21px;white-space:nowrap}
-#snap .vrow span{min-width:0;overflow:hidden;text-overflow:ellipsis}#snap .vrow b{font-weight:400}
-#snap .vtrack,#ghud span{display:block;position:relative;height:3px;background:#003a5c;box-shadow:0 0 0 1px #000}
-#snap .vfill{position:absolute;inset:0;background:var(--lit);box-shadow:0 0 8px var(--lit);transform-origin:0 0;will-change:transform}
+#ghud{--off:#1596c8;--lit:#00f0ff;--out:0 0 2px #000,0 0 3px #000,1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;font-family:var(--tx);color:var(--lit)}
+#ghud b,#ghud i{color:#3df6ff;text-shadow:var(--out),0 0 5px var(--lit),0 0 14px var(--lit),0 0 26px #00a8ff}
+#ghud span{display:block;position:relative;height:3px;background:#003a5c;box-shadow:0 0 0 1px #000}
 #ghud b,#ghud i{display:inline-block;height:32px;line-height:32px;font-size:21px;font-weight:400;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:top;box-sizing:border-box}#ghud b{width:58%;padding-left:4px}
 #ghud i{width:42%;padding-right:4px;text-align:right}
 #ghud em{position:absolute;top:0;left:0;width:8px;height:3px;background:var(--lit);box-shadow:0 0 8px var(--lit);transform:translateX(-50%)}
 .glist div{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px solid rgba(10,143,168,.35);font-size:17px}
 .glist b{font-weight:400;color:var(--dim);white-space:nowrap}
 .glist span{color:var(--ink);text-align:right}
-#glegend{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;pointer-events:none;opacity:0;transition:opacity .3s;background:rgba(0,0,0,.84);box-shadow:var(--pxb);padding:10px 16px;width:min(420px,88vw);max-height:86vh;overflow:hidden}
-#glegend.on{opacity:1}
-#glegend h4{margin:0 0 6px;font:400 11px var(--px);letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}
 .witems{display:grid;gap:6px;margin:6px 0}
 .witem{display:flex;align-items:center;gap:8px;border:1px solid var(--line);padding:4px 6px}
 .witem canvas{width:40px;height:40px;image-rendering:pixelated;background:#111}
@@ -829,7 +814,7 @@ body.innav .nlayers{display:none}
   </div>
   <div class="tabs" role="tablist">
     <button class="ib" data-sec="lib" data-tab="projects" data-ico="folder" aria-label="Proyectos"></button><button class="ib" data-sec="lib" data-tab="favs" data-ico="heart" aria-label="Favoritos"></button><button class="ib on" data-sec="lib" data-tab="presets" data-ico="grid" aria-label="Presets"></button>
-    <button data-sec="fx" data-tab="cloud">Nube 3D</button><button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button><button data-sec="fx" data-tab="circ">Circuito</button><button data-sec="fx" data-tab="create">Create</button><button data-sec="fx" data-tab="world">Mundos</button><button data-sec="fx" data-tab="spectro">Espectro</button><button data-sec="fx" data-tab="synth">Sintetizador</button><button data-sec="fx" data-tab="p3d">Partículas 3D</button><button data-sec="fx" data-tab="dio">Lugares</button><button data-sec="fx" data-tab="v3d">Vector 3D</button><button data-sec="fx" data-tab="q3">Partículas3</button><button data-sec="fx" data-tab="mn">Manos</button><button data-sec="fx" data-tab="rx">Rayos X</button><button data-sec="fx" data-tab="tz">Trazos</button><button data-sec="fx" data-tab="an">Anémonas</button><button data-sec="fx" data-tab="ia">IA</button><button data-sec="fx" data-tab="mc">Multicámara</button><button data-sec="fx" data-tab="apar">Apariciones</button><button data-sec="fx" data-tab="foto">Foto 3D</button><button data-sec="fx" data-tab="mdfx">Motion Detect</button><button data-sec="fx" data-tab="fil">Filamentos</button>
+    <button data-sec="fx" data-tab="cloud">Nube 3D</button><button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button><button data-sec="fx" data-tab="circ">Circuito</button><button data-sec="fx" data-tab="create">Create</button><button data-sec="fx" data-tab="world">Mundos</button><button data-sec="fx" data-tab="spectro">Espectro</button><button data-sec="fx" data-tab="synth">Sintetizador</button><button data-sec="fx" data-tab="p3d">Partículas 3D</button><button data-sec="fx" data-tab="dio">Lugares</button><button data-sec="fx" data-tab="v3d">Vector 3D</button><button data-sec="fx" data-tab="q3">Partículas3</button><button data-sec="fx" data-tab="mn">Manos</button><button data-sec="fx" data-tab="rx">Rayos X</button><button data-sec="fx" data-tab="tz">Trazos</button><button data-sec="fx" data-tab="an">Anémonas</button><button data-sec="fx" data-tab="ia">IA</button><button data-sec="fx" data-tab="eu">Esculturas</button><button data-sec="fx" data-tab="mc">Multicámara</button><button data-sec="fx" data-tab="apar">Apariciones</button><button data-sec="fx" data-tab="foto">Foto 3D</button><button data-sec="fx" data-tab="mdfx">Motion Detect</button><button data-sec="fx" data-tab="fil">Filamentos</button>
     <button class="ib" data-sec="scene" data-tab="layers" data-ico="layers" aria-label="Capas"></button><button class="ib" data-sec="scene" data-tab="source" data-ico="camera" aria-label="Fuente"></button><button class="ib" data-sec="scene" data-tab="audio" data-ico="speaker" aria-label="Audio"></button><button class="ib" data-sec="scene" data-tab="params" data-ico="sliders" aria-label="Ajustes"></button>
   </div>
   <div class="body">
@@ -1222,6 +1207,14 @@ body.innav .nlayers{display:none}
       <div id="iaknobs"></div>
       <p class="note">«Crear visual» le pide el código a un modelo abierto, lo prueba aquí y lo arregla si falla; lo que sale se queda en tus presets y funciona sin internet. «Crear vídeo» usa modelos abiertos en Hugging Face: con tu clave (Cara 3D → IA en la nube) tienes 5 minutos de GPU gratis al día. Lo que escribes, y la imagen si la incluyes, se envía a esos servicios.</p>
     </section>
+    <section class="pane" id="p-eu">
+      <h3>Presets de Esculturas</h3>
+      <div class="tgrid" id="euplist"></div>
+      <div class="btns"><button class="primary" type="button" id="eucab">Escanear mi cara</button><button type="button" id="eufot">Mis fotos</button><button type="button" id="eusemb" data-semilla="euSem">Otra forma</button></div>
+      <div class="btns" id="eufigs"></div><div class="btns" id="eucuer"></div><div class="btns" id="eugran"></div><div class="btns" id="eupals"></div><div class="btns" id="euluz"></div><div class="btns" id="euurn"></div>
+      <div id="euknobs"></div>
+      <p class="note">Figuras con cuerpo, cubiertas de granos que tienen peso y luz. <b>Graves</b>: el bombo arranca láminas de granos y el aire se las lleva; luego cada uno vuelve a su sitio. <b>Medios</b>: la luz rasante, los remolinos y la boca. <b>Agudos</b>: brasas y destellos. Mantén un dedo y arrastra para empujar la arena. La cabeza es la que tengas puesta en Cara 3D, y las fotos, las de Foto 3D. Cráneo: Babylon.js Assets, CC BY 4.0.</p>
+    </section>
     <section class="pane" id="p-mc">
       <h3>Presets de Multicámara</h3>
       <div class="tgrid" id="mcplist"></div>
@@ -1424,9 +1417,8 @@ body.innav .nlayers{display:none}
       <h3>Proyector por cable</h3>
       <p class="note" id="projnote"></p>
       <h3>Gestos sobre la imagen</h3>
-      <label class="chk"><input type="checkbox" id="gestchk" checked> Controlar el efecto con los dedos</label>
-      <label class="chk"><input type="checkbox" id="ltchk" checked> Editar las capas sobre la imagen: mantén el dedo 2 segundos sobre una para elegirla</label>
-      <label class="chk"><input type="checkbox" id="snapchk"> Menú de deslizar (como Snapseed): un dedo arriba y abajo elige el ajuste, a los lados cambia su valor</label>
+      <label class="chk"><input type="checkbox" id="gestchk" checked> Controlar con los dedos: un toque abre el menú de ajustes</label>
+      <label class="chk"><input type="checkbox" id="ltchk" checked> Editar las capas sobre la imagen: mantén el dedo quieto 3 segundos sobre una</label>
       <div class="glist" id="gestlist"></div>
       <p class="note">Con una capa elegida: un dedo la mueve, el pellizco cambia su tamaño, tres dedos la giran, dos dedos a los lados cambian su transparencia, la × la elimina y el ✓ la suelta. Doble toque: vuelve a su sitio. Si mantienes el dedo solo un segundo y sueltas, sale en pantalla la lista de gestos del efecto.</p>
       <h3>Profundidad</h3>
@@ -1465,11 +1457,10 @@ body.innav .nlayers{display:none}
 <div class="toast" id="toast"></div>
 <div id="projbadge" aria-live="polite"></div>
 <div id="ghud" aria-live="polite"><b></b><i></i><span><em></em></span></div>
-<div id="glegend" class="glist"></div>
 <div id="snap"></div>
 <div id="lsel" hidden></div><div id="lsell" hidden></div>
 <button id="lseldel" type="button" aria-label="Eliminar esta capa" hidden>×</button><button id="lselok" type="button" aria-label="Soltar la capa" hidden>✓</button>
-<div id="lring" hidden><i></i></div><div id="lundo" role="status" hidden><span id="lundot"></span><button id="lundob" type="button">Deshacer</button></div>
+<div id="lbar" role="toolbar" aria-label="Menú de la capa" hidden></div><div id="lring" hidden><i></i></div><div id="lundo" role="status" hidden><span id="lundot"></span><button id="lundob" type="button">Deshacer</button></div>
 <div class="fahud ui" id="fahud"></div>
 <div class="arhint ui" id="arhint"></div>
 </div>
@@ -1516,7 +1507,7 @@ body.innav .nlayers{display:none}
 // último preset) y se recarga sola una vez; si vuelve a fallar, la portada dice el motivo en vez de quedarse muda
 addEventListener('error', e => { if (window.__appOK || !document.getElementById('start') || !e.error) return;
   let n = 0; try { n = +sessionStorage.getItem('vf2.rescate') || 0; } catch {}
-  if (n < 1) { try { sessionStorage.setItem('vf2.rescate', 1); for (const k of ['lrSec', 'lrOpen', 'session', 'camopen', 'snapMenu', 'snapMenu2', 'snapSel', 'tabPre', 'last']) localStorage.removeItem('vf2.' + k); } catch {}
+  if (n < 1) { try { sessionStorage.setItem('vf2.rescate', 1); for (const k of ['lrSec', 'lrOpen', 'session', 'camopen', 'snapSel', 'tabPre', 'last']) localStorage.removeItem('vf2.' + k); } catch {}
     location.reload(); return; }
   const el = document.getElementById('err'); if (el) el.textContent = 'La app no ha podido arrancar: ' + (e.message || e.error.message || e.error);
   window.__ld?.done(); });

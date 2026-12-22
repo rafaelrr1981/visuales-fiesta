@@ -24,7 +24,7 @@
   GLSL (`SYSn` dibuja, `SIMn` simula con transform feedback). Un sistema nuevo = su GLSL, su paleta en `Q3_SYSPAL`, sus uniformes en
   `sysUni` y, en `Q3_PARAMS` (`v2/presets.js`), `sys: [n]` en los mandos que solo actúan en él. No uses `pow` con base negativa en GLSL:
   en la GPU del móvil da NaN aunque aquí se vea bien.
-- Capas con los dedos (bloque `LT` de `v2/app.js`): mantener 2 s elige la capa; hasta entonces los gestos son del efecto.
+- Capas con los dedos (bloque `LT` de `v2/app.js`): mantener 3 s elige la capa y abre su menú (`#lbar`, herramienta en `LT.tool`); hasta entonces los gestos son del efecto.
 - Mandos visibles (`v2/activos.js`): el panel, el menú de deslizar y el selector de audio solo enseñan los parámetros que actúan en el
   preset, el modo y los valores puestos. Un mando nuevo que dependa de otro o de un modo necesita su regla ahí (`PADRE`, `REGLA`…) y, si
   es un botón o un texto, en `OPC` de `v2/app.js`. Pixel FX y su galería solo salen en Mundos y en Lugares (`pfxHere`).
@@ -73,10 +73,11 @@
   pinza (HandLandmarker). El cráneo (`v2/craneo.js` + `v2/craneo.bin`) es la malla «skull» de Babylon.js Assets, CC BY 4.0
   (`third_party/babylon-skull-CC-BY-4.0.txt`), encajada en la cara canónica con `v2/tools/rayosx/convierte.py` (escala 0.315,0.358,0.34 y
   desplazamiento 0,2.0,-3.0). HUD (trazos y textos) dibujado en GL, sin subir lienzos grandes.
-- **Gestos con los dedos (21-dic-2026)** (`gestureSpec` en `v2/gestures.js`): 1 dedo ↕ = cantidad (`COUNT`), 1 dedo ↔ = velocidad (`SPEED`), 2 dedos ↕ y ↔ = los dos
-  mandos que más cambian el aspecto, 3 dedos ↕ = negro, girar 2 dedos = tono, mantener y arrastrar = cámara (`CAMARA`) o el gesto libre del preset. Los de 2 dedos salen
-  de `v2/impacto.js`, generado midiendo imágenes: `tools/gestos/impacto.py` (mide) y `genera.py` (elige). Familia nueva = sus entradas en `COUNT`, `SPEED` y `ASPECTO`.
-  `__g.specs()` lista los gestos de todos los presets. El menú de deslizar viene apagado (`snapMenu2`).
+- **Dedos sobre la imagen (22-dic-2026, lo pidió el usuario; no lo cambies sin preguntar):** un toque abre el **menú de deslizar** (como Snapseed) en todos los presets; dedo ↕ elige el ajuste y ↔ lo cambia (también con el
+  menú cerrado, deslizando). Está en `v2/deslizar.js` (clase `Deslizar`) y lo usan igual la app y el mando del otro teléfono. Mantener 1-2 s y mover gira el elemento 3D (`CAMARA` y `PHYS_CAM` en `v2/gestures.js`);
+  mantener 3 s abre el menú de la capa; dos toques esconden o traen los botones. Tienen que responder al momento: `Gestures` mide con la hora del toque (`timeStamp`), no con el reloj, y al poner el primer dedo olvida los que se
+  quedaron sin soltar. Con 2 y 3 dedos sigue el reparto de `gestureSpec`: 2 dedos ↕ y ↔ = los dos mandos que más cambian el aspecto (`v2/impacto.js`, medido con `tools/gestos/impacto.py` y `genera.py`), 3 dedos ↕ = negro,
+  girar 2 dedos = tono. Esos mismos y la cantidad (`COUNT`) y la velocidad (`SPEED`) son los primeros de la lista (`snapTop`). Familia nueva = sus entradas en `COUNT`, `SPEED`, `ASPECTO` y, si es 3D, `CAMARA`.
 - **Motion Detect** (pestaña `md` de la hoja y familia propia): `v2/motion.js` (clase `Motion`: cuerpo, manos, silueta, señales 0-1 `SENALES`, gestos `GESTOS`),
   `v2/motion-ui.js` (rutas señal → mando por preset, `mdRutas`; acciones de cada gesto), `v2/motion-worker.js` (motores en segundo plano) y `v2/motionfx.js` (presets
   Aura y Esfera, mandos `au*` y `es*`). Tres motores, todos de uso comercial libre: MediaPipe (de serie), RTMO (OpenMMLab, ONNX Runtime Web; sus pesos los baja el
@@ -114,6 +115,11 @@
   preset, o `iaId` de `IA_FAB`), `mente` (red de pesos al azar, 4 capas de 12 neuronas) o `viva` (autómata celular neuronal, pesos en `v2/tejidos.bin`). El código de la IA solo define
   `vec3 visual(vec2 uv, vec2 p)`; lo que tiene a mano está en `PRELUDIO` y se explica en `ENCARGO`: si cambias uno, cambia el otro. `vigila()` rechaza bucles sin tope antes de compilar y `prueba()` mira que no
   salga negro, liso o quieto. Modelos: OpenRouter por OAuth (`vf2.orKey`, solo en el móvil) o la clave de Hugging Face; vídeo, por los Spaces de `ESPACIOS` con sus mandos rellenados por nombre.
+- **Esculturas** (`v2/esculturas.js` motor, `v2/figuras.js` mallas; vista `escu`, mandos `EU_PARAMS`, prefijo `eu`): figuras con cuerpo cubiertas de granos con peso. Cada grano tiene casa (un punto de la malla o de la
+  foto), se suelta, lo lleva un fluido 3D (rejilla 48×48×36 en un atlas de 6×6) y vuelve. Pasadas: casa → aire → granos → luz (nube y mapa de sombras) → cuerpo, suelo, granos y urna → fin. Reglas: los granos son opacos y
+  con luz (nunca aditivos); la suelta va por jerarquía de golpe (`jer`: el de cada 16 arrasa, el de cada 4 arranca una lámina, los demás rozan); el agujero del cuerpo se cierra con `max(U - 0.22, 0) + 0.03`. Una figura nueva
+  = una función en `FIG` de `figuras.js` (malla centrada, unas 2 unidades de alto) y su nombre en `EU_FIGS`. La cabeza es la de `CAB`, las fotos son las de Foto 3D y la cámara usa la silueta de Motion Detect. La idea nace de
+  estudiar substance.be; el código, las figuras y los nombres son nuestros: no copies nada de allí.
 - **Mando a distancia** (`v2/mando.js` en la app, `v2/mando.html` + `v2/mando-ui.js` en el otro teléfono o tableta): se empareja por QR (sala y llave en el `#`; ☰ → Mando a distancia) y va directo por WebRTC con dos
   canales: `orden` (seguro) y `dedos` (sin reenvíos: dedos y niveles). La app manda secciones de estado solo cuando cambian (`secciones()`); el mando pinta y envía órdenes (`orden()`), nunca decide. Los dedos se
   convierten en `PointerEvent` sobre el lienzo, así que los gestos son los mismos (`mandoToca` evita que un toque abra los menús). Las imágenes se comprimen en un Worker: `canvas.toBlob` no llega a ejecutarse con la

@@ -29,6 +29,7 @@ import { Aura, Esfera } from './motionfx.js';
 import { Foto3D } from './foto3d.js';
 import { Apariciones } from './apariciones.js';
 import { MultiCamFX } from './multicam.js';
+import { Esculturas } from './esculturas.js';
 import { IaFX } from './ia.js';
 import { Anemonas } from './anemonas.js';
 import { Trazos } from './trazos.js';
@@ -38,7 +39,7 @@ import { Part3 } from './part3.js';
 import { Pulso, BARRE_GL, VIAJA } from './luces.js';
 import { FS_FX, VS_LINES, FS_LINES, VS_VOX, FS_VOX, FS_SCAN, makeGlyphAtlas } from './fx.js';
 // efectos que se dibujan solos, sin cámara ni vídeo: la única lista (aquí, en el bucle de app.js y en el director)
-export const SOLOS = new Set(['head', 'world', 'spectro', 'synth', 'p3d', 'dio', 'rings', 'v3d', 'fil', 'techo', 'manos', 'part3', 'aura', 'esfera', 'foto', 'apar', 'mc', 'iag', 'anem', 'trazo']);
+export const SOLOS = new Set(['head', 'world', 'spectro', 'synth', 'p3d', 'dio', 'rings', 'v3d', 'fil', 'techo', 'manos', 'part3', 'aura', 'esfera', 'foto', 'apar', 'mc', 'escu', 'iag', 'anem', 'trazo']);
 const FS_POST = `#version 300 es
 precision highp float;
 uniform sampler2D O; uniform sampler2D V; uniform vec2 res; uniform float t; uniform vec4 fit; uniform float mirror, bgReal;
@@ -684,6 +685,7 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
     if (P.view === 'trazo') { (this.trz ||= new Trazos(this.gl)).draw(P, W, H, t, this.outT); return; }
     if (P.view === 'anem') { (this.ane ||= new Anemonas(this.gl)).draw(P, W, H, t, this.outT); return; }
     if (P.view === 'iag') { P.hayIm = !!this.grid; (this.iag ||= new IaFX(this.gl, this)).draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'escu') { (this.escu ||= new Esculturas(this.gl, this)).draw(P, W, H, t, this.outT); return; }
     if (P.view === 'mc') { (this.mcfx ||= new MultiCamFX(this.gl)).draw(P, W, H, t, this.outT); return; }
     if (P.view === 'apar') { (this.apar ||= new Apariciones(this.gl, this)).draw(P, W, H, t, this.outT); return; }
     if (P.view === 'foto') { (this.f3d ||= new Foto3D(this.gl, this)).draw(P, W, H, t, this.outT); return; }

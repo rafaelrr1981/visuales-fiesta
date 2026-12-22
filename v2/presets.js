@@ -1299,7 +1299,7 @@ export const FO_PARAMS = [
   { g: FOG.k, k: 'foChispa', l: 'Chispas con los agudos', min: 0, max: 3, d: 1 },
 ];
 // fuerza de cada banda en los presets que la llevan de serie: sale en la tarjeta de Graves, Medios y Agudos del bloque de audio
-export const BANDA_F = { head: [['hdAsiente', 'Asiente con el golpe'], ['hdGesto', 'Canta: boca y cejas'], ['hdAire', 'Movimiento del pelo']], iag: [['iaGrave', 'Graves'], ['iaMedio', 'Medios'], ['iaAgudo', 'Agudos']], anem: [['anGrave', 'Abrirse, crecer y onda'], ['anMedio', 'Vaivén y corriente'], ['anAgudo', 'Chispas y bolas']], trazo: [['tzGrave', 'Piezas grandes'], ['tzMedio', 'Trazados finos y tramas'], ['tzAgudo', 'Piezas menudas']] };
+export const BANDA_F = { escu: [['euGraves', 'Láminas, onda y urna'], ['euMedios', 'Luz rasante, aire y boca'], ['euAgudos', 'Brasas y destellos']], head: [['hdAsiente', 'Asiente con el golpe'], ['hdGesto', 'Canta: boca y cejas'], ['hdAire', 'Movimiento del pelo']], iag: [['iaGrave', 'Graves'], ['iaMedio', 'Medios'], ['iaAgudo', 'Agudos']], anem: [['anGrave', 'Abrirse, crecer y onda'], ['anMedio', 'Vaivén y corriente'], ['anAgudo', 'Chispas y bolas']], trazo: [['tzGrave', 'Piezas grandes'], ['tzMedio', 'Trazados finos y tramas'], ['tzAgudo', 'Piezas menudas']] };
 // TRAZOS (trazos.js): señal vectorial con línea de barrido, cinco familias de formas y semillas
 const TZG = { a: 'Audio: qué mueve cada banda', c: 'Color', e: 'Composición', s: 'Señal' };
 export const TZ_PARAMS = [
@@ -1381,6 +1381,70 @@ export const IA_PARAMS = [
   { g: IAG.m, k: 'iaM1', l: 'Mando 1', min: 0, max: 1, d: 0.5 }, { g: IAG.m, k: 'iaM2', l: 'Mando 2', min: 0, max: 1, d: 0.5 }, { g: IAG.m, k: 'iaM3', l: 'Mando 3', min: 0, max: 1, d: 0.5 }, { g: IAG.m, k: 'iaM4', l: 'Mando 4', min: 0, max: 1, d: 0.5 },
   { g: IAG.a, k: 'iaGrave', l: 'Graves', min: 0, max: 2, d: 1 }, { g: IAG.a, k: 'iaMedio', l: 'Medios', min: 0, max: 2, d: 1 }, { g: IAG.a, k: 'iaAgudo', l: 'Agudos', min: 0, max: 2, d: 1 },
   { g: IAG.g, k: 'iaVel', l: 'Velocidad', min: 0.1, max: 4, d: 1 }, { g: IAG.g, k: 'iaSeed', l: 'Semilla', min: 1, max: 999, d: 1, step: 1 }, { g: IAG.g, k: 'iaExp', l: 'Exposición', min: 0.3, max: 2.5, d: 1 }, { g: IAG.g, k: 'iaRes', l: 'Finura (menos = más fluido)', min: 0.3, max: 1, d: 0.85 },
+];
+// ESCULTURAS (esculturas.js): figuras con cuerpo cubiertas de granos con peso, luz y casa; el aire es un fluido de verdad
+const EUG = { e: 'Figura', a: 'Audio: qué mueve cada banda', p: 'Granos', v: 'Aire y movimiento', u: 'Urna', l: 'Luz', c: 'Cámara' };
+export const EU_PARAMS = [
+  { g: EUG.e, k: 'euFig', l: 'Figura', min: 0, max: 9, d: 0, step: 1, opts: ['Cabeza', 'Cámara', 'Fotos', 'Cráneo', 'Caracola', 'Nudo', 'Rosa', 'Medusa', 'Coral', 'Roca'] },
+  { g: EUG.e, k: 'euCuerpo', l: 'De qué es por dentro', min: 0, max: 5, d: 0, step: 1, opts: ['Su color', 'Mármol', 'Obsidiana', 'Oro', 'Arcilla', 'Nada'] },
+  { g: EUG.p, k: 'euGrano', l: 'De qué son los granos', min: 0, max: 3, d: 0, step: 1, opts: ['Arena', 'Pan de oro', 'Perla', 'Ceniza'] },
+  { g: EUG.p, k: 'euPal', l: 'Color de los granos', min: 0, max: 9, d: 0, step: 1, opts: ['Su color', 'Oro', 'Tiza', 'Carbón', 'Cobre', 'Lapislázuli', 'Jade', 'Coral', 'Amatista', 'Hielo'] },
+  { g: EUG.l, k: 'euLuz', l: 'Luz', min: 0, max: 4, d: 0, step: 1, opts: ['Taller', 'Eclipse', 'Candela', 'Dúo', 'Foco'] },
+  { g: EUG.u, k: 'euUrna', l: 'Urna', min: 0, max: 3, d: 0, step: 1, opts: ['Sin urna', 'Cubo', 'Esfera', 'Columna'] },
+  { g: EUG.a, k: 'euGraves', l: 'Graves · el bombo arranca láminas', min: 0, max: 2, d: 1 },
+  { g: EUG.a, k: 'euMedios', l: 'Medios · luz rasante, remolinos y boca', min: 0, max: 2, d: 1 },
+  { g: EUG.a, k: 'euAgudos', l: 'Agudos · brasas y destellos', min: 0, max: 2, d: 1 },
+  { g: EUG.a, k: 'euMus', l: 'Cuánto mueve la música', min: 0, max: 2, d: 1 },
+  { g: EUG.a, k: 'euSoplo', l: 'Fuerza de la ráfaga', min: 0, max: 2, d: 0.7 },
+  { g: EUG.a, k: 'euOnda', l: 'Onda en la piel', min: 0, max: 2, d: 0.5 },
+  { g: EUG.e, k: 'euCambia', l: 'Cambia de figura cada (compases, 0 = nunca)', min: 0, max: 32, d: 0, step: 1 },
+  { g: EUG.e, k: 'euSem', l: 'Semilla de la figura', min: 0, max: 999, d: 0, step: 1 },
+  { g: EUG.e, k: 'euFoto', l: 'Qué foto', min: 0, max: 40, d: 0, step: 1 },
+  { g: EUG.e, k: 'euCorte', l: 'Quitar el fondo', min: 0, max: 0.9, d: 0.3 },
+  { g: EUG.e, k: 'euRel', l: 'Relieve', min: 0.2, max: 2, d: 1 },
+  { g: EUG.e, k: 'euGesto', l: 'Gesto: boca, cejas y mandíbula', min: 0, max: 1.5, d: 0.7 },
+  { g: EUG.p, k: 'euN', l: 'Granos (miles)', min: 30, max: 500, d: 220, step: 1 },
+  { g: EUG.p, k: 'euTam', l: 'Tamaño del grano', min: 0.4, max: 3, d: 1 },
+  { g: EUG.p, k: 'euVari', l: 'Iguales ↔ de muchos tamaños', min: 0, max: 1, d: 0.25 },
+  { g: EUG.p, k: 'euMezcla', l: 'Color propio ↔ de la paleta', min: 0, max: 1, d: 1 },
+  { g: EUG.p, k: 'euErizo', l: 'Granos de punta', min: 0, max: 2, d: 0 },
+  { g: EUG.p, k: 'euRespira', l: 'Respiración', min: 0, max: 2, d: 0.5 },
+  { g: EUG.v, k: 'euHumo', l: 'Se suelta sola', min: 0, max: 1, d: 0.25 },
+  { g: EUG.v, k: 'euLamina', l: 'Grano a grano ↔ en láminas', min: 0, max: 1, d: 0.9 },
+  { g: EUG.v, k: 'euFuera', l: 'Tiempo en el aire (s)', min: 0.2, max: 8, d: 1.6 },
+  { g: EUG.v, k: 'euVuelve', l: 'Prisa por volver', min: 0.2, max: 3, d: 1 },
+  { g: EUG.v, k: 'euLigero', l: 'Pesado ↔ ligero', min: 0, max: 1, d: 0.6 },
+  { g: EUG.v, k: 'euViento', l: 'Viento', min: 0, max: 2, d: 0 },
+  { g: EUG.v, k: 'euRemol', l: 'Remolinos', min: 0, max: 2, d: 0.7 },
+  { g: EUG.v, k: 'euFino', l: 'Detalle fino del aire', min: 0, max: 2, d: 0.8 },
+  { g: EUG.v, k: 'euBanda', l: 'Vuelan en bandada', min: 0, max: 1.5, d: 0.5 },
+  { g: EUG.v, k: 'euAparta', l: 'Se apartan entre sí', min: 0, max: 2, d: 0.5 },
+  { g: EUG.v, k: 'euSube', l: 'Suben como el humo', min: 0, max: 2, d: 0 },
+  { g: EUG.v, k: 'euPeso', l: 'Gravedad', min: 0, max: 2, d: 0 },
+  { g: EUG.v, k: 'euSuelo', l: 'Suelo', min: 0, max: 1, d: 0 },
+  { g: EUG.v, k: 'euFrena', l: 'Cuánto tarda el aire en calmarse', min: 0.1, max: 3, d: 0.7 },
+  { g: EUG.v, k: 'euArrastra', l: 'Al moverte sueltas arena', min: 0, max: 2, d: 0.6 },
+  { g: EUG.v, k: 'euManos', l: 'Tus manos la empujan (cámara)', min: 0, max: 1.5, d: 0 },
+  { g: EUG.v, k: 'euVel', l: 'Velocidad', min: 0.2, max: 2.5, d: 1 },
+  { g: EUG.u, k: 'euPrieta', l: 'Cuánto aprieta', min: 0, max: 1, d: 0.4 },
+  { g: EUG.u, k: 'euVitrina', l: 'Aristas de la vitrina', min: 0, max: 1, d: 0.5 },
+  { g: EUG.l, k: 'euLAz', l: 'Girar las luces', min: -180, max: 180, d: 0, step: 1 },
+  { g: EUG.l, k: 'euPasea', l: 'La luz pasea', min: 0, max: 2, d: 0.6 },
+  { g: EUG.l, k: 'euRas', l: 'Luz rasante', min: 0, max: 2.5, d: 1 },
+  { g: EUG.l, k: 'euBrillo', l: 'Fuerza de las luces', min: 0.2, max: 2.5, d: 1 },
+  { g: EUG.l, k: 'euSombra', l: 'Sombra dentro de la nube', min: 0, max: 2.5, d: 1 },
+  { g: EUG.l, k: 'euBrasa', l: 'Brasas', min: 0, max: 2, d: 0.35 },
+  { g: EUG.l, k: 'euHalo', l: 'Resplandor', min: 0, max: 2, d: 0.6 },
+  { g: EUG.l, k: 'euNiebla', l: 'Niebla del fondo', min: 0, max: 2, d: 0.4 },
+  { g: EUG.l, k: 'euVin', l: 'Esquinas oscuras', min: 0, max: 1.5, d: 0.5 },
+  { g: EUG.l, k: 'euExpo', l: 'Exposición', min: 0.4, max: 2.5, d: 1 },
+  { g: EUG.c, k: 'euZoom', l: 'Acercar', min: 0.4, max: 3, d: 1 },
+  { g: EUG.c, k: 'euBal', l: 'Balanceo', min: 0, max: 2, d: 0.6 },
+  { g: EUG.c, k: 'euGiro', l: 'Dar vueltas (grados/s)', min: -40, max: 40, d: 0, step: 1 },
+  { g: EUG.c, k: 'euAz', l: 'Girar', min: -180, max: 180, d: 0, step: 1 },
+  { g: EUG.c, k: 'euEl', l: 'Altura de la cámara', min: -50, max: 60, d: 4, step: 1 },
+  { g: EUG.c, k: 'euY', l: 'Subir y bajar', min: -1, max: 1, d: 0 },
+  { g: EUG.c, k: 'euFoco', l: 'Desenfoque de lo lejano', min: 0, max: 2, d: 0 },
 ];
 // MULTICÁMARA (multicam.js): hasta cuatro cámaras en una escena con un realizador que las pincha
 const MCG = { d: 'Director', p: 'Pantalla', i: 'Imagen' };
@@ -1667,6 +1731,7 @@ for (const p of MD_PARAMS) BASE[p.k] = p.d;
 for (const p of FO_PARAMS) BASE[p.k] = p.d;
 for (const p of AP_PARAMS) BASE[p.k] = p.d;
 for (const p of MC_PARAMS) BASE[p.k] = p.d;
+for (const p of EU_PARAMS) BASE[p.k] = p.d;
 for (const p of IA_PARAMS) BASE[p.k] = p.d;
 for (const p of AN_PARAMS) BASE[p.k] = p.d;
 for (const p of TZ_PARAMS) BASE[p.k] = p.d;
@@ -2149,6 +2214,24 @@ export const FACTORY = [
   ...[['Mente', { iaTipo: 'mente', iaPal: 4, iaSeed: 1, iaM4: 0.2 }], ['Mente ácida', { iaTipo: 'mente', iaPal: 3, iaSeed: 2, iaM1: 0.6, iaM3: 0.75, iaM4: 0.15 }], ['Tótem', { iaTipo: 'mente', iaPal: 5, iaSeed: 3, iaM4: 0.6, iaM3: 0.6 }], ['Mente roja', { iaTipo: 'mente', iaPal: 1, iaSeed: 12, iaM1: 0.45, iaM4: 0.25 }],
     ['Metal líquido', { iaId: 'metal', iaPal: 0 }], ['Catedral de luz', { iaId: 'catedral', iaPal: 4 }], ['Tinta que recuerda', { iaId: 'tinta', iaPal: 3 }], ['Interferencia', { iaId: 'interferencia', iaPal: 7, iaM4: 0.35 }], ['Vídeo con vida', { iaId: 'video', iaPal: 6, iaM3: 0, iaM2: 0.35 }]
   ].map(([n, o]) => ({ name: 'IA · ' + n, ...BASE, view: 'iag', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
+  // ESCULTURAS: cuerpo, granos y luz de partida distintos; todos comparten el mismo aire
+  ...[['Retrato de arena', {}],
+    ['Pan de oro', { euCuerpo: 2, euGrano: 1, euPal: 1, euHumo: 0.35, euBrasa: 0.1, euLigero: 0.75, euRas: 1.2, euBanda: 0.7 }],
+    ['Mármol', { euCuerpo: 1, euPal: 2, euLuz: 4, euBrasa: 0.05, euHumo: 0.2, euPasea: 1.1, euNiebla: 0.8, euHalo: 0.4 }],
+    ['Cráneo en brasas', { euFig: 3, euGrano: 3, euLuz: 2, euSube: 0.9, euHumo: 0.42, euBrasa: 0.9, euFuera: 2.2, euHalo: 0.9 }],
+    ['Caracola', { euFig: 4, euCuerpo: 2, euGrano: 1, euPal: 1, euLuz: 1, euGiro: 6, euHumo: 0.2, euBrasa: 0.1 }],
+    ['Rosa', { euFig: 6, euHumo: 0.18, euBrasa: 0.4, euLigero: 0.75, euHalo: 0.45, euGiro: 3 }],
+    ['Medusa', { euFig: 7, euGrano: 2, euLuz: 1, euHumo: 0.3, euRespira: 1.4, euViento: 0.25, euOnda: 1, euSube: 0.3, euBrasa: 0.6, euBal: 1 }],
+    ['Nudo de cobre', { euFig: 5, euPal: 4, euCuerpo: 4, euGiro: 8, euHumo: 0.3, euBrasa: 0.5, euOnda: 1 }],
+    ['Arrecife', { euFig: 8, euGrano: 2, euLuz: 3, euErizo: 0.8, euHumo: 0.15, euGiro: 5, euBrasa: 0.25 }],
+    ['Meteorito', { euFig: 9, euGrano: 3, euLuz: 1, euCuerpo: 0, euViento: 0.6, euHumo: 0.5, euBrasa: 0.8, euGiro: 4, euLamina: 0.7 }],
+    ['Tú, de arena', { euFig: 1, euArrastra: 1, euHumo: 0.12, euManos: 0.8, euSoplo: 0.8, euBal: 0.4, euFuera: 1 }],
+    ['Reloj de arena', { euPeso: 1, euSuelo: 1, euSoplo: 1.2, euFuera: 2.6, euHumo: 0.15, euVuelve: 1.5, euRemol: 0.3, euCuerpo: 5, euPal: 1, euMezcla: 0.55, euLuz: 4, euEl: 9, euBrasa: 0.1, euZoom: 0.9 }],
+    ['En la urna', { euFig: 3, euUrna: 1, euPrieta: 0.45, euPal: 5, euCuerpo: 5, euLuz: 0, euGiro: 7, euHumo: 0.2, euBrasa: 0.6, euVitrina: 0.8 }],
+    ['Bandada', { euFig: 5, euCuerpo: 5, euPal: 9, euHumo: 1, euFuera: 7, euBanda: 1.5, euRemol: 1.6, euLuz: 1, euTam: 0.85, euN: 320, euBrasa: 0.12, euRas: 1.5, euBrillo: 1.3, euFino: 0.25, euAparta: 0.2, euFrena: 0.4, euLamina: 1, euZoom: 0.85 }],
+    ['Metamorfosis', { euCambia: 8, euCuerpo: 2, euGrano: 1, euPal: 1, euLuz: 1, euHumo: 0.3, euBrasa: 0.2, euGiro: 5 }],
+    ['Álbum', { euFig: 2, euCambia: 8, euHumo: 0.2, euCorte: 0.25, euBal: 0.8 }]
+  ].map(([n, o]) => ({ name: 'Esculturas · ' + n, ...BASE, view: 'escu', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // MULTICÁMARA: la misma mesa con distinto reparto y ritmo de partida
   ...[['Directo', {}], ['Partida', { mcVis: 1, mcPaso: 0, mcGolpe: 0.7 }], ['Franjas', { mcVis: 4, mcPaso: 7, mcFr: 9, mcInc: 0.4, mcEmpuje: 1 }], ['Doble exposición', { mcVis: 5, mcPaso: 1, mcPasoT: 2, mcDoble: 1.1, contrast: 1.15, saturation: 0.75 }], ['Mosaico', { mcVis: 2, mcPaso: 0, mcMarco: 1.4 }], ['Sala de control', { mcVis: 3, mcPaso: 0, mcIgual: 0.8 }]
   ].map(([n, o]) => ({ name: 'Multicámara · ' + n, ...BASE, view: 'mc', bloom: 0.12, vignette: 0.15, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
