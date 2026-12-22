@@ -131,6 +131,7 @@ void main(){
   vec3 s = texture(T, clamp(q, 0.0, 1.0)).rgb;
   vec2 mu = mfol > 0.5 ? p + 0.5 : uv;   // máscara fija en la pantalla o que se mueve con la capa (la de personas, siempre con la capa)
   float mk = hasM > 0.5 ? texture(M, vec2(mu.x, 1.0 - mu.y)).r : 1.0;   // máscara de la capa
+  if (mode == 14) { float m = max(s.r, max(s.g, s.b)), a = smoothstep(0.0, 0.2, m); o = vec4(mix(b, s + b * (1.0 - a), opacity * inside * mk), 1.0); return; }   // sin fondo: el negro es transparente y lo demás tapa
   o = vec4(mix(b, blend(b, s), opacity * inside * mk), 1.0);
 }`;
 const FX_MODES = { sculpt: 3, kinect: 4, dash: 5, liquid: 6, dots: 7, code: 8 };
@@ -416,6 +417,8 @@ export class Renderer {
         if (L.fit === 'contain') { if (a > c) fh = c / a; else fw = a / c; } else { if (a > c) fw = a / c; else fh = c / a; }
         fit = [(1 - fw) / 2, (1 - fh) / 2, fw, fh];
       }
+      // más pequeña que la pantalla: hacen falta sus copias reducidas (sin ellas la capa salía negra al encogerla)
+      if (L.xf && L.xf.s < 0.98 && L.kind !== 'video' && !L.mip) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.generateMipmap(gl.TEXTURE_2D); }
       const dst = this.comp[i % 2], src = this.comp[(i + 1) % 2];
       this.bind(0, src.t, u.B); this.bind(1, tex, u.T);
       gl.uniform2f(u.res, W, H); gl.uniform4fv(u.fit, fit); gl.uniform1f(u.flipY, flip); gl.uniform1f(u.opacity, L.opacity);
@@ -667,6 +670,8 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
     this.redirect = this.lay; try { this.draw(P, W, H, t, null); } finally { this.redirect = null; }
     return this.lay;
   }
+  // copia fija de una capa: mientras se edita con los dedos no se vuelve a dibujar
+  congela(t, W, H) { const gl = this.gl, c = this.mipTarget(W, H); this.copyTo({ t }, c, W, H); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, c.t); gl.generateMipmap(gl.TEXTURE_2D); return c; }
   clearLayer(W, H) { const gl = this.gl; if (!this.lay || this.lay.w !== W || this.lay.h !== H) { if (this.lay) this.free(this.lay); this.lay = this.mipTarget(W, H); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.lay.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return this.lay; }
   // mezcla final de varias capas de efecto: compone y copia a la pantalla sin retocar el color (cada capa ya trae el suyo)

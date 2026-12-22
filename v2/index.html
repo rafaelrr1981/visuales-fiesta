@@ -47,7 +47,7 @@ body.proj #projbadge{display:block}
 .meters{display:flex;gap:4px;align-items:flex-end;height:22px}
 .meters i{display:block;width:6px;border-radius:2px;height:2px}
 .kick{width:8px;height:8px;border-radius:50%;background:#333}
-.srcmenu[hidden],.pdrop[hidden]{display:none!important}
+.pdrop[hidden]{display:none!important}
 #dirgraf{display:block;width:100%;height:64px;margin:4px 0 8px;background:#000}
 .sheet{position:fixed;top:0;right:0;bottom:0;width:min(380px,88vw);background:var(--panel);backdrop-filter:blur(14px);border-left:1px solid var(--line);z-index:6;display:flex;flex-direction:column;transform:translateX(0);transition:transform .3s,opacity .35s;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0}
 .sheet.closed{transform:translateX(calc(100% + 10px))}
@@ -165,21 +165,13 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 #lsel{position:fixed;z-index:7;pointer-events:none;box-shadow:0 0 0 2px var(--acc),0 0 0 4px rgba(0,0,0,.55),var(--glow);transform-origin:50% 50%}
 #lsell{position:fixed;z-index:7;pointer-events:none;padding:2px 8px;font:400 16px var(--tx);color:#000;background:var(--acc);white-space:nowrap;max-width:80vw;overflow:hidden;text-overflow:ellipsis}
 .sl[hidden],.lr[hidden],.dd[hidden],.row[hidden],[data-opc][hidden]{display:none!important}
-#lseldel,#lselok{position:fixed;z-index:9;width:48px;height:48px;padding:0;border:0;border-radius:50%;font:700 30px/48px system-ui,sans-serif;text-align:center;color:#fff;background:#e5143c;box-shadow:0 0 0 2px #fff,0 4px 18px rgba(0,0,0,.7);touch-action:manipulation}
-#lselok{background:#0a7d4f;font-size:24px}#lseldel[hidden],#lselok[hidden]{display:none}
-#lbar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;display:grid;grid-template-columns:repeat(6,1fr);width:min(96vw,560px);background:#000d;box-shadow:0 0 0 2px var(--acc)}#lbar[hidden]{display:none}#lbar button{min-height:52px;padding:0;border:0;background:none;box-shadow:none;font:400 clamp(14px,4vw,19px)/1 var(--tx);letter-spacing:0;text-transform:none;color:var(--ink);touch-action:manipulation}#lbar button.on{background:var(--acc);color:#000}#lbar button:last-child{color:#ff6b87}
+#lseldel{position:fixed;z-index:9;width:44px;height:44px;min-height:0;padding:0;border:0;background:none;box-shadow:none;font:400 30px/44px system-ui,sans-serif;text-align:center;color:#fff;text-shadow:0 0 3px #000,0 0 8px #000;touch-action:manipulation}#lseldel[hidden]{display:none}
+#lbar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;display:grid;grid-template-columns:repeat(4,1fr);width:min(94vw,460px);background:#000d;box-shadow:0 0 0 2px var(--acc)}#lbar[hidden]{display:none}#lbar button{min-height:52px;padding:0;border:0;background:none;box-shadow:none;font:400 clamp(14px,4vw,19px)/1 var(--tx);letter-spacing:0;text-transform:none;color:var(--ink);touch-action:manipulation}#lbar button.on{background:var(--acc);color:#000}#lbar button:last-child{color:#39ff14}
 #lring{position:fixed;z-index:8;pointer-events:none;width:120px;height:120px;margin:-60px 0 0 -60px}
 #lring i{position:absolute;inset:0;border-radius:50%;--p:0%;background:conic-gradient(var(--acc) var(--p),rgba(255,255,255,.18) 0);-webkit-mask:radial-gradient(closest-side,transparent 84%,#000 86%);mask:radial-gradient(closest-side,transparent 84%,#000 86%);animation:lring 2.4s linear forwards}
 @property --p{syntax:'<percentage>';inherits:false;initial-value:0%}@keyframes lring{to{--p:100%}}#lring[hidden] i{animation:none}
 #lundo{position:fixed;z-index:9;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 84px);transform:translateX(-50%);display:flex;gap:12px;align-items:center;padding:8px 8px 8px 14px;background:rgba(0,0,0,.88);box-shadow:var(--pxb);color:var(--ink);font:16px var(--tx);max-width:92vw}#lundo[hidden]{display:none}
 #lundo span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lundo button{font:16px var(--tx);padding:8px 14px;border:0;color:#000;background:var(--acc)}
-#bakeprog{height:6px;margin:8px 0 2px;background:rgba(255,255,255,.15)}#bakeprog i{display:block;height:100%;width:0;background:var(--acc);box-shadow:var(--glow);transition:width .25s}
-#bake.live{background:#ff2d55;border-color:#ff2d55;color:#fff}
-#addsrc{min-width:40px;color:var(--acc)}#addsrc.on{background:var(--acc);color:#000}
-.srcmenu{position:fixed;z-index:30;top:40px;left:50%;transform:translateX(-50%);display:flex;gap:8px;padding:8px;background:#000;box-shadow:var(--pxb),0 0 18px rgba(0,240,255,.25)}
-.srcmenu button{display:flex;flex-direction:column;align-items:center;gap:6px;width:96px;padding:10px 6px;font:400 15px/1.1 var(--tx);text-transform:none}
-.srcmenu button svg{width:40px;height:32px;color:var(--acc)}
-.srcmenu button.on{background:var(--acc);color:#000}.srcmenu button.on svg{color:#000}
 #p-mosh .topact{margin-top:10px}#p-mosh .topact+#moshknobs .lr:first-child{margin-top:0}
 .topact{margin:0 0 10px;padding:8px 10px 10px;background:rgba(0,0,0,.35);box-shadow:var(--pxb)}
 .topact .note{margin:0 0 6px}
@@ -247,7 +239,6 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 .lphead button{height:28px;min-height:28px;padding:0 10px;font:700 9px/1 var(--px);text-transform:uppercase}
 #lpx{min-width:32px;padding:0;font-size:20px;background:transparent;box-shadow:none;color:var(--acc)}
 .lplist{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
-.lpnote{margin:0;padding:6px 10px 8px;font:11px/1.3 var(--tx);color:var(--mute,#7fa)}
 .lprow{display:grid;grid-template-columns:22px 52px minmax(0,1fr) 30px 30px;gap:5px 6px;align-items:center;padding:6px 6px 7px;border-bottom:1px solid rgba(0,240,255,.15);background:#000}
 .lprow.act{background:rgba(0,240,255,.1);box-shadow:inset 3px 0 0 var(--acc)}
 .lprow.off{opacity:.55}
@@ -274,7 +265,7 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 .lask{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,92vw);max-height:80vh;overflow-y:auto;z-index:12;background:#000;box-shadow:var(--pxb),0 0 24px rgba(0,240,255,.35);padding:8px;display:flex;flex-direction:column;gap:6px}
 .lask p{margin:2px 4px 6px;font:700 10px/1.3 var(--px);text-transform:uppercase;letter-spacing:.05em;color:var(--acc)}
 .lask button{display:flex;align-items:center;gap:10px;width:100%;height:auto;min-height:48px;padding:6px 8px;text-align:left;border:0;border-radius:0;background:#050a10;box-shadow:var(--pxb)}
-.lask button.on{box-shadow:0 0 0 2px var(--acc)}
+.lask button.on{box-shadow:0 0 0 2px var(--acc)}.lask button.on b,.lask button.on small{color:#000!important}
 .lask .lpt{flex:0 0 52px;width:52px;height:39px;overflow:hidden;background:#111}
 .lask .lpt img,.lask .lpt canvas,.lask .lpt i{width:100%;height:100%;object-fit:cover;display:block}
 .lask .tx{display:flex;flex-direction:column;gap:3px;min-width:0}
@@ -283,7 +274,7 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 
 .lprow .lpf{grid-column:2/-1;display:flex;gap:5px;flex-wrap:wrap}
 .lprow .lpf button{height:24px;min-height:24px;padding:0 8px;box-shadow:var(--pxb);font:700 8px/1 var(--px);text-transform:uppercase;color:var(--mute,#7fa);touch-action:none}
-.lprow .lpf button.on{color:var(--acc);box-shadow:var(--pxb),inset 0 0 0 1px var(--acc)}
+.lprow .lpf button.on{color:#000!important;background:var(--acc)}
 .lprow .lpf button.drag{background:var(--acc);color:#000}
 
 /* máscaras: a mano, personas y nodos, sobre los visuales en vivo */
@@ -319,8 +310,6 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 .sheet .head .secs{order:3;flex:1 0 100%;margin-top:6px;gap:4px}
 .sheet .head .secs button[data-sec]{flex:1 1 0;height:32px;min-height:32px;padding:0 4px}
 .sheet .head .secs #smenu{flex:0 0 40px;width:40px;min-width:40px!important;height:32px}
-.srcmenu{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));width:min(440px,94vw)}
-.srcmenu button{width:auto}
 
 #hdlm.on{background:#ffd23f;color:#000;box-shadow:var(--pxb),0 0 12px rgba(255,210,63,.5)}
 
@@ -539,7 +528,6 @@ input[type=range]:disabled{opacity:.35;cursor:default}
 .top .tsp{flex:1 1 0;min-width:0}
 .top>button{flex-shrink:0}
 /* el ＋ de entrada, en el centro exacto de la pantalla cuando hay sitio */
-@media (min-width:600px){#addsrc{position:absolute;left:50%;transform:translateX(-50%)}}
 /* móvil en vertical: que quepa todo (el menú ☰ siempre a la vista) */
 @media (max-width:480px){.top{gap:4px}.top>button{min-width:28px;padding:0 4px}#fs{display:none}#rec{font-size:0;min-width:28px}#rec::before{content:'●';font-size:11px}#rec.live::before{content:'■'}}
 #pbtn{width:100%;height:24px;min-height:24px;padding:0 8px;border:0;background:transparent;box-shadow:none;display:flex;align-items:center;gap:6px;justify-content:space-between}
@@ -562,6 +550,7 @@ input[type=range]:disabled{opacity:.35;cursor:default}
 .pdc em{position:absolute;top:0;right:0;min-width:22px;padding:3px 5px;background:#000c;color:#ffd23f;font:400 15px/1 var(--tx);text-align:center}.pdc.esp span{color:#ffd23f}
 @media (min-width:700px){.pdgrid{grid-template-columns:repeat(5,minmax(0,1fr))}}
 .pdrop.sub{height:auto;max-height:min(82vh,900px)}.pdt{flex:1;min-width:0;padding:0 6px;font:700 12px/1.3 var(--px);text-transform:uppercase;letter-spacing:.04em;color:var(--acc);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ay,.lr.help{display:none!important}.note:empty{display:none}#ayw,#rcwin{z-index:12}.wb{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px 18px;font:400 19px/1.25 var(--tx);color:var(--ink)}.wb h4{margin:16px 0 6px;font:400 12px/1.3 var(--px);text-transform:uppercase;letter-spacing:.05em;color:#ffd23f}.wb h4:first-child{margin-top:0}.wb p{margin:0 0 8px}.sheet .note{overflow-wrap:anywhere}.wb a{color:var(--acc)}#ayb{font:400 19px/1 var(--px);color:var(--acc)}
 #p-sub{padding:10px 0 2px}#p-sub[hidden]{display:none!important}.sheet .body>#p-sub button#subbtn{position:relative;display:block;width:100%;min-height:0;padding:0 0 7px;background:var(--sup,#04090b);box-shadow:var(--pxb);text-align:left;text-transform:none;color:var(--ink)}
 .sbt{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin-bottom:7px}.sbt img,.sbt i{display:block;width:100%;aspect-ratio:1;object-fit:cover}.sbt>:not(:first-child){opacity:.6}
 #subbtn span{display:block;padding:0 8px;font:400 22px/1.1 var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#subbtn em{display:block;padding:3px 8px 0;font:400 18px/1 var(--tx);font-style:normal;color:var(--acc)}
@@ -770,8 +759,6 @@ body.innav .nlayers{display:none}
   <div class="name"><button id="pbtn" aria-haspopup="listbox" aria-expanded="false" aria-label="Elegir preset"><span id="pname">—</span><i aria-hidden="true">▾</i></button></div>
   <button id="camb" aria-label="Parámetros de la cámara" aria-expanded="false"><svg viewBox="0 0 16 12" width="18" height="14" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M5 0h6v2h5v10H0V2h5zM2 4v6h12V4zM6 5h4v4H6z"/></svg></button>
   <span class="tsp"></span>
-  <button id="addsrc" aria-label="Entrada del preset: foto, vídeo o cámara frontal" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 9 9" width="14" height="14" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M3 0h3v3h3v3H6v3H3V6H0V3h3z"/></svg></button>
-  <span class="tsp"></span>
   <button id="ar" aria-label="Modo AR">AR</button>
   <button id="rec" aria-label="Grabar clip">● REC</button>
   <button id="fs" aria-label="Pantalla completa">⛶</button>
@@ -781,10 +768,24 @@ body.innav .nlayers{display:none}
 <aside class="lpanel ui" id="lpanel" aria-label="Capas" hidden>
   <header class="lphead"><b>Capas</b><button id="lpadd" type="button">＋ Capa</button><button id="lpx" type="button" aria-label="Cerrar capas">×</button></header>
   <div class="lplist" id="lplist"></div>
-  <p class="lpnote">Arriba la que se pinta encima. Arrastra ⠿ para ordenar. Mantén el dedo en un preset del desplegable para ponerlo encima.</p>
 </aside>
+<div class="pdrop sub ui" id="rcwin" role="dialog" aria-label="Cámaras de amigos" hidden><div class="pdhead"><b class="pdt">Cámaras de amigos</b><button id="rcwinx" class="pdx" type="button" aria-label="Cerrar">×</button></div><div class="wb">
+      <div id="rcbox">
+        <div class="rcqr"><canvas id="rcqr" width="132" height="132" class="off" title="Ver el QR en grande"></canvas>
+          <div><p class="note" id="rcstat">Los móviles de tus amigos como cámaras: escanean este QR y mandan su imagen por la wifi, sin instalar nada.</p>
+            <div class="btns"><button id="rcon" class="primary">Activar</button><button id="rcbig">QR grande</button><button id="rcshare">Compartir enlace</button></div></div></div>
+        <p id="rcurl"></p>
+        <div id="rclist"></div>
+        <p class="note" style="margin:6px 0 2px">Programa</p><div class="btns" id="rcmodes"></div>
+        <p class="note" style="margin:6px 0 2px">Paso de una cámara a otra</p><div class="btns" id="rctrans"></div>
+        <p class="note" style="margin:6px 0 2px">El realizador cambia cada</p><div class="btns" id="rcevery"></div>
+        <label class="chk"><input type="checkbox" id="rcown" checked> Incluir mi cámara en el realizador y el mosaico</label>
+        <div class="btns"><button id="rcmain" class="primary">Ver el programa en la capa principal</button></div>
+        <p class="note">Todos en la misma wifi (si la de la fiesta no deja que los móviles se vean, comparte la conexión desde este móvil y que se conecten a ella). El vídeo va cifrado y directo de móvil a móvil; un servidor gratuito (PeerJS) solo los presenta al principio. El <b>realizador</b> cambia de cámara al ritmo del bombo (sin música, cada 6 s); el <b>mosaico</b> las pone todas a la vez. Cuando la imagen de un amigo está en pantalla, en su móvil se enciende un piloto rojo «EN DIRECTO». Cada capa de efecto puede usar el programa o la cámara de un amigo (botón «Capa» de cada cámara). Van bien 3 o 4 cámaras a la vez.</p>
+      </div>
+</div></div>
+<div class="pdrop sub ui" id="ayw" role="dialog" aria-label="Ayuda" hidden><div class="pdhead"><b class="pdt">Ayuda</b><button id="aywx" class="pdx" type="button" aria-label="Cerrar">×</button></div><div class="wb" id="aywb"></div></div>
 <div class="pdrop ui" id="pdrop" role="listbox" aria-label="Presets" hidden></div>
-<div class="srcmenu ui" id="srcmenu" role="menu" aria-label="Entrada del preset" hidden></div>
 <div class="camhud ui" id="camhud">
   <div class="lens"><button id="lens1" class="on" aria-label="Objetivo principal 1x">1×</button><button id="lens3" aria-label="Teleobjetivo 3x">3×</button></div>
   <div class="hs hs-f"><button id="afbtn" class="on" aria-label="Enfoque automático">AF</button>
@@ -801,7 +802,7 @@ body.innav .nlayers{display:none}
     <div class="smenu" id="smenulist" role="menu" hidden><button data-sec="proy" role="menuitem" type="button">Proyectos</button><button data-sec="mando" role="menuitem" type="button">Mando a distancia</button><button data-sec="audio" role="menuitem" type="button">Audio</button><button data-sec="salida" role="menuitem" type="button">Salida (proyector)</button><button data-sec="app" role="menuitem" type="button">App: gestos, profundidad, rendimiento</button></div>
     <span class="hgap"></span>
     <button class="favbtn" id="fav2" aria-label="Añadir a favoritos" aria-pressed="false"></button><button class="savebtn" id="save2" aria-label="Guardar proyecto"></button>
-    <button id="lrfold" class="ib bare" data-ico="fold" aria-label="Plegar o desplegar todos los grupos"></button><button id="close" class="ib bare" data-ico="close" aria-label="Cerrar panel"></button>
+    <button id="lrfold" class="ib bare" data-ico="fold" aria-label="Plegar o desplegar todos los grupos"></button><button id="ayb" class="ib bare" type="button" aria-label="Ayuda">?</button><button id="close" class="ib bare" data-ico="close" aria-label="Cerrar panel"></button>
   </div>
   <div class="tabs" role="tablist">
     <button class="ib" data-sec="lib" data-tab="projects" data-ico="folder" aria-label="Proyectos"></button><button class="ib" data-sec="lib" data-tab="favs" data-ico="heart" aria-label="Favoritos"></button><button class="ib on" data-sec="lib" data-tab="presets" data-ico="grid" aria-label="Presets"></button>
@@ -1381,27 +1382,12 @@ body.innav .nlayers{display:none}
       <p class="note">Máscaras: el ＋ entre capa y capa añade una máscara a la capa de debajo (también al efecto principal). Toca la imagen para poner nodos; si tocas el primero, la forma se cierra y solo se ve lo de dentro; si pulsas «Listo» sin cerrarla, los nodos forman líneas del ancho elegido y solo se ve lo que tapan. Los nodos se arrastran, tocar una línea de una forma cerrada añade otro nodo y «Invertir» da la vuelta a la máscara.</p>
     </section>
     <section class="pane" id="p-source">
-      <h3>Cámara</h3>
-      <select id="cams"><option value="">Cámara trasera (automática)</option></select>
-      <div class="btns"><button id="camgo" class="primary">Usar cámara</button><button id="filego" hidden>Abrir vídeo o imagen</button></div>
+      <h3>Opciones</h3>
+      <div hidden><select id="cams"><option value="">Cámara trasera (automática)</option></select><button id="camgo"></button><button id="filego"></button></div>
       <input type="file" id="file" accept="video/*,image/*" hidden>
       <label class="chk"><input type="checkbox" id="mirror"> Espejo horizontal</label>
       <label class="chk"><input type="checkbox" id="tv"> Modo TV: ocultar controles a los 3 s</label>
       <label class="chk"><input type="checkbox" id="hudchk" checked> Mostrar medidores y FPS</label>
-      <h3>Cámaras de amigos</h3>
-      <div id="rcbox">
-        <div class="rcqr"><canvas id="rcqr" width="132" height="132" class="off" title="Ver el QR en grande"></canvas>
-          <div><p class="note" id="rcstat">Los móviles de tus amigos como cámaras: escanean este QR y mandan su imagen por la wifi, sin instalar nada.</p>
-            <div class="btns"><button id="rcon" class="primary">Activar</button><button id="rcbig">QR grande</button><button id="rcshare">Compartir enlace</button></div></div></div>
-        <p id="rcurl"></p>
-        <div id="rclist"></div>
-        <p class="note" style="margin:6px 0 2px">Programa</p><div class="btns" id="rcmodes"></div>
-        <p class="note" style="margin:6px 0 2px">Paso de una cámara a otra</p><div class="btns" id="rctrans"></div>
-        <p class="note" style="margin:6px 0 2px">El realizador cambia cada</p><div class="btns" id="rcevery"></div>
-        <label class="chk"><input type="checkbox" id="rcown" checked> Incluir mi cámara en el realizador y el mosaico</label>
-        <div class="btns"><button id="rcmain" class="primary">Ver el programa en la capa principal</button></div>
-        <p class="note">Todos en la misma wifi (si la de la fiesta no deja que los móviles se vean, comparte la conexión desde este móvil y que se conecten a ella). El vídeo va cifrado y directo de móvil a móvil; un servidor gratuito (PeerJS) solo los presenta al principio. El <b>realizador</b> cambia de cámara al ritmo del bombo (sin música, cada 6 s); el <b>mosaico</b> las pone todas a la vez. Cuando la imagen de un amigo está en pantalla, en su móvil se enciende un piloto rojo «EN DIRECTO». Cada capa de efecto puede usar el programa o la cámara de un amigo (botón «Capa» de cada cámara). Van bien 3 o 4 cámaras a la vez.</p>
-      </div>
       <h3>LEA-FAR Vídeo</h3>
       <div class="btns"><button id="irvideo">Abrir la app de vídeo</button></div>
       <p class="note">Otra app: convierte un vídeo en un bucle infinito o monta tus vídeos con un director de cinco caracteres.</p>
@@ -1411,7 +1397,7 @@ body.innav .nlayers{display:none}
       <label class="chk"><input type="checkbox" id="gestchk" checked> Controlar con los dedos: un toque abre el menú de ajustes</label>
       <label class="chk"><input type="checkbox" id="ltchk" checked> Editar las capas sobre la imagen: mantén el dedo quieto 3 segundos sobre una</label>
       <div class="glist" id="gestlist"></div>
-      <p class="note">Con una capa elegida: un dedo la mueve, el pellizco cambia su tamaño, tres dedos la giran, dos dedos a los lados cambian su transparencia, la × la elimina y el ✓ la suelta. Doble toque: vuelve a su sitio. Si mantienes el dedo solo un segundo y sueltas, sale en pantalla la lista de gestos del efecto.</p>
+      <p class="note">Con una capa elegida (mantén el dedo quieto 3 segundos sobre ella) se queda en su último fotograma y las demás siguen moviéndose. Dos dedos cambian su sitio, su tamaño y su giro a la vez; un dedo a los lados, su opacidad. La × blanca la elimina y «Listo», o tocar fuera, la suelta. Doble toque: vuelve a su sitio.</p>
       <h3>Profundidad</h3>
       <div class="btns" id="engines"><button data-m="detail">Detalle (Depth Anything)</button><button data-m="fast">Rápido (FastDepth)</button></div>
       <p class="note" id="engine">El modo detalle descarga unos 50 MB la primera vez y luego funciona sin conexión.</p>
@@ -1450,7 +1436,7 @@ body.innav .nlayers{display:none}
 <div id="ghud" aria-live="polite"><b></b><i></i><span><em></em></span></div>
 <div id="snap"></div>
 <div id="lsel" hidden></div><div id="lsell" hidden></div>
-<button id="lseldel" type="button" aria-label="Eliminar esta capa" hidden>×</button><button id="lselok" type="button" aria-label="Soltar la capa" hidden>✓</button>
+<button id="lseldel" type="button" aria-label="Eliminar esta capa" hidden>×</button>
 <div id="lbar" role="toolbar" aria-label="Menú de la capa" hidden></div><div id="lring" hidden><i></i></div><div id="lundo" role="status" hidden><span id="lundot"></span><button id="lundob" type="button">Deshacer</button></div>
 <div class="fahud ui" id="fahud"></div>
 <div class="arhint ui" id="arhint"></div>

@@ -24,7 +24,9 @@
   GLSL (`SYSn` dibuja, `SIMn` simula con transform feedback). Un sistema nuevo = su GLSL, su paleta en `Q3_SYSPAL`, sus uniformes en
   `sysUni` y, en `Q3_PARAMS` (`v2/presets.js`), `sys: [n]` en los mandos que solo actúan en él. No uses `pow` con base negativa en GLSL:
   en la GPU del móvil da NaN aunque aquí se vea bien.
-- Capas con los dedos (bloque `LT` de `v2/app.js`): mantener 3 s elige la capa y abre su menú (`#lbar`, herramienta en `LT.tool`); hasta entonces los gestos son del efecto.
+- Capas con los dedos (bloque `LT` de `v2/app.js`): mantener 3 s elige la capa. Mientras está elegida se dibuja su último fotograma (`LT.hielo`, `Renderer.congela`) y las demás siguen vivas; dos dedos = sitio, tamaño y giro
+  a la vez; un dedo a los lados = opacidad, o lo que diga `LT.tool` (`#lbar`); la × blanca la elimina. Modo de fusión 14 = «Sin fondo negro»: es el de las capas nuevas que se dibujan solas (entrada `nada`) y el que pone
+  `autoBlend` cuando la imagen es casi toda negra. Una capa encogida necesita mipmaps (`composite` los hace): sin ellos sale negra.
 - Mandos visibles (`v2/activos.js`): el panel, el menú de deslizar y el selector de audio solo enseñan los parámetros que actúan en el
   preset, el modo y los valores puestos. Un mando nuevo que dependa de otro o de un modo necesita su regla ahí (`PADRE`, `REGLA`…) y, si
   es un botón o un texto, en `OPC` de `v2/app.js`. Pixel FX y su galería solo salen en Mundos y en Lugares (`pfxHere`).
@@ -50,8 +52,9 @@
   `FAM_CARA`), más Favoritos y Recientes. Los subtipos se eligen en una ventana igual (`renderSub`, apartados en `SUBSEC`) que abre el botón de miniaturas, lo primero de la pestaña Preset (`p-sub`). Mantener = capa nueva encima.
   El mando a distancia tiene el mismo índice. `all()` es una lista compartida: no la modifiques, usa `clone()`. Familia nueva = su preset en `FAM_CARA`.
   El icono de capas abre `#lpanel` por la derecha (`renderLPanel`), que sustituye a la hoja. La hoja (`#sheet`) tiene tres pestañas: Fuente
-  (`src`), Preset (`pre`, el panel de la familia y, al final, el audio por bandas y la cámara, `p-music`) y Ajustes (`aj`); su ☰ lleva Proyectos, Audio, Salida (proyector) y App. El «+» de arriba y
-  la pestaña Fuente ofrecen todas las entradas (`srcOpts`).
+  (`src`), Preset (`pre`, el panel de la familia y, al final, el audio por bandas y la cámara, `p-music`) y Ajustes (`aj`); su ☰ lleva Proyectos, Audio, Salida (proyector) y App.
+  La pestaña Fuente ofrece todas las entradas (`srcOpts`); la ventana de las cámaras de amigos (`#rcwin`) solo sale al elegir esa entrada. **Sin textos de ayuda en los paneles (lo pidió el usuario):** escribe las
+  explicaciones como `<p class="note">` sin id, junto a lo que explican; se esconden solas (clase `ay`) y el botón «?» de la hoja las junta (`ayuda()`). Los rótulos cortos y los avisos de estado (con id) sí se ven.
 - **Capas anidadas:** una capa de efecto con entrada `layer` procesa otra capa (`input.src` = su id) o todo lo de debajo (`'below'`); la
   procesada va justo debajo (`blockOf`, `setLayerSrc`) y se dibuja aunque esté oculta; `Renderer.uploadTex` mete su imagen como si fuera la
   cámara. Filtros de cada capa en orden (`fxOrd`: `lq`, `mh`, `img`; `mosh.js` separa `prep` y `stage`).
