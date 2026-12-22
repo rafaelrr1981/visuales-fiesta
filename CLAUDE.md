@@ -118,4 +118,8 @@
   canales: `orden` (seguro) y `dedos` (sin reenvíos: dedos y niveles). La app manda secciones de estado solo cuando cambian (`secciones()`); el mando pinta y envía órdenes (`orden()`), nunca decide. Los dedos se
   convierten en `PointerEvent` sobre el lienzo, así que los gestos son los mismos (`mandoToca` evita que un toque abra los menús). Las imágenes se comprimen en un Worker: `canvas.toBlob` no llega a ejecutarse con la
   página a tope. Para probarlo aquí: `npm i peer` y `?sig=127.0.0.1:9000/` en las dos páginas. Una función nueva de la app que valga en directo debe tener su orden en el mando.
+- **LEA-FAR Organizar** (`android/organiza/`, app Android nativa en Java, paquete `com.leafar.organiza`, APK `LeaFar-Organizar.apk` en la publicación «android»; se abre desde la tarjeta
+  «Organizar» de LEA-FAR Vídeo): mueve los vídeos de `DCIM/videomaping/V_SnapTube Video` a la carpeta `V_…` que más se les parece. `Huella.java` saca 8 fotogramas y los pasa por OpenCLIP ViT-B/32
+  (`huella.onnx`, lo crea `herramientas/modelo.sh` en el despliegue: no está en git); `Clasifica.java` aprende de lo que ya hay en cada carpeta (regresión con núcleo); `Base.java` guarda huellas y paquetes en
+  SQLite (Deshacer); las correcciones del usuario pesan el triple. Mueve todo sin preguntar, porque así lo pidió. `organiza-prueba.yml` lo prueba en un Android virtual con carpetas de ejemplo.
 - Botón «Otra semilla»: cualquier `<button data-semilla="clave">`. Miniaturas de fábrica: 192×144 en `v2/thumbs/<nombre>.webp`.

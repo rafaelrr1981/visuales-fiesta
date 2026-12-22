@@ -4,6 +4,8 @@ P=com.leafar.organiza; R=/sdcard/DCIM/videomaping; mkdir -p pantallas
 foto() { adb exec-out screencap -p > "pantallas/$1.png"; }
 adb install -g android/organiza/build/outputs/apk/debug/organiza-debug.apk
 adb push /tmp/dcim/videomaping /sdcard/DCIM/ >/dev/null; adb logcat -c
+# el escritorio de Android a veces se atasca en estas máquinas y su aviso taparía la app
+adb shell settings put global hide_error_dialogs 1
 adb shell am start -W -n $P/.Inicio; sleep 6; foto 1-permiso; adb shell am force-stop $P
 adb shell appops set $P MANAGE_EXTERNAL_STORAGE allow; adb shell am start -W -n $P/.Inicio; sleep 8; foto 2-inicio
 adb shell am start -W -n $P/.Inicio --ei organiza 100
@@ -13,6 +15,6 @@ mal=0; for e in pixel:V_Pixel lineas:V_Lineas nubes:V_Nubes fractal:V_Fractal; d
 adb shell "[ -f '$R/V_SnapTube Video/roto.mp4' ] && echo 'el roto sigue en su sitio'"
 # lo que se lee en la pantalla y el botón Deshacer (dos toques)
 ui() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml; }
-sleep 3; ui > pantallas/ui.xml; echo "PANTALLA: $(grep -o 'text="[^"]\{2,\}"' pantallas/ui.xml | sed 's/text=//' | head -24 | tr '\n' ' ')"
+for i in 1 2 3 4 5; do sleep 3; ui > pantallas/ui.xml; grep -q 'Deshacer paquete' pantallas/ui.xml && break; adb shell am start -W -n $P/.Inicio >/dev/null; done; echo "PANTALLA: $(grep -o 'text="[^"]\{2,\}"' pantallas/ui.xml | sed 's/text=//' | head -24 | tr '\n' ' ')"
 B=$(grep -o 'text="Deshacer paquete"[^>]*bounds="[^"]*"' pantallas/ui.xml | grep -o '\[[0-9]*,[0-9]*\]' | tr -d '[]' | tr '\n' ',' ); if [ -n "$B" ]; then X=$(echo "$B" | awk -F, '{print int(($1+$3)/2)}'); Y=$(echo "$B" | awk -F, '{print int(($2+$4)/2)}'); adb shell input tap $X $Y; sleep 1; adb shell input tap $X $Y; sleep 4; foto 6-deshecho; N=$(adb shell "ls '$R/V_SnapTube Video' | wc -l" | tr -d '\r '); echo "Tras deshacer hay $N vídeos en la carpeta de descargas (deben ser 9)"; [ "$N" = 9 ] || mal=$((mal+2)); else echo "No encuentro el botón Deshacer"; mal=$((mal+2)); fi
 [ "$mal" -le 1 ] || { echo "Fallan $mal de 8"; exit 1; }
