@@ -76,8 +76,8 @@
   pinza (HandLandmarker). El cráneo (`v2/craneo.js` + `v2/craneo.bin`) es la malla «skull» de Babylon.js Assets, CC BY 4.0
   (`third_party/babylon-skull-CC-BY-4.0.txt`), encajada en la cara canónica con `v2/tools/rayosx/convierte.py` (escala 0.315,0.358,0.34 y
   desplazamiento 0,2.0,-3.0). HUD (trazos y textos) dibujado en GL, sin subir lienzos grandes.
-- **Dedos sobre la imagen (22-dic-2026, lo pidió el usuario; no lo cambies sin preguntar):** un toque abre el **menú de deslizar** (como Snapseed) en todos los presets; dedo ↕ elige el ajuste y ↔ lo cambia (también con el
-  menú cerrado, deslizando). Está en `v2/deslizar.js` (clase `Deslizar`) y lo usan igual la app y el mando del otro teléfono. Mantener 1-2 s y mover gira el elemento 3D (`CAMARA` y `PHYS_CAM` en `v2/gestures.js`);
+- **Dedos sobre la imagen (22-dic-2026, lo pidió el usuario; no lo cambies sin preguntar):** un toque abre el **menú de deslizar** (como Snapseed) en todos los presets y **flota donde está el dedo**: ↕ elige en la
+  lista; al levantar, la lista se va y queda solo la línea del ajuste; ↔ lo cambia y, al levantar, desaparece todo. Solo se abre con un toque. Con el menú cerrado, un dedo ↕ = cantidad y ↔ = velocidad. Está en `v2/deslizar.js` (clase `Deslizar`) y lo usan igual la app y el mando del otro teléfono. Mantener 1-2 s y mover gira el elemento 3D (`CAMARA` y `PHYS_CAM` en `v2/gestures.js`);
   mantener 3 s abre el menú de la capa; dos toques esconden o traen los botones. Tienen que responder al momento: `Gestures` mide con la hora del toque (`timeStamp`), no con el reloj, y al poner el primer dedo olvida los que se
   quedaron sin soltar. Con 2 y 3 dedos sigue el reparto de `gestureSpec`: 2 dedos ↕ y ↔ = los dos mandos que más cambian el aspecto (`v2/impacto.js`, medido con `tools/gestos/impacto.py` y `genera.py`), 3 dedos ↕ = negro,
   girar 2 dedos = tono. Esos mismos y la cantidad (`COUNT`) y la velocidad (`SPEED`) son los primeros de la lista (`snapTop`). Familia nueva = sus entradas en `COUNT`, `SPEED`, `ASPECTO` y, si es 3D, `CAMARA`.

@@ -107,6 +107,8 @@ export const GESTURE_NAMES = { r2: 'Girar 2 dedos', xy1: 'Mantener y arrastrar',
 //   start/move/end  g = v1|h1|p2|p3|v2|h2|r3, d = desplazamiento (fracción de pantalla), escala o ángulo acumulado
 //   tap             n = dedos del toque          hold  un dedo quieto 0,55 s
 export const HOLD = 550;   // ms con el dedo quieto para que moverlo gire en vez de abrir el menú
+// un dedo que tiembla al tocar no es un gesto: hay que alejarse 16 px, o 8 si ya lleva un momento apoyado
+export const arranca = (d, ms) => d > 16 || d > 8 && ms > 110;
 export class Gestures {
   constructor(el, on) {
     this.el = el; this.on = on; this.pts = new Map(); this.g = null; this.wait = false; this.enabled = true; this.free1 = () => false; this.freeHold = () => false;
@@ -154,7 +156,7 @@ export class Gestures {
     const dx = s.cx - b.cx, dy = s.cy - b.cy, sc = s.d / b.d;
     if (!this.g) {
       let g = null;
-      if (s.n === 1 && Math.hypot(dx, dy) > 7) g = this.free1() || (this.held && this.freeHold()) ? 'xy1' : Math.abs(dy) > Math.abs(dx) ? 'v1' : 'h1';
+      if (s.n === 1 && arranca(Math.hypot(dx, dy), (e.timeStamp || performance.now()) - this.t0)) g = this.free1() || (this.held && this.freeHold()) ? 'xy1' : Math.abs(dy) > Math.abs(dx) ? 'v1' : 'h1';
       else if (s.n >= 2) { // cuánto se ha movido cada dedo, en píxeles, por desplazarse, abrirse o girar: gana el que destaca claramente sobre los otros dos
         const tr = Math.hypot(dx, dy), es = Math.abs(s.d - b.d), gi = Math.abs(this.rot) * b.d, [m, o] = [tr, es, gi].sort((x, y) => y - x); if (m < 13 || m < o * 1.6) return;
         if (m === es) g = s.n === 2 ? 'p2' : s.n === 3 ? 'p3' : null; else if (m === gi) g = s.n === 2 ? 'r2' : null; else g = Math.abs(dy) > Math.abs(dx) ? (s.n === 2 ? 'v2' : s.n === 3 ? 'v3' : null) : s.n === 2 ? 'h2' : null; }

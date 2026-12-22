@@ -1805,7 +1805,7 @@ const gest = new Gestures(canvas, ev => {
     if (oculto && fy < 0.09) { poke(); return; }   // con los botones escondidos, tocar donde estaban los trae de vuelta
     // Pixel FX encendido y el panel escondido: el toque lanza el efecto donde está el dedo (el menú sale igual al deslizar)
     if (oculto && pfxHere() && pfxCfg.tap && pfxCfg.on) { pfxFire(pfxCfg.pick, fx, fy); return; }
-    dz.abre(); return;
+    dz.abre(ev.x, ev.y); return;
   }
   gs.traga = null; if (ev.type === 'hold') { if (gestOn && !(R && R.world && R.world.drag)) try { navigator.vibrate?.(10); } catch {} return; }
   if (ev.type === 'holdend') return;
@@ -1816,7 +1816,7 @@ const gest = new Gestures(canvas, ev => {
   if (!gestOn) return;
   if (ev.type === 'start' && R && R.world && R.world.drag) { gs.slot = null; return; }   // arrastrando algo en un mundo
   if (ev.type === 'start') {
-    if ((g === 'v1' || g === 'h1') && (dz.on || !(cur.view === 'cflow' && cur.cfFinger))) { gs.slot = null; dz.empieza(g === 'v1' ? 'v' : 'h'); return; }   // menú de deslizar
+    if ((g === 'v1' || g === 'h1') && dz.on) { gs.slot = null; dz.empieza(g === 'v1' ? 'v' : 'h', gest.b.cx, gest.b.cy); return; }   // menú de deslizar
     const s = curSpec()[g]; gs.slot = s || null; if (!s) return;
     if ((g === 'v1' || g === 'h1') && cur.view === 'cflow' && cur.cfFinger) { gs.slot = null; return; }   // pintando con el dedo
     if (s.act === 'scrub') { const vm = vidMode(); gs.base = vm === 'montage' ? lm.player.lastTau : video.currentTime; scrub(0); return; }
@@ -1840,7 +1840,8 @@ const gest = new Gestures(canvas, ev => {
 gest.freeHold = () => gestOn && !!curSpec().xy1;   // el dedo libre del preset (mezclador, atraer partículas, girar la cámara) es «mantener y arrastrar»
 
 // ---------- menú de deslizar (como Snapseed; deslizar.js, el mismo que usa el mando a distancia) ----------
-// Un toque en la imagen lo abre; dedo ↕ elige el ajuste y ↔ lo cambia. También se abre solo al deslizar. Se recuerda el último ajuste de cada familia.
+// Un toque en la imagen lo abre; dedo ↕ elige el ajuste, ↔ lo cambia y al levantar se cierra. Con el menú cerrado, un dedo ↕ y ↔ son los gestos directos
+// del preset (cantidad y velocidad). Se recuerda el último ajuste de cada familia.
 var snapSel = store.get('snapSel', {}) || {};
 const SNAP_IMG = ['barre', 'black', 'contrast', 'saturation', 'hue', 'temp', 'bloom', 'vignette', 'chroma'];
 const PIMG = Object.fromEntries(PARAMS.filter(q => SNAP_IMG.includes(q.k)).map(q => [q.k, q]));
@@ -1859,8 +1860,7 @@ const snapTop = () => { const sp = curSpec(); return ['v1', 'h1', 'v2', 'h2'].ma
 function snapOrden() { const L = snapList(), T = snapTop(), top = T.map(k => L.find(q => q.k === k)).filter(Boolean); return [...L.filter(q => q.rel), ...top, ...L.filter(q => !q.rel && !top.includes(q))]; }
 const dz = new Deslizar($('snap'), { lista: snapOrden, val: gval, texto: (q, v) => kfmt(ALLP[q.k] || q, v), elegido: () => snapSel[snapFam()], elige: k => { if (snapSel[snapFam()] !== k) { snapSel[snapFam()] = k; store.set('snapSel', snapSel); } },
   pon: (k, v, fin) => { if (cur[k] !== v) { cur[k] = v; syncParam(k); } if (fin) dirty(); }, ancho: () => gest.size()[0], cambia: on => { gs.menu = on; if (on) { clearTimeout(hudT); $('ghud').classList.remove('on'); } },
-  rel: (q, d, fase) => { if (!fase) { const vm = vidMode(); gs.base = vm === 'montage' ? lm.player.lastTau : video.currentTime; return; } scrub(d, fase === 2); },
-  pie: [[() => document.body.classList.contains('hidden') ? 'Mostrar los botones' : 'Esconder los botones', () => menusVe()]] });
+  rel: (q, d, fase) => { if (!fase) { const vm = vidMode(); gs.base = vm === 'montage' ? lm.player.lastTau : video.currentTime; return; } scrub(d, fase === 2); } });
 function menusVe(on = document.body.classList.contains('hidden')) { if (on) poke(); else { document.body.classList.add('hidden'); $('sheet').classList.add('closed'); } }
 canvas.addEventListener('pointerdown', () => { if (gestOn && !dz.on && !LT.sel && !mandoToca) try { dz.prepara(); } catch (e) { console.warn('Menú', e); } });
 // los botones de arrancar de cada efecto (los principales), arriba del todo de su panel: se ven al entrar sin bajar

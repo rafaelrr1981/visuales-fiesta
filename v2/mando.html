@@ -39,7 +39,7 @@ body[data-v=tocar] #v-tocar,body.ancha #v-tocar{display:grid;grid-template-rows:
 #pad{position:relative;touch-action:none;overflow:hidden;background:#04090b;box-shadow:inset 0 0 0 2px var(--bor)}
 #pad img,#pad canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#pad img{object-fit:contain;opacity:.85}
 #hud{position:absolute;left:0;right:0;top:14px;text-align:center;font-size:28px;line-height:1.1;pointer-events:none;color:#fff;text-shadow:0 0 8px #000,0 0 3px #000}#hud b{display:block;font-weight:400;font-size:22px;color:var(--dim)}
-#menu{position:absolute;inset:0;pointer-events:none;--dzt:18px}#pad.abierto #hud,#pad.abierto #guia{display:none}#guia{position:absolute;left:0;right:0;bottom:16px;padding:0 16px;text-align:center;font-size:19px;color:var(--dim);pointer-events:none}
+#menu{position:absolute;inset:0;pointer-events:none}#pad.abierto #hud,#pad.abierto #guia{display:none}#guia{position:absolute;left:0;right:0;bottom:16px;padding:0 16px;text-align:center;font-size:19px;color:var(--dim);pointer-events:none}
 #lbar{position:absolute;left:0;right:0;bottom:0;z-index:3;display:grid;grid-template-columns:repeat(5,1fr);background:#000d;box-shadow:0 0 0 2px var(--acc)}#lbar button{min-height:56px;font-size:clamp(14px,3.7vw,20px)}#lbar button.on{background:var(--acc);color:#000}#lbar [data-k=x]{color:#ff6b87}#lbar [data-k=ok]{color:#39ff14}
 /* presets */
 #v-pre{padding-top:0}#prehead{position:sticky;top:0;z-index:2;background:#000;padding:8px 0;display:grid;gap:8px}.pr em{position:absolute;right:0;top:0;padding:3px 7px;background:#000c;color:var(--sel);font-style:normal}
@@ -72,7 +72,7 @@ body.tumbada #cams{grid-template-columns:repeat(4,1fr)}
 <body data-v="tocar">
 <header><i id="dot" role="img" aria-label="Conectando"></i><button id="pnow" type="button" aria-label="Preset actual">Conectando…</button><button id="dope" type="button" aria-pressed="false">DOPE!</button><button id="lock" type="button" aria-label="Bloquear la pantalla"></button><button id="inst" type="button" hidden>Instalar</button></header>
 <main>
-  <section id="v-tocar" aria-label="Superficie táctil"><div id="pad"><img id="vis" alt="" hidden><canvas id="lienzo"></canvas><div id="hud"></div><div id="guia">Toca: menú · ↕ elige · ↔ cambia<br>Mantén y mueve: girar</div><div id="menu"></div><div id="lbar" role="toolbar" aria-label="Menú de la capa" hidden></div></div></section>
+  <section id="v-tocar" aria-label="Superficie táctil"><div id="pad"><img id="vis" alt="" hidden><canvas id="lienzo"></canvas><div id="hud"></div><div id="guia">Toca: menú · ↕ elige · ↔ cambia<br>Mantén y mueve: girar · 2 y 3 dedos: como en la pantalla</div><div id="menu"></div><div id="lbar" role="toolbar" aria-label="Menú de la capa" hidden></div></div></section>
   <section id="v-pre" aria-label="Presets"><div id="prehead"><div class="tira" id="modo"></div><div class="tira" id="fam"></div></div><div id="pres"></div></section>
   <section id="v-cam" aria-label="Cámaras"></section>
   <section id="v-man" aria-label="Mandos"></section>
