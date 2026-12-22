@@ -1447,10 +1447,16 @@ export const EU_PARAMS = [
   { g: EUG.c, k: 'euFoco', l: 'Desenfoque de lo lejano', min: 0, max: 2, d: 0 },
 ];
 // PIXEL 2 (pixel2.js, pixel2c.js): autómata de arena, láminas de ciclo de paleta y cebra
+// Mosaico tal como en el vídeo: su verde, sin hueco ni resplandor
+const P2MOS = { p2Modo: 4, p2Pal: 9, p2Res: 480, p2Halo: 0, p2Hueco: 0, p2Color: 0, p2Paseo: 0, p2Zoom: 1 };
 const P2G = { a: 'Audio: qué mueve cada banda', c: 'Color', e: 'Composición', p: 'Píxel', m: 'Movimiento' };
 export const P2_PARAMS = [
-  { g: P2G.c, k: 'p2Modo', l: 'Mundo', min: 0, max: 3, d: 0, step: 1, opts: ['Arena', 'Ficha', 'Taller', 'Cebra'] },
-  { g: P2G.c, k: 'p2Pal', l: 'Colores', min: 0, max: 8, d: 0, step: 1, opts: ['Violeta', 'Taller', 'Arcade', 'Fósforo', 'Ámbar', 'Hielo', 'Tinta', 'Cebra', 'Neón'] },
+  { g: P2G.c, k: 'p2Modo', l: 'Mundo', min: 0, max: 4, d: 0, step: 1, opts: ['Arena', 'Ficha', 'Taller', 'Cebra', 'Mosaico'] },
+  // Mosaico: la malla de recuadros (mosaico.js)
+  { g: P2G.e, k: 'p2Malla', l: 'Malla', min: 0, max: 1, d: 0, step: 1, opts: ['La del vídeo', 'Sin fin'] },
+  { g: P2G.e, k: 'p2Azar', l: 'Los recuadros cambian cada…', min: 0, max: 5, d: 2, step: 1, opts: ['Nunca', 'Frase', 'Compás', '2 golpes', 'Golpe', 'Medio golpe'] },
+  { g: P2G.e, k: 'p2Caj', l: 'Cuántos recuadros', min: 1, max: 12, d: 1 },
+  { g: P2G.c, k: 'p2Pal', l: 'Colores', min: 0, max: 9, d: 0, step: 1, opts: ['Violeta', 'Taller', 'Arcade', 'Fósforo', 'Ámbar', 'Hielo', 'Tinta', 'Cebra', 'Neón', 'Monitor verde'] },
   { g: P2G.a, k: 'p2Grave', l: 'Graves', min: 0, max: 2, d: 1 },
   { g: P2G.a, k: 'p2Medio', l: 'Medios', min: 0, max: 2, d: 1 },
   { g: P2G.a, k: 'p2Agudo', l: 'Agudos', min: 0, max: 2, d: 1 },
@@ -1462,9 +1468,23 @@ export const P2_PARAMS = [
   { g: P2G.e, k: 'p2Lleno', l: 'Cuántas piezas', min: 0.2, max: 1, d: 0.94 },
   { g: P2G.e, k: 'p2Muta', l: 'Piezas que cambian con el golpe', min: 0, max: 3, d: 0.5 },
   { g: P2G.e, k: 'p2Escena', l: 'Otro encuadre en cada frase', min: 0, max: 1, d: 0.6 },
-  { g: P2G.e, k: 'p2Zoom', l: 'Zoom', min: 0.4, max: 4, d: 1 },
+  { g: P2G.e, k: 'p2Macizo', l: 'Recuadros macizos', min: 0, max: 1, d: 0.5 },
+  { g: P2G.e, k: 'p2Vacio', l: 'Recuadros vacíos', min: 0, max: 1, d: 0 },
+  { g: P2G.e, k: 'p2Sale', l: 'Recuadros que aparecen y se van', min: 0, max: 1, d: 0 },
+  { g: P2G.e, k: 'p2Trama', l: 'Tramas al azar', min: 0, max: 1, d: 0 },
+  { g: P2G.e, k: 'p2Abre', l: 'Cuántos se abren', min: 0, max: 1, d: 0.5 },
+  { g: P2G.e, k: 'p2Hondo', l: 'Profundidad', min: 0, max: 3, d: 1 },
+  { g: P2G.e, k: 'p2Paredes', l: 'Líneas de las paredes', min: 1, max: 9, d: 4, step: 1 },
+  { g: P2G.e, k: 'p2Roto', l: 'Roturas del dibujo', min: 0, max: 3, d: 1 },
+  { g: P2G.e, k: 'p2Tiras', l: 'Tiras de más', min: 0, max: 24, d: 0 },
+  { g: P2G.e, k: 'p2Rompe', l: 'Recuadros rotos por dentro', min: 0, max: 1, d: 0 },
+  { g: P2G.e, k: 'p2Gordo', l: 'Bloques de píxel gordo', min: 0, max: 1, d: 0.2 },
+  { g: P2G.e, k: 'p2Zoom', l: 'Tamaño (zoom)', min: 0.25, max: 4, d: 1 },
   { g: P2G.e, k: 'p2Giro', l: 'Giro (°)', min: -180, max: 180, d: 0, step: 1 },
   { g: P2G.m, k: 'p2Vel', l: 'Velocidad', min: 0.1, max: 4, d: 1 },
+  { g: P2G.m, k: 'p2Flujo', l: 'Líneas que corren hacia el fondo', min: 0, max: 5, d: 1 },
+  { g: P2G.m, k: 'p2Sinc', l: 'Al paso de la música', min: 0, max: 1, d: 1 },
+  { g: P2G.m, k: 'p2Tiron', l: 'A saltos, como el vídeo', min: 0, max: 1, d: 0, step: 1 },
   { g: P2G.m, k: 'p2Paseo', l: 'Paseo de la cámara', min: 0, max: 4, d: 0.4 },
   { g: P2G.m, k: 'p2Salto', l: 'Colores a saltos', min: 0, max: 1, d: 1, step: 1 },
   { g: P2G.m, k: 'p2Cola', l: 'Largo de la estela', min: 0.5, max: 7, d: 3 },
@@ -1481,13 +1501,14 @@ export const P2_PARAMS = [
   { g: P2G.p, k: 'p2Inter', l: 'Interferencias con los medios', min: 0, max: 3, d: 1 },
   { g: P2G.p, k: 'p2Celda', l: 'Grano de las bandas viejas', min: 0.5, max: 10, d: 1.8 },
   { g: P2G.p, k: 'p2Viva', l: 'Ancho de la banda viva', min: 0.2, max: 3, d: 1 },
-  { g: P2G.p, k: 'p2Res', l: 'Cuántos píxeles de ancho', min: 90, max: 640, d: 320, step: 1 },
+  { g: P2G.p, k: 'p2Res', l: 'Cuántos píxeles de ancho', min: 90, max: 960, d: 320, step: 1 },
   { g: P2G.p, k: 'p2Hueco', l: 'Separación entre píxeles', min: 0, max: 0.7, d: 0.12 },
   { g: P2G.c, k: 'p2Tintas', l: 'Cuántos colores', min: 1, max: 7, d: 5, step: 1 },
   { g: P2G.c, k: 'p2Color', l: 'Cuánto color', min: 0, max: 1, d: 0.7 },
   { g: P2G.c, k: 'p2Rgb', l: 'Rojo, verde y azul separados', min: 0, max: 3, d: 0 },
   { g: P2G.c, k: 'p2Halo', l: 'Resplandor', min: 0, max: 2, d: 0.35 },
   { g: P2G.c, k: 'p2Lineas', l: 'Líneas de monitor', min: 0, max: 1, d: 0 },
+  { g: P2G.c, k: 'p2Inv', l: 'Negativo con el golpe', min: 0, max: 1, d: 0 },
   { g: P2G.c, k: 'p2Bri', l: 'Brillo', min: 0.3, max: 2, d: 1 },
 ];
 // NUEVOS (nuevos.js): veinte mundos, uno por vídeo. «nvFx» dice cuál es y no se enseña: cada preset es el suyo
@@ -2302,7 +2323,8 @@ export const FACTORY = [
   ...[['Laberinto', { p2Pal: 2, p2Hueco: 0.25 }], ['Lluvia de fósforo', { p2Pal: 3, p2Hueco: 0.3, p2N: 18, p2Goteo: 1.8, p2Suelo: 0, p2Tintas: 4, p2Seed: 21 }], ['Dunas de neón', { p2Pal: 8, p2Hueco: 0.1, p2N: 8, p2Goteo: 1.5, p2Caida: 0.4, p2Seed: 33 }], ['Tinta', { p2Pal: 6, p2Hueco: 0.2, p2N: 14, p2Res: 420, p2Tintas: 3, p2Halo: 0.1, p2Seed: 12 }],
     ['Fábrica', { p2Modo: 1 }], ['Placa base', { p2Modo: 1, p2Pal: 5, p2Seed: 14, p2Gran: 0.75, p2Res: 420 }], ['Reactor', { p2Modo: 1, p2Pal: 4, p2Seed: 25, p2Gran: 1.4, p2Muta: 1.2 }], ['Bazar', { p2Modo: 1, p2Pal: 8, p2Seed: 41, p2Lleno: 1 }],
     ['Taller inclinado', { p2Modo: 2, p2Pal: 1, p2Giro: -35, p2Rgb: 0.45, p2Hueco: 0.05 }], ['Taller nocturno', { p2Modo: 2, p2Pal: 5, p2Giro: 22, p2Rgb: 0.3, p2Seed: 18, p2Hueco: 0.05 }], ['Taller de tinta', { p2Modo: 2, p2Pal: 6, p2Giro: -90, p2Seed: 9, p2Hueco: 0 }],
-    ['Cebra', { p2Modo: 3, p2Pal: 7, p2N: 9, p2Halo: 0.12 }], ['Cebra de humo', { p2Modo: 3, p2Pal: 6, p2Color: 0.15, p2Curva: 1.6, p2Lin: 34, p2N: 8, p2Seed: 19 }], ['Cebra eléctrica', { p2Modo: 3, p2Pal: 8, p2N: 14, p2Corte: 3, p2Inter: 1.8, p2Sacude: 1.2, p2Color: 0.95, p2Seed: 28 }], ['Cebra lenta', { p2Modo: 3, p2Pal: 5, p2N: 6, p2Corte: 1, p2Curva: 2, p2Lin: 18, p2Espejo: 0.8, p2Seed: 37 }]
+    ['Cebra', { p2Modo: 3, p2Pal: 7, p2N: 9, p2Halo: 0.12 }], ['Cebra de humo', { p2Modo: 3, p2Pal: 6, p2Color: 0.15, p2Curva: 1.6, p2Lin: 34, p2N: 8, p2Seed: 19 }], ['Cebra eléctrica', { p2Modo: 3, p2Pal: 8, p2N: 14, p2Corte: 3, p2Inter: 1.8, p2Sacude: 1.2, p2Color: 0.95, p2Seed: 28 }], ['Cebra lenta', { p2Modo: 3, p2Pal: 5, p2N: 6, p2Corte: 1, p2Curva: 2, p2Lin: 18, p2Espejo: 0.8, p2Seed: 37 }],
+    ['Mosaico', { ...P2MOS }], ['Mosaico sin fin', { ...P2MOS, p2Malla: 1, p2Caj: 1.4, p2Gordo: 0.35, p2Seed: 5 }], ['Mosaico menudo', { ...P2MOS, p2Pal: 5, p2Caj: 5, p2Trama: 0.25, p2Azar: 3, p2Sale: 0.12, p2Tiras: 4, p2Seed: 12 }], ['Mosaico macizo', { ...P2MOS, p2Pal: 2, p2Caj: 1.8, p2Macizo: 0.68, p2Color: 0.55, p2Azar: 4, p2Vacio: 0.12, p2Seed: 23 }], ['Mosaico roto', { ...P2MOS, p2Pal: 6, p2Malla: 1, p2Caj: 2.2, p2Roto: 1.6, p2Tiras: 14, p2Rompe: 0.45, p2Gordo: 0.7, p2Rgb: 0.5, p2Seed: 31 }]
   ].map(([n, o]) => ({ name: 'Pixel 2 · ' + n, ...BASE, view: 'pix2', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // NUEVOS: veinte mundos de los vídeos del usuario
   ...[['Pliegues', { nvHalo: 0.1, nvSeed: 5 }], ['Rayas', { nvHalo: 0, nvCam: 0 }], ['Estallido polar', { nvHalo: 0.35 }], ['Coral gemelo', { nvHalo: 0.9 }], ['Telar', { nvHalo: 0.35, nvCam: 0 }], ['Planeta de polvo', { nvHalo: 0.7 }], ['Maraña', { nvHalo: 0.7, nvCam: 0.3 }], ['Circuito de plasma', { nvHalo: 0.6, nvCam: 0 }], ['Máquina de hielo', { nvHalo: 0.3, nvCam: 0.3 }], ['Piedras', { nvHalo: 0.1 }], ['Fragmentos', { nvHalo: 0.3 }], ['Agujas', { nvHalo: 0.25 }], ['Dibujo anotado', { nvHalo: 0.25, nvCam: 0 }], ['Costillas de oro', { nvHalo: 0.15, nvCam: 0.3 }], ['Polvo y bloques', { nvHalo: 0.3 }], ['Polvo cian', { nvHalo: 0.4, nvSeed: 4 }], ['Radiografía de árboles', { nvHalo: 0.35 }], ['Escáner', { nvHalo: 0.5 }], ['Enjambre', { nvHalo: 0.5 }], ['Mosh azul', { nvHalo: 0.05 }]

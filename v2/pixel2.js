@@ -4,10 +4,12 @@
 //              reloj (ciclo de paleta, como en los ordenadores antiguos): por eso caben cientos de piezas y cada una sigue a su banda
 //   2 Taller · la misma lámina con piezas grandes, girada y con el rojo, verde y azul separados
 //   3 Cebra  · bandas verticales de líneas (pixel2c.js)
+//   4 Mosaico · malla de recuadros que se abren y se rompen (mosaico.js)
 import { compile, FULLSCREEN_VS } from './depth.js';
 import { Compas, dado, lim, mez, suave, hex, lienzo, pasa, TAU } from './trazo.js';
 import { Cebra } from './pixel2c.js';
-export const P2_MODOS = ['Arena', 'Ficha', 'Taller', 'Cebra'];
+import { Mosaico } from './mosaico.js';
+export const P2_MODOS = ['Arena', 'Ficha', 'Taller', 'Cebra', 'Mosaico'];
 // siete tintas fijas y tres que corren
 export const P2_PALS = [
   ['Violeta', '#ff6f91', '#e04fc8', '#8a34c4', '#5548cc', '#1f6f60', '#ece8da', '#3f55a8', '#ff6f91', '#2b8a76', '#5f52e0'],
@@ -18,7 +20,8 @@ export const P2_PALS = [
   ['Hielo', '#9fe8ff', '#5ab8ff', '#3a6cff', '#2c3cc0', '#0f5a78', '#ffffff', '#58ffe0', '#ffffff', '#58d0ff', '#3448e0'],
   ['Tinta', '#ffffff', '#c8c8c8', '#8c8c8c', '#5c5c5c', '#3a3a3a', '#ffffff', '#a8a8a8', '#ffffff', '#9a9a9a', '#ff2d20'],
   ['Cebra', '#f01028', '#2410e0', '#14c838', '#d81cc0', '#c4e030', '#f2eef8', '#8420ff', '#f01028', '#20c8b0', '#2410e0'],
-  ['Neón', '#ff2d95', '#d000ff', '#00f0ff', '#2a40ff', '#00c878', '#f8ff6a', '#ff7a00', '#f8ff6a', '#ff2d95', '#00f0ff'] ];
+  ['Neón', '#ff2d95', '#d000ff', '#00f0ff', '#2a40ff', '#00c878', '#f8ff6a', '#ff7a00', '#f8ff6a', '#ff2d95', '#00f0ff'],
+  ['Monitor verde', '#4ff252', '#c8ff4a', '#1fd08a', '#12a83c', '#0d5a28', '#4ff252', '#38e0c0', '#eafff0', '#4ff252', '#12a83c'] ];
 const FS_PIX = `#version 300 es
 precision highp float; precision highp usampler2D; out vec4 o; uniform usampler2D M; uniform sampler2D S; uniform vec2 res, N, cam; uniform float esc, giro, hueco, rgb, cola, sac, sem, bri, inv; uniform vec3 pal[10];
 float h2(vec2 v){ return fract(sin(dot(v, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -145,6 +148,7 @@ const conMip = (gl, L, W, H) => { if (L.o && L.o.w === W && L.o.h === H) return 
 export class Pixel2 {
   constructor(gl) { this.gl = gl; this.c = new Compas(); this.L = {}; gl.getExtension('EXT_color_buffer_float'); this.va = gl.createVertexArray(); }
   draw(P, W, H, t, out) { const gl = this.gl, m = Math.round(P.p2Modo || 0), C = this.c.paso(t, P.lv, 1, [P.p2Grave ?? 1, P.p2Medio ?? 1, P.p2Agudo ?? 1]), pal = (P2_PALS[Math.round(P.p2Pal || 0)] || P2_PALS[0]).slice(1).flatMap(hex); gl.bindVertexArray(this.va); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.SCISSOR_TEST); gl.getExtension('OES_texture_float_linear');
+    if (m === 4) { (this.m ||= new Mosaico(gl)).draw(P, W, H, t, C, out ? out.fb : null, pal, Math.round(P.p2Pal || 0)); gl.bindVertexArray(null); return; }   // va directo a la pantalla: sin lienzo grande ni mipmaps
     const Z = conMip(gl, this.L, W, H); if (m === 0) (this.a ||= new Arena(gl)).draw(P, W, H, t, C, Z, pal); else if (m === 3) (this.z ||= new Cebra(gl)).draw(P, W, H, t, C, Z, pal); else (this['l' + m] ||= new Lamina(gl)).draw(P, W, H, t, C, Z, m === 2, pal);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, Z.t); if ((P.p2Halo ?? 0.35) > 0.01) gl.generateMipmap(gl.TEXTURE_2D); this.f ||= compile(gl, FULLSCREEN_VS, FS_FIN); pasa(gl, this.f, out ? out.fb : null, W, H, { T: Z, res: [W, H], halo: P.p2Halo ?? 0.35, lin: P.p2Lineas ?? 0, t }); gl.bindVertexArray(null); }
 }

@@ -111,3 +111,13 @@ for n in (32,16,8,4,2):
     l=L(); w=290/(64/n); k=0; x=15
     while x<304: l.pol([(x,40),(min(305,x+w)-3,40),(min(305,x+w)-3,200),(x,200)],[C,(18,40,52)][k%2]); x+=w; k+=1
     l.pon('p2cortes',str(n),.7)
+# Mosaico: cuántas veces cambian los recuadros en una frase
+for o,n in (('Nunca',1),('Frase',2),('Compás',4),('2 golpes',8),('Golpe',16),('Medio golpe',32)):
+    l=L((0,20,0)); r=random.Random(5); w=292/n; G=(79,242,82)
+    for k in range(n):
+        h=1 if n<16 else 0
+        for j in range(3 if n<16 else 2):
+            y0=24+j*(66 if n<16 else 100); y1=y0+(60 if n<16 else 92); x0=14+k*w; x1=x0+w-3
+            if n>1 and r.random()<.5: l.pol([(x0,y0),(x1,y0),(x1,y1),(x0,y1)],G)
+            else: l.lin([(x0,y0),(x1,y0),(x1,y1),(x0,y1),(x0,y0)],G,2)
+    l.pon('p2azares',o,.35)
