@@ -3,7 +3,7 @@ package com.leafar.organiza;
 import java.util.Arrays;
 
 // Aprende de los vídeos que ya están en cada carpeta y decide a cuál se parece uno nuevo.
-// Es una regresión con freno (ridge) sobre las huellas, con el mismo peso para cada carpeta aunque unas tengan muchos más vídeos que otras,
+// Es una regresión con freno (ridge) sobre las huellas, con el mismo peso para cada carpeta aunque unas tengan muchos más vídeos que otras (a partir de 6),
 // y las correcciones del usuario contando el triple. Sin nada de Android para poder probarla en cualquier ordenador.
 final class Clasifica {
     static final double FRENO = 0.3;
@@ -13,30 +13,44 @@ final class Clasifica {
     final double[][] alfa;  // un peso por ejemplo y carpeta
     double acierto = -1;    // de cada ejemplo, dejándolo fuera
     int[][] confunde;
+    final double[][] fuera; // lo que habría dicho de cada ejemplo sin haberlo visto
+    final int[] y; final boolean[] tiene; double peso, sinEj; // cuánto cuenta lo que ha contado el usuario, y qué se supone de una carpeta sin vídeos
 
-    static final class Voto { int clase, segunda; double seguro; float parecido; int gemelo; }
+    static final class Voto { int clase, segunda; double seguro; boolean porGuia; }
 
     Clasifica(float[][] ej, int[] y, float[] peso, int clases) {
-        int n = ej.length; this.clases = clases; dim = ej[0].length; media = new float[dim]; x = new float[n][];
+        int n = ej.length; this.y = y; tiene = new boolean[clases]; for (int c : y) tiene[c] = true; this.clases = clases; dim = n == 0 ? 0 : ej[0].length; fuera = new double[n][clases]; media = new float[dim]; x = new float[n][];
         for (float[] e : ej) for (int j = 0; j < dim; j++) media[j] += e[j] / n;
         for (int i = 0; i < n; i++) { x[i] = new float[dim]; for (int j = 0; j < dim; j++) x[i][j] = ej[i][j] - media[j]; }
         double[] porClase = new double[clases]; for (int i = 0; i < n; i++) porClase[y[i]] += peso[i];
-        double[] w = new double[n]; double sw = 0; for (int i = 0; i < n; i++) { w[i] = peso[i] / porClase[y[i]]; sw += w[i]; } for (int i = 0; i < n; i++) w[i] *= n / sw;
+        double[] w = new double[n]; double sw = 0; for (int i = 0; i < n; i++) { w[i] = peso[i] / Math.max(6, porClase[y[i]]); sw += w[i]; } for (int i = 0; i < n; i++) w[i] *= n / sw;
         double[][] a = new double[n][n]; for (int i = 0; i < n; i++) for (int j = 0; j <= i; j++) a[i][j] = a[j][i] = punto(x[i], x[j]); for (int i = 0; i < n; i++) a[i][i] += FRENO / w[i];
         double[][] inv = inversa(a);
         alfa = new double[n][clases]; confunde = new int[clases][clases]; int bien = 0;
         for (int i = 0; i < n; i++) for (int c = 0; c < clases; c++) { double s = 0; for (int j = 0; j < n; j++) s += inv[i][j] * (y[j] == c ? 1 : -1); alfa[i][c] = s; }
         // qué habría dicho de cada ejemplo sin haberlo visto (fórmula cerrada)
-        for (int i = 0; i < n; i++) { int m = 0; double mv = -1e9; for (int c = 0; c < clases; c++) { double p = (y[i] == c ? 1 : -1) - alfa[i][c] / inv[i][i]; if (p > mv) { mv = p; m = c; } } confunde[y[i]][m]++; if (m == y[i]) bien++; }
-        acierto = bien / (double) n;
+        for (int i = 0; i < n; i++) { int m = 0; double mv = -1e9; for (int c = 0; c < clases; c++) { double p = fuera[i][c] = (y[i] == c ? 1 : -1) - alfa[i][c] / inv[i][i]; if (p > mv) { mv = p; m = c; } } confunde[y[i]][m]++; if (m == y[i]) bien++; }
+        acierto = n == 0 ? -1 : bien / (double) n;
     }
 
-    Voto decide(float[] h) {
-        float[] q = new float[dim]; for (int j = 0; j < dim; j++) q[j] = h[j] - media[j]; double[] p = new double[clases]; Voto v = new Voto(); v.parecido = -1; v.gemelo = -1;
-        for (int i = 0; i < x.length; i++) { double k = punto(q, x[i]); for (int c = 0; c < clases; c++) p[c] += k * alfa[i][c]; }
-        double a = -1e9, b = -1e9; for (int c = 0; c < clases; c++) if (p[c] > a) { b = a; v.segunda = v.clase; a = p[c]; v.clase = c; } else if (p[c] > b) { b = p[c]; v.segunda = c; }
-        if (clases < 2) v.segunda = v.clase; v.seguro = clases < 2 ? 1 : a - b; return v;
+    // Suma lo que el usuario ha contado de cada carpeta: g[i][c] = cuánto encaja el ejemplo i con la descripción de c; no[i][c] = no puede ser. El peso se elige
+    // solo, con los propios vídeos del usuario: el que más acierta sin haberlos visto (nunca cero: su palabra siempre cuenta algo)
+    void conGuia(double[][] g, boolean[][] no) {
+        int n = y.length; double[] s = new double[n]; for (int i = 0; i < n; i++) { s[i] = -0.5; for (int c = 0; c < clases; c++) if (c != y[i] && tiene[c]) s[i] = Math.max(s[i], fuera[i][c]); } Arrays.sort(s); sinEj = n == 0 ? 0 : Math.min(0.5, s[n / 2]); peso = 0.7; if (n < 40) { mide(g, no, peso); return; }
+        double mejor = -1; for (double w : new double[]{0.5, 0.7, 0.35, 1.0, 0.2, 1.4}) { double a = mide(g, no, w); if (a > mejor + 0.004) { mejor = a; peso = w; } } mide(g, no, peso);
     }
+    // acierto medio por carpeta con ese peso, dejando fuera cada ejemplo
+    private double mide(double[][] g, boolean[][] no, double w) {
+        int n = y.length, bien = 0; int[] si = new int[clases], de = new int[clases]; confunde = new int[clases][clases]; for (int i = 0; i < n; i++) { int m = 0; double mv = -1e9; for (int c = 0; c < clases; c++) { double p = (tiene[c] ? fuera[i][c] : sinEj) + w * g[i][c] - (no[i][c] ? 50 : 0); if (p > mv) { mv = p; m = c; } } confunde[y[i]][m]++; de[y[i]]++; if (m == y[i]) { bien++; si[m]++; } } acierto = n == 0 ? -1 : bien / (double) n; double a = 0; int k = 0; for (int c = 0; c < clases; c++) if (de[c] > 0) { a += si[c] / (double) de[c]; k++; } return k == 0 ? 0 : a / k;
+    }
+
+    Voto decide(float[] h, double[] g, boolean[] no) {
+        double[] p = notas(h), f = new double[clases]; Voto v = new Voto(); for (int c = 0; c < clases; c++) f[c] = p[c] + peso * g[c] - (no[c] ? 50 : 0);
+        double a = -1e9, b = -1e9; for (int c = 0; c < clases; c++) if (f[c] > a) { b = a; v.segunda = v.clase; a = f[c]; v.clase = c; } else if (f[c] > b) { b = f[c]; v.segunda = c; }
+        if (clases < 2) v.segunda = v.clase; v.seguro = clases < 2 ? 1 : Math.min(9, a - b); v.porGuia = peso * (g[v.clase] - g[v.segunda]) > p[v.clase] - p[v.segunda]; return v;
+    }
+    // nota de cada carpeta solo por parecido con sus vídeos
+    double[] notas(float[] h) { double[] p = new double[clases]; if (dim > 0) { float[] q = new float[dim]; for (int j = 0; j < dim; j++) q[j] = h[j] - media[j]; for (int i = 0; i < x.length; i++) { double k = punto(q, x[i]); for (int c = 0; c < clases; c++) p[c] += k * alfa[i][c]; } } for (int c = 0; c < clases; c++) if (!tiene[c]) p[c] = sinEj; return p; }
 
     static double punto(float[] a, float[] b) { double s = 0; for (int i = 0; i < a.length; i++) s += a[i] * b[i]; return s; }
 

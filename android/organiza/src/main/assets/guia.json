@@ -1,0 +1,188 @@
+{
+"carpetas": [
+{
+"id": "crema",
+"claves": "crema",
+"texto": "Tus favoritos. Solo pones vídeos tú.",
+"solo": 1,
+"n": 0,
+"media": 0
+},
+{
+"id": "colmena",
+"claves": "colmena|hexa",
+"texto": "Se queda como está. Solo pones vídeos tú.",
+"solo": 1,
+"n": 0,
+"media": 0
+},
+{
+"id": "neogames",
+"claves": "neogame|neojuego",
+"texto": "Glitch sobre dibujos animados, manga y dibujos modernos.",
+"solo": 0,
+"n": 5,
+"media": 0.2933
+},
+{
+"id": "glitchtex",
+"claves": "glitch+text|vhs+text",
+"texto": "Patrones de interferencia de glitch de alta calidad.",
+"solo": 0,
+"n": 5,
+"media": 0.2885
+},
+{
+"id": "vhs",
+"claves": "vhs|glitch",
+"texto": "Glitch con líneas de VHS.",
+"solo": 0,
+"n": 4,
+"media": 0.2871
+},
+{
+"id": "4k",
+"claves": "4k",
+"texto": "Muchísimo detalle, en HD o más: fractales y parecidos.",
+"solo": 0,
+"n": 4,
+"media": 0.2508
+},
+{
+"id": "artistas",
+"claves": "artist",
+"texto": "De artistas, con trazo a mano y estética propia.",
+"solo": 0,
+"n": 5,
+"media": 0.2546
+},
+{
+"id": "cine",
+"claves": "creepy|cine",
+"texto": "Planos de cine de los años 30 a 70, reales o stop motion.",
+"solo": 0,
+"n": 6,
+"media": 0.2056
+},
+{
+"id": "circulos",
+"claves": "circul|geometr",
+"texto": "Todo dentro de una figura: círculos, cuadrados, cilindros, columnas.",
+"solo": 0,
+"n": 6,
+"media": 0.2425
+},
+{
+"id": "fotograficos",
+"claves": "fotogr",
+"texto": "Imagen fotográfica, sin partículas, glitch ni colores.",
+"solo": 0,
+"n": 6,
+"media": 0.2381
+},
+{
+"id": "funny",
+"claves": "funny|kitsch|gracios",
+"texto": "Graciosos: dibujos animados, gatitos, ratones bailando.",
+"solo": 0,
+"n": 6,
+"media": 0.1733
+},
+{
+"id": "largos",
+"claves": "larg",
+"texto": "Más de 40 segundos.",
+"solo": 0,
+"n": 0,
+"media": 0
+},
+{
+"id": "lento",
+"claves": "lent",
+"texto": "Movimientos muy lentos.",
+"solo": 0,
+"n": 0,
+"media": 0
+},
+{
+"id": "rapidos",
+"claves": "rapid",
+"texto": "Muy rápidos, para hacer estrobos.",
+"solo": 0,
+"n": 0,
+"media": 0
+},
+{
+"id": "estrobo",
+"claves": "estrob|strob",
+"texto": "Destellos y parpadeos.",
+"solo": 0,
+"n": 0,
+"media": 0
+},
+{
+"id": "colores",
+"claves": "color",
+"texto": "Cambios de color bonitos, en transición.",
+"solo": 0,
+"n": 5,
+"media": 0.2283
+},
+{
+"id": "particulas",
+"claves": "particul|particle",
+"texto": "Sistemas de partículas.",
+"solo": 0,
+"n": 5,
+"media": 0.2825
+},
+{
+"id": "pixel",
+"claves": "pixel",
+"texto": "Píxeles de colores en movimiento, casi siempre sobre negro.",
+"solo": 0,
+"n": 5,
+"media": 0.2735
+},
+{
+"id": "vector",
+"claves": "vector",
+"texto": "Líneas y mallas simples y reconocibles sobre negro.",
+"solo": 0,
+"n": 5,
+"media": 0.2369
+},
+{
+"id": "tenues",
+"claves": "tenue|sutil",
+"texto": "Vídeos muy sutiles.",
+"solo": 0,
+"n": 3,
+"media": 0.2365
+},
+{
+"id": "texturas",
+"claves": "textur",
+"texto": "Mucha textura.",
+"solo": 0,
+"n": 5,
+"media": 0.2417
+},
+{
+"id": "touch",
+"claves": "touch|designer",
+"texto": "Los de más calidad: partículas y fluidos con muchísimos elementos.",
+"solo": 0,
+"n": 5,
+"media": 0.3016
+},
+{
+"id": "vegetales",
+"claves": "veget|planta",
+"texto": "Todo lo que tenga plantas, flores o árboles, con partículas o sin ellas.",
+"solo": 0,
+"n": 8,
+"media": 0.2174
+}
+]
+}

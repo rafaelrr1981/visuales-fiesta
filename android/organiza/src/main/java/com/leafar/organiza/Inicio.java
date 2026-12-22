@@ -45,6 +45,7 @@ public class Inicio extends Activity {
         @JavascriptInterface public String estado() { try { return m.estado(); } catch (Exception e) { return "{}"; } }
         @JavascriptInterface public void mira() { if (!m.ocupado) m.mira(); }
         @JavascriptInterface public void organiza(int n) { m.organiza(n); }
+        @JavascriptInterface public void repasa() { m.organiza(0, true); }
         @JavascriptInterface public void para() { m.parar = true; }
         @JavascriptInterface public String lotes() { try { return m.lotes(); } catch (Exception e) { return "[]"; } }
         @JavascriptInterface public String lote(String id) { try { return m.lote(Long.parseLong(id)); } catch (Exception e) { return "[]"; } }
