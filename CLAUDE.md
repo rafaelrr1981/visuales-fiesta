@@ -107,7 +107,7 @@
   trazos se calculan tramo a tramo (`FS_CAM`, 15 pasadas en texturas de capas) y `FS_FIN` acaba. Una materia es una fila de números en `MATERIAS` (se mezclan al cambiar). `app.js`: escenas (`ESCENAS`), colores, música, Dope!
   (`dirige`), gobernador de granos y resolución (`gobierna`), gestos y «Medir». Usa `audio.js`, `director.js` y `deslizar.js` de `../v2/`: si los cambias, prueba también Materia. Salida siempre en 1080p como mucho (no quiere 4K).
   Escenas `.mat` = `LFM1` + cabecera JSON + posición, color, normal y, si `tam`, tamaño de cada grano; las crean `materia/tools/` (esc.c dibuja y captura, empaca*.py funde). `?prueba` deja `window.MT` para probar sin gráfica.
-  Estilo: Archivo con anchura variable; tonos Sal, Tinta, Hondo, Cota y Agua (ver `:root`). Entregas que faltan: Taller (portátil) y En vivo. `datos.js` (escenas, colores) y `ojo.js` (la cámara, `mira()`) los comparten la app y el puente.
+  Estilo: Archivo con anchura variable; tonos Sal, Tinta, Hondo, Cota y Agua (ver `:root`). Entrega que falta: En vivo. `datos.js` (escenas, colores) y `ojo.js` (la cámara, `mira()`) los comparten la app y el puente.
   **Escenas del usuario** (foto, vídeo, cámara): `captura.js` pasa color y profundidad a casas de grano en la gráfica (`Levanta`: afina, busca saltos, rellena el fondo tapado, reparte), `Hondura` lleva la red buena
   (`../v2/detail.js`, se baja en el móvil) y la rápida de reserva (`../v2/depth.js`), `hondoVideo` prepara un vídeo entero y `Baul` guarda en IndexedDB `leafar-materia`. `viva.js` (`Viva`) lleva la que está puesta: `tick()`
   renueva las casas en cada fotograma. En `motor.js`, una escena `vivo` usa el programa `simv` (color guardado en `K` al soltarse el grano). Las miniaturas de cada materia se capturan solas (`retrata`).
@@ -116,6 +116,9 @@
   bordes; `funde.js` junta todo en un `.mat` de pie (`vertical`) con el recorrido de la cámara (`ruta`, que usa `anda` en `app.js`). Para probar el núcleo sin navegador: `gcc -DNATIVO`. `?claves=9` limita las claves en pruebas.
   **Directo** (familia «Materia» de Visuales 2, vista `mate`, mandos `MT_PARAMS`, prefijo `mt`): `v2/materia.js` carga `materia/puente.js` (`Puente`: el mismo motor dibujando en el contexto y el destino de Visuales 2; guarda y repone el
   estado de WebGL). `mtEsc`: tres de ejemplo, «En vivo» (la imagen de Fuente, `P.srcEl`) y «Mi escena» (`mtId`, de la base de datos `leafar-materia`, que es del mismo origen). Si tocas `motor.js`, prueba las dos apps.
+  **Taller**: `taller.js` saca clips en MP4 fuera de tiempo real (`clip()`: con canción, un `OfflineAudioContext` que se para en cada fotograma y el mismo oído que en directo; con bucle, la cámara va por `ciclo` 0-1 y el final se funde con
+  el principio), PNG con transparencia (`imagen()`, uniforme `alfa` de `FS_FIN`) y los granos en PLY. Mientras calcula manda `ofi` en `app.js` (tamaño, pulso y oído). `archivo-worker.js` abre PLY (puntos o splats), `.splat` y `.spz` (versiones 2
+  y 3). `?mini` hace los clips a un cuarto de tamaño, para probar.
 - **Multicámara** (`v2/multicam.js`, `v2/multicam-ui.js`, vista `mc`, mandos `MC_PARAMS`, prefijo `mc`): hasta cuatro cámaras (amigos por QR, las del móvil o vídeos). `MC` (clase `MultiCam`) guarda
   los huecos y decide los cortes (`tick`: fija, al azar o Dope!, con el oído de `director.js` aunque Dope! esté apagado); `MultiCamFX` dibuja (una pasada; tres mientras dura el paso de una cámara a
   otra). El preset de cada cámara es una capa `fx` escondida con `mcP` (id de la escena), `mcS` (hueco) y entrada `mc`: al recorrer `layers`, cuéntala o sáltala a propósito. Solo se dibujan las

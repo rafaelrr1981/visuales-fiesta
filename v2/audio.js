@@ -59,7 +59,7 @@ export class AudioEngine {
       for (let i = a; i < b; i++) { const m = Math.pow(10, this.spec[i] / 20); s += m * m; }
       return Math.sqrt(s / (b - a));
     });
-    const now = performance.now() / 1000;
+    const now = (this.ahora ? this.ahora() : performance.now()) / 1000;   // ahora(): reloj propio al calcular un clip fuera de tiempo real
     for (let i = 0; i < 3; i++) {
       const r = raw[i];
       this.max[i] = Math.max(r, this.max[i] * Math.pow(0.5, dt / 4));        // el máximo se olvida en ~4 s

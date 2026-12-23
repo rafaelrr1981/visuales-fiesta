@@ -14,3 +14,5 @@ export const COLORES = [
 // las escenas del usuario comparten estos ajustes: ANDA, un paseo; VIVA, fotos, vídeos y la cámara
 export const ANDA = { k: 0.8, gira: 0.09, vuelta: 0, viaje: 0, nie: 0.03, expo: 0.87, halo: 0.7, cotas: 22, largo: 0.9, sube: 0 };
 export const VIVA = { vivo: true, k: 1, gira: 0.17, vuelta: 0, viaje: 0, nie: 0.02, expo: 0.84, halo: 0.55, cotas: 18, largo: 0.85, sube: 0 };
+// un archivo 3D traído de otra app
+export const OBJETO = { k: 0.9, gira: 0.35, vuelta: 0.05, viaje: 0, nie: 0.03, expo: 0.9, halo: 0.8, cotas: 26, largo: 1, sube: 0 };
