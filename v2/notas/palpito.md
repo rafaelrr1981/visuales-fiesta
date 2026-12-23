@@ -33,3 +33,8 @@ Idea del usuario: grabar con la luz del flash fija. Se probó a corregir la prof
 | fal.ai (Video Depth Anything) | lo mismo que Large | permite uso comercial | 0,04 $ por segundo: unos 0,50 $ por clip de 12 s. Pendiente si hace trabajos pagados |
 
 El Space pide 240 s de GPU por encargo y una cuenta gratis tiene 300 al día: sin clave no entra nunca y con clave salen uno o dos vídeos diarios. Probado aquí contra una copia local con Gradio 6 (mismas entradas y salidas, orden de los fotogramas exacto, cuota agotada); **contra el servidor de verdad, no**.
+
+## Lo nuestro al lado de los vídeos (23-dic-2026)
+
+Medido en el vídeo entero (canal más alto de cada píxel): oscuro, medio y lleno = 0,27 / 0,43 / 0,30 el nuestro; 0,27-0,33 / 0,42-0,48 / 0,20-0,28 los cuatro magenta. Cambio por segundo: 159 el nuestro, 108-196 ellos. El humo dejaba un cerco oscuro
+alrededor de las manos y cabezas del fondo que en los vídeos no está: se recortó lo que puede salirse de la figura (`clamp(b - d, -.22, .03)`). `tools/palpito/escena/variantes.py` compara cambios del sombreador en los mismos momentos.

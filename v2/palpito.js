@@ -43,12 +43,12 @@ void main(){ vec2 g = gl_FragCoord.xy / res; g.y = 1. - g.y; vec2 p = (g - .5) *
   // resalta: quien está cerca y se despega de lo que tiene alrededor. Ahí va el hilo de neón; el resto se funde como humo
   float cerca = smoothstep(.34, .72, b), sal = clamp(cerca * .75 + smoothstep(.02, .16, b - z) * .55, 0., 1.), h = humo * (1. - sal) * .92;
   // el humo no se mancha con alguien que está muy por delante: si no, sale un cerco oscuro alrededor de cada figura
-  float bb = d + clamp(b - d, -.30, .075); float dd = mix(d, bb, h);
+  float bb = d + clamp(b - d, -.22, .03); float dd = mix(d, bb, h);
   // el borde de la figura se comporta como si estuviera un poco más lejos: se enciende después y sigue encendido cuando el centro ya se ha apagado
   float borde = smoothstep(.010, .085, d - a) * sal * smoothstep(.0, .05, d - z + .03); float dz = dd - z, x = z + dz * (1. + rel * 1.6 / (1. + abs(dz) * 5.)) - borde * neon * .17;
   x += l * ras * .045 * (1. - h * .7); float f = T * sentido + x * onda; vec3 k = v(f);
   // halo: la misma ola vista a través del aire, se cuela por los contornos
-  float bh = d + clamp(b - d, -.22, .11), xb = z + (bh - z) * (1. + rel * 1.6 / (1. + abs(bh - z) * 5.)); vec3 n = v(T * sentido + xb * onda); float lk = max(k.r, max(k.g, k.b)), ln = max(n.r, max(n.g, n.b)); k += n * halo * .34 * max(0., ln - lk); k *= 1. + ras * .34 * l * (1. - h * .6) * smoothstep(.06, .5, lk); k *= 1. + borde * neon * .22 * lk;
+  float bh = d + clamp(b - d, -.22, .05), xb = z + (bh - z) * (1. + rel * 1.6 / (1. + abs(bh - z) * 5.)); vec3 n = v(T * sentido + xb * onda); float lk = max(k.r, max(k.g, k.b)), ln = max(n.r, max(n.g, n.b)); k += n * halo * .34 * max(0., ln - lk); k *= 1. + ras * .34 * l * (1. - h * .6) * smoothstep(.06, .5, lk); k *= 1. + borde * neon * .22 * lk;
   k *= 1. + gol * .28 * smoothstep(.25, .9, lk); float lz = max(k.r, max(k.g, k.b)); k *= mix(smoothstep(.02, .24, lz), 1., som); k *= gan; float mx = max(k.r, max(k.g, k.b)); if (mx > 1.) k = mix(k / mx, vec3(1), clamp((mx - 1.) * .35, 0., .3)); k *= 1. - fuera;
   float r = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5; o = vec4(k + r / 200., 1); }`;
 
