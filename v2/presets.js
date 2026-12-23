@@ -1299,7 +1299,7 @@ export const FO_PARAMS = [
   { g: FOG.k, k: 'foChispa', l: 'Chispas con los agudos', min: 0, max: 3, d: 1 },
 ];
 // fuerza de cada banda en los presets que la llevan de serie: sale en la tarjeta de Graves, Medios y Agudos del bloque de audio
-export const BANDA_F = { nuev: [['nvGrave', 'Lo grande: abrir, crecer, saltar'], ['nvMedio', 'Lo que fluye'], ['nvAgudo', 'Chispas y detalle']], pix2: [['p2Grave', 'Escena, bandas y cadenas'], ['p2Medio', 'Goteo, cables e interferencias'], ['p2Agudo', 'Cabezas, engranajes y grano']], mate: [['mtGrave', 'Ondas que sueltan los granos'], ['mtMedio', 'Viento y líneas'], ['mtAgudo', 'Chispa']], escu: [['euGraves', 'Láminas, onda y urna'], ['euMedios', 'Luz rasante, aire y boca'], ['euAgudos', 'Brasas y destellos']], head: [['hdAsiente', 'Asiente con el golpe'], ['hdGesto', 'Canta: boca y cejas'], ['hdAire', 'Movimiento del pelo']], iag: [['iaGrave', 'Graves'], ['iaMedio', 'Medios'], ['iaAgudo', 'Agudos']], anem: [['anGrave', 'Abrirse, crecer y onda'], ['anMedio', 'Vaivén y corriente'], ['anAgudo', 'Chispas y bolas']], trazo: [['tzGrave', 'Piezas grandes'], ['tzMedio', 'Trazados finos y tramas'], ['tzAgudo', 'Piezas menudas']] };
+export const BANDA_F = { palp: [['ppGrave', 'Empujan la ola'], ['ppMedio', 'Abren el halo'], ['ppAgudo', 'Sacan los rasgos']], nuev: [['nvGrave', 'Lo grande: abrir, crecer, saltar'], ['nvMedio', 'Lo que fluye'], ['nvAgudo', 'Chispas y detalle']], pix2: [['p2Grave', 'Escena, bandas y cadenas'], ['p2Medio', 'Goteo, cables e interferencias'], ['p2Agudo', 'Cabezas, engranajes y grano']], mate: [['mtGrave', 'Ondas que sueltan los granos'], ['mtMedio', 'Viento y líneas'], ['mtAgudo', 'Chispa']], escu: [['euGraves', 'Láminas, onda y urna'], ['euMedios', 'Luz rasante, aire y boca'], ['euAgudos', 'Brasas y destellos']], head: [['hdAsiente', 'Asiente con el golpe'], ['hdGesto', 'Canta: boca y cejas'], ['hdAire', 'Movimiento del pelo']], iag: [['iaGrave', 'Graves'], ['iaMedio', 'Medios'], ['iaAgudo', 'Agudos']], anem: [['anGrave', 'Abrirse, crecer y onda'], ['anMedio', 'Vaivén y corriente'], ['anAgudo', 'Chispas y bolas']], trazo: [['tzGrave', 'Piezas grandes'], ['tzMedio', 'Trazados finos y tramas'], ['tzAgudo', 'Piezas menudas']] };
 // TRAZOS (trazos.js): señal vectorial con línea de barrido, cinco familias de formas y semillas
 const TZG = { a: 'Audio: qué mueve cada banda', c: 'Color', e: 'Composición', s: 'Señal' };
 export const TZ_PARAMS = [
@@ -1381,6 +1381,31 @@ export const IA_PARAMS = [
   { g: IAG.m, k: 'iaM1', l: 'Mando 1', min: 0, max: 1, d: 0.5 }, { g: IAG.m, k: 'iaM2', l: 'Mando 2', min: 0, max: 1, d: 0.5 }, { g: IAG.m, k: 'iaM3', l: 'Mando 3', min: 0, max: 1, d: 0.5 }, { g: IAG.m, k: 'iaM4', l: 'Mando 4', min: 0, max: 1, d: 0.5 },
   { g: IAG.a, k: 'iaGrave', l: 'Graves', min: 0, max: 2, d: 1 }, { g: IAG.a, k: 'iaMedio', l: 'Medios', min: 0, max: 2, d: 1 }, { g: IAG.a, k: 'iaAgudo', l: 'Agudos', min: 0, max: 2, d: 1 },
   { g: IAG.g, k: 'iaVel', l: 'Velocidad', min: 0.1, max: 4, d: 1 }, { g: IAG.g, k: 'iaSeed', l: 'Semilla', min: 1, max: 999, d: 1, step: 1 }, { g: IAG.g, k: 'iaExp', l: 'Exposición', min: 0.3, max: 2.5, d: 1 }, { g: IAG.g, k: 'iaRes', l: 'Finura (menos = más fluido)', min: 0.3, max: 1, d: 0.85 },
+];
+// PÁLPITO (palpito.js): una ola de luz que cruza la escena por su profundidad. Los valores de serie son los medidos en los vídeos (notas/palpito.md)
+const PPG = { a: 'Pálpito y música', l: 'Luz', p: 'Personas', m: 'Vídeo y encuadre' };
+export const PP_PARAMS = [
+  { g: PPG.p, k: 'ppSrc', l: 'Imagen', min: 0, max: 1, d: 0, step: 1, opts: ['Vídeo procesado', 'Cámara en vivo'] },
+  { g: PPG.l, k: 'ppCol', l: 'Color', min: 0, max: 6, d: 0, step: 1, opts: ['Magenta', 'Rojo', 'Hielo', 'Ámbar', 'Violeta', 'Verde', 'Plata'] },
+  { g: PPG.a, k: 'ppVuelta', l: 'Cada latido dura (s)', min: 1.2, max: 12, d: 3.6, step: 0.1 },
+  { g: PPG.a, k: 'ppEmp', l: 'Cuánto empuja la música', min: 0, max: 2, d: 1 },
+  { g: PPG.a, k: 'ppGrave', l: 'Graves · empujan la ola', min: 0, max: 2, d: 1 },
+  { g: PPG.a, k: 'ppMedio', l: 'Medios · abren el halo', min: 0, max: 2, d: 1 },
+  { g: PPG.a, k: 'ppAgudo', l: 'Agudos · sacan los rasgos', min: 0, max: 2, d: 1 },
+  { g: PPG.a, k: 'ppSent', l: 'Hacia dónde va', min: 0, max: 1, d: 0, step: 1, opts: ['Hacia el fondo', 'Hacia ti'] },
+  { g: PPG.p, k: 'ppNeon', l: 'Hilo de neón (quien resalta)', min: 0, max: 2, d: 1 },
+  { g: PPG.p, k: 'ppHumo', l: 'Humo (los demás)', min: 0, max: 1, d: 1 },
+  { g: PPG.p, k: 'ppRas', l: 'Rasgos', min: 0, max: 1.5, d: 0.55 },
+  { g: PPG.p, k: 'ppRel', l: 'Relieve de cada cuerpo', min: 0, max: 2.5, d: 1.1 },
+  { g: PPG.l, k: 'ppOnda', l: 'Olas a la vez', min: 0.3, max: 3, d: 1.1 },
+  { g: PPG.l, k: 'ppHalo', l: 'Halo', min: 0, max: 2, d: 1 },
+  { g: PPG.l, k: 'ppSom', l: 'Negro ↔ sombra con color', min: 0, max: 1, d: 1 },
+  { g: PPG.l, k: 'ppLuz', l: 'Luz', min: 0.4, max: 1.6, d: 1 },
+  { g: PPG.m, k: 'ppVel', l: 'Velocidad del vídeo', min: 0.05, max: 1.5, d: 0.4 },
+  { g: PPG.m, k: 'ppEnc', l: 'Encuadre', min: 0, max: 1, d: 0, step: 1, opts: ['Llenar', 'Entero'] },
+  { g: PPG.m, k: 'ppZoom', l: 'Zoom', min: 1, max: 3, d: 1 },
+  { g: PPG.m, k: 'ppX', l: 'Encuadre ↔', min: 0, max: 1, d: 0.5 },
+  { g: PPG.m, k: 'ppY', l: 'Encuadre ↕', min: 0, max: 1, d: 0.5 }
 ];
 // MATERIA (materia.js → carpeta materia/): escenas enteras en 3D hechas de granos
 const MTG = { e: 'Escena', a: 'Audio: qué mueve cada banda', g: 'Granos', c: 'Cámara' };
@@ -1848,6 +1873,7 @@ for (const p of IA_PARAMS) BASE[p.k] = p.d;
 for (const p of AN_PARAMS) BASE[p.k] = p.d;
 for (const p of TZ_PARAMS) BASE[p.k] = p.d;
 for (const p of MT_PARAMS) BASE[p.k] = p.d; BASE.mtId = '';
+for (const p of PP_PARAMS) BASE[p.k] = p.d; BASE.ppId = '';
 for (const p of RIDE_PARAMS) if (p.k.startsWith('rd')) BASE[p.k] = p.d;
 for (const p of Q3_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { q3Sys: 0, q3Pal: 'Original' });
@@ -2345,6 +2371,11 @@ export const FACTORY = [
     ['Metamorfosis', { euCambia: 8, euCuerpo: 2, euGrano: 1, euPal: 1, euLuz: 1, euHumo: 0.3, euBrasa: 0.2, euGiro: 5 }],
     ['Álbum', { euFig: 2, euCambia: 8, euHumo: 0.2, euCorte: 0.25, euBal: 0.8 }]
   ].map(([n, o]) => ({ name: 'Esculturas · ' + n, ...BASE, view: 'escu', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
+  // PÁLPITO: los dos primeros colores son los de los vídeos; el resto cambia el color, el borde o el ritmo. Los últimos, con la cámara
+  ...[['Magenta', {}], ['Rojo', { ppCol: 1 }], ['Hielo', { ppCol: 2, ppVuelta: 4.4 }], ['Ámbar', { ppCol: 3 }], ['Violeta', { ppCol: 4 }], ['Verde', { ppCol: 5 }], ['Plata', { ppCol: 6, ppVuelta: 5, ppRas: 0.8 }], ['Neón en lo oscuro', { ppNeon: 1.8, ppHumo: 0.5, ppSom: 0.15, ppHalo: 0.6 }], ['Humo lento', { ppCol: 4, ppNeon: 0.15, ppVuelta: 6.5, ppHalo: 1.6, ppRel: 0.7, ppRas: 0.3 }], ['Marea', { ppCol: 2, ppOnda: 2.3, ppVuelta: 5.5 }], ['Hacia ti', { ppCol: 1, ppSent: 1, ppVuelta: 4 }],
+    ['En vivo · Magenta', { ppSrc: 1 }], ['En vivo · Rojo', { ppSrc: 1, ppCol: 1 }], ['En vivo · Hielo', { ppSrc: 1, ppCol: 2, ppVuelta: 4.4 }]
+  // en vivo suele haber una sola persona, toda a la misma distancia: más relieve y más ola, para que nunca se apague entera
+  ].map(([n, o]) => ({ name: 'Pálpito · ' + n, ...BASE, view: 'palp', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...(o.ppSrc ? { ppRel: 1.7, ppOnda: 1.3 } : {}), ...o })),
   // MATERIA: escenas en 3D hechas de granos
   ...[['Iglesia en polvo', {}], ['Bosque de trazos', { mtEsc: 1, mtMat: 2 }], ['Ánfora en brasas', { mtEsc: 2, mtMat: 2, mtCol: 1, mtSue: 0.6 }], ['Cotas de luna', { mtMat: 3, mtCol: 2 }], ['Onda en el bosque', { mtEsc: 1, mtMat: 4 }], ['Espectro de piedra', { mtMat: 5, mtCol: 4 }], ['Ánfora de arena', { mtEsc: 2, mtMat: 6 }], ['Bosque de líquen', { mtEsc: 1, mtMat: 2, mtCol: 3, mtSue: 0.6 }], ['Plano de plata', { mtEsc: 2, mtMat: 3, mtCol: 5 }], ['Va cambiando', { mtEsc: 1, mtCambia: 8 }], ['Tú, en granos', { mtEsc: 3, mtMat: 1, mtFon: 0.5 }], ['Tú, en trazos', { mtEsc: 3, mtMat: 2, mtCol: 1, mtFon: 0.5 }], ['Mi escena', { mtEsc: 4, mtMat: 1 }]
   ].map(([n, o]) => ({ name: 'Materia · ' + n, ...BASE, view: 'mate', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),

@@ -20,4 +20,4 @@ Vuelta magenta (1000535279), 16 pasos desde el máximo, RGB: 250,34,228 236,20,1
 Vuelta roja (1000535284), igual: 244,16,3 231,13,3 195,9,3 151,5,5 105,2,7 64,1,6 31,0,3 13,0,1 10,0,1 17,0,2 37,0,4 67,1,6 103,1,7 148,5,6 190,8,4 229,12,3
 
 **Consecuencia para el motor:** la ola es barata y va en directo, con música y colores cambiables. Lo caro es la profundidad: se calcula una vez por vídeo, con los fotogramas vecinos para que no parpadee, y se guarda.
-Idea del usuario: grabar con la luz del flash fija. Su caída con la distancia sirve para corregir a la red, no para sustituirla (la ropa negra cercana parece lejana). La luz siempre continua, nunca intermitente.
+Idea del usuario: grabar con la luz del flash fija. Se probó a corregir la profundidad de la red con la caída de la luz y **empeora** (error 3,96 % → 4,82 % con la escena de prueba): entre una camiseta blanca y una negra hay más diferencia que entre uno y tres metros. Así que la luz solo sirve para lo que sí hace bien: imagen limpia, sin ruido ni gente movida, y perfiles claros contra un fondo oscuro. Siempre continua, nunca intermitente.

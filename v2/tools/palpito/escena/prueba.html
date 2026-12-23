@@ -1,0 +1,4 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#222}canvas{display:block}</style><canvas id=c></canvas><script type=module>
+import { Palpito } from '../../../palpito.js'; const q = new URLSearchParams(location.search), c = document.getElementById('c'); c.width = +(q.get('w') || 540); c.height = +(q.get('h') || 960); const gl = c.getContext('webgl2', { alpha: false, preserveDrawingBuffer: true }); gl.getExtension('EXT_color_buffer_float'); gl.getExtension('OES_texture_float_linear');
+window.X = new Palpito(gl); if (q.get('cinta')) Palpito.busca = async () => (await fetch(q.get('cinta'))).blob(); window.t = 0; window.pinta = (P, T, pos) => { X.Tfija = T; X.fija = pos; window.t += 1 / 60; X.draw({ ppId: q.get('cinta') ? 'x' : '', ...P }, c.width, c.height, window.t, null); const e = gl.getError(); if (e) console.error('GL ' + e); return !!X.hubo; }; window.lista = 1;
+</script>
