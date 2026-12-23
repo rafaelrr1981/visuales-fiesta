@@ -1,0 +1,2 @@
+// MATERIA · PASEO: un hilo de los que miden la profundidad (hondo.js)
+import { Hondo } from './hondo.js'; let H = null; onmessage = async ({ data: m }) => { try { if (m.t === 'abre') { H = await Hondo.crea(m.o, m.bin); H.o.im = null; postMessage({ t: 'listo' }); } else { const t = performance.now(), d = H.mide(m.i, m.vs, m.z0, m.z1, m.vueltas); postMessage({ t: 'hecho', d, ms: performance.now() - t }, [d.buffer]); } } catch (e) { postMessage({ t: 'mal', msg: String(e?.message || e) }); } };

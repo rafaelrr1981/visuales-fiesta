@@ -4,7 +4,7 @@ Lo primero que se lee en un chat nuevo sobre Materia, después de `CLAUDE.md` (c
 Aquí va lo que el código no cuenta: qué se quiere, qué está probado de verdad, qué falta y en qué ya se tropezó.
 **Al terminar cada entrega se pone al día este archivo**, en la misma subida. Repositorio público: nada personal aquí.
 
-Última revisión: 23 de diciembre de 2026 · caché publicada `leafar-materia-v7` · web: https://rafaelrr1981.github.io/visuales-fiesta/materia/
+Última revisión: 23 de diciembre de 2026 · caché publicada `leafar-materia-v8` · web: https://rafaelrr1981.github.io/visuales-fiesta/materia/
 
 ## Qué es y qué quiere el usuario
 
@@ -17,21 +17,24 @@ Grabar un sitio con el móvil y convertirlo en granos que se mueven con la músi
 - Tiene que ir en su móvil (S23 Ultra) y en su portátil (Iris Xe, 16 GB, pantalla táctil). **Salida en HD; 4K no.**
 - Todo se calcula en el aparato: sin nube, sin pagar, sin subir sus vídeos.
 
-## Qué hay hecho (siete entregas, publicadas el 22 y el 23-dic-2026)
+## Qué hay hecho (ocho entregas, publicadas el 22 y el 23-dic-2026)
 
 | Entrega | Qué hace | Archivos |
 |---|---|---|
 | 1 La prueba | Motor de granos, siete materias, tres escenas de ejemplo, música, Dope!, «Medir» | `motor.js`, `app.js`, `datos.js`, `ojo.js` |
 | 2 Rápida | Foto, vídeo o cámara a granos, con profundidad por IA | `captura.js`, `viva.js` |
-| 3 Paseo | Vídeo andando → el sitio entero en 3D | `paseo.js`, `paseo-worker.js`, `nucleo/`, `estereo.js`, `relleno.js`, `funde.js` |
+| 3 Paseo | Vídeo andando → el sitio entero en 3D | `paseo.js`, `paseo-worker.js`, `nucleo/`, `luz.js`, `hondo.js`, `relleno.js`, `funde.js` |
 | 4 Directo | Familia «Materia» dentro de Visuales 2, 13 presets | `puente.js`, `../v2/materia.js` |
 | 5 Taller | Clips MP4 en bucle o con canción, PNG sin fondo, PLY; abre PLY, SPLAT y SPZ | `taller.js`, `archivo-worker.js` |
 | 6 Sala | La habitación en granos con realidad aumentada | `ra.js` |
 | 7 Paseo seguro | Guía mientras grabas; ningún Paseo se pierde (vídeo guardado, reintentar, informe); «Medir» y calidad automática corregidos | `graba.js`, `ritmo.js` |
+| 8 Paseo de verdad | La profundidad la mide el procesador, no la gráfica; vídeos con poca luz; siempre sale algo; reintentar de una vez los que fallaron | `nucleo/hondo.c`, `hondo.js`, `hondo-worker.js`, `luz.js` |
 
 ## Qué está probado y qué no
 
-**Ningún Paseo se ha probado todavía con un vídeo real suyo.** Aquí solo hay un navegador sin gráfica y escenas inventadas. Del S23 Ultra ya hay medidas (abajo); del portátil, no.
+**Su primer Paseo real falló con v7 (23-dic-2026, S23 Ultra, vídeo de la galería, de día).** El informe: 1280×720, 19 s, 91 claves de 91 buenas, 5156 puntos, error 0,44 px, 59 vueltas cerradas; red 18 s; profundidad 195 s; «Red: 0 claves» y sin granos. O sea: la cámara, perfecta, y la medida en la gráfica (Adreno 740), vacía.
+No se averiguó qué operación falla en esa gráfica: aquí no hay ninguna. En v8 la hace el procesador, que da lo mismo en todas partes. **Falta que lo reintente con v8 y mande el informe.**
+**Ningún Paseo suyo ha salido todavía.** Aquí solo hay un navegador sin gráfica y escenas inventadas. Del S23 Ultra ya hay medidas (abajo); del portátil, no.
 
 ### Medidas del S23 Ultra (23-dic-2026, con la medición antigua, v6)
 
@@ -55,6 +58,8 @@ La tabla está torcida (800 mil no puede costar más que 1,2 millones): el móvi
 | Guía al grabar | Con cámara falsa y giroscopio inventado: el anillo, los avisos de prisa y «muy corto», móvil de pie y tumbado; luz, girar sin andar y perdido, solo con números | Todo en el móvil: que grabe en MP4, que el seguimiento dé abasto y que los umbrales (30°/s, gris 42) sean los buenos |
 | Paseos guardados | Parar, cerrar la página a mitad, fallar, reintentar, rehacer e informe | Que quepan vídeos de verdad (unos 60 MB por 30 s) |
 | Rápida | Foto, vídeo, cámara, cancelar, borrar y reabrir, con la red rápida | La red buena (Depth Anything V2): aquí no se puede bajar |
+| Paseo: profundidad (v8) | Contra la exacta: 78 % medido con 1 % de error de día; 63 % con 1,2 % casi a oscuras. Con fotos reales de móvil (50 imágenes públicas de un interior, solo para probar, fuera del repositorio): 70-87 % medido, y casi igual oscurecidas. Unos 2 s por clave y por hilo aquí | Que salga y cuánto tarda en el S23 (cálculo: 44 claves en 4 hilos, menos de un minuto) |
+| Paseo con poca luz | Vídeo a oscuras inventado (luz ×5, ruido, movido, comprimido): sale entero y con color | Un vídeo suyo de verdad con poca luz |
 | Paseo | Vídeo tumbado y de pie; error del recorrido 0,06-0,12 % en el ánfora; iglesia y bosque inventados reconocibles; focal al 1 % en una secuencia pública | Un paseo real de 30 s: calidad, minutos y memoria. Es lo que más puede fallar |
 | Directo | Los 13 presets, el panel y una escena guardada | Fluidez con capas y proyector |
 | Taller | PLY (puntos y splat), SPZ 2, PNG, PLY de salida, clips a un cuarto de tamaño | `.splat`, SPZ 3 y cuánto tarda un clip a 1080p |
@@ -76,7 +81,7 @@ Descartado: LiDAR, Meshroom, Nerfstudio, escáner comprado.
 
 ## Lo siguiente
 
-1. **Un Paseo real** con la guía: 30 s rodeando un árbol o un objeto, con luz y despacio. Salga bien o mal, pedirle el informe (☰ → «Copiar el informe del Paseo», o el botón de la ventana si falla). Decide qué se arregla.
+1. **Que reintente los que fallaron** (al abrir v8 sale una ventana con «Reintentar todos») y mande el informe (☰ → «Copiar el informe del Paseo»). Decide qué se arregla.
 2. **Medir otra vez** con v7 en el S23 y en el portátil, y ajustar claves de Paseo y granos de serie a esos números.
 3. **Quitar trozos malos** con el dedo, cuando haya un Paseo real que limpiar. Hasta entonces, ninguna función nueva.
 
@@ -86,16 +91,20 @@ En el portátil puede medir Claude directamente con la extensión de Chrome, cua
 
 `python3 materia/tools/pruebas/prepara.py` crea los recorridos inventados (minuto y medio) y `sh materia/tools/pruebas/todas.sh [nombres]` pasa las pruebas:
 `nucleo` (error de cámara, 3 s), `fija` y `viva` (motor, segundos), `paseo_web` (reconstrucción entera, 3 min), y las de la app con dedos y pantallas: `app_movil`, `paseo_app`, `ruta`, `taller`,
-`sala`, `sala_app`, `visuales`, y las de v7: `guia` (la cuenta de la guía y la vertical, en node), `medir` (medición y gobernador), `grabar` (cámara falsa; con `entero` reconstruye lo grabado) y `vertical` (vídeo con el móvil de pie). Las quince pasaron el 23-dic-2026. Dejan capturas en `/tmp/paseo`: hay que mirarlas. Aparte: `larga.py` (la música durante un rato), `ver_mapas.py` y `ver_nube.py` (ver lo que calcula Paseo).
+`sala`, `sala_app`, `visuales`, y las de v7: `guia` (la cuenta de la guía y la vertical, en node), `medir` (medición y gobernador), `grabar` (cámara falsa; con `entero` reconstruye lo grabado) y `vertical` (vídeo con el móvil de pie), y las de v8: `hondo` (profundidad contra la exacta, de día y a oscuras, en node) y `oscuro` (vídeo a oscuras, con un corte en medio y reintento de los viejos; necesita `prepara.py i`). Las diecisiete pasaron el 23-dic-2026. Dejan capturas en `/tmp/paseo`: hay que mirarlas. Aparte: `larga.py` (la música durante un rato), `ver_mapas.py`, `ver_nube.py` y `ver_mat.py` (ver lo que calcula Paseo).
 En la página: `?prueba` (deja `window.MT`), `?claves=9` (Paseo corto), `?mini` (clips pequeños). `materia/tools/pruebas` no se publica en la web.
 Si cambia `motor.js`, probar también `visuales`; si cambian `audio.js`, `director.js` o `deslizar.js` de `../v2/`, probar Materia.
 
 ## En qué ya se tropezó
 
+- **Fiarse de la gráfica:** lo que aquí sale bien con una gráfica simulada puede salir vacío en la del móvil, sin dar error. Lo que no se pueda comprobar aquí, mejor en el procesador, y con un número en el informe que lo delate (`cub`, % medido).
+- **clang 18** se cae al vectorizar solo `hondo.c`: va con los vectores a mano y sin vectorizador (`hazlo.sh`).
+- **Todo negro** si ninguna clave tenía medida: la ganancia de color dividía por cero (`gana`).
+- **Un corte o un arranque largo sin moverse** dejaban el seguimiento muerto hasta el final. Ahora avisa (8) y se empieza otro tramo.
 - **Focal:** con una sola estimación de partida se iba a soluciones falsas. Se prueban cinco y se ajusta todo junto.
 - **Seguimiento que resbala** en zonas repetidas: se comprueba contra la clave anterior y con filtro epipolar.
 - **Rodeos:** las claves quedaban demasiado lejos entre sí; manda también el ángulo recorrido (`lejos`).
-- **Zonas lisas:** la ventana de búsqueda crece según el dibujo que haya; lo que ni así, lo pone la red a escala.
+- **Zonas lisas:** el acuerdo se reparte desde lo de alrededor (SGM); lo que ni así, lo pone la red a escala.
 - **Escena torcida:** con la media de las cámaras la vertical se iba de 4 a 10° si no se daba la vuelta entera, y con el móvil de pie el suelo no la corregía. Ahora manda el giroscopio (la guía lo graba con el vídeo), si no los ejes horizontales de las cámaras (0,1-0,6° en el ánfora) y al final un ajuste corto con el suelo (`plomada` y `vertical` en `funde.js`).
 - **Capas dobles** al juntar vistas: el relleno se promedia entre claves antes de fundir.
 - **Miniatura de la escena anterior:** `viva.ocupada = true` desde el primer momento.
