@@ -1,7 +1,7 @@
 // MATERIA · PUENTE: el motor de Materia dentro de otra app (Visuales 2). Dibuja en el contexto y el destino que le den.
 import { Motor, MATERIAS, leeEscena } from './motor.js'; import { ESCENAS, COLORES, ANDA, VIVA } from './datos.js'; import { mira } from './ojo.js'; import { Viva } from './viva.js'; import { Baul } from './captura.js';
 const lim = (v, a, b) => Math.max(a, Math.min(b, v)), NUM = ['sue', 'vie', 'rem', 'pes', 'ond', 'esp', 'tra', 'cot', 'amb', 'tam'], BASE = new URL('./', import.meta.url).href, SUAVES = ['cotas', 'trazos', 'polvo', 'fiel'], FUERTES = ['polvo', 'espectro', 'onda', 'trazos', 'arena', 'cotas'];
-export { MATERIAS, COLORES, ESCENAS }; export const fichas = () => Baul.fichas();
+export { MATERIAS, COLORES, ESCENAS }; export const fichas = async () => (await Baul.fichas()).filter(f => !f.est);   // sin los paseos a medias
 export class Puente {
   constructor(gl) { this.gl = gl; this.guarda(); try { this.M = new Motor(gl); this.granos = 500000; this.aj = { relieve: 1, corte: 0 }; this.viva = new Viva(gl, this.M, { granos: () => this.granos, ajustes: () => this.aj, dice: (t, k) => { this.estado = t ? t + (k == null ? '' : ' ' + Math.round(k * 100) + ' %') : ''; } }); this.viva.vale = () => performance.now() - this.visto < 700; } finally { this.suelta(); } this.cam = { yaw: 0, pit: 0, zoom: 1, auto: 0, vy: 0, vp: 0, cx: 0, cy: 0 }; this.cual = null; this.escenas = new Map(); this.T = 0; this.b = [0, 0, 0]; this.ba = new Float32Array(64); this.k = 0; this.vez = 0; this.m = { dir: [0.7, 0.6, 0.2] }; this.estado = ''; this.G = 0; }
   // el contexto es de otra app: se deja como estaba lo que ella da por supuesto

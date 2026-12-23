@@ -5,3 +5,4 @@ datos/p/
 datos/*.mp4
 datos/*.mat
 __pycache__/
+datos/*.mjpeg
