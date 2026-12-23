@@ -1,0 +1,5 @@
+<!doctype html><meta charset=utf-8><script type=module>
+import { alarga, sueltaMotor } from '../../alarga.js'; window.sueltaMotor = sueltaMotor;
+window.corre = async (src, o) => { const L = []; try { const b = await (await fetch(src)).blob(); const r = await alarga(new File([b], 'x.mp4'), { ...o, avisa: (k, t) => { if (t && t !== L.at(-1)) L.push(t); window.k = k; } }); const u = URL.createObjectURL(r.file); window.ult = r.file; return { ok: 1, motor: r.motor, ligero: r.ligero, grafica: r.grafica, nuevos: r.nuevos, total: r.fotogramas, ms: Math.round(r.ms), w: r.w, h: r.h, trabajo: r.trabajo, nota: r.nota, traza: r.traza, tam: r.file.size, L }; } catch (e) { return { ok: 0, e: e.message, traza: e.traza, grafica: e.grafica, k: window.k, L }; } };
+window.lista = 1;
+</script>
