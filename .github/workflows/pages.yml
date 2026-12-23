@@ -71,6 +71,15 @@ jobs:
           # GitHub Pages admite 1 GB por web: avisa con margen
           MB=$(du -sm _site | cut -f1); echo "La web ocupa $MB MB de 1000"; du -sm _site/* | sort -rn | head -8
           if [ "$MB" -gt 700 ]; then echo "::warning::La web ocupa $MB MB; el tope de GitHub Pages es 1 GB"; fi
+      - name: Pálpito, la IA de profundidad para vídeo
+        run: |
+          # Video Depth Anything Small (ByteDance, Apache 2.0), en la conversión pública de DisplayXR. exporta.py la adapta a la gráfica de un móvil; no va en git porque se puede volver a crear
+          mkdir -p /tmp/vda && cd /tmp/vda && R=https://github.com/DisplayXR/displayxr-models/releases/download/blobs
+          A=71e3ae9e96606afe905eb2f4bab71700e7b9a5b6167bf9d145851720b452a949; B=2df6223f206b5164e21f664ace61dabeb9bb6a49b8b5a3e00510b4807d0f5b04
+          curl -fsSL --retry 5 -o vda.onnx "$R/$A.onnx" && curl -fsSL --retry 5 -o da2.onnx "$R/$B.onnx" && printf '%s  vda.onnx\n%s  da2.onnx\n' $A $B | sha256sum -c -
+          python "$GITHUB_WORKSPACE/v2/tools/palpito/vda/exporta.py" vda.onnx da2.onnx "$GITHUB_WORKSPACE/_site/video/lib/vda"
+          cp "$GITHUB_WORKSPACE/v2/tools/palpito/vda/LICENCIA.txt" "$GITHUB_WORKSPACE/_site/video/lib/vda/"
+          echo "Con la IA de Pálpito, la web ocupa $(du -sm "$GITHUB_WORKSPACE/_site" | cut -f1) MB de 1000"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

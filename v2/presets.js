@@ -1401,7 +1401,7 @@ export const PP_PARAMS = [
   { g: PPG.l, k: 'ppHalo', l: 'Halo', min: 0, max: 2, d: 1 },
   { g: PPG.l, k: 'ppSom', l: 'Negro ↔ sombra con color', min: 0, max: 1, d: 1 },
   { g: PPG.l, k: 'ppLuz', l: 'Luz', min: 0.4, max: 1.6, d: 1 },
-  { g: PPG.m, k: 'ppVel', l: 'Velocidad del vídeo', min: 0.05, max: 1.5, d: 0.4 },
+  { g: PPG.m, k: 'ppVel', l: 'Velocidad del vídeo', min: 0.25, max: 3, d: 1 },
   { g: PPG.m, k: 'ppEnc', l: 'Encuadre', min: 0, max: 1, d: 0, step: 1, opts: ['Llenar', 'Entero'] },
   { g: PPG.m, k: 'ppZoom', l: 'Zoom', min: 1, max: 3, d: 1 },
   { g: PPG.m, k: 'ppX', l: 'Encuadre ↔', min: 0, max: 1, d: 0.5 },
@@ -2371,10 +2371,10 @@ export const FACTORY = [
     ['Metamorfosis', { euCambia: 8, euCuerpo: 2, euGrano: 1, euPal: 1, euLuz: 1, euHumo: 0.3, euBrasa: 0.2, euGiro: 5 }],
     ['Álbum', { euFig: 2, euCambia: 8, euHumo: 0.2, euCorte: 0.25, euBal: 0.8 }]
   ].map(([n, o]) => ({ name: 'Esculturas · ' + n, ...BASE, view: 'escu', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
-  // PÁLPITO: los dos primeros colores son los de los vídeos; el resto cambia el color, el borde o el ritmo. Los últimos, con la cámara
-  ...[['Magenta', {}], ['Rojo', { ppCol: 1 }], ['Hielo', { ppCol: 2, ppVuelta: 4.4 }], ['Ámbar', { ppCol: 3 }], ['Violeta', { ppCol: 4 }], ['Verde', { ppCol: 5 }], ['Plata', { ppCol: 6, ppVuelta: 5, ppRas: 0.8 }], ['Neón en lo oscuro', { ppNeon: 1.8, ppHumo: 0.5, ppSom: 0.15, ppHalo: 0.6 }], ['Humo lento', { ppCol: 4, ppNeon: 0.15, ppVuelta: 6.5, ppHalo: 1.6, ppRel: 0.7, ppRas: 0.3 }], ['Marea', { ppCol: 2, ppOnda: 2.3, ppVuelta: 5.5 }], ['Hacia ti', { ppCol: 1, ppSent: 1, ppVuelta: 4 }],
-    ['En vivo · Magenta', { ppSrc: 1 }], ['En vivo · Rojo', { ppSrc: 1, ppCol: 1 }], ['En vivo · Hielo', { ppSrc: 1, ppCol: 2, ppVuelta: 4.4 }]
-  // en vivo suele haber una sola persona, toda a la misma distancia: más relieve y más ola, para que nunca se apague entera
+  // PÁLPITO: con un vídeo ya procesado solo cambia el color (el resto va dentro del vídeo). Los «En vivo» se dibujan al momento con la cámara; suele haber una sola persona, toda a la misma
+  // distancia: más relieve y más ola, para que nunca se apague entera
+  ...[['Magenta', {}], ['Rojo', { ppCol: 1 }], ['Hielo', { ppCol: 2 }], ['Ámbar', { ppCol: 3 }], ['Violeta', { ppCol: 4 }], ['Verde', { ppCol: 5 }], ['Plata', { ppCol: 6 }],
+    ['En vivo · Magenta', { ppSrc: 1 }], ['En vivo · Rojo', { ppSrc: 1, ppCol: 1 }], ['En vivo · Hielo', { ppSrc: 1, ppCol: 2, ppVuelta: 4.4 }], ['En vivo · Neón', { ppSrc: 1, ppNeon: 1.8, ppHumo: 0.5, ppSom: 0.15, ppHalo: 0.6 }], ['En vivo · Humo lento', { ppSrc: 1, ppCol: 4, ppNeon: 0.15, ppVuelta: 6.5, ppHalo: 1.6, ppRas: 0.3 }], ['En vivo · Marea', { ppSrc: 1, ppCol: 2, ppOnda: 2.3, ppVuelta: 5.5 }]
   ].map(([n, o]) => ({ name: 'Pálpito · ' + n, ...BASE, view: 'palp', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...(o.ppSrc ? { ppRel: 1.7, ppOnda: 1.3 } : {}), ...o })),
   // MATERIA: escenas en 3D hechas de granos
   ...[['Iglesia en polvo', {}], ['Bosque de trazos', { mtEsc: 1, mtMat: 2 }], ['Ánfora en brasas', { mtEsc: 2, mtMat: 2, mtCol: 1, mtSue: 0.6 }], ['Cotas de luna', { mtMat: 3, mtCol: 2 }], ['Onda en el bosque', { mtEsc: 1, mtMat: 4 }], ['Espectro de piedra', { mtMat: 5, mtCol: 4 }], ['Ánfora de arena', { mtEsc: 2, mtMat: 6 }], ['Bosque de líquen', { mtEsc: 1, mtMat: 2, mtCol: 3, mtSue: 0.6 }], ['Plano de plata', { mtEsc: 2, mtMat: 3, mtCol: 5 }], ['Va cambiando', { mtEsc: 1, mtCambia: 8 }], ['Tú, en granos', { mtEsc: 3, mtMat: 1, mtFon: 0.5 }], ['Tú, en trazos', { mtEsc: 3, mtMat: 2, mtCol: 1, mtFon: 0.5 }], ['Mi escena', { mtEsc: 4, mtMat: 1 }]

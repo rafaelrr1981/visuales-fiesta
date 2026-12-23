@@ -1,0 +1,6 @@
+Video Depth Anything Small
+Copyright 2025 ByteDance Ltd. (Sili Chen, Hengkai Guo, Shengnan Zhu, Feihu Zhang, Zilong Huang, Jiashi Feng, Bingyi Kang)
+https://github.com/DepthAnything/Video-Depth-Anything · Licencia Apache 2.0: http://www.apache.org/licenses/LICENSE-2.0
+
+Convertido a ONNX por DisplayXR (https://github.com/DisplayXR/displayxr-models), Apache 2.0.
+Cambios de Visuales de fiesta (v2/tools/palpito/vda/exporta.py): la memoria de fotogramas va en ocho piezas, hay un grafo para vídeo apaisado, uno de pie y otro cuadrado, y los tres comparten un archivo de pesos. Los pesos no se han tocado, salvo la posición de cada ficha, que se ha recalculado para los dos formatos nuevos con la de Depth Anything V2 Small (Apache 2.0).

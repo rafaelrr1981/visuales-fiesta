@@ -22,19 +22,18 @@ Vuelta roja (1000535284), igual: 244,16,3 231,13,3 195,9,3 151,5,5 105,2,7 64,1,
 **Consecuencia para el motor:** la ola es barata y va en directo, con música y colores cambiables. Lo caro es la profundidad: se calcula una vez por vídeo, con los fotogramas vecinos para que no parpadee, y se guarda.
 Idea del usuario: grabar con la luz del flash fija. Se probó a corregir la profundidad de la red con la caída de la luz y **empeora** (error 3,96 % → 4,82 % con la escena de prueba): entre una camiseta blanca y una negra hay más diferencia que entre uno y tres metros. Así que la luz solo sirve para lo que sí hace bien: imagen limpia, sin ruido ni gente movida, y perfiles claros contra un fondo oscuro. Siempre continua, nunca intermitente.
 
-## Otras redes de profundidad (buscado el 23-dic-2026)
+## El motor de vídeo (23-dic-2026, segunda versión)
 
-| Red | Qué da | Licencia | Dónde |
+El usuario probó la primera con un vídeo suyo (cuatro segundos, cámara en mano, gente y un velo transparente): 10 fotogramas por segundo, bordes que vibraban y aspecto «vectorial». Las causas, medidas con ese vídeo:
+
+- **Aspecto vectorial:** la profundidad sola es así. Con Depth Anything V2 Small (518 y 924 px), Video Depth Anything Small y Depth Anything 3 Large (670 MB) las personas salen lisas: ni ojos, ni pelo, ni pliegues. En los vídeos de referencia el detalle es relieve que mueve la ola. Ahora sale de la imagen, a tres tamaños (3, 9 y 26 px a 1280), comparando cada punto con la media de lo que está **a su misma profundidad** (filtro guiado por la profundidad), así que no deja halos en las siluetas.
+- **Bordes que vibraban:** (1) un fallo nuestro: el movimiento de RIFE se leía por planos y viene por píxel; (2) una red que mira cada fotograma por separado (temblor en los cuerpos, 2,64 %; con Video Depth Anything, 1,37 %); (3) al pasar de una profundidad a otra, el borde recorría todos los colores de en medio y dejaba una raya que parpadeaba.
+- **10 fotogramas:** se dibujaba en directo. Ahora es un MP4.
+
+| Red | Qué da | Licencia | Se usa |
 |---|---|---|---|
-| Depth Anything V2 Small | buena por imagen, tiembla | Apache 2.0 | en el móvil (es la que usamos) |
-| Video Depth Anything Small | estable, blanda | Apache 2.0 | hay un ONNX para navegador, pero a 154×266: poco |
-| Video Depth Anything Large | muy estable y bien colocada, blanda en pelo y dedos | CC BY-NC 4.0 | Space oficial con ZeroGPU: es «Profundidad en servidor» (`palpito-nube.js`), solo la base; el detalle lo pone el móvil |
-| Depth Pro 2 (Apple, nov-2026) | la más nítida y estable a la vez | **solo investigación** | hay Spaces de terceros. No se usa: unas visuales no son investigación |
-| fal.ai (Video Depth Anything) | lo mismo que Large | permite uso comercial | 0,04 $ por segundo: unos 0,50 $ por clip de 12 s. Pendiente si hace trabajos pagados |
+| Video Depth Anything Small | quieta, bien colocada, lisa. 58 MB | Apache 2.0 | sí, en el móvil |
+| Depth Anything 3 Mono Large | no se inventa huecos, bordes algo blandos. 670 MB, 40 s por fotograma en nuestro procesador | Apache 2.0 | no: no da más detalle y pesa mucho |
+| Video Depth Anything Large | la misma familia, mayor | CC BY-NC 4.0 | se quitó: pedía servidor, cuenta y no valía para trabajos pagados |
+| Depth Pro 2 (Apple, nov-2026) | la más nítida | solo investigación | no se puede |
 
-El Space pide 240 s de GPU por encargo y una cuenta gratis tiene 300 al día: sin clave no entra nunca y con clave salen uno o dos vídeos diarios. Probado aquí contra una copia local con Gradio 6 (mismas entradas y salidas, orden de los fotogramas exacto, cuota agotada); **contra el servidor de verdad, no**.
-
-## Lo nuestro al lado de los vídeos (23-dic-2026)
-
-Medido en el vídeo entero (canal más alto de cada píxel): oscuro, medio y lleno = 0,27 / 0,43 / 0,30 el nuestro; 0,27-0,33 / 0,42-0,48 / 0,20-0,28 los cuatro magenta. Cambio por segundo: 159 el nuestro, 108-196 ellos. El humo dejaba un cerco oscuro
-alrededor de las manos y cabezas del fondo que en los vídeos no está: se recortó lo que puede salirse de la figura (`clamp(b - d, -.22, .03)`). `tools/palpito/escena/variantes.py` compara cambios del sombreador en los mismos momentos.

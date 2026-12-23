@@ -1,5 +1,0 @@
-// Pálpito: descomprime los fotogramas de una cinta en segundo plano
-import { desempaca, medio } from './palpito-nucleo.js';
-let q = null, T = null;
-onmessage = async ({ data: m }) => { if (m.w) { q = m; T = new Uint16Array(4096); const c = m.curva, n = c.length - 1; for (let i = 0; i < 4096; i++) { const x = i / 4095 * n, a = Math.min(n - 1, x | 0); T[i] = medio(c[a] + (c[a + 1] - c[a]) * (x - a)); } return; }
-  try { const { w, h, fw, fh } = q, b = new Uint8Array(await new Response(new Blob([m.b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()), D = new Uint16Array(w * h), L = new Uint8Array(w * h), f = desempaca(b, w, h, T, D, L), k = fw * fh, F = new Uint16Array(k * 4), M = new Uint8Array(k); for (let i = 0; i < k * 4; i++) { const v = (f[i] - 128) / 127, z = v * Math.abs(v) * .25; F[i] = medio(Math.abs(z)) | (z < 0 ? 0x8000 : 0); } M.set(f.subarray(k * 4, k * 5)); postMessage({ i: m.i, D, L, F, M }, [D.buffer, L.buffer, F.buffer, M.buffer]); } catch (e) { postMessage({ i: m.i, error: String(e?.message || e) }); } };

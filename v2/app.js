@@ -1212,7 +1212,7 @@ async function rideEnter() { if (!isRide(cur)) return; await ride.init(); for (l
 // ---------- el panel solo enseña lo que actúa en este preset ----------
 // Recorre los deslizadores del panel del efecto: fuera los que no cambian nada (activos.js) y los grupos que se quedan vacíos.
 const pfxHere = () => isWorld(cur) && !isCreate(cur) || isDio(cur);   // Pixel FX y su galería: solo en Mundos y en Lugares (paisajes)
-const OPC = { p2cortes: () => Math.round(cur.p2Modo || 0) === 3, p2mallas: () => Math.round(cur.p2Modo || 0) === 4, p2azares: () => Math.round(cur.p2Modo || 0) === 4, iatejs: () => cur.iaTipo === 'viva',   // botones, textos y colores que dependen del modo
+const OPC = { ppsents: () => Math.round(cur.ppSrc || 0) === 1, p2cortes: () => Math.round(cur.p2Modo || 0) === 3, p2mallas: () => Math.round(cur.p2Modo || 0) === 4, p2azares: () => Math.round(cur.p2Modo || 0) === 4, iatejs: () => cur.iaTipo === 'viva',   // botones, textos y colores que dependen del modo
   hdmodes: () => !cur.hdFx, hdpals: () => !cur.hdFx && (cur.hdMode || 'foto') !== 'foto', fxstr: () => !!cur.hdFx && fxHasText(cur.hdFx),
   blends: () => cur.view === 'cloud', vapulse: () => ['ribbons', 'field'].includes(cur.vmode || 'field'), vpulse: () => ['ribbons', 'field'].includes(cur.vmode || 'field'), vseed: () => cur.vmode !== 'ribbons', vaseed: () => cur.vmode !== 'ribbons',
   baxes: () => (cur.bmode || 'slit') === 'slit', bonly: () => (cur.bmode || 'slit') === 'slit', brel: () => ['flock', 'swarm'].includes(cur.bmode), bgather: () => ['flock', 'swarm'].includes(cur.bmode), bauto: () => ['flock', 'swarm'].includes(cur.bmode), bink: () => ['flock', 'swarm'].includes(cur.bmode),

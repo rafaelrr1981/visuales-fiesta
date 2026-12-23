@@ -1,0 +1,8 @@
+import sys,time,json
+from playwright.sync_api import sync_playwright
+gpu=sys.argv[1]=='gpu'; forma=sys.argv[2]
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/opt/pw-browsers/chromium-1243/chrome-linux64/chrome',args=['--enable-unsafe-webgpu','--use-webgpu-adapter=swiftshader','--enable-features=Vulkan','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox']); g=b.new_page(); g.set_default_timeout(1100000); g.on('console',lambda m:print('C',m.text[:300])); g.goto('http://localhost:8765/v2/fonts/')
+    print(g.evaluate("async()=>{const a=await navigator.gpu?.requestAdapter();return a?[a.info.description||a.info.vendor,a.limits.maxStorageBufferBindingSize,a.limits.maxBufferSize,[...a.features].includes('shader-f16')]:null}")); t=time.time()
+    r=g.evaluate("""async([gpu,forma])=>{const W=new Worker('/v2/palpito-ia.js'),pide=(m,f)=>new Promise((ok,no)=>{W.onmessage=({data:d})=>{if(d.error||d.perdida)no(new Error(d.error||d.perdida));else if(f(d))ok(d)};W.postMessage(m)});const l=await pide({abre:forma,gpu},d=>d.listo);
+      const T=[];const im=await createImageBitmap(await(await fetch('/test_us0.png')).blob());const c=new OffscreenCanvas(l.w,l.h),x=c.getContext('2d');x.drawImage(im,0,0,l.w,l.h);const p=x.getImageData(0,0,l.w,l.h).data,n=l.w*l.h;const S=[];for(let k=0;k<2;k++){const o=new Float32Array(3*n);for(let i=0;i<n;i++){o[i]=p[i*4]/255;o[n+i]=p[i*4+1]/255;o[2*n+i]=p[i*4+2]/255}const t=performance.now();const r=await pide({id:k+1,x:o},d=>d.id);T.push(Math.round(performance.now()-t));S.push([.1,.3,.5,.7,.9].map(u=>+r.d[Math.floor(.7*l.h)*l.w+Math.floor(u*l.w)].toFixed(3)))}W.terminate();return{l,T,S}}""",[gpu,forma]); print(json.dumps(r),round(time.time()-t),'s'); b.close()
