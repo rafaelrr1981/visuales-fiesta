@@ -1,3 +1,25 @@
+# Cómo trabajamos
+
+El usuario pidió integrar diez métodos (23-dic-2026). Se aplican solos: no hace falta que los nombre, no se le cuentan paso a paso y no añaden preguntas. En encargos pequeños (un fallo, un ajuste) se va directo.
+
+**Antes de una pieza grande (app, familia o motor nuevos):**
+1. *Problema de verdad:* qué quiere conseguir y dónde lo va a usar (fiesta, proyector, móvil, instalación). Las dudas se resuelven con el código, sus vídeos y lo que ya dijo. Solo se pregunta lo que saldría caro adivinar mal, todo junto y como mucho tres preguntas.
+2. *Del resultado hacia atrás:* cómo tiene que verse y funcionar al final, y de ahí las piezas, las herramientas y las entregas. Primero la parte que más puede fallar.
+3. *Crítica:* las debilidades reales del plan, lo que se da por supuesto y lo que podría hacerlo fracasar. Lo grave se arregla en el plan o se le dice claro, aunque la idea sea suya. Sin rellenar para llegar a un número.
+4. *Nivel profesional:* qué hacen distinto los mejores de ese campo y en qué cae un principiante. Para lo visual, `ARTE.md`.
+
+**Durante:**
+5. *Decisiones:* entre dos caminos, comparar prioridades, riesgo, lo que se deja de hacer y las consecuencias a largo plazo. Decide Claude y lo cuenta en una línea; solo se consulta si no tiene vuelta atrás o es cuestión de gusto suyo.
+6. *Sistemas:* lo que se repite dos veces se convierte en guion, prueba o regla escrita aquí.
+
+**Cuando manda material (vídeos, documentos, webs):**
+7. *Extraer, no resumir:* ideas valiosas, supuestos ocultos, lo que va contra la intuición y qué se aplica ya. Lo medido va a `v2/notas/`.
+
+**Al entregar:**
+8. *Estrategia:* qué se ha probado de verdad y qué no, qué conviene dejar de hacer y los siguientes pasos de más efecto, tres como mucho.
+
+**Solo si lo pide:** *oportunidades* (huecos con pruebas de que existen, quién pagaría y cómo aprovecharlos) y *aprender algo* (práctica, recordar sin mirar, repaso espaciado y un proyecto real).
+
 # Visuales de fiesta · dos versiones
 
 - **Visuales 2** = carpeta `v2/`. **Es la app: todos los cambios nuevos van aquí.** Se publica en la raíz de la web
