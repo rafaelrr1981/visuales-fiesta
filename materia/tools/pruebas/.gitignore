@@ -1,0 +1,7 @@
+datos/a/
+datos/b/
+datos/i/
+datos/p/
+datos/*.mp4
+datos/*.mat
+__pycache__/

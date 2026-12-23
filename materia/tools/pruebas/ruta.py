@@ -1,0 +1,6 @@
+from playwright.sync_api import sync_playwright
+from comun import *
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path=CHROME,args=A); g=b.new_context(viewport={'width':1280,'height':720}).new_page(); g.set_default_timeout(120000); g.on('pageerror',lambda e:print('ERR',str(e)[:500]))
+    g.goto('http://localhost:8765/materia/?prueba'); g.wait_for_function('window.MT && MT.M.n'); g.click('#p-sin'); g.wait_for_timeout(500); g.evaluate("()=>{MT.gob.n=80000;MT.gob.res=.4;MT.E.dope=false}")
+    g.evaluate("""async()=>{const {Baul}=await import('./captura.js'),m=await(await fetch('./tools/pruebas/datos/mf.mat')).arrayBuffer();await Baul.pon({id:'uprueba',t:Date.now(),tipo:'paseo',n:'Paseo 1',mini:'',mm:{}},{mat:m})}"""); g.goto('http://localhost:8765/materia/?prueba&e=uprueba'); g.wait_for_function('window.MT && MT.M.n&&MT.M.e.ruta'); g.click('#p-sin'); g.wait_for_timeout(500); g.evaluate("()=>{MT.gob.n=80000;MT.gob.res=.4;MT.E.dope=false}"); a=g.evaluate("[MT.cam.ru,...MT.cam.C.ojo]"); g.wait_for_timeout(5000); print(a,g.evaluate("[MT.cam.ru,...MT.cam.C.ojo]")); g.evaluate("()=>{MT.parar(false);MT.gob.n=500000;MT.gob.res=.8}"); g.evaluate("MT.materia('fiel')"); quieto(g,14); g.screenshot(path='/tmp/paseo/ruta.png'); b.close()

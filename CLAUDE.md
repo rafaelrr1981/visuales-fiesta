@@ -32,6 +32,7 @@ El usuario pidió integrar diez métodos (23-dic-2026). Se aplican solos: no hac
 - `third_party/`, `model.json` y `weights.js` se comparten: el despliegue los copia a la raíz, a `/v1/` y a `/v2/`. En local, `v2/`
   usa enlaces simbólicos a ellos (ignorados por git).
 - Archivos nuevos de Visuales 2: añádelos a `v2/sw.js` (FILES); el despliegue copia la carpeta `v2/` entera.
+- Límites de GitHub: la web entera no puede pasar de 1 GB (el despliegue escribe cuánto ocupa y avisa desde 700 MB), ningún archivo de 100 MB y el historial, mejor por debajo de 10 GB. No subas datos que un guion pueda volver a crear.
 - Antes de trabajar y antes de subir: `git fetch` y avanzar en rápido (hay más de una sesión subiendo a este repositorio).
 - Partículas 3D (`v2/p3d.js`) es un paquete generado: el código está en `v2/src/p3d.src.js` y se empaqueta con three.js
   (0.187, WebGPU) con `cd v2 && sh tools/build-p3d.sh`. No edites `p3d.js` a mano.
@@ -123,6 +124,7 @@ El usuario pidió integrar diez métodos (23-dic-2026). Se aplican solos: no hac
   elegido por el usuario) en `video/lib/rife/rife425.onnx`, creado con `video/tools/rife/exporta.py`. RIFE solo calcula en pequeño (640 o 1024 px) a dónde se mueve cada píxel; `Mueve` mueve los
   originales a tamaño completo. Usa ONNX Runtime Web de `../v2/lib/pose/` con WebGPU y, si no hay o falla la autocomprobación (`prueba()`), WebAssembly. Ojo: ONNX Runtime Web 1.31 con WebGPU calcula
   mal las convoluciones cuya entrada tiene más de 4 canales y no es múltiplo de 4 (por eso la primera lleva un canal vacío). Los cortes de plano se detectan por correlación y no se interpolan.
+- **LEA-FAR Materia tiene su propio chat** (lo pidió el usuario, 23-dic-2026): lee `materia/ESTADO.md` antes de trabajar en ella (qué quiere, qué está probado, qué falta) y ponlo al día en cada entrega. Pruebas: `materia/tools/pruebas/`.
 - **LEA-FAR Materia** (carpeta `materia/`, https://rafaelrr1981.github.io/visuales-fiesta/materia/) es **otra app** (lo eligió el usuario: «aparte con puente»): escenas en 3D hechas de granos. Service worker propio
   (`leafar-materia-vN` en `materia/sw.js`: súbelo en cada cambio; las escenas van en la caché `leafar-materia-esc-1`), almacenamiento `leafar-materia`. Se entra por el segundo botón de la portada de Visuales 2 (`#s-mat`), por
   ☰ → App y por la tarjeta de LEA-FAR Vídeo. `motor.js` (WebGL2, sin librerías): casa de cada grano en texturas, estado en dos (posición+suelta, velocidad+brillo), `FS_SIM` lo calcula; `VS_G` dibuja puntos opacos; los
