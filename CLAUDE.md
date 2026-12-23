@@ -107,10 +107,13 @@
   trazos se calculan tramo a tramo (`FS_CAM`, 15 pasadas en texturas de capas) y `FS_FIN` acaba. Una materia es una fila de números en `MATERIAS` (se mezclan al cambiar). `app.js`: escenas (`ESCENAS`), colores, música, Dope!
   (`dirige`), gobernador de granos y resolución (`gobierna`), gestos y «Medir». Usa `audio.js`, `director.js` y `deslizar.js` de `../v2/`: si los cambias, prueba también Materia. Salida siempre en 1080p como mucho (no quiere 4K).
   Escenas `.mat` = `LFM1` + cabecera JSON + posición, color, normal y, si `tam`, tamaño de cada grano; las crean `materia/tools/` (esc.c dibuja y captura, empaca*.py funde). `?prueba` deja `window.MT` para probar sin gráfica.
-  Estilo: Archivo con anchura variable; tonos Sal, Tinta, Hondo, Cota y Agua (ver `:root`). Entregas que faltan: Paseo, Directo (puente con Visuales 2), Taller (portátil) y En vivo.
+  Estilo: Archivo con anchura variable; tonos Sal, Tinta, Hondo, Cota y Agua (ver `:root`). Entregas que faltan: Directo (puente con Visuales 2), Taller (portátil) y En vivo.
   **Escenas del usuario** (foto, vídeo, cámara): `captura.js` pasa color y profundidad a casas de grano en la gráfica (`Levanta`: afina, busca saltos, rellena el fondo tapado, reparte), `Hondura` lleva la red buena
   (`../v2/detail.js`, se baja en el móvil) y la rápida de reserva (`../v2/depth.js`), `hondoVideo` prepara un vídeo entero y `Baul` guarda en IndexedDB `leafar-materia`. `viva.js` (`Viva`) lleva la que está puesta: `tick()`
   renueva las casas en cada fotograma. En `motor.js`, una escena `vivo` usa el programa `simv` (color guardado en `K` al soltarse el grano). Las miniaturas de cada materia se capturan solas (`retrata`).
+  **Paseo** (un vídeo grabado andando → el sitio en 3D, todo en el aparato): `paseo.js` saca los fotogramas y habla con `paseo-worker.js`. `nucleo/paseo.c` → `paseo.wasm` (`sh materia/nucleo/hazlo.sh`, clang) sigue puntos, encuentra
+  la cámara y la focal, ajusta todo junto y cierra vueltas; `estereo.js` mide la profundidad de cada clave en la gráfica (PatchMatch con ventana según el dibujo); `relleno.js` pone la red a escala para lo liso y para limpiar
+  bordes; `funde.js` junta todo en un `.mat` de pie (`vertical`) con el recorrido de la cámara (`ruta`, que usa `anda` en `app.js`). Para probar el núcleo sin navegador: `gcc -DNATIVO`. `?claves=9` limita las claves en pruebas.
 - **Multicámara** (`v2/multicam.js`, `v2/multicam-ui.js`, vista `mc`, mandos `MC_PARAMS`, prefijo `mc`): hasta cuatro cámaras (amigos por QR, las del móvil o vídeos). `MC` (clase `MultiCam`) guarda
   los huecos y decide los cortes (`tick`: fija, al azar o Dope!, con el oído de `director.js` aunque Dope! esté apagado); `MultiCamFX` dibuja (una pasada; tres mientras dura el paso de una cámara a
   otra). El preset de cada cámara es una capa `fx` escondida con `mcP` (id de la escena), `mcS` (hueco) y entrada `mc`: al recorrer `layers`, cuéntala o sáltala a propósito. Solo se dibujan las

@@ -43,7 +43,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 .vent{position:absolute;inset:0;background:rgba(7,19,24,.94);display:flex;flex-direction:column;padding:calc(6px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));overflow:auto;z-index:5}
 .vent .x{position:absolute;right:8px;top:calc(6px + env(safe-area-inset-top));width:48px;height:48px;display:grid;place-items:center;z-index:2}
 .vent .x svg{width:24px;height:24px;stroke:currentColor;stroke-width:1.8;fill:none}
-.fue{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:52px 0 14px}
+.fue{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:52px 0 14px}
 .fue button{height:84px;border-radius:4px;background:#0f2932;color:var(--sal);font-weight:600;font-size:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px}.fue button:active{background:#17394a}
 .fue svg{width:27px;height:27px;stroke:var(--cota);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .escs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
@@ -76,6 +76,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 #port .lf{font-weight:620;font-stretch:118%;font-size:16px}
 #port h1{margin:0 0 6px -.04em;font-size:clamp(66px,22.5vw,210px);line-height:.88;font-weight:700;font-stretch:108%;letter-spacing:-.035em}
 #port .q{font-size:18px;max-width:23em;color:#d3dcd8;margin:8px 0 22px}
+#vpas{justify-content:flex-end;padding:0 22px calc(26px + env(safe-area-inset-bottom))}#vpas h1{margin:60px 0 6px -.03em;font-size:clamp(56px,17vw,120px);line-height:.9;font-weight:700;font-stretch:108%;letter-spacing:-.03em}#vpas .q{font-size:18px;max-width:26em;color:#d3dcd8;margin:8px 0}#vpas .ac{display:flex;flex-direction:column;gap:4px;margin-top:16px}#vpas .sec{align-self:flex-start}
 #port .ac{display:flex;flex-direction:column;align-items:stretch;gap:4px}
 #port .ac .sec{align-self:flex-start}
 #av{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);max-width:88vw;padding:12px 18px;background:#0d2027;border-radius:5px;font-weight:540;z-index:9;text-align:center;transition:opacity .3s;pointer-events:none}
@@ -123,7 +124,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
     <button class="bt" id="bmas" aria-label="Más"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
   <div id="lado">
-    <div class="fue" role="group" aria-label="Nueva escena"><button data-f="cam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.600"/></svg>Cámara</button><button data-f="video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12v12H3zM15 10.500l6-3v9l-6-3"/></svg>Vídeo</button><button data-f="foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.500"/></svg>Foto</button></div>
+    <div class="fue" role="group" aria-label="Nueva escena"><button data-f="cam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.600"/></svg>Cámara</button><button data-f="video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12v12H3zM15 10.500l6-3v9l-6-3"/></svg>Vídeo</button><button data-f="foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.500"/></svg>Foto</button><button data-f="paseo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 17.500C2 13 6 6.500 12 6.500s10 6.500 7.500 11M17 15l2.500 2.500L22 15"/><path d="M12 10.500l3 1.700v3.500l-3 1.700-3-1.700v-3.500z"/></svg>Paseo</button></div>
     <div id="pesc" role="group" aria-label="Escena"></div>
     <div id="tira" role="group" aria-label="Materia"></div>
     <div id="mandos"></div>
@@ -133,7 +134,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
   <div class="menu" id="mcol" hidden></div>
   <div class="menu" id="mmus" hidden></div>
   <div class="menu" id="mmas" hidden></div>
-  <div class="vent" id="vesc" role="dialog" aria-label="Escenas" hidden><button class="x" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button><div class="fue" role="group" aria-label="Nueva escena"><button data-f="cam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.600"/></svg>Cámara</button><button data-f="video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12v12H3zM15 10.500l6-3v9l-6-3"/></svg>Vídeo</button><button data-f="foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.500"/></svg>Foto</button></div><div class="escs" id="escs"></div></div>
+  <div class="vent" id="vesc" role="dialog" aria-label="Escenas" hidden><button class="x" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button><div class="fue" role="group" aria-label="Nueva escena"><button data-f="cam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.600"/></svg>Cámara</button><button data-f="video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12v12H3zM15 10.500l6-3v9l-6-3"/></svg>Vídeo</button><button data-f="foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.500"/></svg>Foto</button><button data-f="paseo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 17.500C2 13 6 6.500 12 6.500s10 6.500 7.500 11M17 15l2.500 2.500L22 15"/><path d="M12 10.500l3 1.700v3.500l-3 1.700-3-1.700v-3.500z"/></svg>Paseo</button></div><div class="escs" id="escs"></div></div>
+  <div class="vent" id="vpas" role="dialog" aria-label="Paseo" hidden><button class="x" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+    <h1>Paseo</h1><p class="q">Graba andando despacio alrededor de un árbol, un objeto o una habitación, de 20 a 60 segundos. La app lo reconstruye en 3D.</p><p class="q">Con luz, sin zoom y sin gente moviéndose. Girar sobre ti sin moverte no sirve.</p>
+    <div class="ac"><button class="pri" id="bfgra">Grabar ahora</button><button class="sec" id="bfpas">Elegir un vídeo</button></div></div>
   <div class="vent" id="med" role="dialog" aria-label="Medir" hidden><button class="x" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
     <h2 id="medt">Midiendo</h2><div class="num" id="medn">0</div><div id="barra"><i></i></div><dl id="medd"></dl><button class="pri" id="medc" hidden>Copiar el resultado</button></div>
   <div id="port">
@@ -142,7 +146,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
     <div class="ac"><button class="pri" id="p-mic">Empezar con el micrófono</button><button class="sec" id="p-can">Poner una canción</button><button class="sec" id="p-ord" hidden>Usar el sonido del ordenador</button><button class="sec" id="p-sin">Empezar sin música</button></div>
   </div>
   <div id="av" role="status"></div>
-  <input type="file" id="fcan" accept="audio/*,video/*" hidden><input type="file" id="ffoto" accept="image/*" hidden><input type="file" id="fvideo" accept="video/*" hidden>
+  <input type="file" id="fcan" accept="audio/*,video/*" hidden><input type="file" id="ffoto" accept="image/*" hidden><input type="file" id="fvideo" accept="video/*" hidden><input type="file" id="fpas" accept="video/*" hidden><input type="file" id="fgra" accept="video/*" capture="environment" hidden>
 </div>
 <script type="module" src="app.js"></script>
 </body>
