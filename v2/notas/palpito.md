@@ -21,3 +21,15 @@ Vuelta roja (1000535284), igual: 244,16,3 231,13,3 195,9,3 151,5,5 105,2,7 64,1,
 
 **Consecuencia para el motor:** la ola es barata y va en directo, con música y colores cambiables. Lo caro es la profundidad: se calcula una vez por vídeo, con los fotogramas vecinos para que no parpadee, y se guarda.
 Idea del usuario: grabar con la luz del flash fija. Se probó a corregir la profundidad de la red con la caída de la luz y **empeora** (error 3,96 % → 4,82 % con la escena de prueba): entre una camiseta blanca y una negra hay más diferencia que entre uno y tres metros. Así que la luz solo sirve para lo que sí hace bien: imagen limpia, sin ruido ni gente movida, y perfiles claros contra un fondo oscuro. Siempre continua, nunca intermitente.
+
+## Otras redes de profundidad (buscado el 23-dic-2026)
+
+| Red | Qué da | Licencia | Dónde |
+|---|---|---|---|
+| Depth Anything V2 Small | buena por imagen, tiembla | Apache 2.0 | en el móvil (es la que usamos) |
+| Video Depth Anything Small | estable, blanda | Apache 2.0 | hay un ONNX para navegador, pero a 154×266: poco |
+| Video Depth Anything Large | muy estable y bien colocada, blanda en pelo y dedos | CC BY-NC 4.0 | Space oficial con ZeroGPU: es «Profundidad en servidor» (`palpito-nube.js`), solo la base; el detalle lo pone el móvil |
+| Depth Pro 2 (Apple, nov-2026) | la más nítida y estable a la vez | **solo investigación** | hay Spaces de terceros. No se usa: unas visuales no son investigación |
+| fal.ai (Video Depth Anything) | lo mismo que Large | permite uso comercial | 0,04 $ por segundo: unos 0,50 $ por clip de 12 s. Pendiente si hace trabajos pagados |
+
+El Space pide 240 s de GPU por encargo y una cuenta gratis tiene 300 al día: sin clave no entra nunca y con clave salen uno o dos vídeos diarios. Probado aquí contra una copia local con Gradio 6 (mismas entradas y salidas, orden de los fotogramas exacto, cuota agotada); **contra el servidor de verdad, no**.
