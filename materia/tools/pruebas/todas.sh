@@ -3,7 +3,7 @@
 # Cada una deja sus capturas en /tmp/paseo: hay que MIRARLAS, que no salga error no basta.
 cd "$(dirname "$0")/../../.." || exit 1
 P=materia/tools/pruebas; mkdir -p /tmp/paseo; [ -d $P/datos/p ] || python3 $P/prepara.py
-for n in ${@:-nucleo fija viva paseo_web app_movil guia hondo medir grabar vertical oscuro paseo_app ruta taller sala sala_app visuales lampara video_app video_directo}; do
+for n in ${@:-nucleo fija viva paseo_web app_movil guia hondo medir grabar vertical oscuro paseo_app ruta taller sala sala_app visuales lampara video_app video_directo fantasma}; do
   a=$(date +%s); case $n in
     nucleo) mkdir -p /tmp/paseo/bin && gcc -O3 -march=native -ffast-math -DNATIVO $P/nucleo.c -o /tmp/paseo/bin/nucleo -lm && /tmp/paseo/bin/nucleo $P/datos/a/f 140 0.85 1 /tmp/paseo/a.txt && python3 $P/error_camara.py /tmp/paseo/a.txt $P/datos/cam_a.txt ;;
     fija) python3 $P/fija.py /tmp/paseo/fija.png 480 270 'anfora|polvo|2' 'iglesia|cotas|1.5' ;;

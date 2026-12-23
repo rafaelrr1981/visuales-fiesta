@@ -4,7 +4,7 @@ Lo primero que se lee en un chat nuevo sobre Materia, después de `CLAUDE.md` (c
 Aquí va lo que el código no cuenta: qué se quiere, qué está probado de verdad, qué falta y en qué ya se tropezó.
 **Al terminar cada entrega se pone al día este archivo**, en la misma subida. Repositorio público: nada personal aquí.
 
-Última revisión: 23 de diciembre de 2026 · caché publicada `leafar-materia-v9` · web: https://rafaelrr1981.github.io/visuales-fiesta/materia/
+Última revisión: 23 de diciembre de 2026 · caché publicada `leafar-materia-v10` · web: https://rafaelrr1981.github.io/visuales-fiesta/materia/
 
 ## Qué es y qué quiere el usuario
 
@@ -17,7 +17,7 @@ Grabar un sitio con el móvil y convertirlo en granos que se mueven con la músi
 - Tiene que ir en su móvil (S23 Ultra) y en su portátil (Iris Xe, 16 GB, pantalla táctil). **Salida en HD; 4K no.**
 - Todo se calcula en el aparato: sin nube, sin pagar, sin subir sus vídeos.
 
-## Qué hay hecho (nueve entregas, publicadas el 22 y el 23-dic-2026)
+## Qué hay hecho (diez entregas, publicadas el 22 y el 23-dic-2026)
 
 | Entrega | Qué hace | Archivos |
 |---|---|---|
@@ -30,6 +30,7 @@ Grabar un sitio con el móvil y convertirlo en granos que se mueven con la músi
 | 7 Paseo seguro | Guía mientras grabas; ningún Paseo se pierde (vídeo guardado, reintentar, informe); «Medir» y calidad automática corregidos | `graba.js`, `ritmo.js` |
 | 8 Paseo de verdad | La profundidad la mide el procesador, no la gráfica; vídeos con poca luz; siempre sale algo; reintentar de una vez los que fallaron | `nucleo/hondo.c`, `hondo.js`, `hondo-worker.js`, `luz.js` |
 | 9 Relieve casado | En los vídeos de Rápida, la profundidad sigue a la imagen; contornos llevados al color; los vídeos ya guardados se vuelven a medir solos al abrirlos | `cuadros.js`, `encaje.js`, `captura.js`, `viva.js` |
+| 10 Sin fantasma | Lo tapado se rellena sin hileras y con el tono de la pared; los granos atados llegan a la vez que su color; granos pequeños sin poros | `captura.js`, `motor.js` |
 
 ## Qué está probado y qué no
 
@@ -37,6 +38,8 @@ Grabar un sitio con el móvil y convertirlo en granos que se mueven con la músi
 No se averiguó qué operación falla en esa gráfica: aquí no hay ninguna. En v8 la hace el procesador, que da lo mismo en todas partes. **Falta que lo reintente con v8 y mande el informe.**
 **«Vídeo 3» (v8, su S23): con Cotas, las líneas no caían sobre una lámpara negra colgada del techo.** Su vídeo no se ha visto aquí: solo está en su móvil. Se reprodujo con una habitación y una lámpara inventadas, la cámara en la mano y el número de cada fotograma dibujado en el vídeo (`lampara.py`). Causas medidas:
 (1) se pedía el instante justo entre dos fotogramas y una de cada tres profundidades era del anterior; (2) entre dos medidas se hacía la media de las dos sin seguir el movimiento, y la lámpara salía doble; (3) el suavizado en el tiempo dejaba rastro; (4) al lado de un objeto, un techo inclinado se tomaba por algo que tapa y salían rayitas de «fondo tapado». Desfase, peor décima parte y en marcha: **de 20-24 px a 0-2 px** (en un vídeo de 1280). **Falta que lo mire en su móvil.**
+**v9 no le arregló la lámpara** (mandó captura: materia Arena, granos pequeños, silueta doble y rayada). El diagnóstico de v9 era de otro defecto, real pero menor: se medía el mapa de profundidad y no la imagen final, y sin girar la vista. La causa: la cámara de la app oscila sola (`VIVA.gira`), se ve lo que hay detrás de la lámpara y ese relleno eran 2 de cada 5 granos de una misma sucesión, que caen en hileras, más claros;
+además el grano atado tardaba 130 ms en llegar a su sitio y 40 en cambiar de color. Reproducido y corregido en v10 (`fantasma.py`). **Falta que lo mire en su móvil.**
 **Ningún Paseo suyo ha salido todavía.** Aquí solo hay un navegador sin gráfica y escenas inventadas. Del S23 Ultra ya hay medidas (abajo); del portátil, no.
 
 ### Medidas del S23 Ultra (23-dic-2026, con la medición antigua, v6)
@@ -85,7 +88,7 @@ Descartado: LiDAR, Meshroom, Nerfstudio, escáner comprado.
 
 ## Lo siguiente
 
-1. **Que abra «Vídeo 3»** (se vuelve a medir solo, una vez) y diga si la lámpara encaja.
+1. **Que mire «Vídeo 3» con v10** y diga si queda algo del fantasma.
 1. **Que reintente los que fallaron** (al abrir v8 sale una ventana con «Reintentar todos») y mande el informe (☰ → «Copiar el informe del Paseo»). Decide qué se arregla.
 2. **Medir otra vez** con v7 en el S23 y en el portátil, y ajustar claves de Paseo y granos de serie a esos números.
 3. **Quitar trozos malos** con el dedo, cuando haya un Paseo real que limpiar. Hasta entonces, ninguna función nueva.
@@ -96,7 +99,7 @@ En el portátil puede medir Claude directamente con la extensión de Chrome, cua
 
 `python3 materia/tools/pruebas/prepara.py` crea los recorridos inventados (minuto y medio) y `sh materia/tools/pruebas/todas.sh [nombres]` pasa las pruebas:
 `nucleo` (error de cámara, 3 s), `fija` y `viva` (motor, segundos), `paseo_web` (reconstrucción entera, 3 min), y las de la app con dedos y pantallas: `app_movil`, `paseo_app`, `ruta`, `taller`,
-`sala`, `sala_app`, `visuales`, y las de v7: `guia` (la cuenta de la guía y la vertical, en node), `medir` (medición y gobernador), `grabar` (cámara falsa; con `entero` reconstruye lo grabado) y `vertical` (vídeo con el móvil de pie), y las de v8: `hondo` (profundidad contra la exacta, de día y a oscuras, en node) y `oscuro` (vídeo a oscuras, con un corte en medio y reintento de los viejos; necesita `prepara.py i`). Las de v9: `lampara` (relieve contra imagen, en píxeles; 5 min; acepta los nombres de las variantes) y `video_app` (un vídeo guardado con una versión vieja se arregla al abrirlo) y `video_directo` (lo mismo visto dentro de Visuales 2). Las veinte pasaron el 23-dic-2026. Dejan capturas en `/tmp/paseo`: hay que mirarlas. Aparte: `larga.py` (la música durante un rato), `ver_mapas.py`, `ver_nube.py` y `ver_mat.py` (ver lo que calcula Paseo).
+`sala`, `sala_app`, `visuales`, y las de v7: `guia` (la cuenta de la guía y la vertical, en node), `medir` (medición y gobernador), `grabar` (cámara falsa; con `entero` reconstruye lo grabado) y `vertical` (vídeo con el móvil de pie), y las de v8: `hondo` (profundidad contra la exacta, de día y a oscuras, en node) y `oscuro` (vídeo a oscuras, con un corte en medio y reintento de los viejos; necesita `prepara.py i`). Las de v9: `lampara` (relieve contra imagen, en píxeles; 5 min; acepta los nombres de las variantes) y `video_app` (un vídeo guardado con una versión vieja se arregla al abrirlo) y `video_directo` (lo mismo visto dentro de Visuales 2). `fantasma` mide la imagen final. Con v10 pasaron el 23-dic-2026 las de escenas vivas, taller, sala, Visuales 2 y `paseo_app`; las del núcleo de Paseo y `lampara`, con v9 (v10 no toca el núcleo). Dejan capturas en `/tmp/paseo`: hay que mirarlas. Aparte: `larga.py` (la música durante un rato), `ver_mapas.py`, `ver_nube.py` y `ver_mat.py` (ver lo que calcula Paseo).
 En la página: `?prueba` (deja `window.MT`), `?claves=9` (Paseo corto), `?mini` (clips pequeños). `materia/tools/pruebas` no se publica en la web.
 Si cambia `motor.js`, probar también `visuales`; si cambian `audio.js`, `director.js` o `deslizar.js` de `../v2/`, probar Materia.
 
@@ -104,6 +107,8 @@ Si cambia `motor.js`, probar también `visuales`; si cambian `audio.js`, `direct
 
 - **Fiarse de la gráfica:** lo que aquí sale bien con una gráfica simulada puede salir vacío en la del móvil, sin dar error. Lo que no se pueda comprobar aquí, mejor en el procesador, y con un número en el informe que lo delate (`cub`, % medido).
 - **Un vídeo no está donde se le pide:** «el segundo 0,5» cae entre dos fotogramas, y el reloj de `<video>` se adelanta al dar la vuelta. Lo que se empareje con una imagen usa el instante de la propia imagen (`instante()` y `t` en `cuadros.js`).
+- **Medir un paso intermedio no es medir lo que se ve:** la prueba buena mira la imagen final, en marcha, con la vista girada y los granos en pequeño (`fantasma.py`). Y pedir una captura antes de suponer.
+- **Escoger «i % 5»** en una sucesión de reparto uniforme deja hileras: cada grupo lleva la suya.
 - **Mezclar dos profundidades** da objetos dobles. Se mueven (`encaje.js`) y, donde no coinciden, se elige una.
 - **`encaje.js` va en la gráfica**, así que se examina solo en cada aparato con un caso conocido (`prueba()`, nota en «Medir»). Si falla, solo se enseñan las imágenes medidas.
 - **Muestrear de tres en tres** escondía el fallo, que iba de tres en tres: al medir, mirar todos los fotogramas al menos una vez.
