@@ -23,7 +23,7 @@ with sync_playwright() as p:
         if os.path.exists(fn) and not F: continue
         try:
             g.evaluate('n=>{reD();__g.sel(__g.names().indexOf(n))}',nom); t0=time.time()
-            g.evaluate('()=>{const c=__g.cur();if(c.view==="escu")c.euN='+os.environ.get('EUN','70')+'}')
+            g.evaluate('()=>{const c=__g.cur();if(c.view==="escu")c.euN='+os.environ.get('EUN','70')+';if(c.view==="mate")c.mtN='+os.environ.get('MTN','160')+'}')
             if k: time.sleep(.25); g.evaluate("([k,i])=>{[...document.getElementById(k).children].filter(x=>!x.id)[i].click();reD()}",[k,i])
             f0=g.evaluate("new Promise(r=>{let n=0,t=performance.now();const f=()=>{n++;if(performance.now()-t>"+W0+"&&n>"+N0+"||performance.now()-t>"+W1+")r(n);else requestAnimationFrame(f)};f()})")
             g.screenshot(path=fn); print(nom,k or '',i if i is not None else '',f0,round(time.time()-t0,1),flush=True)

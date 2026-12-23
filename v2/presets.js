@@ -1299,7 +1299,7 @@ export const FO_PARAMS = [
   { g: FOG.k, k: 'foChispa', l: 'Chispas con los agudos', min: 0, max: 3, d: 1 },
 ];
 // fuerza de cada banda en los presets que la llevan de serie: sale en la tarjeta de Graves, Medios y Agudos del bloque de audio
-export const BANDA_F = { nuev: [['nvGrave', 'Lo grande: abrir, crecer, saltar'], ['nvMedio', 'Lo que fluye'], ['nvAgudo', 'Chispas y detalle']], pix2: [['p2Grave', 'Escena, bandas y cadenas'], ['p2Medio', 'Goteo, cables e interferencias'], ['p2Agudo', 'Cabezas, engranajes y grano']], escu: [['euGraves', 'Láminas, onda y urna'], ['euMedios', 'Luz rasante, aire y boca'], ['euAgudos', 'Brasas y destellos']], head: [['hdAsiente', 'Asiente con el golpe'], ['hdGesto', 'Canta: boca y cejas'], ['hdAire', 'Movimiento del pelo']], iag: [['iaGrave', 'Graves'], ['iaMedio', 'Medios'], ['iaAgudo', 'Agudos']], anem: [['anGrave', 'Abrirse, crecer y onda'], ['anMedio', 'Vaivén y corriente'], ['anAgudo', 'Chispas y bolas']], trazo: [['tzGrave', 'Piezas grandes'], ['tzMedio', 'Trazados finos y tramas'], ['tzAgudo', 'Piezas menudas']] };
+export const BANDA_F = { nuev: [['nvGrave', 'Lo grande: abrir, crecer, saltar'], ['nvMedio', 'Lo que fluye'], ['nvAgudo', 'Chispas y detalle']], pix2: [['p2Grave', 'Escena, bandas y cadenas'], ['p2Medio', 'Goteo, cables e interferencias'], ['p2Agudo', 'Cabezas, engranajes y grano']], mate: [['mtGrave', 'Ondas que sueltan los granos'], ['mtMedio', 'Viento y líneas'], ['mtAgudo', 'Chispa']], escu: [['euGraves', 'Láminas, onda y urna'], ['euMedios', 'Luz rasante, aire y boca'], ['euAgudos', 'Brasas y destellos']], head: [['hdAsiente', 'Asiente con el golpe'], ['hdGesto', 'Canta: boca y cejas'], ['hdAire', 'Movimiento del pelo']], iag: [['iaGrave', 'Graves'], ['iaMedio', 'Medios'], ['iaAgudo', 'Agudos']], anem: [['anGrave', 'Abrirse, crecer y onda'], ['anMedio', 'Vaivén y corriente'], ['anAgudo', 'Chispas y bolas']], trazo: [['tzGrave', 'Piezas grandes'], ['tzMedio', 'Trazados finos y tramas'], ['tzAgudo', 'Piezas menudas']] };
 // TRAZOS (trazos.js): señal vectorial con línea de barrido, cinco familias de formas y semillas
 const TZG = { a: 'Audio: qué mueve cada banda', c: 'Color', e: 'Composición', s: 'Señal' };
 export const TZ_PARAMS = [
@@ -1381,6 +1381,31 @@ export const IA_PARAMS = [
   { g: IAG.m, k: 'iaM1', l: 'Mando 1', min: 0, max: 1, d: 0.5 }, { g: IAG.m, k: 'iaM2', l: 'Mando 2', min: 0, max: 1, d: 0.5 }, { g: IAG.m, k: 'iaM3', l: 'Mando 3', min: 0, max: 1, d: 0.5 }, { g: IAG.m, k: 'iaM4', l: 'Mando 4', min: 0, max: 1, d: 0.5 },
   { g: IAG.a, k: 'iaGrave', l: 'Graves', min: 0, max: 2, d: 1 }, { g: IAG.a, k: 'iaMedio', l: 'Medios', min: 0, max: 2, d: 1 }, { g: IAG.a, k: 'iaAgudo', l: 'Agudos', min: 0, max: 2, d: 1 },
   { g: IAG.g, k: 'iaVel', l: 'Velocidad', min: 0.1, max: 4, d: 1 }, { g: IAG.g, k: 'iaSeed', l: 'Semilla', min: 1, max: 999, d: 1, step: 1 }, { g: IAG.g, k: 'iaExp', l: 'Exposición', min: 0.3, max: 2.5, d: 1 }, { g: IAG.g, k: 'iaRes', l: 'Finura (menos = más fluido)', min: 0.3, max: 1, d: 0.85 },
+];
+// MATERIA (materia.js → carpeta materia/): escenas enteras en 3D hechas de granos
+const MTG = { e: 'Escena', a: 'Audio: qué mueve cada banda', g: 'Granos', c: 'Cámara' };
+export const MT_PARAMS = [
+  { g: MTG.e, k: 'mtEsc', l: 'Escena', min: 0, max: 4, d: 0, step: 1, opts: ['Iglesia', 'Bosque', 'Ánfora', 'En vivo', 'Mi escena'] },
+  { g: MTG.e, k: 'mtMat', l: 'Materia', min: 0, max: 6, d: 1, step: 1, opts: ['Fiel', 'Polvo', 'Trazos', 'Cotas', 'Onda', 'Espectro', 'Arena'] },
+  { g: MTG.e, k: 'mtCol', l: 'Color', min: 0, max: 5, d: 0, step: 1, opts: ['Natural', 'Brasa', 'Luna', 'Líquen', 'Coral', 'Plata'] },
+  { g: MTG.a, k: 'mtGrave', l: 'Graves · ondas que sueltan los granos', min: 0, max: 2, d: 1 },
+  { g: MTG.a, k: 'mtMedio', l: 'Medios · viento y líneas', min: 0, max: 2, d: 1 },
+  { g: MTG.a, k: 'mtAgudo', l: 'Agudos · chispa', min: 0, max: 2, d: 1 },
+  { g: MTG.g, k: 'mtSue', l: 'Cuánto se suelta', min: 0, max: 1, d: 0.5 },
+  { g: MTG.g, k: 'mtVel', l: 'Velocidad', min: 0.1, max: 2, d: 1 },
+  { g: MTG.g, k: 'mtVie', l: 'Viento', min: 0, max: 2, d: 1 },
+  { g: MTG.g, k: 'mtRem', l: 'Remolinos', min: 0, max: 2, d: 1 },
+  { g: MTG.g, k: 'mtN', l: 'Granos (miles)', min: 100, max: 1500, d: 400, step: 10 },
+  { g: MTG.g, k: 'mtTam', l: 'Tamaño del grano', min: 0.4, max: 2.5, d: 1 },
+  { g: MTG.g, k: 'mtLuz', l: 'Luz', min: 0.2, max: 2, d: 1 },
+  { g: MTG.e, k: 'mtCambia', l: 'Cambia de materia cada (compases, 0 = nunca)', min: 0, max: 32, d: 0, step: 1 },
+  { g: MTG.e, k: 'mtNegro', l: 'Fondo negro ↔ de color', min: 0, max: 1, d: 1 },
+  { g: MTG.e, k: 'mtRel', l: 'Relieve', min: 0, max: 2, d: 1 },
+  { g: MTG.e, k: 'mtFon', l: 'Cuánto fondo se ve', min: 0, max: 1, d: 1 },
+  { g: MTG.c, k: 'mtCam', l: 'Cámara sola', min: 0, max: 2, d: 0.6 },
+  { g: MTG.c, k: 'mtZoom', l: 'Zoom', min: 0.4, max: 3, d: 1 },
+  { g: MTG.c, k: 'mtYaw', l: 'Giro (°)', min: -180, max: 180, d: 0, step: 1 },
+  { g: MTG.c, k: 'mtPit', l: 'Altura (°)', min: -60, max: 60, d: 0, step: 1 }
 ];
 // ESCULTURAS (esculturas.js): figuras con cuerpo cubiertas de granos con peso, luz y casa; el aire es un fluido de verdad
 const EUG = { e: 'Figura', a: 'Audio: qué mueve cada banda', p: 'Granos', v: 'Aire y movimiento', u: 'Urna', l: 'Luz', c: 'Cámara' };
@@ -1822,6 +1847,7 @@ for (const p of EU_PARAMS) BASE[p.k] = p.d;
 for (const p of IA_PARAMS) BASE[p.k] = p.d;
 for (const p of AN_PARAMS) BASE[p.k] = p.d;
 for (const p of TZ_PARAMS) BASE[p.k] = p.d;
+for (const p of MT_PARAMS) BASE[p.k] = p.d; BASE.mtId = '';
 for (const p of RIDE_PARAMS) if (p.k.startsWith('rd')) BASE[p.k] = p.d;
 for (const p of Q3_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { q3Sys: 0, q3Pal: 'Original' });
@@ -2319,6 +2345,9 @@ export const FACTORY = [
     ['Metamorfosis', { euCambia: 8, euCuerpo: 2, euGrano: 1, euPal: 1, euLuz: 1, euHumo: 0.3, euBrasa: 0.2, euGiro: 5 }],
     ['Álbum', { euFig: 2, euCambia: 8, euHumo: 0.2, euCorte: 0.25, euBal: 0.8 }]
   ].map(([n, o]) => ({ name: 'Esculturas · ' + n, ...BASE, view: 'escu', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
+  // MATERIA: escenas en 3D hechas de granos
+  ...[['Iglesia en polvo', {}], ['Bosque de trazos', { mtEsc: 1, mtMat: 2 }], ['Ánfora en brasas', { mtEsc: 2, mtMat: 2, mtCol: 1, mtSue: 0.6 }], ['Cotas de luna', { mtMat: 3, mtCol: 2 }], ['Onda en el bosque', { mtEsc: 1, mtMat: 4 }], ['Espectro de piedra', { mtMat: 5, mtCol: 4 }], ['Ánfora de arena', { mtEsc: 2, mtMat: 6 }], ['Bosque de líquen', { mtEsc: 1, mtMat: 2, mtCol: 3, mtSue: 0.6 }], ['Plano de plata', { mtEsc: 2, mtMat: 3, mtCol: 5 }], ['Va cambiando', { mtEsc: 1, mtCambia: 8 }], ['Tú, en granos', { mtEsc: 3, mtMat: 1, mtFon: 0.5 }], ['Tú, en trazos', { mtEsc: 3, mtMat: 2, mtCol: 1, mtFon: 0.5 }], ['Mi escena', { mtEsc: 4, mtMat: 1 }]
+  ].map(([n, o]) => ({ name: 'Materia · ' + n, ...BASE, view: 'mate', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // PIXEL 2: los tres vídeos de píxel (Arena, Ficha y Taller) y la cebra de bandas
   ...[['Laberinto', { p2Pal: 2, p2Hueco: 0.25 }], ['Lluvia de fósforo', { p2Pal: 3, p2Hueco: 0.3, p2N: 18, p2Goteo: 1.8, p2Suelo: 0, p2Tintas: 4, p2Seed: 21 }], ['Dunas de neón', { p2Pal: 8, p2Hueco: 0.1, p2N: 8, p2Goteo: 1.5, p2Caida: 0.4, p2Seed: 33 }], ['Tinta', { p2Pal: 6, p2Hueco: 0.2, p2N: 14, p2Res: 420, p2Tintas: 3, p2Halo: 0.1, p2Seed: 12 }],
     ['Fábrica', { p2Modo: 1 }], ['Placa base', { p2Modo: 1, p2Pal: 5, p2Seed: 14, p2Gran: 0.75, p2Res: 420 }], ['Reactor', { p2Modo: 1, p2Pal: 4, p2Seed: 25, p2Gran: 1.4, p2Muta: 1.2 }], ['Bazar', { p2Modo: 1, p2Pal: 8, p2Seed: 41, p2Lleno: 1 }],
