@@ -92,7 +92,7 @@ class Casa {
         // los vídeos que llegan de Compartir se sirven a la página como si fueran suyos
         @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
             String u = r.getUrl().toString(); if (!u.startsWith(CASA + "_app/entrada/")) return null; HashMap<String, String> h = new HashMap<>(); h.put("Cache-Control", "no-store");
-            try { Uri q = traidos.get(Integer.parseInt(r.getUrl().getLastPathSegment())); String t = app.getContentResolver().getType(q); return new WebResourceResponse(t == null ? "video/mp4" : t, null, 200, "OK", h, app.getContentResolver().openInputStream(q)); } catch (Exception e) { return new WebResourceResponse("text/plain", "utf-8", 404, "No esta", h, new ByteArrayInputStream(new byte[0])); }
+            try { Uri q = traidos.get(Integer.parseInt(r.getUrl().getLastPathSegment())); String t = app.getContentResolver().getType(q); return new WebResourceResponse(t == null ? "video/mp4" : t, null, 200, "OK", h, app.getContentResolver().openInputStream(q)); } catch (Exception e) { Log.w(TAG, "entrada", e); return new WebResourceResponse("text/plain", "utf-8", 404, "No esta", h, new ByteArrayInputStream(new byte[0])); }
         }
         @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
             Log.w(TAG, "la web se ha cerrado, fallo=" + d.didCrash()); boolean t = trabaja; Inicio p = pantalla; if (v.getParent() != null) ((ViewGroup) v.getParent()).removeView(v); tira(); if (t) Servicio.listo(app, "El vídeo no se ha terminado", "El teléfono se ha quedado sin memoria. Ábrela y prueba otra vez."); if (p != null) p.pon(); return true;

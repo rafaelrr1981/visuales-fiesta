@@ -1,4 +1,5 @@
 #!/bin/sh
+# (am no pasa el permiso de EXTRA_STREAM como hace una galería: por eso va también en -d)
 # corre dentro del Android virtual: comparte un vídeo con la app, lo alarga ×4, minimiza, abre otra app, apaga la pantalla y mira si lo termina
 P=com.leafar.video; mkdir -p pantallas
 foto() { adb exec-out screencap -p > "pantallas/$1.png"; }
@@ -12,7 +13,7 @@ adb shell dumpsys webviewupdate | grep -i 'current webview'
 adb push /tmp/prueba.mp4 /sdcard/Movies/prueba.mp4 >/dev/null; adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null; sleep 3
 ID=$(adb shell content query --uri content://media/external/video/media --projection _id --where "\"_display_name='prueba.mp4'\"" | grep -o '_id=[0-9]*' | cut -d= -f2 | head -1); echo "vídeo de ejemplo: $ID"
 adb logcat -c; adb shell am start -W -n $P/.Inicio >/dev/null; hasta 'página lista' 60 || fin 1; sleep 3; foto 1-inicio
-adb shell am start -a android.intent.action.SEND -t video/mp4 --eu android.intent.extra.STREAM content://media/external/video/media/$ID --grant-read-uri-permission -n $P/.Inicio; sleep 4; foto 2-compartido
+adb shell am start -a android.intent.action.SEND -d content://media/external/video/media/$ID -t video/mp4 --eu android.intent.extra.STREAM content://media/external/video/media/$ID --grant-read-uri-permission -n $P/.Inicio; sleep 4; foto 2-compartido
 js "(async()=>{const T=document.getElementById('traido');console.log('COMPARTIDO '+(T.hidden?'no':T.textContent));console.log('WEBGPU '+(navigator.gpu?!!(await navigator.gpu.requestAdapter().catch(()=>null)):'no hay')+' · '+navigator.userAgent.match(/Chrome\\/[0-9]+/)+' · '+navigator.hardwareConcurrency+' núcleos');document.getElementById('b3').click();for(let i=0;i<40&&document.getElementById('palar').hidden;i++)await new Promise(r=>setTimeout(r,250));document.querySelectorAll('#afac button')[2].click();document.getElementById('ahaz').click()})()"
 hasta 'COMPARTIDO Has' 15 || fin 1; hasta 'Creando fotogramas' 90 || fin 1; sleep 12; foto 3-trabajando; A=$(mil); echo "a la vista: $A"
 echo "== minimizada, con otra app delante"; adb shell input keyevent HOME; sleep 1; adb shell am start -a android.settings.SETTINGS >/dev/null; sleep 3; adb logcat -c; B0=$(date +%s); sleep 14; foto 4-otra-app; adb shell cmd statusbar expand-notifications; sleep 2; foto 5-notificacion; adb shell cmd statusbar collapse; B=$(mil); echo "minimizada: $B ($(reg | grep -c 'detrás') avisos detrás)"
