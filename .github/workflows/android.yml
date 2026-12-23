@@ -1,5 +1,5 @@
 name: App Android
-# Compila las apps Android (Lea-Far Visuals y LEA-FAR Organizar) y las publica en la versión «android» del repositorio:
+# Compila las apps Android (Lea-Far Visuals, LEA-FAR Vídeo y LEA-FAR Organizar) y las publica en la versión «android» del repositorio:
 # https://github.com/rafaelrr1981/visuales-fiesta/releases/download/android/LeaFar-Visuals.apk
 # La llave de firma se crea la primera vez y se guarda en la caché de Actions (no está en el repositorio); una
 # ejecución semanal la mantiene viva para que cada APK nuevo se pueda instalar encima del anterior sin perder datos.
@@ -59,6 +59,40 @@ jobs:
           gh release view android >/dev/null 2>&1 || gh release create android --target main --title "Lea-Far Visuals para Android" \
             --notes "App Android de los visuales: el botón ⛶ manda la imagen al proyector conectado por USB-C → HDMI y el teléfono se queda con los controles. Descarga LeaFar-Visuals.apk en el teléfono e instálalo."
           gh release upload android LeaFar-Visuals.apk --clobber
+  video:
+    # LEA-FAR Vídeo: la web de vídeo en una app que sigue trabajando minimizada
+    if: github.event_name != 'schedule'
+    needs: apk
+    runs-on: ubuntu-latest
+    env:
+      LF_KEYSTORE: /home/runner/.leafar/leafar.jks
+      LF_KS_PASS: leafar-visuals
+      VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Llave de firma (caché)
+        uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.leafar
+          key: leafar-keystore-v1
+          fail-on-cache-miss: true
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Compilar el APK
+        run: |
+          for i in 1 2 3; do gradle -p android :video:assembleRelease --no-daemon > build.log 2>&1 && exit 0; cat build.log; grep -q "status code 429\|Could not resolve\|Could not GET" build.log || exit 1; echo "Reintento $i"; sleep 60; done
+          exit 1
+      - name: Publicar el APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/video/build/outputs/apk/release/video-release.apk LeaFar-Video.apk
+          gh release upload android LeaFar-Video.apk --clobber
   organizar:
     # LEA-FAR Organizar: reparte los vídeos descargados por carpetas. El modelo de visión se prepara desde los pesos oficiales de OpenCLIP
     if: github.event_name != 'schedule'
