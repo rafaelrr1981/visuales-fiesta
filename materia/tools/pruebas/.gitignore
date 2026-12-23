@@ -2,6 +2,7 @@ datos/a/
 datos/b/
 datos/i/
 datos/p/
+datos/lam/
 datos/*.mp4
 datos/*.mat
 __pycache__/
