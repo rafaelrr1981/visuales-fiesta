@@ -14,4 +14,4 @@ if not _vivo():
 def quieto(g, n=30):
     """Para el bucle y dibuja n fotogramas a mano con todos los granos (aquí no hay gráfica)."""
     g.evaluate("(n)=>{MT.parar(true);MT.gob.n=500000;MT.gob.res=1;for(let i=0;i<n;i++)MT.fotograma(1/30)}", n)
-BAJO = "()=>{MT.parar(false);MT.gob.n=60000;MT.gob.res=.35;MT.E.dope=false}"   # ligero, para que la página responda
+BAJO = "()=>{MT.parar(false);MT.gob.n=60000;MT.gob.res=.35;MT.E.dope=false}"   # ligero, para que la página responda (si no, un dedo rápido parece mantenido)

@@ -32,7 +32,7 @@ El usuario pidió integrar diez métodos (23-dic-2026). Se aplican solos: no hac
 - `third_party/`, `model.json` y `weights.js` se comparten: el despliegue los copia a la raíz, a `/v1/` y a `/v2/`. En local, `v2/`
   usa enlaces simbólicos a ellos (ignorados por git).
 - Archivos nuevos de Visuales 2: añádelos a `v2/sw.js` (FILES); el despliegue copia la carpeta `v2/` entera.
-- Límites de GitHub: la web entera no puede pasar de 1 GB (el despliegue escribe cuánto ocupa y avisa desde 700 MB), ningún archivo de 100 MB y el historial, mejor por debajo de 10 GB. No subas datos que un guion pueda volver a crear.
+- Límites de GitHub: la web entera no puede pasar de 1 GB (445 MB el 23-dic-2026; el despliegue escribe cuánto ocupa y avisa desde 700 MB. Si aprieta, `_site/v2` y `_site/v1` repiten bibliotecas y modelos de la raíz), ningún archivo de 100 MB y el historial, mejor por debajo de 10 GB. No subas datos que un guion pueda volver a crear.
 - Antes de trabajar y antes de subir: `git fetch` y avanzar en rápido (hay más de una sesión subiendo a este repositorio).
 - Partículas 3D (`v2/p3d.js`) es un paquete generado: el código está en `v2/src/p3d.src.js` y se empaqueta con three.js
   (0.187, WebGPU) con `cd v2 && sh tools/build-p3d.sh`. No edites `p3d.js` a mano.

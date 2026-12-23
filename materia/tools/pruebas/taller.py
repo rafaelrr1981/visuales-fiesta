@@ -1,7 +1,7 @@
 from playwright.sync_api import sync_playwright
 from PIL import Image
 from comun import *
-F=''
+F=DATOS
 def reg(g): g.set_default_timeout(280000); g.on('pageerror',lambda e:print('ERR',str(e)[:700])); g.on('console',lambda m:print('C',m.text[:360]) if m.type in('error','warning') and '404' not in m.text and 'ReadPixels' not in m.text and 'ERR_' not in m.text else None)
 N=[]
 with sync_playwright() as p:
