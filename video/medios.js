@@ -3,7 +3,11 @@ import * as MB from './lib/mediabunny.min.mjs';
 export { MB };
 export const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const mmss = s => { s = Math.max(0, s); const m = Math.floor(s / 60); return m + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
-export const espera = ms => new Promise(r => setTimeout(r, ms));
+// ceder el turno (0 ms) con un mensaje y no con un reloj: con la app detrás, el navegador deja los relojes a uno por segundo
+const canal = new MessageChannel(), turno = []; canal.port1.onmessage = () => turno.shift()?.(); export const espera = ms => new Promise(r => { if (ms) setTimeout(r, ms); else { turno.push(r); canal.port2.postMessage(0); } });
+// dentro de la app de Android (android/video): trabaja minimizada, con su notificación, y guarda en la galería
+export const APP = globalThis.LeaFarVideo || null; let faena = 0;
+export async function aGaleria(f) { if (f.uri) return f.uri; const id = APP.abre(f.name); if (!id) return ''; let bien = false; try { for (let i = 0; i < f.size; i += 1572864) { const b = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = no; r.readAsDataURL(f.slice(i, i + 1572864)); }); if (!APP.escribe(id, b)) throw 0; } bien = true; } catch { bien = false; } if (!APP.cierra(id, bien)) return ''; return f.uri = id; }
 export class Cancelado extends Error { constructor() { super('Cancelado'); this.name = 'Cancelado'; } }
 
 // abre un archivo: pistas, tamaño ya girado, duración y fotogramas por segundo
@@ -35,4 +39,4 @@ export const bufer = (D, sr) => { const b = new AudioBuffer({ length: Math.max(1
 export async function ponAudio(src, D, sr) { const n = D[0].length; for (let i = 0; i < n; i += sr) { const m = Math.min(sr, n - i); await src.add(bufer(D.map(d => d.subarray(i, i + m)), sr)); } }
 
 // pantalla encendida mientras trabaja
-export async function despierta() { let l = null; const pide = async () => { try { l = await navigator.wakeLock.request('screen'); } catch {} }; await pide(); const v = () => { if (document.visibilityState === 'visible') pide(); }; document.addEventListener('visibilitychange', v); return () => { document.removeEventListener('visibilitychange', v); try { l?.release(); } catch {} }; }
+export async function despierta() { if (APP) { if (!faena++) APP.trabaja(); let ya = false; return () => { if (ya) return; ya = true; setTimeout(() => { if (!--faena) APP.descansa(); }, 1500); }; } let l = null; const pide = async () => { try { l = await navigator.wakeLock.request('screen'); } catch {} }; await pide(); const v = () => { if (document.visibilityState === 'visible') pide(); }; document.addEventListener('visibilitychange', v); return () => { document.removeEventListener('visibilitychange', v); try { l?.release(); } catch {} }; }
