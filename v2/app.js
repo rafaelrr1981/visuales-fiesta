@@ -29,6 +29,8 @@ import { MT_COL, misEscenas } from './materia.js';
 import { PP_NOM, muestra } from './palpito.js';
 import { montaPalpito } from './palpito-ui.js';
 import { Fuentes, esFuente } from './fuentes.js';
+import { montaGente } from './gente-ui.js';
+import { Gente } from './gente.js';
 import { AP_MUES } from './apariciones.js';
 import { P2_PALS } from './pixel2.js';
 import { CLIMA, RAFAGAS, TRANSICIONES } from './pfx.js';
@@ -1722,7 +1724,7 @@ let gestOn = store.get('gestos3', true);   // clave nueva (22-dic-2026): vuelve 
 const gs = { slot: null, base: 0, seekT: 0 };
 const vidMode = () => lm.player && lm.M && (cur.view === 'long' || lm.src) ? 'montage' : srcKind === 'file' && !image && video.src && !lm.src ? 'file' : null;
 // Motion Detect: la pestaña y el motor (motion-ui.js y motion.js)
-var md = montaMotion({ $, store, slug, toast, cur: () => cur, dirty, info: k => ALLP[k], mandos: () => modTargets(), curSpec: () => curSpec(), hay: () => hasSource, src: () => (typeof mcui !== 'undefined' && mcui && mcui.srcMD()) || (hasSource ? (image || video) : null), camara: () => startCamera(camFacing || 'environment'), dope: () => dirPulsa(),
+var md = montaMotion({ $, store, slug, toast, cur: () => cur, dirty, info: k => ALLP[k], mandos: () => modTargets(), curSpec: () => curSpec(), hay: () => hasSource || !!escSrc, src: () => (typeof mcui !== 'undefined' && mcui && mcui.srcMD()) || (escSrc ? (Gente.pide = performance.now(), FU?.el || null) : null) || (hasSource ? (image || video) : null), camara: () => startCamera(camFacing || 'environment'), dope: () => dirPulsa(),
   presets: () => all().filter(isMd).map(p => p.name), elige: n => selectPreset(all().findIndex(p => p.name === n)), salta: d => { const f = famOf(cur), L = all(), n = L.length; let i = curIdx; do i = (i + d + n) % n; while (famOf(L[i]) !== f && i !== curIdx); selectPreset(i); },
   vistas: () => { const w = p => p && (p.view === 'escu' && (Math.round(p.euFig || 0) === 1 || p.euManos > 0.01) ? 'apar' : p.view); return typeof layers === 'undefined' || !layers ? [w(cur)] : [w(cur), ...layers.filter(L => L.visible !== false && !L.removed).map(L => L.kind === 'main' ? w(mainCur()) : L.ctx && w(L.ctx.cur))]; }, visible: () => curSec === 'md' && !$('sheet').classList.contains('closed'), aviso: (a, b) => ghud(a || 'Gesto', b || '') });
 const GEN_G = new Set(['gYaw', 'gPit', 'contrast', 'saturation', 'bloom', 'kaleido', 'barreV', 'black', 'hue', 'crLo']);   // valen en cualquier familia
@@ -1887,7 +1889,7 @@ let layerSeq = 0;
 // ---------- Visuales 2 · capas de efecto ----------
 // Cada capa de efecto tiene su preset, su entrada (cámara, vídeo corto, foto fija, Long Movie o cabeza 3D) y su propio motor.
 // La capa «activa» es la que edita el panel: sus ajustes viven en las variables de siempre (cur, curIdx y R).
-const IN_LABEL = { nada: 'Se dibuja solo', mc: 'Cámara de Multicámara', layer: 'Otra capa', remote: 'Cámaras de amigos', 'cam-back': 'Cámara trasera', 'cam-front': 'Cámara frontal', video: 'Vídeo corto', long: 'Long Movie', photo: 'Foto fija', head: 'Cabeza 3D', palpito: 'Pálpito' };
+const IN_LABEL = { nada: 'Se dibuja solo', mc: 'Cámara de Multicámara', layer: 'Otra capa', remote: 'Cámaras de amigos', 'cam-back': 'Cámara trasera', 'cam-front': 'Cámara frontal', video: 'Vídeo corto', long: 'Long Movie', photo: 'Foto fija', head: 'Cabeza 3D', palpito: 'Pálpito', gente: 'Gente bailando' };
 let activeL = layers[0], mainInput = escSrc || 'cam-back';
 const rPool = [];
 function mainCur() { const m = layers.find(L => L.kind === 'main'); return !m || activeL === m || !m.ctx.cur ? cur : m.ctx.cur; }
@@ -2429,7 +2431,7 @@ async function captureState() {
     else if (L.kind === 'fx') { const fc = clone(curOf(L)); delete fc.dirty; st.layers.push({ kind: 'fx', mode: L.mode, opacity: L.opacity, visible: L.visible, xf: L.xf, cur: fc, input: { type: L.ctx.input.type, media: L.ctx.input.file ? await put(L.ctx.input.file) : null, src: L.ctx.input.type === 'layer' ? (L.ctx.input.src === 'below' ? 'below' : LS.findIndex(x => x.id === L.ctx.input.src)) : undefined } }); }
   }
   if (lm.file && lm.A) st.long = { media: await put(lm.file), thumbs: await put(await bitmapBlob(lm.A.thumbs), 'tira.webp'), A: { ...lm.A, thumbs: null }, seed: lm.seed, order: lm.order, sync: lm.sync, src: lm.src };
-  if (headAct) st.head = await headProy(put); if (escSrc) st.esc = escSrc;
+  if (headAct) st.head = await headProy(put); if (escSrc) { st.esc = escSrc; } if (escSrc === 'gente' || layers.some(L => L.ctx?.input?.type === 'gente')) st.gente = GEN.estado();
   const parts = [st.source.kind === 'camera' ? (/front|frontal|user/i.test(st.source.label) ? 'cámara frontal' : 'cámara') : st.source.kind === 'file' ? (srcFile.type.startsWith('image/') ? 'foto' : 'vídeo') : null,
     (n => n ? n + (n === 1 ? ' capa' : ' capas') : null)(layers.filter(L => L.kind === 'video').length), layers.some(L => L.kind === 'mask') ? 'máscaras' : null, st.long ? 'Long Movie' : null, st.head ? 'Cara 3D' : null].filter(Boolean);
   return { st, ids: [...ids], summary: [cur.name, ...parts].join(' · ') };
@@ -2472,7 +2474,7 @@ async function openProject(id) {
     // 3) Cara 3D
     if (st.head) await headDeProy(st.head, k => media.get(k));
     else if (headSrc) setHeadSrc(false, true);
-    setEsc(esFuente(st.esc) ? st.esc : ''); if (escSrc) mainInput = escSrc;
+    setEsc(esFuente(st.esc) ? st.esc : ''); if (escSrc) mainInput = escSrc; if (st.gente) GEN.pon(st.gente);
     // 4) fuente: la misma cámara (o la frontal/trasera equivalente) o el archivo guardado
     const s = st.source || { kind: 'none' };
     if (s.kind === 'camera') { await listCams(); const sel = $('cams'), opts = [...sel.options];
@@ -2611,6 +2613,7 @@ $('s-live').onclick = async () => {
 };
 $('s-file').onclick = () => $('file').click();
 // Pálpito: subir o grabar un vídeo, procesarlo y elegir cuál suena
+const GEN = montaGente({ store, toast });
 const PPU = montaPalpito({ $, cur: () => cur, es: isPp, store, gl, dioDepth, toast, dirty, marca: () => { markOpb(); try { syncKnobs(); } catch {} }, apaga: async () => { const si = !!camStream; await ready; stopCam(); return si; }, enciende: di => startCamera(camFacing).then(() => { try { hideStart(); } catch {} }).catch(e => { if (di) toast('Cámara no disponible: ' + e.message); }), camara: () => camStream, imagen: () => hasSource, guarda: saveBlob, ask, abre: () => openPanelAt('pre'), ve: () => { if (!isPp(cur) || Math.round(cur.ppSrc)) { const i = all().findIndex(p => isPp(p) && !Math.round(p.ppSrc)); if (i >= 0) selectPreset(i); } } });
 // Materia (carpeta materia/): escenas en 3D hechas de granos. Otra app, en la misma ventana; desde ella se vuelve con «Ir a Visuales»
 // Materia: las escenas que el usuario ha hecho en LEA-FAR Materia (mismo aparato, misma base de datos)
@@ -2919,6 +2922,7 @@ Object.assign(ICONS, {
   photo: ['############', '#..........#', '#.......##.#', '#.......##.#', '#...#......#', '#..###..#..#', '#.#####.##.#', '############'],
   head: ['....####....', '...######...', '..########..', '..##.##.##..', '..########..', '...######...', '....####....', '...######...', '.##########.', '############'],
   multi: ['############', '#....##....#', '#.##.##.##.#', '#.##.##.##.#', '#....##....#', '############', '#....##....#', '#.##.##.##.#', '#.##.##.##.#', '#....##....#', '############'],
+  gente: ['.##......##.', '.##......##.', '#.......#...', '.####.####..', '..##...##...', '..##...##.#.', '.#..#.#..#..', '#...#.#...#.', '#...#..#..#.'],
   palpito: ['....###.....', '.###...###..', '#...###...#.', '#..#...#..#.', '#.#..#..#.#.', '#..#...#..#.', '#...###...#.', '.###...###..', '....###.....'],
   remote: ['.##......##.', '#..#....#..#', '.#..#..#..#.', '..#......#..', '....####....', '....#..#....', '....#..#....', '....#..#....', '....#..#....', '....####....'],
 });
@@ -3227,13 +3231,13 @@ if (new URLSearchParams(location.search).has('test')) window.__pfx = { cfg: () =
 // ---------- ＋ arriba en el centro: entrada del preset en el que estás ----------
 // Foto fija, vídeo o cámara frontal, y se aplica a la capa que se está viendo y editando. Es el único sitio para adjuntar fotos
 // y vídeos.
-const SRC_OPTS = [['cam-back', 'Cámara trasera'], ['cam-front', 'Cámara frontal'], ['remote', 'Cámaras de amigos'], ['multi', 'Multicámara'], ['photo', 'Foto fija'], ['video', 'Vídeo'], ['long', 'Long Movie'], ['head', 'Cabeza 3D'], ['palpito', 'Pálpito']];
+const SRC_OPTS = [['cam-back', 'Cámara trasera'], ['cam-front', 'Cámara frontal'], ['remote', 'Cámaras de amigos'], ['multi', 'Multicámara'], ['photo', 'Foto fija'], ['video', 'Vídeo'], ['long', 'Long Movie'], ['head', 'Cabeza 3D'], ['palpito', 'Pálpito'], ['gente', 'Gente bailando']];
 function srcOpts(L) { return [...SRC_OPTS, ...(L && L.kind === 'fx' ? [['layer', 'Otra capa']] : [])]; }
 // pestaña Fuente de la hoja: las mismas entradas que el «+», para la capa que se edita
 function renderSrc2() { const box = $('p-src2'); if (!box) return; const L = srcTarget(), now = inputOf(L); if (HDLM.parentElement === box) HDLM.remove(); box.innerHTML = '';
   const t = document.createElement('p'); t.className = 'srct'; t.textContent = 'Entrada de «' + layerTitle(L) + '»'; const g = document.createElement('div'); g.className = 'srcg';
   for (const [k, n] of srcOpts(L)) { const b = document.createElement('button'); b.type = 'button'; b.className = k === now ? 'on' : ''; b.innerHTML = icoSVG(k) + '<span></span>'; b.querySelector('span').textContent = n; b.onclick = () => srcPick(k); g.appendChild(b); }
-  box.append(t, g); if (headSrc && cur.view !== 'head') box.appendChild(HDLM); try { markHdLM(); } catch {} if (now === 'palpito') try { box.append(PPU.fuente()); } catch {} }
+  box.append(t, g); if (headSrc && cur.view !== 'head') box.appendChild(HDLM); try { markHdLM(); } catch {} if (now === 'palpito') try { box.append(PPU.fuente()); } catch {} if (now === 'gente') try { box.append(GEN.fuente()); } catch {} }
 function srcTarget() { return activeL && (activeL.kind === 'main' || activeL.kind === 'fx') ? activeL : layers.find(L => L.kind === 'main'); }
 function srcPick(type) {
   unremoveMain(); const L = srcTarget(), name = curOf(L).name.replace(/^[^·]+ · /, '');

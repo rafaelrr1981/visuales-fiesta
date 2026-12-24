@@ -1,8 +1,10 @@
 // VISUALES 2 · FUENTES CON SU PROPIA PROFUNDIDAD: escenas que sirven de entrada a cualquier efecto, como la cámara o un vídeo, pero que ya saben a qué distancia está cada punto (el resto la adivina una red).
+//  · gente: personas en 3D que bailan al compás (gente.js, opciones en gente-ui.js).
 //  · palpito: el vídeo procesado por Pálpito. La imagen sale del MP4 y la profundidad, de su archivo pequeño (hondo): un mapa de 256 px por fotograma, así que nunca se desacompasan.
 // Una fuente nueva = una clase con pinta(t, P, W, H) → { t: textura de la imagen (fila 0 abajo), w, h, d: textura con la distancia (224×224, fila 0 arriba) o null, el: vídeo o null } y su línea en CLASES.
 import { compile, FULLSCREEN_VS } from './depth.js';
 import { Palpito } from './palpito.js';
+import { Gente } from './gente.js';
 const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 // de cercanía (1 = lo más cerca) a distancia en metros, que es lo que esperan los efectos
 const FS_LEJOS = `#version 300 es
@@ -18,7 +20,7 @@ class DePalpito { constructor(gl) { this.gl = gl; this.p = new Palpito(gl, null)
   cierra() { this.p.ci?.cierra(); this.p.otra?.cierra(); this.p.ci = this.p.otra = null; } }
 DePalpito.color = 0;
 
-const CLASES = { palpito: DePalpito };
+const CLASES = { palpito: DePalpito, gente: Gente };
 export const esFuente = k => !!CLASES[k];
 export class Fuentes { constructor(gl) { this.gl = gl; this.f = {}; this.hecho = {}; }
   static color(k) { DePalpito.color = k; }

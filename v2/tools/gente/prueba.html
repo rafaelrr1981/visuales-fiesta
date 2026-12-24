@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>Gente bailando · prueba</title><canvas id="c" width="64" height="64"></canvas>
+<script type="module">
+// dibuja la escena avanzando el reloj a mano: va({ esc: 1 }, segundos, ancho, alto, { bpm, pasos, hondo }) → imagen
+import { Gente, cargaGente } from '../../gente.js';
+const c = document.getElementById('c'), gl = c.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false }); gl.getExtension('EXT_color_buffer_float'); gl.getExtension('OES_texture_float_linear'); gl.getExtension('EXT_color_buffer_half_float');
+let G = null, t = 0; window.fallos = [];
+const lee = (fb, w, h, f) => { gl.bindFramebuffer(gl.FRAMEBUFFER, fb); const p = f ? new Float32Array(w * h * 4) : new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, f ? gl.FLOAT : gl.UNSIGNED_BYTE, p); return p; };
+window.nueva = async () => { await cargaGente(); G?.cierra(); G = new Gente(gl); t = 0; window.G = G; };
+window.va = (op, seg, W, H, o = {}) => { Object.assign(Gente.op, op); const fps = o.fps || 30, n = Math.max(1, Math.round(seg * fps)), out = []; let r = null; for (let i = 0; i < n; i++) { t += 1 / fps; const b = t * (o.bpm || 124) / 60, f = b % 1, lv = o.mudo ? [0, 0, 0, 0] : [.95 * Math.exp(-f * 3.2) + .08, .45, .2 + .5 * Math.exp(-((b * 2) % 1) * 5), f < .12 ? 1 : 0].map(v => v * (o.vol ?? 1)); lv[3] = o.mudo ? 0 : (f < .12 ? 1 : 0); const pinta = i === n - 1 || (o.cada && i % o.cada === 0); if (pinta) { r = G.pinta(t, { lv }, W, H); if (o.cada) out.push(jpg(r, o.hondo)); } else G.baila(t, lv, Gente.op.esc, Gente.op); }
+  const e = gl.getError(); if (e) window.fallos.push(e); return o.cada ? out : jpg(r, o.hondo); };
+const cv = document.createElement('canvas'), x = cv.getContext('2d');
+const jpg = (r, hondo) => { if (!r) return null; let w = r.w, h = r.h, p; if (hondo) { w = h = 224; const f = lee(G.fd, w, h, true); let a = 1e9, b = 0; for (let i = 0; i < f.length; i += 4) { a = Math.min(a, f[i]); b = Math.max(b, f[i]); } window.rango = [a, b]; p = new Uint8Array(w * h * 4); for (let i = 0; i < f.length; i += 4) { p[i] = p[i + 1] = p[i + 2] = 255 * (b - f[i]) / (b - a); p[i + 3] = 255; } } else p = lee(G.f1, w, h); cv.width = w; cv.height = h; const im = x.createImageData(w, h); for (let y = 0; y < h; y++) { const s = hondo ? y : h - 1 - y; im.data.set(p.subarray(s * w * 4, (s + 1) * w * 4), y * w * 4); } x.putImageData(im, 0, 0); return cv.toDataURL('image/jpeg', .9); };
+window.listo = true;
+</script>

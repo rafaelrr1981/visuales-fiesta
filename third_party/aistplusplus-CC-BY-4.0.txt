@@ -1,0 +1,7 @@
+Bailes de «Gente bailando» (v2/gente.bin)
+AIST++ Dance Motion Dataset — Copyright Google LLC
+Licencia: Creative Commons Attribution 4.0 International (CC BY 4.0) https://creativecommons.org/licenses/by/4.0/
+Origen: https://google.github.io/aistplusplus_dataset/
+Autores: Ruilong Li, Shan Yang, David A. Ross, Angjoo Kanazawa. «AI Choreographer: Music Conditioned 3D Dance Generation with AIST++», ICCV 2021.
+Construido a partir de la AIST Dance Video Database (Shuhei Tsuchida, Satoru Fukayama, Masahiro Hamasaki, Masataka Goto, ISMIR 2019).
+Cambios: pasados a otro esqueleto, suavizados, con los pies fijados al suelo, cortados en bucles de 8 golpes y comprimidos.

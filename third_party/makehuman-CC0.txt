@@ -1,0 +1,4 @@
+Cuerpos de «Gente bailando» (v2/gente.bin)
+Malla base, formas y pesos de MakeHuman / MPFB2 (makehumancommunity.org), publicados bajo CC0 1.0 Universal (dominio público).
+https://creativecommons.org/publicdomain/zero/1.0/
+Cambios: la ropa, el calzado y el pelo son mallas propias hechas sobre ese cuerpo.

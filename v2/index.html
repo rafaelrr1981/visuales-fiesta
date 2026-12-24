@@ -313,7 +313,7 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 #p-src2 .srcg button{display:flex;align-items:center;gap:8px;height:44px;min-height:44px;padding:0 10px;text-align:left;font:700 9px/1.2 var(--px);text-transform:uppercase}
 #p-src2 .srcg button svg{flex:0 0 auto;width:22px;height:18px}
 #p-src2 .srcg button.on{background:var(--acc);color:#000}
-#ppfu{margin-top:12px}#ppfu .ppfc{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px}#ppfu .ppfc button{display:flex;gap:0;width:100%;height:28px;min-height:28px;padding:0;overflow:hidden}#ppfu .ppfc i{flex:1}#ppfu .ppfc button.on{box-shadow:0 0 0 3px var(--acc),0 0 10px rgba(0,240,255,.8)}
+#ppfu,#genfu{margin-top:12px}.genf{margin-top:12px}.genf p{margin:0 0 6px}.genf:has(.btns:empty){margin-bottom:-6px}#ppfu .ppfc,#genfu .ppfc{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px}#ppfu .ppfc button,#genfu .ppfc button{display:flex;gap:0;width:100%;height:28px;min-height:28px;padding:0;overflow:hidden}#ppfu .ppfc i,#genfu .ppfc i{flex:1}#ppfu .ppfc button.on,#genfu .ppfc button.on{box-shadow:0 0 0 3px var(--acc),0 0 10px rgba(0,240,255,.8)}
 
 /* las pestañas Fuente · Preset · Ajustes van en su propia fila, a todo lo ancho de la hoja */
 .sheet .head{flex-wrap:wrap}
@@ -1425,6 +1425,7 @@ body.innav .nlayers{display:none}
       <p class="note">Máscaras: el ＋ entre capa y capa añade una máscara a la capa de debajo (también al efecto principal). Toca la imagen para poner nodos; si tocas el primero, la forma se cierra y solo se ve lo de dentro; si pulsas «Listo» sin cerrarla, los nodos forman líneas del ancho elegido y solo se ve lo que tapan. Los nodos se arrastran, tocar una línea de una forma cerrada añade otro nodo y «Invertir» da la vuelta a la máscara.</p>
     </section>
     <section class="pane" id="p-source">
+      <p class="note"><b>Gente bailando</b>: personas inventadas que bailan al compás de la música y valen para cualquier efecto. Los bailes son de bailarines profesionales: AIST++ (Google, CC BY 4.0). Los cuerpos parten de MakeHuman (CC0).</p>
       <h3>Opciones</h3>
       <div hidden><select id="cams"><option value="">Cámara trasera (automática)</option></select><button id="camgo"></button><button id="filego"></button></div>
       <input type="file" id="file" accept="video/*,image/*" hidden>
