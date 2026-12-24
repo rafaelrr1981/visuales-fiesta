@@ -57,24 +57,54 @@ b = gzip.decompress(open(cab, 'rb').read()); n = struct.unpack('<I', b[:4])[0]; 
 g = lambda k: np.frombuffer(d, dtype=np.dtype(HS[k][1]), count=HS[k][2], offset=HS[k][0])
 HV = g('v').reshape(-1, 3).astype(np.float64); NH = h['nv']; orig = g('orig').astype(int); HT = orig[g('idx').reshape(-1, 3).astype(int)]
 hd = np.where(grp('head'))[0]; mapa = None
+# qué vértice del cuerpo es cada vértice de nuestra cabeza. Misma malla, pero no tiene por qué ir en el mismo orden: se prueba (1) el orden tal cual,
+# (2) pieza a pieza (piel, ojos, dientes, lengua… cada pieza conectada, en su orden) y (3) el más cercano tras encajar posición, giro y tamaño.
+def piezas(n, tris):
+    par = np.arange(n)
+    def raiz(x):
+        while par[x] != x: par[x] = par[par[x]]; x = par[x]
+        return x
+    for a, b, c in tris:
+        ra, rb, rc = raiz(a), raiz(b), raiz(c); par[rb] = ra; par[raiz(rc)] = ra
+    r = np.array([raiz(x) for x in range(n)]); return [np.where(r == u)[0] for u in np.unique(r)]
+ht = set(map(tuple, np.sort(HT, 1).tolist()))
+def acierto(m):   # qué parte de los triángulos de la cabeza existen en el cuerpo con este reparto
+    inv = -np.ones(NV, int); inv[m] = np.arange(NH); bt = T[np.all(inv[T] >= 0, 1)]; bt = set(map(tuple, np.sort(inv[bt], 1).tolist())); return len(ht & bt) / max(1, len(ht))
+rep['cabezaGrupo'] = dict(n=int(len(hd)), nCabeza=NH, desde=int(hd.min()) if len(hd) else -1, hasta=int(hd.max()) if len(hd) else -1)
+HVb = V[hd] if len(hd) else np.zeros((0, 3)); rep['cabezaCaja'] = dict(nuestra=[np.round(HV.min(0), 3).tolist(), np.round(HV.max(0), 3).tolist()], cuerpo=[np.round(HVb.min(0), 3).tolist(), np.round(HVb.max(0), 3).tolist()] if len(hd) else [])
 if len(hd) == NH:
-    ht = set(map(tuple, np.sort(HT, 1).tolist())); inv = -np.ones(NV, int); inv[hd] = np.arange(NH)
-    bt = T[np.all(inv[T] >= 0, 1)]; bt = set(map(tuple, np.sort(inv[bt], 1).tolist())); com = len(ht & bt) / max(1, len(ht))
-    rep['cabezaMismaMalla'] = round(com, 4)
-    if com > .95: mapa = hd
-if mapa is None:   # de reserva: el vértice más cercano tras encajar centro y tamaño de las dos cabezas
+    a = acierto(hd); rep['cabezaMismaMalla'] = round(a, 4)
+    if a > .95: mapa = hd; rep['cabezaReparto'] = 'orden'
+    else:   # pieza a pieza
+        inv = -np.ones(NV, int); inv[hd] = np.arange(NH); bt = inv[T[np.all(inv[T] >= 0, 1)]]
+        PH, PB = piezas(NH, HT), piezas(NH, bt); rep['cabezaPiezas'] = dict(nuestra=sorted([len(x) for x in PH], reverse=True)[:12], cuerpo=sorted([len(x) for x in PB], reverse=True)[:12])
+        m = -np.ones(NH, int); libres = list(range(len(PB))); cH = HV.mean(0); cB = HVb.mean(0)
+        for ph in sorted(PH, key=len, reverse=True):
+            cand = [k for k in libres if len(PB[k]) == len(ph)]
+            if not cand: continue
+            k = min(cand, key=lambda k: np.linalg.norm((HVb[PB[k]].mean(0) - cB) - (HV[ph].mean(0) - cH))); libres.remove(k); m[ph] = PB[k]
+        if (m >= 0).all():
+            a2 = acierto(hd[m]); rep['cabezaPorPiezas'] = round(a2, 4)
+            if a2 > .9: mapa = hd[m]; rep['cabezaReparto'] = 'piezas'
+if mapa is None and len(hd):   # el más cercano tras encajar (posición, giro y tamaño; unas vueltas)
     from scipy.spatial import cKDTree
-    hv = V[hd]; a = (HV - HV.mean(0)) / HV.std(); c = (hv - hv.mean(0)) / hv.std(); dist, k = cKDTree(c).query(a); mapa = hd[k]; rep['cabezaCercana'] = dict(media=float(dist.mean() * hv.std()), max=float(dist.max() * hv.std()))
+    kd = cKDTree(HVb); X = HV.copy(); X = (X - X.mean(0)) * (HVb.std() / HV.std()) + HVb.mean(0)
+    for it in range(30):
+        dist, k = kd.query(X); Y = HVb[k]; mx, my = X.mean(0), Y.mean(0); A0, B0 = X - mx, Y - my; U, Sg, Vt = np.linalg.svd(B0.T @ A0); D = np.eye(3); D[2, 2] = np.sign(np.linalg.det(U @ Vt)); Rr = U @ D @ Vt; sc = (Sg * np.diag(D)).sum() / (A0 ** 2).sum(); X = (A0 @ Rr.T) * sc + my
+    dist, k = kd.query(X); rep['cabezaCercana'] = dict(media=round(float(dist.mean()), 5), p95=round(float(np.percentile(dist, 95)), 5), max=round(float(dist.max()), 5), repetidos=int(NH - len(np.unique(k))))
+    if dist.mean() < .003: mapa = hd[k]; rep['cabezaReparto'] = 'cercano'; rep['cabezaPorCercania'] = round(acierto(hd[k]) if len(np.unique(k)) == NH else 0, 4)
+gestos = mapa is not None
+if not gestos: mapa = np.zeros(NH, int); rep['cabezaReparto'] = 'sin gestos'
 mete('cab', mapa.astype('<u2'))
-exS = []
-for k in range(len(h['ex'])):
+exS = []; EXN = h['ex'] if gestos else []
+for k in range(len(EXN)):
     xi = g(f'xi{k}').astype(int); xd = g(f'xd{k}').astype(np.float64) * h['exS'][k]
     mete(f'xi{k}', mapa[xi].astype('<u2')); q, s = cuant(xd.reshape(-1, 3), 8 if np.abs(xd).max() < .004 else 16); mete(f'xd{k}', q); exS.append(s)
-cabj = dict(nv=NV, nt=len(T), na=len(E), nj=NJ, nd=ND, ids=ids, idS=idS, ex=h['ex'], exS=exS, juntas=NOM, def_=DN, giros=rf, S=S, v=1)
+cabj = dict(nv=NV, nt=len(T), na=len(E), nj=NJ, nd=ND, ids=ids, idS=idS, ex=EXN, exS=exS, juntas=NOM, def_=DN, giros=rf, S=S, v=1)
 cj = json.dumps(cabj).encode()
 while len(cj) % 4: cj += b' '
 todo = struct.pack('<I', len(cj)) + cj + bytes(buf); open(sal, 'wb').write(gzip.compress(todo, 9) if sal.endswith('.gz') else todo)
-import os; rep['tamMB'] = round(os.path.getsize(sal) / 1e6, 2); print(json.dumps({k: v for k, v in rep.items() if k not in ('juntasNombres', 'grupos')}))
+import os; rep['tamMB'] = round(os.path.getsize(sal) / 1e6, 2); print(json.dumps({k: v for k, v in rep.items() if k not in ('juntasNombres', 'grupos')}, ensure_ascii=False))
 # para revisar a mano en el registro del despliegue: dónde está cada junta y cómo son los dedos (marioneta.js decide con esto qué tramo es cada hueso)
 print('grupos:', ' '.join(GN)); print('ejes: izquierda', np.round(JP[NOM.index('left_arm')] - JP[NOM.index('right_arm')], 3).tolist(), 'altura', round(float(V[:, 1].max() - V[:, 1].min()), 3))
 for i, nm in enumerate(NOM): print(f'  {i:2d} {nm:28s} padre {NOM[PI[i]] if i else "-":28s}', np.round(JP[i], 3).tolist(), 'eje', np.round(B[i][:, 2].astype(float), 2).tolist())

@@ -90,13 +90,15 @@ jobs:
           # GNM Body v4 (Google, Apache 2.0) de su repositorio oficial de Hugging Face. construye.py lo reduce para el móvil (no va en git: se puede
           # volver a crear) y compara.mjs mide nuestras cuentas (v2/cuerpo.js) contra las de Google (gnm/shape de google/gnm) con el modelo de verdad.
           # Si algo falla, la app se publica igual, sin el cuerpo (el preset lo dice).
-          set +e; ok=1; pip install -q etils jaxtyping scipy
+          set +e; ok=1; pip install -q etils jaxtyping scipy typing_extensions
           mkdir -p /tmp/gnmb && cd /tmp/gnmb
           R=https://huggingface.co/google/gnm-v4/resolve/main; curl -fsSL --retry 5 -o gnm_body.npz $R/v4_0/gnm_body.npz || curl -fsSL --retry 5 -o gnm_body.npz $R/gnm_body.npz || ok=0   # cada versión menor en su carpeta (v4_0), como en gnm_data_loader.py
           if [ $ok = 1 ]; then echo '262c7a3ff1a3b28926b3b251324a58c465eace7a8d1950c9da28f41db3556353  gnm_body.npz' | sha256sum -c - || echo "::warning::GNM Body ha cambiado en Hugging Face (otra huella): se convierte igual y lo comprueba compara.mjs"; ls -la gnm_body.npz; fi
           if [ $ok = 1 ]; then git clone -q --depth 1 https://github.com/google/gnm repo || ok=0; fi
           if [ $ok = 1 ]; then T="$GITHUB_WORKSPACE/v2/tools/cuerpo"
             python "$T/construye.py" gnm_body.npz "$GITHUB_WORKSPACE/v2/lib/head/gnm.bin.gz" cuerpo.bin.gz informe.json && python "$T/referencia.py" gnm_body.npz repo informe.json ref.json && node "$T/compara.mjs" cuerpo.bin.gz ref.json || ok=0; fi
+          # la marioneta con el esqueleto de verdad (puntos de una postura conocida → ¿la copia?, también en espejo); solo informa
+          if [ $ok = 1 ]; then cp cuerpo.bin.gz "$GITHUB_WORKSPACE/v2/lib/body/" && node "$T/marioneta-prueba.mjs"; fi
           if [ $ok = 1 ]; then for d in _site/lib/body _site/v2/lib/body; do mkdir -p "$GITHUB_WORKSPACE/$d" && cp cuerpo.bin.gz "$GITHUB_WORKSPACE/$d/"; done; else echo "::warning::Cuerpo 3D: no se ha podido preparar el GNM Body"; fi
           # sus miniaturas (índice y fichas de opciones), dibujadas con el modelo de verdad; si fallan, la app enseña el nombre en su lugar
           if [ $ok = 1 ]; then python "$T/miniaturas.py" gnm_body.npz repo "$GITHUB_WORKSPACE/_site" && cp "$GITHUB_WORKSPACE"/_site/thumbs/cuerpo-3d-*.webp "$GITHUB_WORKSPACE/_site/v2/thumbs/" && cp "$GITHUB_WORKSPACE"/_site/opts/cu*.webp "$GITHUB_WORKSPACE/_site/v2/opts/" || echo "::warning::Cuerpo 3D: sin miniaturas"; fi

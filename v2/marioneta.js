@@ -37,8 +37,9 @@ export class Marioneta {
     const d = (a, b) => nor(sub(J(ix[b]), J(ix[a]))), r = this.r = {};
     for (const s of ['left', 'right']) { r[s] = { up: d(s + '_arm', s + '_elbow'), fo: d(s + '_elbow', s + '_hand'), th: d(s + '_leg', s + '_knee'), sh: d(s + '_knee', s + '_foot'), ft: d(s + '_foot', s + '_toe_base') };
       const H = J(ix[s + '_hand']); r[s].mano = marco(sub(J(ix[s + '_hand_middle_1']), H), sub(J(ix[s + '_hand_index_1']), J(ix[s + '_hand_pinky_1'])));
-      r[s].dedos = {}; for (const f in DEDOS) { const c = [1, 2, 3, 4].map(k => ix[`${s}_hand_${f}_${k}`]); if (c.some(x => x === undefined)) continue; const p = c.map(J), base = Math.hypot(...sub(p[0], H)) < (f === 'thumb' ? 0.025 : 0.045);
-        // con base en la muñeca: c1→c2 = muñeca→nudillo… y c4 lleva el último tramo; si no, c1 ya es el nudillo y c4 es la punta
+      r[s].dedos = {}; for (const f in DEDOS) { const c = [1, 2, 3, 4].map(k => ix[`${s}_hand_${f}_${k}`]); if (c.some(x => x === undefined)) continue; const p = c.map(J), base = f !== 'thumb' && Math.hypot(...sub(p[0], H)) < 0.045;
+        // GNM Body v4 (medido en el despliegue): el pulgar empieza en su base (c1 = CMC, como el punto 1 de MediaPipe) y los demás en el nudillo; c4 es la punta,
+        // sin pesos. Si otra versión trajera los metacarpianos (c1 junto a la muñeca), c1→c2 sería muñeca→nudillo
         const mp = DEDOS[f], seg = base ? [[0, mp[0]], [mp[0], mp[1]], [mp[1], mp[2]], [mp[2], mp[3]]] : [[mp[0], mp[1]], [mp[1], mp[2]], [mp[2], mp[3]]];
         r[s].dedos[f] = { c, seg, d0: seg.map((_, k) => k < 3 ? nor(sub(p[k + 1], p[k])) : nor(sub(p[3], p[2]))) }; } }
     // altura de tobillo y punta sobre el suelo en reposo (para clavar los pies)
