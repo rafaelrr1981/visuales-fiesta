@@ -4,7 +4,7 @@ Lo primero que se lee en un chat nuevo sobre Materia, después de `CLAUDE.md` (c
 Aquí va lo que el código no cuenta: qué se quiere, qué está probado de verdad, qué falta y en qué ya se tropezó.
 **Al terminar cada entrega se pone al día este archivo**, en la misma subida. Repositorio público: nada personal aquí.
 
-Última revisión: 24 de diciembre de 2026 · caché publicada `leafar-materia-v14` · web: https://rafaelrr1981.github.io/visuales-fiesta/materia/
+Última revisión: 24 de diciembre de 2026 · caché publicada `leafar-materia-v15` · web: https://rafaelrr1981.github.io/visuales-fiesta/materia/
 
 ## Qué es y qué quiere el usuario
 
@@ -17,7 +17,7 @@ Grabar un sitio con el móvil y convertirlo en granos que se mueven con la músi
 - Tiene que ir en su móvil (S23 Ultra) y en su portátil (Iris Xe, 16 GB, pantalla táctil). **Salida en HD; 4K no.**
 - Todo se calcula en el aparato: sin nube, sin pagar, sin subir sus vídeos.
 
-## Qué hay hecho (catorce entregas, publicadas el 22 y el 23-dic-2026)
+## Qué hay hecho (quince entregas, publicadas el 22 y el 23-dic-2026)
 
 | Entrega | Qué hace | Archivos |
 |---|---|---|
@@ -35,6 +35,7 @@ Grabar un sitio con el móvil y convertirlo en granos que se mueven con la músi
 | 12 Paseo completo | Nada de lo que enseña una vista puede faltar en la escena; no quema los vídeos claros; con poco recorrido prepara y abre también el vídeo en relieve | `funde.js`, `paseo-worker.js`, `app.js` |
 | 13 El Paseo manda | Si la versión en vídeo falla, se queda el Paseo abierto; la red caída se levanta sola; avisos con la causa de verdad | `app.js`, `captura.js`, `viva.js` |
 | 14 El árbol | Paseos con hojas: la distancia de cada píxel se vota entre las vistas; bordes en su sitio; sin cielo pegado; granos pequeños en lo que no es plano, hasta el doble de granos y volumen en el acabado | `funde.js` (entero), `hondo.js` (`pule`), `paseo-worker.js`, `motor.js` (`relieve`), `ritmo.js` (`lento`) |
+| 15 Windows | Materia no abría en Windows: el programa de los granos no compilaba en Direct3D y tumbaba la gráfica | `motor.js` (`FS_SIM`) |
 
 ## Qué está probado y qué no
 
@@ -121,6 +122,7 @@ Si cambia `motor.js`, probar también `visuales`; si cambian `audio.js`, `direct
 - **El borde de un objeto es una franja, no una raya:** el color de la pared junto a un salto sale del fondo limpio (`orilla`), nunca de la imagen.
 - **Una materia de líneas también tiene que tapar:** lo que hay entre líneas se dibuja vacío, pero con profundidad.
 - **Un aviso de error no adivina la causa:** «prueba con un MP4» salía también por falta de memoria. Y un paso añadido nunca puede tapar el resultado que ya estaba hecho.
+- **Windows traduce los sombreadores a Direct3D (HLSL):** allí `sign()` devuelve un entero y `vec3(0, 0, sign(x))` no compila; la pérdida de contexto llega en el primer dibujo, no al compilar, y Chrome bloquea WebGL unos minutos. Ceros siempre con punto (`0.`) y un cambio de `motor.js` se prueba en un Windows de verdad: el ordenador del usuario (AMD Radeon integrada, 16 hilos, 32 GB) está a mano por la extensión de Chrome. Para encontrar la línea, se dibuja el programa a trozos cada vez más largos.
 - **Tirar lo dudoso y rellenar con la red** sale peor que votar lo dudoso entre todas las vistas.
 - **Mirar con todos los granos engaña:** el móvil enseña los que aguanta. Las capturas se hacen con 240, 500 y 950 mil (`arbol_app.py`).
 - **Escoger «i % 5»** en una sucesión de reparto uniforme deja hileras: cada grupo lleva la suya.

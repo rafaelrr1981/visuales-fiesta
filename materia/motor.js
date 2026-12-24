@@ -22,16 +22,16 @@ layout(location=0) out vec4 oP; layout(location=1) out vec4 oV;
 void main(){ ivec2 q = ivec2(gl_FragCoord.xy); vec4 h = texelFetch(H, q, 0); if (ini > .5) { oP = vec4(h.xyz, 0.); oV = vec4(0); return; }
   vec4 p = texelFetch(P, q, 0), v = texelFetch(V, q, 0); vec3 n = texelFetch(N, q, 0).xyz * 2. - 1.; float s = p.w, a = h.w; vec3 u = (h.xyz - bc) / bh; vec3 az_ = az3(a * 9173.);
   // el frente que suelta: avanza por la escena en la dirección de la materia, deshilachado por un ruido fijo
-  vec4 r0 = texture(R, h.xyz * .42 + ruido); float d = dot(u, dir) * .36 + .5 + r0.w * .62 + (az_.x - .5) * .16; float f = smoothstep(.0, .10, suelta * 1.62 - .30 - d), ph = fract(t * vida * (.7 + .6 * az_.x) + az_.z); if (F.w < .5) { f *= smoothstep(0., .04, ph - (.12 + .62 * az_.y) * (1.25 - suelta)); if (ph < dt * vida * 1.4 && s > .25) { p.xyz = h.xyz; v = vec4(0); s = 0.; } }
+  vec4 r0 = textureLod(R, h.xyz * .42 + ruido, 0.); float d = dot(u, dir) * .36 + .5 + r0.w * .62 + (az_.x - .5) * .16; float f = smoothstep(.0, .10, suelta * 1.62 - .30 - d), ph = fract(t * vida * (.7 + .6 * az_.x) + az_.z); if (F.w < .5) { f *= smoothstep(0., .04, ph - (.12 + .62 * az_.y) * (1.25 - suelta)); if (ph < dt * vida * 1.4 && s > .25) { p.xyz = h.xyz; v = vec4(0); s = 0.; } }
   // el dedo: un cilindro que empuja y suelta lo que toca
   vec3 k = p.xyz - (dO + dD * dot(p.xyz - dO, dD)); float cerca = exp(-dot(k, k) / .030) * dF; f = max(f, cerca);
   s += (f - s) * (1. - exp(-dt * (f > s ? 7. : vuelta)));
   // anillos de cada bombo: levantan la piedra al pasar
   vec3 D = vec3(0); float luz = 0.; for (int i = 0; i < 4; i++) { float e = G[i].w; if (e > 4.) continue; float R_ = length(h.xyz - G[i].xyz), w = (R_ - e * 1.25) * 13., g = exp(-w * w) * exp(-e * 1.1) * smoothstep(0., .08, e); D += n * g * ond * .085 * (.6 + .8 * az_.y); luz = max(luz, g * min(1., ond) * (.55 + .45 * az_.x)); }
-  // el espectro: bloques que salen de la fachada, cada uno con su banda
-  if (esp > .01) { vec3 c = floor((h.xyz + 8.) * vec3(9., 4.5, 9.)); float b = az(c.x * 7.13 + c.y * 3.7 + c.z * 1.9), l = texture(B, vec2(b, .5)).r; vec3 e = abs(n); vec3 m = e.z >= e.x && e.z >= e.y ? vec3(0, 0, sign(n.z)) : e.x >= e.y ? vec3(sign(n.x), 0, 0) : vec3(0, sign(n.y), 0); float g = l * l * esp * (.10 + .55 * az(c.x + c.y * 31.)) * (e.y > .8 ? .35 : 1.); D += m * g; luz = max(luz, min(1., l * esp * (.35 + g * 3.))); }
+  // el espectro: bloques que salen de la fachada, cada uno con su banda. Los ceros van con punto: en Direct3D sign() da un entero y vec3(0, 0, sign(x)) no compila
+  if (esp > .01) { vec3 c = floor((h.xyz + 8.) * vec3(9., 4.5, 9.)); float b = az(c.x * 7.13 + c.y * 3.7 + c.z * 1.9), l = textureLod(B, vec2(b, .5), 0.).r; vec3 e = abs(n); vec3 m = e.z >= e.x && e.z >= e.y ? vec3(0., 0., sign(n.z)) : e.x >= e.y ? vec3(sign(n.x), 0., 0.) : vec3(0., sign(n.y), 0.); float g = l * l * esp * (.10 + .55 * az(c.x + c.y * 31.)) * (e.y > .8 ? .35 : 1.); D += m * g; luz = max(luz, min(1., l * esp * (.35 + g * 3.))); }
   vec3 casa = h.xyz + D, A = vec3(0); float k0 = mix(150., .10 + .9 * (1. - suelta), smoothstep(0., .25, s)); A += (casa - p.xyz) * k0;
-  vec3 aire = texture(R, p.xyz * .34 + vec3(0, -t * .021, t * .013)).xyz * F.y * .62 + texture(R, p.xyz * 1.05 + vec3(t * .03, 0, 9.)).xyz * F.y * .34 + (dir + vec3(0, .25, 0)) * F.x * (.20 + .75 * gra + .2 * med);
+  vec3 aire = textureLod(R, p.xyz * .34 + vec3(0, -t * .021, t * .013), 0.).xyz * F.y * .62 + textureLod(R, p.xyz * 1.05 + vec3(t * .03, 0, 9.), 0.).xyz * F.y * .34 + (dir + vec3(0, .25, 0)) * F.x * (.20 + .75 * gra + .2 * med);
   A += aire * s * (1.6 + 1.6 * med) * (.55 + .9 * az_.z); A += normalize(k + 1e-4) * cerca * 7.;
   A.y -= F.w * s * 3.4 * (.7 + .6 * az_.z); float lejos = length(p.xyz - h.xyz); A += (h.xyz - p.xyz) * max(0., lejos - 1.1) * 1.4;
   float ro = mix(21., 1.35 + .7 * az_.y, smoothstep(0., .25, s)); vec3 w = (v.xyz + A * dt) * exp(-ro * dt); float vm = length(w); w *= min(1., 5. / max(vm, 1e-4)); vec3 z = p.xyz + w * dt;
@@ -61,8 +61,8 @@ flat in vec4 col; flat in float rad; out vec4 o; void main(){ if (rad > 1.4) { v
 const FS_CAM = CAB + `
 uniform sampler2D P, H, N; uniform highp sampler2DArray A; uniform sampler3D R; uniform vec3 dir; uniform float t, largo, rem; uniform int an, paso, salto; layout(location=0) out vec4 o;
 void main(){ ivec2 g = ivec2(gl_FragCoord.xy); int id = (g.y * 256 + g.x) * salto; ivec2 q = ivec2(id % an, id / an);
-  if (paso == 0) { vec4 h = texelFetch(H, q, 0); vec3 r = az3(h.w * 8111.); float n = texture(R, h.xyz * .42 + 3.).w; o = vec4(texelFetch(P, q, 0).xyz, largo * (.2 + 1.5 * r.x * r.x) * smoothstep(-.2, .35, n + r.y * .4 - .16) * (abs(texelFetch(N, q, 0).y * 2. - 1.) > .85 ? .3 * step(r.y, .35) : 1.)); return; }
-  vec4 x = texelFetch(A, ivec3(g, (paso - 1) / 2), 0); if (x.w > .01) x.xyz += (texture(R, x.xyz * .36 + vec3(0, -t * .02, t * .012)).xyz * rem * 1.35 + texture(R, x.xyz * 1.1 + 5.).xyz * rem * .4 + dir * .55 + vec3(0, .12, 0)) * x.w / 15.; o = x; }`;
+  if (paso == 0) { vec4 h = texelFetch(H, q, 0); vec3 r = az3(h.w * 8111.); float n = textureLod(R, h.xyz * .42 + 3., 0.).w; o = vec4(texelFetch(P, q, 0).xyz, largo * (.2 + 1.5 * r.x * r.x) * smoothstep(-.2, .35, n + r.y * .4 - .16) * (abs(texelFetch(N, q, 0).y * 2. - 1.) > .85 ? .3 * step(r.y, .35) : 1.)); return; }
+  vec4 x = texelFetch(A, ivec3(g, (paso - 1) / 2), 0); if (x.w > .01) x.xyz += (textureLod(R, x.xyz * .36 + vec3(0, -t * .02, t * .012), 0.).xyz * rem * 1.35 + textureLod(R, x.xyz * 1.1 + 5., 0.).xyz * rem * .4 + dir * .55 + vec3(0, .12, 0)) * x.w / 15.; o = x; }`;
 const VS_T = CAB + `
 uniform sampler2D H, C; uniform highp sampler2DArray A, B; uniform mat4 M; uniform vec3 tinA, tS, tL; uniform float mez, t, tra, med; uniform int an, salto; out vec3 col;
 void main(){ int id = gl_InstanceID * salto, k = gl_VertexID; ivec2 q = ivec2(id % an, id / an); ivec3 l = ivec3(gl_InstanceID % 256, gl_InstanceID / 256, k / 2); vec4 x = k % 2 == 0 ? texelFetch(A, l, 0) : texelFetch(B, l, 0); if (x.w < .01 || texelFetch(C, q, 0).a < .004) { gl_Position = vec4(9., 9., 9., 1.); col = vec3(0); return; }
