@@ -4,7 +4,7 @@ Lo primero que se lee en un chat nuevo sobre Materia, después de `CLAUDE.md` (c
 Aquí va lo que el código no cuenta: qué se quiere, qué está probado de verdad, qué falta y en qué ya se tropezó.
 **Al terminar cada entrega se pone al día este archivo**, en la misma subida. Repositorio público: nada personal aquí.
 
-Última revisión: 24 de diciembre de 2026 · caché publicada `leafar-materia-v16` · web: https://rafaelrr1981.github.io/visuales-fiesta/materia/
+Última revisión: 24 de diciembre de 2026 · caché publicada `leafar-materia-v17` · web: https://rafaelrr1981.github.io/visuales-fiesta/materia/
 
 ## Qué es y qué quiere el usuario
 
@@ -17,7 +17,7 @@ Grabar un sitio con el móvil y convertirlo en granos que se mueven con la músi
 - Tiene que ir en su móvil (S23 Ultra) y en su portátil (Iris Xe, 16 GB, pantalla táctil). **Salida en HD; 4K no.**
 - Todo se calcula en el aparato: sin nube, sin pagar, sin subir sus vídeos.
 
-## Qué hay hecho (dieciséis entregas, publicadas el 22 y el 23-dic-2026)
+## Qué hay hecho (diecisiete entregas, publicadas el 22 y el 23-dic-2026)
 
 | Entrega | Qué hace | Archivos |
 |---|---|---|
@@ -37,6 +37,7 @@ Grabar un sitio con el móvil y convertirlo en granos que se mueven con la músi
 | 14 El árbol | Paseos con hojas: la distancia de cada píxel se vota entre las vistas; bordes en su sitio; sin cielo pegado; granos pequeños en lo que no es plano, hasta el doble de granos y volumen en el acabado | `funde.js` (entero), `hondo.js` (`pule`), `paseo-worker.js`, `motor.js` (`relieve`), `ritmo.js` (`lento`) |
 | 15 Windows | Materia no abría en Windows: el programa de los granos no compilaba en Direct3D y tumbaba la gráfica | `motor.js` (`FS_SIM`) |
 | 16 Encuadre | Un vídeo grabado de pie se ve entero en pantalla ancha (`alto` en la escena) | `ojo.js`, `funde.js` |
+| 17 Motores | Elegir la red de los Paseos (☰ → «Motor de los Paseos»): Depth Anything 2 o 3 (pequeño, mediano, grande), en el navegador. Si el elegido falla, sigue el de siempre | `motores.js`, `motores-worker.js` |
 
 ## Qué está probado y qué no
 
@@ -58,6 +59,13 @@ Con el mismo vídeo, v13 → v14: granos que flotan delante, 18 → 10 %; en su 
 
 AMD Radeon integrada (0x1638, D3D11, WebGPU con f16), 16 hilos, 32 GB, Chrome 158. **No es el portátil Intel Iris.** El árbol de prueba entero con la red de verdad (70 claves): seguir 5 s, red 22 s, profundidad 63 s, juntar 41 s. Dibujar un Paseo a 1417×810: 820 mil granos 31 ms, 500 mil 23 ms, 250 mil 16 ms.
 Los fotogramas por segundo no se pueden contar con `requestAnimationFrame` si su ventana está tapada (Chrome la frena a uno por segundo): se mide con `readPixels`.
+
+### Motores grandes (los pidió el usuario el 24-dic-2026, para el ordenador)
+
+Quiere todos los que se nombraron (VGGT, Depth Anything 3, DUSt3R, MASt3R y los demás), aunque pesen: primero con gráfica integrada y más adelante con una Nvidia. Un motor es una fila de `MOTORES`; lo que da (más cerca = más grande) pasa por `encaja` como la red de siempre.
+
+Medidos en su ordenador contra la distancia exacta del árbol inventado (solo el árbol, 8 vistas, error mediano): Depth Anything 2 pequeño 11,8 %; Depth Anything 3 pequeño 13-14 % (de una en una, 23 %); mediano 14,8 %. **Con hojas no mejoran**: por eso el de serie sigue siendo el 2. Falta medirlos con interiores y con vídeos suyos. Tiempos por vista: 0,55 s el pequeño, 1,1-1,5 s el mediano.
+VGGT, DUSt3R y MASt3R no tienen versión para el navegador (buscado el 24-dic-2026): salen en la lista sin poder elegirse. **Falta el programa para el ordenador** (Python; Nvidia con CUDA, el resto con el procesador o DirectML) que hable con la app. DUSt3R, MASt3R y Depth Anything 3 grande no permiten uso comercial, y sus fiestas o instalaciones pueden serlo: se avisa en la lista.
 
 ### Medidas del S23 Ultra (23-dic-2026, con la medición antigua, v6)
 

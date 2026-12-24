@@ -42,6 +42,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 /* ventanas */
 .vent{position:absolute;inset:0;background:rgba(7,19,24,.94);display:flex;flex-direction:column;padding:calc(6px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));overflow:auto;z-index:5}
 .vent .x{position:absolute;right:8px;top:calc(6px + env(safe-area-inset-top));width:48px;height:48px;display:grid;place-items:center;z-index:2}
+#motl{display:grid;gap:8px;max-width:560px;margin-top:8px}#motl button{display:grid;gap:2px;text-align:left;padding:12px 14px;min-height:56px;border:1px solid rgba(255,255,255,.16);background:none;color:inherit;font:inherit;border-radius:4px;cursor:pointer}#motl button[aria-pressed=true]{border-color:var(--agua,#e0a03c);box-shadow:inset 0 0 0 1px var(--agua,#e0a03c)}#motl button:disabled{opacity:.5;cursor:default}#motl small{opacity:.75;font-size:13px}
 .vent .x svg{width:24px;height:24px;stroke:currentColor;stroke-width:1.8;fill:none}
 .fue{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:52px 0 14px}
 .fue button{height:84px;border-radius:4px;background:#0f2932;color:var(--sal);font-weight:600;font-size:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px}.fue button:active{background:#17394a}
@@ -159,6 +160,8 @@ html.ra,html.ra body{background:transparent}#app.ra #c,#app.ra .b3d,#app.ra #bes
   <div class="vent" id="vpas" role="dialog" aria-label="Paseo" hidden><button class="x" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
     <h1>Paseo</h1><p class="q">Camina despacio alrededor de un árbol o de un objeto, o por una habitación, de 20 a 60 segundos. La app lo reconstruye en 3D.</p><p class="q">El anillo se llena con los lados que ya has visto. Sin gente moviéndose. Con poca luz también vale, pero más despacio.</p>
     <div class="ac"><button class="pri" id="bfgra">Grabar ahora</button><button class="sec" id="bfpas">Elegir un vídeo</button></div></div>
+  <div class="vent" id="vmot" role="dialog" aria-label="Motor de los Paseos" hidden><button class="x" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+    <h1>Motor de los Paseos</h1><p class="q">La cámara y la distancia se miden siempre aquí. El motor rellena lo que no se puede medir. Vale para los Paseos nuevos y los que rehagas.</p><div id="motl"></div></div>
   <div class="vent" id="vfal" role="dialog" aria-label="Paseo sin acabar" hidden><button class="x" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
     <h1 id="faln"></h1><p class="q" id="falp"></p><div class="ac"><button class="pri" id="falr">Reintentar</button><button class="sec" id="falg">Grabar otra vez</button><button class="sec" id="fal1">Hacerlo con una sola imagen</button><button class="sec" id="fali">Copiar informe</button><button class="sec" id="falv">Guardar el vídeo</button></div></div>
   <div id="gra" role="dialog" aria-label="Grabar un Paseo" hidden><video muted playsinline></video><button class="gl" aria-pressed="false" hidden>Linterna</button><p class="gm" role="status"></p><button class="x" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
