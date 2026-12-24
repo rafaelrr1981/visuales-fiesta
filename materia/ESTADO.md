@@ -4,7 +4,7 @@ Lo primero que se lee en un chat nuevo sobre Materia, después de `CLAUDE.md` (c
 Aquí va lo que el código no cuenta: qué se quiere, qué está probado de verdad, qué falta y en qué ya se tropezó.
 **Al terminar cada entrega se pone al día este archivo**, en la misma subida. Repositorio público: nada personal aquí.
 
-Última revisión: 23 de diciembre de 2026 · caché publicada `leafar-materia-v12` · web: https://rafaelrr1981.github.io/visuales-fiesta/materia/
+Última revisión: 23 de diciembre de 2026 · caché publicada `leafar-materia-v13` · web: https://rafaelrr1981.github.io/visuales-fiesta/materia/
 
 ## Qué es y qué quiere el usuario
 
@@ -17,7 +17,7 @@ Grabar un sitio con el móvil y convertirlo en granos que se mueven con la músi
 - Tiene que ir en su móvil (S23 Ultra) y en su portátil (Iris Xe, 16 GB, pantalla táctil). **Salida en HD; 4K no.**
 - Todo se calcula en el aparato: sin nube, sin pagar, sin subir sus vídeos.
 
-## Qué hay hecho (doce entregas, publicadas el 22 y el 23-dic-2026)
+## Qué hay hecho (trece entregas, publicadas el 22 y el 23-dic-2026)
 
 | Entrega | Qué hace | Archivos |
 |---|---|---|
@@ -33,6 +33,7 @@ Grabar un sitio con el móvil y convertirlo en granos que se mueven con la músi
 | 10 Sin fantasma | Lo tapado se rellena sin hileras y con el tono de la pared; los granos atados llegan a la vez que su color; granos pequeños sin poros | `captura.js`, `motor.js` |
 | 11 Dos capas limpias | La franja mezclada del borde de lo cercano ya no se queda en la pared; en Cotas la superficie tapa lo de detrás | `captura.js` (`ORILLA`), `motor.js` (`tapa`) |
 | 12 Paseo completo | Nada de lo que enseña una vista puede faltar en la escena; no quema los vídeos claros; con poco recorrido prepara y abre también el vídeo en relieve | `funde.js`, `paseo-worker.js`, `app.js` |
+| 13 El Paseo manda | Si la versión en vídeo falla, se queda el Paseo abierto; la red caída se levanta sola; avisos con la causa de verdad | `app.js`, `captura.js`, `viva.js` |
 
 ## Qué está probado y qué no
 
@@ -44,6 +45,7 @@ No se averiguó qué operación falla en esa gráfica: aquí no hay ninguna. En 
 además el grano atado tardaba 130 ms en llegar a su sitio y 40 en cambiar de color. Reproducido y corregido en v10 (`fantasma.py`). **v10 quitó la silueta rayada, no todo** (24-dic, tres capturas: contorno fino de la lámpara en la pared con Arena; en Cotas, lámpara transparente y su hueco detrás. Dijo que pasa con lo más cercano). Causas de base: el borde de un objeto en un vídeo real son varios píxeles mezclados y se quedaban en la pared; y Cotas solo dibujaba líneas, nada tapaba.
 La prueba no lo veía porque los bordes del vídeo inventado eran nítidos; ahora van borrosos y se compara con la misma escena sin lámpara. **Falta que mire v11 en su móvil.**
 **Primer Paseo suyo que sale (v11, 24-dic) y le pareció mucho peor que el vídeo: «han desaparecido elementos como la lámpara».** Informe: 5,7 s, 9 vistas, 46 % medido, red con error 0,1, tramos 2. Causas vistas al reproducirlo: `funde` tiraba lo que no confirmaban otras dos vistas; al partirse en dos tramos se descarta uno entero; y `aclara` quemaba vídeos ya claros. v12 completa lo que falta, y si el recorrido es corto abre el vídeo. **Falta que lo mire.**
+**Paseo de un árbol, 20 s (v12, 24-dic): se hizo, pero salió «Ese vídeo no se puede abrir. Prueba con un MP4».** Era el paso del vídeo que v12 hacía después; daba ese aviso ante cualquier fallo y abría la iglesia. Reproducido provocando una caída de la gráfica; **la causa en su móvil no se sabe** (v13 la apunta en el informe: «Versión en vídeo: no salió»). Ese Paseo tiene que seguir en su lista.
 **Antes de v11, ningún Paseo suyo había salido.** Aquí solo hay un navegador sin gráfica y escenas inventadas. Del S23 Ultra ya hay medidas (abajo); del portátil, no.
 
 ### Medidas del S23 Ultra (23-dic-2026, con la medición antigua, v6)
@@ -114,6 +116,7 @@ Si cambia `motor.js`, probar también `visuales`; si cambian `audio.js`, `direct
 - **Medir un paso intermedio no es medir lo que se ve:** la prueba buena mira la imagen final, en marcha, con la vista girada y los granos en pequeño (`fantasma.py`). Y pedir una captura antes de suponer.
 - **El borde de un objeto es una franja, no una raya:** el color de la pared junto a un salto sale del fondo limpio (`orilla`), nunca de la imagen.
 - **Una materia de líneas también tiene que tapar:** lo que hay entre líneas se dibuja vacío, pero con profundidad.
+- **Un aviso de error no adivina la causa:** «prueba con un MP4» salía también por falta de memoria. Y un paso añadido nunca puede tapar el resultado que ya estaba hecho.
 - **Escoger «i % 5»** en una sucesión de reparto uniforme deja hileras: cada grupo lleva la suya.
 - **Mezclar dos profundidades** da objetos dobles. Se mueven (`encaje.js`) y, donde no coinciden, se elige una.
 - **`encaje.js` va en la gráfica**, así que se examina solo en cada aparato con un caso conocido (`prueba()`, nota en «Medir»). Si falla, solo se enseñan las imágenes medidas.
