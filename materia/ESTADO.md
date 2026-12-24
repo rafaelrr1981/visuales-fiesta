@@ -4,7 +4,7 @@ Lo primero que se lee en un chat nuevo sobre Materia, después de `CLAUDE.md` (c
 Aquí va lo que el código no cuenta: qué se quiere, qué está probado de verdad, qué falta y en qué ya se tropezó.
 **Al terminar cada entrega se pone al día este archivo**, en la misma subida. Repositorio público: nada personal aquí.
 
-Última revisión: 24 de diciembre de 2026 · caché publicada `leafar-materia-v15` · web: https://rafaelrr1981.github.io/visuales-fiesta/materia/
+Última revisión: 24 de diciembre de 2026 · caché publicada `leafar-materia-v16` · web: https://rafaelrr1981.github.io/visuales-fiesta/materia/
 
 ## Qué es y qué quiere el usuario
 
@@ -17,7 +17,7 @@ Grabar un sitio con el móvil y convertirlo en granos que se mueven con la músi
 - Tiene que ir en su móvil (S23 Ultra) y en su portátil (Iris Xe, 16 GB, pantalla táctil). **Salida en HD; 4K no.**
 - Todo se calcula en el aparato: sin nube, sin pagar, sin subir sus vídeos.
 
-## Qué hay hecho (quince entregas, publicadas el 22 y el 23-dic-2026)
+## Qué hay hecho (dieciséis entregas, publicadas el 22 y el 23-dic-2026)
 
 | Entrega | Qué hace | Archivos |
 |---|---|---|
@@ -36,6 +36,7 @@ Grabar un sitio con el móvil y convertirlo en granos que se mueven con la músi
 | 13 El Paseo manda | Si la versión en vídeo falla, se queda el Paseo abierto; la red caída se levanta sola; avisos con la causa de verdad | `app.js`, `captura.js`, `viva.js` |
 | 14 El árbol | Paseos con hojas: la distancia de cada píxel se vota entre las vistas; bordes en su sitio; sin cielo pegado; granos pequeños en lo que no es plano, hasta el doble de granos y volumen en el acabado | `funde.js` (entero), `hondo.js` (`pule`), `paseo-worker.js`, `motor.js` (`relieve`), `ritmo.js` (`lento`) |
 | 15 Windows | Materia no abría en Windows: el programa de los granos no compilaba en Direct3D y tumbaba la gráfica | `motor.js` (`FS_SIM`) |
+| 16 Encuadre | Un vídeo grabado de pie se ve entero en pantalla ancha (`alto` en la escena) | `ojo.js`, `funde.js` |
 
 ## Qué está probado y qué no
 
@@ -52,6 +53,11 @@ La prueba no lo veía porque los bordes del vídeo inventado eran nítidos; ahor
 (1) `acuerdo` tiraba casi toda la copa aunque la medida en bruto acertaba en 6 o 7 de cada 10 píxeles, y el hueco lo ponía la red, que falla en casi la mitad (sobre todo hacia delante); (2) la medida engorda 3 o 4 píxeles los bordes y se llevaba hierba y cielo pegados al tronco y a las hojas; (3) al promediar vistas en celdas de 3 cm se perdían las hojas, y el móvil enseñaba además solo una parte al azar de los granos, más gordos.
 Con el mismo vídeo, v13 → v14: granos que flotan delante, 18 → 10 %; en su sitio, 73 → 77 %; diferencia de color, 26 → 19. El detalle de cada hoja no se puede calcar: entre dos fotogramas seguidos ya cambia casi entero. Ojo: «completados» del informe viejo no se podía comparar con «granos» (uno se contaba antes de juntar y otro después); ahora dice «huecos rellenados N %». **Falta que lo mire.**
 **Antes de v11, ningún Paseo suyo había salido.** Aquí solo hay un navegador sin gráfica y escenas inventadas. Del S23 Ultra ya hay medidas (abajo); del portátil, no.
+
+### El ordenador del usuario (24-dic-2026, por la extensión de Chrome)
+
+AMD Radeon integrada (0x1638, D3D11, WebGPU con f16), 16 hilos, 32 GB, Chrome 158. **No es el portátil Intel Iris.** El árbol de prueba entero con la red de verdad (70 claves): seguir 5 s, red 22 s, profundidad 63 s, juntar 41 s. Dibujar un Paseo a 1417×810: 820 mil granos 31 ms, 500 mil 23 ms, 250 mil 16 ms.
+Los fotogramas por segundo no se pueden contar con `requestAnimationFrame` si su ventana está tapada (Chrome la frena a uno por segundo): se mide con `readPixels`.
 
 ### Medidas del S23 Ultra (23-dic-2026, con la medición antigua, v6)
 
