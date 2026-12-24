@@ -37,3 +37,18 @@ El usuario probó la primera con un vídeo suyo (cuatro segundos, cámara en man
 | Video Depth Anything Large | la misma familia, mayor | CC BY-NC 4.0 | se quitó: pedía servidor, cuenta y no valía para trabajos pagados |
 | Depth Pro 2 (Apple, nov-2026) | la más nítida | solo investigación | no se puede |
 
+
+## La tercera versión, la aprobada (24-dic-2026)
+
+El usuario rechazó la segunda: «parece el antiguo efecto emboss relieve… solo quiero los detalles volumétricos de la profundidad, de caras, nariz y demás… los bordes siguen tintineando». Tenía razón: el relieve salía del brillo de la imagen.
+
+- **Dónde estaba el volumen:** la red sí esculpe caras, manos y orejas si se le enseña un trozo de media altura de la imagen. En la escena entera, una cara ocupa cuatro fichas de la red y sale lisa. La misma red que ya se descarga sirve para las dos cosas (comparada con Depth Anything V2 en los mismos recortes: igual). MoGe-3 (757 MB, 49 s por mirada) da normales preciosas, pero no cabe en un móvil.
+- **Fundir:** cada mirada se pone a escala de la escena con un ajuste robusto y aporta solo lo que va por debajo de 44 píxeles (las anchas) o 26 (las cercanas). Si la mirada no ve algo que la escena sí ve (un globo que entra por la esquina), su peso cae a cero; antes dejaba un cerco.
+- **Bordes quietos:** (1) cada instante es la media de sus vecinos (±5 fotogramas) llevados por el movimiento; por separado la altura de cada zona, con pesos muy suaves, y la forma, solo donde la imagen coincide: juntas, las diferencias de altura entre claves dibujaban manchas; (2) fotogramas reales e inventados se calculan igual, así que no hay alternancia; (3) la luz se integra en cada píxel con una tabla sumada: una silueta de un píxel que cruza media ola no parpadea; (4) se quita el pulso de la cámara.
+- **Volumen que se lee como volumen:** la ola va por la profundidad y, dentro de cada cuerpo, por su forma ampliada y con el contraste igualado (una cara lejana tiene tanto relieve como una cercana). Lo que mira de lado cae hacia el violeta. No hay luz direccional: eso era el emboss.
+
+| Aceleración del borde siguiendo su movimiento, px a 1280 | mediana | percentil 90 |
+|---|---|---|
+| Rechazada | 1,30 | 3,80 |
+| Aprobada | 0,83 | 2,45 |
+| Referencias 276 / 278 / 284 | 0,82 / 0,52 / 0,31 | 3,03 / 1,40 / 0,68 |

@@ -28,6 +28,7 @@ import { EU_PALS } from './esculturas.js';
 import { MT_COL, misEscenas } from './materia.js';
 import { PP_NOM, muestra } from './palpito.js';
 import { montaPalpito } from './palpito-ui.js';
+import { Fuentes, esFuente } from './fuentes.js';
 import { AP_MUES } from './apariciones.js';
 import { P2_PALS } from './pixel2.js';
 import { CLIMA, RAFAGAS, TRANSICIONES } from './pfx.js';
@@ -626,6 +627,8 @@ const kv = { db: null, open() { return this.db ||= new Promise((res, rej) => { c
   async set(k, v) { try { const db = await this.open(); await new Promise(res => { const tx = db.transaction('kv', 'readwrite'); v == null ? tx.objectStore('kv').delete(k) : tx.objectStore('kv').put(v, k); tx.oncomplete = res; tx.onerror = res; }); } catch {} } };
 // ---------- Cabeza 3D (cabeza.js y cabeza-ui.js): una sola cabeza para todas las capas; las que has hecho se guardan en una galería
 // ficha: { id, nombre, mini, pelo, front (foto de frente) } y además pack (cabeza hecha con fotos), inv (semilla de una inventada) o glb (modelo propio)
+// escena con su propia profundidad como entrada de la capa principal: 'palpito' o '' (fuentes.js)
+let escSrc = store.get('escSrc', '') || '', FU = null; if (!esFuente(escSrc)) escSrc = ''; const fuentes = () => FU ||= new Fuentes(gl), setEsc = v => { escSrc = v || ''; store.set('escSrc', escSrc); };
 let headFailed = false, headSrc = false, headAct = null, headLib = [], headBusy = false;
 const hayCabeza = () => !!headAct;
 function headR() { if (!R) return null; if (!R.head) R.head = new Head3D(gl, R); return R.head; }
@@ -1884,8 +1887,8 @@ let layerSeq = 0;
 // ---------- Visuales 2 · capas de efecto ----------
 // Cada capa de efecto tiene su preset, su entrada (cámara, vídeo corto, foto fija, Long Movie o cabeza 3D) y su propio motor.
 // La capa «activa» es la que edita el panel: sus ajustes viven en las variables de siempre (cur, curIdx y R).
-const IN_LABEL = { nada: 'Se dibuja solo', mc: 'Cámara de Multicámara', layer: 'Otra capa', remote: 'Cámaras de amigos', 'cam-back': 'Cámara trasera', 'cam-front': 'Cámara frontal', video: 'Vídeo corto', long: 'Long Movie', photo: 'Foto fija', head: 'Cabeza 3D' };
-let activeL = layers[0], mainInput = 'cam-back';
+const IN_LABEL = { nada: 'Se dibuja solo', mc: 'Cámara de Multicámara', layer: 'Otra capa', remote: 'Cámaras de amigos', 'cam-back': 'Cámara trasera', 'cam-front': 'Cámara frontal', video: 'Vídeo corto', long: 'Long Movie', photo: 'Foto fija', head: 'Cabeza 3D', palpito: 'Pálpito' };
+let activeL = layers[0], mainInput = escSrc || 'cam-back';
 const rPool = [];
 function mainCur() { const m = layers.find(L => L.kind === 'main'); return !m || activeL === m || !m.ctx.cur ? cur : m.ctx.cur; }
 function curOf(L) { return L === activeL ? cur : (L.ctx && L.ctx.cur) || cur; }
@@ -1943,6 +1946,7 @@ function drawFx(L, P, W, H, now, lmEl) {
   const view = P.view;
   if (i.type === 'layer') { const t = layerSrcTex(L, W, H); if (t) { Rl.uploadTex(t, W, H); Rl.updateDepth(P); c.has = true; } P.srcEl = null; P.mirror = false; if (!c.has && !SOLOS.has(view)) return Rl.clearLayer(W, H); }
   else if (i.type === 'long') { P.mirror = false; if (lmEl) { Rl.uploadVideo(lmEl, lmEl.videoWidth, lmEl.videoHeight); Rl.updateDepth(P); } else if (view !== 'long') return Rl.clearLayer(W, H); }
+  else if (esFuente(i.type)) { P.mirror = false; P.srcEl = null; if (fuentes().pon(Rl, i.type, now / 1000, P, W, H)) { P.srcEl = FU.el; Rl.updateDepth(P); c.has = true; } if (!c.has && !SOLOS.has(view)) return Rl.clearLayer(W, H); }
   else if (i.type !== 'head') { const el = inputEl(c);
     if (el) { const w = el.videoWidth || el.naturalWidth || el.width, h = el.videoHeight || el.naturalHeight || el.height, sh = el === video || i.type === 'remote' || i.type === 'mc';
       if (w && h && (c.fresh || sh || !('requestVideoFrameCallback' in el) && el.tagName === 'VIDEO' || i.type === 'photo' && c.n++ % 3 === 0)) { c.fresh = false; Rl.uploadVideo(el, w, h); Rl.updateDepth(P); c.has = true; } }
@@ -1994,7 +1998,7 @@ async function removeMain(M) {
   layers = layers.filter(x => x !== M); layers[layers.indexOf(F)] = M;   // en el sitio de la otra (con la máscara que tuviera)
   disposeFx(F); if (LT.sel === F || LT.sel === M) ltSelect(null);
   cur = fc; curIdx = fi; M.ctx.cur = cur; refreshUI();
-  if (inp.type === 'long' || inp.type === 'head') mainInput = inp.type; else if (inp.type !== mainInput || file) await applyInput(M, inp.type, file);
+  if (inp.type === 'long' || inp.type === 'head') mainInput = inp.type; else if (esFuente(inp.type)) { mainInput = inp.type; setEsc(inp.type); } else if (inp.type !== mainInput || file) await applyInput(M, inp.type, file);
   renderLayers(); dirty(); toast('Capa quitada: «' + layerTitle(M) + '» es ahora la principal');
 }
 function unremoveMain() { const M = layers.find(x => x.kind === 'main'); if (M && M.removed) { M.removed = false; M.visible = true; renderLayers(); } }
@@ -2400,11 +2404,11 @@ const asFile = (b, name) => b ? (b instanceof File ? b : new File([b], b.name ||
 function sceneSig() {
   try { const c = { ...mainCur() }; delete c.dirty;
     return JSON.stringify([c, layers.map(L => L.kind === 'fx' ? [L.kind, curOf(L).name, L.mode, L.opacity, L.visible, L.ctx.input.type, L.xf] : L.kind === 'video' ? [L.kind, L.file && L.file.size, L.file && L.file.name, L.mode, L.opacity, L.visible, L.fit, L.sound, L.xf] : L.kind === 'mask' ? [L.kind, L.nodes, L.closed, L.invert, L.width, L.feather, L.visible] : [L.kind, L.mode, L.opacity, L.visible, L.xf]),
-      srcKind, srcKind === 'camera' ? $('cams').value : srcFile && [srcFile.name, srcFile.size], lm.file && [lm.file.size, lm.seed, lm.order, lm.sync, lm.src], [headAct && headAct.id, headAct && headAct.rot, headAct && headAct.pelo, headSrc]]); } catch { return ''; }
+      srcKind, srcKind === 'camera' ? $('cams').value : srcFile && [srcFile.name, srcFile.size], lm.file && [lm.file.size, lm.seed, lm.order, lm.sync, lm.src], [headAct && headAct.id, headAct && headAct.rot, headAct && headAct.pelo, headSrc], escSrc]); } catch { return ''; }
 }
 function markSave() { const d = !!curProject && sceneSig() !== savedSig; for (const id of ['save2']) { $(id).classList.toggle('dirty', d); $(id).title = curProject ? 'Guardar «' + curProject.name + '»' + (d ? ' (cambios sin guardar)' : '') : 'Guardar como proyecto'; }
   $('prcur').textContent = curProject ? 'Proyecto abierto: «' + curProject.name + '»' + (d ? ' · cambios sin guardar' : ' · guardado') : 'Ningún proyecto abierto: el disquete guarda la escena actual como proyecto nuevo.'; }
-setInterval(markSave, 1500);
+setInterval(markSave, 1500); setInterval(() => FU?.barre(), 2000);
 // foto de la escena para la galería de proyectos
 function grabProjThumb() { if (!projThumbWant) return; const done = projThumbWant; projThumbWant = null;
   try { const c = document.createElement('canvas'); c.width = 320; c.height = 240; const x = c.getContext('2d'), a = canvas.width / canvas.height, sw = a > 4 / 3 ? canvas.height * 4 / 3 : canvas.width, sh = sw * 3 / 4;
@@ -2425,7 +2429,7 @@ async function captureState() {
     else if (L.kind === 'fx') { const fc = clone(curOf(L)); delete fc.dirty; st.layers.push({ kind: 'fx', mode: L.mode, opacity: L.opacity, visible: L.visible, xf: L.xf, cur: fc, input: { type: L.ctx.input.type, media: L.ctx.input.file ? await put(L.ctx.input.file) : null, src: L.ctx.input.type === 'layer' ? (L.ctx.input.src === 'below' ? 'below' : LS.findIndex(x => x.id === L.ctx.input.src)) : undefined } }); }
   }
   if (lm.file && lm.A) st.long = { media: await put(lm.file), thumbs: await put(await bitmapBlob(lm.A.thumbs), 'tira.webp'), A: { ...lm.A, thumbs: null }, seed: lm.seed, order: lm.order, sync: lm.sync, src: lm.src };
-  if (headAct) st.head = await headProy(put);
+  if (headAct) st.head = await headProy(put); if (escSrc) st.esc = escSrc;
   const parts = [st.source.kind === 'camera' ? (/front|frontal|user/i.test(st.source.label) ? 'cámara frontal' : 'cámara') : st.source.kind === 'file' ? (srcFile.type.startsWith('image/') ? 'foto' : 'vídeo') : null,
     (n => n ? n + (n === 1 ? ' capa' : ' capas') : null)(layers.filter(L => L.kind === 'video').length), layers.some(L => L.kind === 'mask') ? 'máscaras' : null, st.long ? 'Long Movie' : null, st.head ? 'Cara 3D' : null].filter(Boolean);
   return { st, ids: [...ids], summary: [cur.name, ...parts].join(' · ') };
@@ -2468,6 +2472,7 @@ async function openProject(id) {
     // 3) Cara 3D
     if (st.head) await headDeProy(st.head, k => media.get(k));
     else if (headSrc) setHeadSrc(false, true);
+    setEsc(esFuente(st.esc) ? st.esc : ''); if (escSrc) mainInput = escSrc;
     // 4) fuente: la misma cámara (o la frontal/trasera equivalente) o el archivo guardado
     const s = st.source || { kind: 'none' };
     if (s.kind === 'camera') { await listCams(); const sel = $('cams'), opts = [...sel.options];
@@ -2690,6 +2695,7 @@ function frame(now) {
     if (lm.exporting && (lm.player.wraps > 0 || !rec)) { lm.exporting = false; $('lmexp').classList.remove('on'); if (rec) $('rec').click(); }
     if (now - lm.tlT > 90 && document.querySelector('#p-long.on')) { lm.tlT = now; drawHead(); } }
   if (lmOn) { Pm.mirror = false; if (lmEl) { RA.uploadVideo(lmEl, lmEl.videoWidth, lmEl.videoHeight); RA.updateDepth(Pm); depthN++; } }
+  else if (escSrc) { Pm.mirror = false; if (fuentes().pon(RA, escSrc, tv, Pm, W, H)) { Pm.srcEl = FU.el || Pm.srcEl; RA.updateDepth(Pm); depthN++; newFrame = true; } }
   else if (headOn) { Pm.mirror = false; RA.head.renderSource(Pm, tv, W, H); RA.updateDepth(Pm); depthN++; newFrame = true; }
   else if (hasSource && !ligero()) {
     const el = image || video;
@@ -2913,6 +2919,7 @@ Object.assign(ICONS, {
   photo: ['############', '#..........#', '#.......##.#', '#.......##.#', '#...#......#', '#..###..#..#', '#.#####.##.#', '############'],
   head: ['....####....', '...######...', '..########..', '..##.##.##..', '..########..', '...######...', '....####....', '...######...', '.##########.', '############'],
   multi: ['############', '#....##....#', '#.##.##.##.#', '#.##.##.##.#', '#....##....#', '############', '#....##....#', '#.##.##.##.#', '#.##.##.##.#', '#....##....#', '############'],
+  palpito: ['....###.....', '.###...###..', '#...###...#.', '#..#...#..#.', '#.#..#..#.#.', '#..#...#..#.', '#...###...#.', '.###...###..', '....###.....'],
   remote: ['.##......##.', '#..#....#..#', '.#..#..#..#.', '..#......#..', '....####....', '....#..#....', '....#..#....', '....#..#....', '....#..#....', '....####....'],
 });
 const IN_INFO_ALL = [['cam-back', 'Cámara trasera', 'La pista y la gente'], ['cam-front', 'Cámara frontal', 'Tú, de cara al móvil'], ['remote', 'Cámaras de amigos', 'Sus móviles, por la wifi'], ['video', 'Vídeo corto', 'Del teléfono, en bucle'],
@@ -2944,7 +2951,7 @@ $('navback').onclick = () => {
   navGo(NV.L + 1);
 };
 document.querySelectorAll('.nvfwd').forEach(b => b.onclick = () => navGo(0));
-const mainEmpty = () => !hasSource && !headSrc && !layers.some(L => L.kind === 'fx' || L.kind === 'video');
+const mainEmpty = () => !hasSource && !headSrc && !escSrc && !layers.some(L => L.kind === 'fx' || L.kind === 'video');
 $('ixadd').onclick = () => { const M = layers.find(L => L.kind === 'main'); NV.target = mainEmpty() || (M && M.removed) ? M : 'new'; NV.input = null; NV.file = null; renderInputScreen(); navGo(2); };
 $('ixchg').onclick = () => { const L = activeL && (activeL.kind === 'main' || activeL.kind === 'fx') ? activeL : layers.find(x => x.kind === 'main'); NV.target = L; NV.input = inputOf(L); NV.file = null; renderPresetsScreen(); navGo(1); };
 function renderInputScreen() {
@@ -3220,13 +3227,13 @@ if (new URLSearchParams(location.search).has('test')) window.__pfx = { cfg: () =
 // ---------- ＋ arriba en el centro: entrada del preset en el que estás ----------
 // Foto fija, vídeo o cámara frontal, y se aplica a la capa que se está viendo y editando. Es el único sitio para adjuntar fotos
 // y vídeos.
-const SRC_OPTS = [['cam-back', 'Cámara trasera'], ['cam-front', 'Cámara frontal'], ['remote', 'Cámaras de amigos'], ['multi', 'Multicámara'], ['photo', 'Foto fija'], ['video', 'Vídeo'], ['long', 'Long Movie'], ['head', 'Cabeza 3D']];
+const SRC_OPTS = [['cam-back', 'Cámara trasera'], ['cam-front', 'Cámara frontal'], ['remote', 'Cámaras de amigos'], ['multi', 'Multicámara'], ['photo', 'Foto fija'], ['video', 'Vídeo'], ['long', 'Long Movie'], ['head', 'Cabeza 3D'], ['palpito', 'Pálpito']];
 function srcOpts(L) { return [...SRC_OPTS, ...(L && L.kind === 'fx' ? [['layer', 'Otra capa']] : [])]; }
 // pestaña Fuente de la hoja: las mismas entradas que el «+», para la capa que se edita
 function renderSrc2() { const box = $('p-src2'); if (!box) return; const L = srcTarget(), now = inputOf(L); if (HDLM.parentElement === box) HDLM.remove(); box.innerHTML = '';
   const t = document.createElement('p'); t.className = 'srct'; t.textContent = 'Entrada de «' + layerTitle(L) + '»'; const g = document.createElement('div'); g.className = 'srcg';
   for (const [k, n] of srcOpts(L)) { const b = document.createElement('button'); b.type = 'button'; b.className = k === now ? 'on' : ''; b.innerHTML = icoSVG(k) + '<span></span>'; b.querySelector('span').textContent = n; b.onclick = () => srcPick(k); g.appendChild(b); }
-  box.append(t, g); if (headSrc && cur.view !== 'head') box.appendChild(HDLM); try { markHdLM(); } catch {} }
+  box.append(t, g); if (headSrc && cur.view !== 'head') box.appendChild(HDLM); try { markHdLM(); } catch {} if (now === 'palpito') try { box.append(PPU.fuente()); } catch {} }
 function srcTarget() { return activeL && (activeL.kind === 'main' || activeL.kind === 'fx') ? activeL : layers.find(L => L.kind === 'main'); }
 function srcPick(type) {
   unremoveMain(); const L = srcTarget(), name = curOf(L).name.replace(/^[^·]+ · /, '');
@@ -3235,7 +3242,8 @@ function srcPick(type) {
   const wasLayer = L.kind === 'fx' && L.ctx.input.type === 'layer';
   const fin = () => { if (wasLayer) autoBlend(L); toast(IN_LABEL[type] + ' en «' + name + '»'); renderLayers(); try { renderSrc2(); } catch {} };
   // la capa principal deja el montaje o la cabeza 3D si se elige otra entrada
-  if (L.kind === 'main') { if (type !== 'long' && lm.src) { lm.src = false; try { markLong(); } catch {} } if (type !== 'head' && headSrc) setHeadSrc(false, true); }
+  if (L.kind === 'main') { if (type !== 'long' && lm.src) { lm.src = false; try { markLong(); } catch {} } if (type !== 'head' && headSrc) setHeadSrc(false, true); if (type !== escSrc && escSrc) setEsc(''); }
+  if (esFuente(type)) { if (L.kind === 'main') { mainInput = type; setEsc(type); hideStart(); } else setFxInput(L, type); fin(); return; }
   const done = async f => { await applyInput(L, type, f); fin(); };
   if (type === 'cam-back' || type === 'cam-front') return done(null);
   if (type === 'remote') { done(null).then(() => setTimeout(showRemotePanel, 200)); return; }
@@ -3251,7 +3259,7 @@ var bakeShot = null;   // quien quiera una foto de lo que se ve deja aquí una f
 // ---------- volver a la app al instante: gráficos, cámara, micrófono y la sesión ----------
 // 1) gráficos perdidos (Android los libera al minimizar): se rehace el motor con el mismo preset, capas y fuentes
 function rebuildGL() {
-  const old = RM, keep = ['skel', 'p3d', 'gameInput', 'lmPlayer', 'lmLoop', 'worldItems', 'redirect'];
+  FU?.cierra(); FU = null; const old = RM, keep = ['skel', 'p3d', 'gameInput', 'lmPlayer', 'lmLoop', 'worldItems', 'redirect'];
   const mk = o => { const r = new Renderer(gl, new DepthNet(gl, depthModel, depthW)); if (o) for (const k of keep) if (o[k] != null && (typeof o[k] === 'object' || k === 'lmLoop')) r[k] = o[k]; return r; };
   rPool.length = 0; RM = mk(old); net = RM.net;
   for (const L of layers) {
