@@ -30,7 +30,7 @@ const cambiaNombre = s => s.replace(/_(l|r)(b|t)?$/, (m, a, b) => '_' + (a === '
 
 export class Marioneta {
   constructor() { this.det = new Detector(); this.det.poseModel = 'pose_landmarker_full.task'; this.eu = new Euro(99, 1.0, 0.9); this.euM = [new Euro(63, 1.2, 0.8), new Euro(63, 1.2, 0.8)]; this.euC = new Euro(6, 1.1, 0.7);
-    this.W = null; this.vis = new Float32Array(33); this.manos = [null, null]; this.manT = [0, 0]; this.cara = null; this.caraT = 0; this.gestos = {}; this.hay = 0; this.visto = -9; this.nivN = 0; this.srcT = -1; this.turno = 0; this.tw = {}; this.lengua = 0; this.boca = 0; this.estado = ''; }
+    this.W = null; this.vis = new Float32Array(33); this.manos = [null, null]; this.manT = [0, 0]; this.cara = null; this.caraT = 0; this.gestos = {}; this.hay = 0; this.visto = -9; this.nivN = 0; this.hEst = 'off'; this.hErr = 0; this.srcT = -1; this.turno = 0; this.tw = {}; this.lengua = 0; this.boca = 0; this.estado = ''; }
   // a qué modelo y cuerpo: direcciones en reposo de cada hueso (cambian con la identidad)
   prepara(C) { const M = C.M, J = j => [C.J[j * 3], C.J[j * 3 + 1], C.J[j * 3 + 2]], ix = M.ix; this.C = C; this.M = M; this.ix = ix; this.ver = C.ver;
     this.K = [M.izq, M.arriba, M.frente]; this.R0 = [M.izq, M.arriba, M.frente];
@@ -48,23 +48,43 @@ export class Marioneta {
   // de las coordenadas de la cámara (x derecha, y abajo, z lejos) a los ejes del cuerpo
   aM(x, y, z, mir) { const K = this.K, X = mir ? -x : x, Y = -y, Z = -z; return [K[0][0] * X + K[1][0] * Y + K[2][0] * Z, K[0][1] * X + K[1][1] * Y + K[2][1] * Z, K[0][2] * X + K[1][2] * Y + K[2][2] * Z]; }
   // ---- detección (cuando llega un fotograma nuevo)
-  detecta(src, now) { const D = this.det;
+  // ---- detección en otro hilo (marioneta-worker.js): el dibujo no espera. Si no arranca, la de siempre (detecta)
+  hilo(src, now, op) { const cfg = { modelo: op.modelo, manos: op.manos, cara: op.cara }, k = JSON.stringify(cfg);
+    if (this.hEst === 'off') { try { const w = this.w = new Worker(new URL('./marioneta-worker.js', import.meta.url), { type: 'module' }); w.onmessage = e => this.oye(e.data); w.onerror = e => { console.warn('Cuerpo 3D, detector aparte', e.message || e); this.hiloMal(); }; this.hEst = 'carga'; this.hT = now; this.hK = k; w.postMessage({ tipo: 'arranca', ...cfg }); } catch (e) { this.hiloMal(); } return; }
+    if (this.hEst === 'carga') { if (now - this.hT > 45000) this.hiloMal(); return; }
+    if (this.hEst !== 'listo') return;
+    if (k !== this.hK) { this.hK = k; this.hEst = 'carga'; this.hT = now; this.w.postMessage({ tipo: 'arranca', ...cfg }); return; }
+    if (this.ocupado && now - this.ocT < 1500) return;
+    const vid = typeof src.currentTime === 'number', vt = vid ? src.currentTime : now; if (vid && vt === this.srcT && now - this.at < 250) return; if (now - (this.at || 0) < 1000 / (op.ritmo || 30) - 4) return;
+    this.srcT = vt; this.at = now; this.vw = src.videoWidth || src.naturalWidth || src.width; this.vh = src.videoHeight || src.naturalHeight || src.height; this.ocupado = true; this.ocT = now;
+    createImageBitmap(src).then(bm => this.w.postMessage({ tipo: 'mira', bm, ts: now, manos: op.manos, cara: op.cara }, [bm])).catch(() => { this.ocupado = false; }); }
+  oye(d) { const now = performance.now();
+    if (d.tipo === 'listo') { this.hEst = 'listo'; this.hDlg = d.dlg; this.hMod = d.modelo; return; }
+    if (d.tipo === 'error') { console.warn('Cuerpo 3D, detector aparte:', d.msg); this.ocupado = false; if (this.hEst === 'carga' || ++this.hErr > 6) this.hiloMal(); return; }
+    if (d.tipo !== 'visto') return; this.ocupado = false; this.coste = (this.coste || 0) * 0.8 + d.ms * 0.2;
+    if (d.wl && d.il) { this.wl = d.wl; this.il = d.il; this.pT = now; this.nuevo = true; }
+    if (d.hR) { this.hR = d.hR; this.hT = now; }
+    if (d.cara) { this.cara = d.cara; this.caraT = now; if (d.gestos) this.gestos = d.gestos; } }
+  hiloMal() { try { this.w?.terminate(); } catch {} this.w = null; this.hEst = 'mal'; this.ocupado = false; }
+  cierra() { try { this.w?.postMessage({ tipo: 'cierra' }); } catch {} this.w = null; this.hEst = 'off'; const D = this.det; try { D.restart(); } catch {} }
+  detecta(src, now, op = {}) { const D = this.det, quiere = op.modelo || 'pose_landmarker_full.task';
+    if (D.poseModel !== quiere && D.state !== 'loading' && !(quiere === 'pose_landmarker_full.task' && D.bajado)) { D.poseModel = quiere; D.restart(); }
     if (D.state === 'off') { D.init(1, false); return; }
-    if (D.state === 'error') { if (D.poseModel !== 'pose_landmarker_lite.task') { D.poseModel = 'pose_landmarker_lite.task'; D.state = 'off'; } else if ((D.tries || 0) < 4 && now - D.errAt > 4000) D.init(1, false); return; }
-    if (D.state !== 'ready') return; if (!D.faceState) D.initFace(1);
-    const vid = typeof src.currentTime === 'number', vt = vid ? src.currentTime : now; if (vid && vt === this.srcT && now - this.at < 250) return; this.srcT = vt; this.at = now;
+    if (D.state === 'error') { if (D.poseModel !== 'pose_landmarker_lite.task') { D.poseModel = 'pose_landmarker_lite.task'; D.bajado = true; D.state = 'off'; } else if ((D.tries || 0) < 4 && now - D.errAt > 4000) D.init(1, false); return; }
+    if (D.state !== 'ready') return; if (op.cara !== false && !D.faceState) D.initFace(1);
+    const vid = typeof src.currentTime === 'number', vt = vid ? src.currentTime : now; if (vid && vt === this.srcT && now - this.at < 250) return; if (now - (this.at || 0) < 1000 / (op.ritmo || 30) - 4) return; this.srcT = vt; this.at = now;
     const t0 = performance.now(), r = D.detectPose(src); this.vw = src.videoWidth || src.naturalWidth || src.width; this.vh = src.videoHeight || src.naturalHeight || src.height;
     const wl = r && r.worldLandmarks && r.worldLandmarks[0], il = r && r.landmarks && r.landmarks[0];
     if (wl && il) { this.wl = wl; this.il = il; this.pT = now; this.nuevo = true; }
     // manos y cara: si sobra tiempo, en el mismo fotograma; si no, por turnos
     const caro = (this.coste || 0) > 22; this.turno ^= 1;
-    if (D.hands && (!caro || this.turno)) { const h = D.detectHands(src); if (h && h.landmarks) { this.hR = h; this.hT = now; } }
-    if (D.face && (!caro || !this.turno)) { const f = D.detectFace(src); const L = f && f.faceLandmarks && f.faceLandmarks[0]; if (L) { this.cara = L; this.caraT = now; const bs = f.faceBlendshapes && f.faceBlendshapes[0]; if (bs) { const g = {}; for (const c of bs.categories) g[c.categoryName] = c.score; this.gestos = g; } } }
+    if (op.manos !== false && D.hands && (!caro || this.turno)) { const h = D.detectHands(src); if (h && h.landmarks) { this.hR = h; this.hT = now; } }
+    if (op.cara !== false && D.face && (!caro || !this.turno)) { const f = D.detectFace(src); const L = f && f.faceLandmarks && f.faceLandmarks[0]; if (L) { this.cara = L; this.caraT = now; const bs = f.faceBlendshapes && f.faceBlendshapes[0]; if (bs) { const g = {}; for (const c of bs.categories) g[c.categoryName] = c.score; this.gestos = g; } } }
     this.coste = (this.coste || 0) * 0.8 + (performance.now() - t0) * 0.2; }
   // ---- un paso: devuelve los giros listos (this.q), la traslación y los gestos
   paso(P, t, dt, src, op = {}) { const C = this.C, M = this.M, ix = this.ix, now = performance.now(); if (!C) return; if (this.ver !== C.ver) this.prepara(C);
-    const mir = !!op.espejo, sm = op.suave ?? 0.5;
-    if (src && op.camara !== false) this.detecta(src, now);
+    const mir = !!op.espejo, sm = op.suave ?? 0.5; this.sinManos = op.manos === false; this.sinCara = op.cara === false;
+    if (src && op.camara !== false) { if (op.hilo !== false && this.hEst !== 'mal' && typeof Worker !== 'undefined' && typeof createImageBitmap === 'function') this.hilo(src, now, op); else this.detecta(src, now, op); }
     const fresco = this.wl && now - this.pT < 700, qt = this.qt;
     this.hay += ((fresco ? 1 : 0) - this.hay) * Math.min(1, dt * (fresco ? 4 : 1.2));
     if (fresco && this.nuevo) { this.nuevo = false; const raw = new Float32Array(99), vis = this.vis;
@@ -94,7 +114,7 @@ export class Marioneta {
     qt[0] = Gh; qt[ix.spine_1] = r3; qt[ix.spine_2] = r3; qt[ix.spine_3] = r3; const G3 = qMul(Gh, rel);
     // cabeza: de la cara si está fresca; si no, de orejas y nariz
     let Ghd = null; const now = performance.now();
-    if (this.cara && now - this.caraT < 500) { const L = this.cara, vw = this.vw || 640, vh = this.vh || 480, P = i => [L[i].x * vw, -L[i].y * vh, -L[i].z * vw];
+    if (!this.sinCara && this.cara && now - this.caraT < 500) { const L = this.cara, vw = this.vw || 640, vh = this.vh || 480, P = i => [L[i].x * vw, -L[i].y * vh, -L[i].z * vw];
       const raw = [...sub(media(L_SIDE, P), media(R_SIDE, P)), ...sub(media(TOP, P), media(BOT, P))], f = this.euC.f(raw, 1 / 30, sm), F = marco([f[0], f[1], f[2]], [f[3], f[4], f[5]]);
       let Rc = desde(F, CANF); if (mir) Rc = [Rc[0], -Rc[1], -Rc[2], Rc[3]];   // reflejo: F·R·F con F = diag(−1, 1, 1)
       const K = this.K; Ghd = qMul(qMul(desde(K, [[1, 0, 0], [0, 1, 0], [0, 0, 1]]), Rc), qInv(desde(K, [[1, 0, 0], [0, 1, 0], [0, 0, 1]]))); }
@@ -124,7 +144,7 @@ export class Marioneta {
       const Gl = qMul(qEje(d, th), Gs), Gk = qMul(qDe(qRot(Gl, R.sh), e), Gl), Gf = qMul(qDe(qRot(Gk, R.ft), f), Gk);
       qt[ix[s + '_leg']] = canon(qMul(qInv(Gp), Gl)); qt[ix[s + '_knee']] = canon(qMul(qInv(Gl), Gk)); qt[ix[s + '_foot']] = tope(canon(qMul(qInv(Gk), Gf)), 1.0); qt[ix[s + '_toe_base']] = ID.slice(); } }
   // la mano de MediaPipe más cercana a esta muñeca (en la imagen), en ejes del cuerpo
-  mano(s, mir, wr) { const h = this.hR, now = performance.now(); if (!h || !h.landmarks || now - this.hT > 400 || !this.il) return null; const wi = this.il[mir ? CAMBIA[wr] : wr];
+  mano(s, mir, wr) { const h = this.hR, now = performance.now(); if (this.sinManos || !h || !h.landmarks || now - this.hT > 400 || !this.il) return null; const wi = this.il[mir ? CAMBIA[wr] : wr];
     let b = -1, bd = 0.12; h.landmarks.forEach((L, i) => { const d = Math.hypot(L[0].x - wi.x, L[0].y - wi.y); if (d < bd) { bd = d; b = i; } }); if (b < 0 || !h.worldLandmarks || !h.worldLandmarks[b]) return null;
     const wlm = h.worldLandmarks[b], raw = new Float32Array(63); for (let i = 0; i < 21; i++) { const m = this.aM(wlm[i].x, wlm[i].y, wlm[i].z, mir); raw[i * 3] = m[0]; raw[i * 3 + 1] = m[1]; raw[i * 3 + 2] = m[2]; }
     const f = this.euM[s === 'left' ? 0 : 1].f(raw, 1 / 30, 0.45); return Array.from({ length: 21 }, (_, i) => [f[i * 3], f[i * 3 + 1], f[i * 3 + 2]]); }
@@ -139,7 +159,7 @@ export class Marioneta {
     for (const s of ['left', 'right']) { const sg = s === 'left' ? -1 : 1; qt[ix[s + '_arm']] = qMul(qEje(fr, sg * (0.6 + 0.05 * Math.sin(t * 1.4 + sg))), qEje(iz, 0.08)); qt[ix[s + '_elbow']] = qEje(nor(cr(this.r[s].fo, fr)), 0.3 + 0.1 * e * Math.max(0, Math.sin(ph * Math.PI + sg)));
       for (const j of ['_leg', '_knee', '_foot', '_toe_base']) qt[ix[s + j]] = ID.slice(); qt[ix[s + '_knee']] = qEje(nor(cr(this.r[s].sh, esc(fr, -1))), 0.04 + 0.06 * e * (0.5 + 0.5 * Math.sin(ph * Math.PI * 2))); } }
   // gestos: los 52 de MediaPipe → los 68 OpenXR; la lengua sale si abres mucho la boca un momento
-  cara3(mir, dt, op) { const M = this.M, w = this.gw ||= new Float32Array(M.ex.length), g = this.gestos, fresco = this.cara && performance.now() - this.caraT < 600 && this.hay > 0.3;
+  cara3(mir, dt, op) { const M = this.M, w = this.gw ||= new Float32Array(M.ex.length), g = this.gestos, fresco = !this.sinCara && this.cara && performance.now() - this.caraT < 600 && this.hay > 0.3;
     const T = this.gT ||= new Float32Array(M.ex.length); T.fill(0); const pon = (n, a) => { if (!mir) n = cambiaNombre(n); const i = M.ixEx[n]; if (i !== undefined) T[i] = Math.max(T[i], a); };
     if (fresco) { for (const n in g) { if (/^eyeLook/.test(n)) continue; const a = g[n], m = n.match(/^(.*)(Left|Right)$/); if (COPIA1[n]) for (const e of COPIA1[n]) pon(e, a); else if (m && COPIA[m[1]]) for (const e of COPIA[m[1]]) pon(e + (m[2] === 'Left' ? '_r' : '_l'), a * (m[1] === 'eyeBlink' ? 1.15 : 1)); }
       const jaw = g.jawOpen || 0; this.boca = jaw > 0.5 ? this.boca + dt : 0; this.lengua += ((op.lengua && this.boca > 0.3 ? 1 : 0) - this.lengua) * Math.min(1, dt * (this.boca > 0.3 ? 6 : 3)); }

@@ -158,7 +158,10 @@ El usuario pidió integrar diez métodos (23-dic-2026). Se aplican solos: no hac
   despliegue enseña las juntas y los dedos. Para probar aquí: `sintetico.py` hace un cuerpo de prueba con el mismo esquema (tubos + nuestra cabeza) en `v2/lib/body/` (ignorado por git: no lo subas nunca). La cabeza del cuerpo es la
   malla de GNM Head: los 68 gestos OpenXR salen de `lib/head/gnm.bin.gz` y la cara se copia con `COPIA`/`COPIA1` de `cabeza.js`. Giros locales en ejes del mundo (como Google), cuaterniones con w ≥ 0; la torsión la reparte el
   aparejo de 88 juntas. Marioneta: cada hueso apunta como en la persona; la torsión de brazo y muslo hace que codo y rodilla doblen por su bisagra; el «nivel» quita la inclinación de la cámara; con `P.mirror` hace de espejo;
-  sin nadie, `reposo()`. Detector: `skel.js` con `poseModel` (el «full», que pone el despliegue en `lib/mpt/`; si no llega, el «lite»).
+  sin nadie, `reposo()`. Detector: **en otro hilo** (`v2/marioneta-worker.js`, MediaPipe en un Worker de módulo; su cargador se ejecuta con `self.import` = eval global) y, si no arranca, `skel.js` en el hilo
+  de la imagen; modelo «full» (lo pone el despliegue en `lib/mpt/`) o «lite». Grupo **Fluidez** (`cuHilo`, `cuManos`, `cuCara`, `cuModelo`, `cuRitmo`, `cuMalla` = vértices juntados por celda + junta + material, `cuRes`,
+  `cuAA`); el panel dice cuánto tarda cada parte (`CuerpoFX.info`). **También es fuente** (`cuerpo` en `fuentes.js`, clase `DeCuerpo`: abre su propia cámara, da imagen y distancia; opciones en `cuerpo-ui.js`,
+  `vf2.cuerpoFu`, en los proyectos `st.cuerpo`). El preset sigue igual.
 - **Multicámara** (`v2/multicam.js`, `v2/multicam-ui.js`, vista `mc`, mandos `MC_PARAMS`, prefijo `mc`): hasta cuatro cámaras (amigos por QR, las del móvil o vídeos). `MC` (clase `MultiCam`) guarda
   los huecos y decide los cortes (`tick`: fija, al azar o Dope!, con el oído de `director.js` aunque Dope! esté apagado); `MultiCamFX` dibuja (una pasada; tres mientras dura el paso de una cámara a
   otra). El preset de cada cámara es una capa `fx` escondida con `mcP` (id de la escena), `mcS` (hueco) y entrada `mc`: al recorrer `layers`, cuéntala o sáltala a propósito. Solo se dibujan las

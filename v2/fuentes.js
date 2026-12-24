@@ -1,9 +1,12 @@
 // VISUALES 2 · FUENTES CON SU PROPIA PROFUNDIDAD: escenas que sirven de entrada a cualquier efecto, como la cámara o un vídeo, pero que ya saben a qué distancia está cada punto (el resto la adivina una red).
 //  · gente: personas en 3D que bailan al compás (gente.js, opciones en gente-ui.js).
+//  · cuerpo: Cuerpo 3D (cuerpofx.js), el cuerpo GNM movido por la persona de su propia cámara; la distancia sale del propio cuerpo. Opciones en cuerpo-ui.js.
 //  · palpito: el vídeo procesado por Pálpito. La imagen sale del MP4 y la profundidad, de su archivo pequeño (hondo): un mapa de 256 px por fotograma, así que nunca se desacompasan.
 // Una fuente nueva = una clase con pinta(t, P, W, H) → { t: textura de la imagen (fila 0 abajo), w, h, d: textura con la distancia (224×224, fila 0 arriba) o null, el: vídeo o null } y su línea en CLASES.
 import { Palpito } from './palpito.js';
 import { Gente } from './gente.js';
+import { CuerpoFX } from './cuerpofx.js';
+import { CU_PARAMS } from './presets.js';
 // de cercanía (1 = lo más cerca) a distancia en metros, que es lo que esperan los efectos
 const FS_LEJOS = `#version 300 es
 precision highp float; uniform sampler2D T; uniform vec2 res; out vec4 o; void main(){ o = vec4(1. / (texture(T, gl_FragCoord.xy / res).r * .9 + .1), 0., 0., 1.); }`;
@@ -18,7 +21,27 @@ class DePalpito { constructor(gl) { this.gl = gl; this.p = new Palpito(gl, null)
   cierra() { this.p.ci?.cierra(); this.p.otra?.cierra(); this.p.ci = this.p.otra = null; } }
 DePalpito.color = 0;
 
-const CLASES = { palpito: DePalpito, gente: Gente };
+// CUERPO 3D como fuente: abre su propia cámara para copiar a la persona (si no hay, respira y se balancea con la música) y entrega la imagen y la distancia
+const CU_DEF = Object.fromEntries(CU_PARAMS.map(q => [q.k, q.d]));
+class DeCuerpo { constructor(gl) { this.gl = gl; this.fx = new CuerpoFX(gl, null); }
+  static op = { camara: 0 };
+  cam() { const O = DeCuerpo.op, quiere = O.camara === 1 ? 'environment' : O.camara === 2 ? '' : 'user';
+    if (this.facing !== undefined && this.facing !== quiere) this.suelta();
+    if (!quiere || this.st || this.pide || (this.err && performance.now() - this.err < 8000) || !navigator.mediaDevices?.getUserMedia) return;
+    this.pide = navigator.mediaDevices.getUserMedia({ video: { facingMode: quiere, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false }).then(st => { this.st = st; const v = this.v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.srcObject = st; v.play().catch(() => {}); this.facing = quiere; })
+      .catch(e => { this.err = performance.now(); this.facing = quiere; console.warn('Cuerpo 3D, cámara', e); }).finally(() => { this.pide = null; }); }
+  suelta() { this.st?.getTracks().forEach(k => k.stop()); this.st = null; if (this.v) { this.v.srcObject = null; this.v = null; } this.facing = undefined; }
+  dest(k, w, h, f, prof) { const gl = this.gl; let x = this[k]; if (x && x.w === w && x.h === h) return x; if (x) { gl.deleteTexture(x.t); gl.deleteFramebuffer(x.fb); if (x.rb) gl.deleteRenderbuffer(x.rb); }
+    x = { w, h, t: gl.createTexture(), fb: gl.createFramebuffer() }; gl.bindTexture(gl.TEXTURE_2D, x.t); gl.texStorage2D(gl.TEXTURE_2D, 1, f, w, h); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, x.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, x.t, 0); if (prof) { x.rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, x.rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, x.rb); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); return this[k] = x; }
+  pinta(t, P, W, H) { const gl = this.gl; this.cam(); const as = Math.max(0.4, Math.min(2.5, W / Math.max(1, H))), h = Math.min(720, Math.max(240, Math.round(H))) & ~1, w = Math.round(h * as) & ~1, I = this.dest('I', w, h, gl.RGBA8);
+    const v = this.v, Q = { ...CU_DEF, ...DeCuerpo.op, lv: P.lv, srcEl: v && v.readyState >= 2 ? v : null, mirror: this.facing === 'user', gYaw: 0, gPit: 0, view: 'cuer' };
+    this.fx.draw(Q, w, h, t, I); if (!this.fx.listo) return null; const D = this.dest('D', 224, 224, gl.RGBA16F, true); return { t: I.t, w, h, d: this.fx.distancia(D) ? D.t : null, el: null }; }
+  get estado() { return this.fx.estado || this.fx.info || ''; }
+  cierra() { this.suelta(); this.fx.cierra(); } }
+export { DeCuerpo };
+const CLASES = { palpito: DePalpito, gente: Gente, cuerpo: DeCuerpo };
 export const esFuente = k => !!CLASES[k];
 export class Fuentes { constructor(gl) { this.gl = gl; this.f = {}; this.hecho = {}; }
   static color(k) { DePalpito.color = k; }

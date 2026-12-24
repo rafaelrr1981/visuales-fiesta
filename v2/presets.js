@@ -1604,7 +1604,7 @@ export const MC_PARAMS = [
   { g: MCG.i, k: 'mcEco', l: 'Estela', min: 0, max: 1, d: 0 },
 ];
 // CUERPO 3D (cuerpofx.js + marioneta.js): el cuerpo GNM de Google movido por la persona de la cámara; la música mueve la luz
-const CUG = { e: 'Escena', m: 'Marioneta', l: 'Luz y música', c: 'Cámara' };
+const CUG = { e: 'Escena', m: 'Marioneta', l: 'Luz y música', c: 'Cámara', f: 'Fluidez' };
 export const CU_PARAMS = [
   { g: CUG.e, k: 'cuEstilo', l: 'Estilo', min: 0, max: 3, d: 0, step: 1, opts: ['Arcilla', 'Malla', 'Rayos', 'Puntos'] },
   { g: CUG.e, k: 'cuPal', l: 'Colores', min: 0, max: 4, d: 0, step: 1, opts: ['Arcilla', 'Neón', 'Oro', 'Hielo', 'Brasa'] },
@@ -1626,6 +1626,15 @@ export const CU_PARAMS = [
   { g: CUG.l, k: 'cuHalo', l: 'Halo', min: 0, max: 2, d: 0.6 },
   { g: CUG.l, k: 'cuExp', l: 'Exposición', min: 0.4, max: 2, d: 1 },
   { g: CUG.c, k: 'cuCam', l: 'Movimiento de la cámara', min: 0, max: 2, d: 1 },
+  // fluidez: lo que más pesa es la detección (tres redes por fotograma); luego la resolución, los bordes suaves y la malla
+  { g: CUG.f, k: 'cuHilo', l: 'Detector aparte', min: 0, max: 1, d: 0, step: 1, opts: ['Sí', 'No'] },
+  { g: CUG.f, k: 'cuManos', l: 'Seguir las manos', min: 0, max: 1, d: 0, step: 1, opts: ['Sí', 'No'] },
+  { g: CUG.f, k: 'cuCara', l: 'Seguir la cara', min: 0, max: 1, d: 0, step: 1, opts: ['Sí', 'No'] },
+  { g: CUG.f, k: 'cuModelo', l: 'Detector del cuerpo', min: 0, max: 1, d: 0, step: 1, opts: ['Fino', 'Rápido'] },
+  { g: CUG.f, k: 'cuRitmo', l: 'Detecciones por segundo', min: 5, max: 30, d: 30, step: 5 },
+  { g: CUG.f, k: 'cuMalla', l: 'Detalle de la malla', min: 0, max: 2, d: 0, step: 1, opts: ['Alto', 'Medio', 'Bajo'] },
+  { g: CUG.f, k: 'cuRes', l: 'Resolución', min: 0, max: 2, d: 0, step: 1, opts: ['100%', '75%', '50%'] },
+  { g: CUG.f, k: 'cuAA', l: 'Bordes suaves', min: 0, max: 2, d: 0, step: 1, opts: ['4×', '2×', 'No'] },
 ];
 // APARICIONES (apariciones.js): nube de puntos de la persona (o de una figura inventada) con la luz mandada por el golpe
 const APG = { e: 'Escena', p: 'Puntos', k: 'El golpe', c: 'Cámara', l: 'Luz y color' };
