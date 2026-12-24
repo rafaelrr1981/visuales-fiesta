@@ -21,6 +21,7 @@ const abs = p => new URL(p, location.href).href;
 // si los archivos de la app no llegan (red mala, caché estropeada), los mismos desde sus sitios oficiales
 const MPT_CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/';
 const MODEL_CDN = { 'pose_landmarker_lite.task': 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task',
+  'pose_landmarker_full.task': 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task',
   'hand_landmarker.task': 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task',
   'face_landmarker.task': 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task' };
 // descarga entera con progreso (así el tiempo límite de la tarjeta gráfica no cuenta la descarga) y con sitio de reserva
@@ -82,7 +83,7 @@ export class Detector {
       if (!cdn) { try { V = this.Vl || (this.Vl = await import(abs(MPT + 'vision_bundle.mjs'))); base = abs(MPT); } catch (e) { console.warn('Esqueletos: uso MediaPipe de su web', e); } }
       if (!V) { V = this.Vc || (this.Vc = await import(MPT_CDN + 'vision_bundle.mjs')); base = MPT_CDN; }
       this.V = V; this.base = base;
-      const want = (this.onlyFace ? [['wasm/vision_wasm_internal.wasm', 15], ['face_landmarker.task', 4], ...(this.faceHands ? [['hand_landmarker.task', 8]] : [])] : [['wasm/vision_wasm_internal.wasm', 15], ['pose_landmarker_lite.task', 6], ['hand_landmarker.task', 8]].filter(w => !this.onlyHands || !w[0].startsWith('pose'))), tot = want.reduce((a, w) => a + w[1], 0), got = {};
+      const want = (this.onlyFace ? [['wasm/vision_wasm_internal.wasm', 15], ['face_landmarker.task', 4], ...(this.faceHands ? [['hand_landmarker.task', 8]] : [])] : [['wasm/vision_wasm_internal.wasm', 15], [this.poseModel || 'pose_landmarker_lite.task', 6], ['hand_landmarker.task', 8]].filter(w => !this.onlyHands || !w[0].startsWith('pose'))), tot = want.reduce((a, w) => a + w[1], 0), got = {};
       const bytes = this.bytes || (this.bytes = {});
       await Promise.all(want.map(async ([name, wt]) => { if (bytes[name]) { got[name] = wt; return; }
         const off = name.endsWith('.wasm') ? MPT_CDN + name : MODEL_CDN[name], urls = cdn ? [off, abs(MPT + name)] : [abs(MPT + name), off];
@@ -106,8 +107,8 @@ export class Detector {
         this.face = face; this.faceState = 'ready'; this.hands = hands; this.pose = null; this.dlg = dlg; this.np = maxP; this.fails = 0; this.readyAt = performance.now(); this.state = 'ready'; this.tries = 0; this.err = null; return; }
       // solo manos (preset «Manos»): sin el modelo de cuerpo, así va más rápido
       let pose = null; if (this.onlyHands) { try { const h = await mkT(V.HandLandmarker, 'hand_landmarker.task', ho, dlg); if (gen !== this.gen) { h.close(); return; } this.hands = h; } catch (e) { const other = dlg === 'CPU' ? 'GPU' : 'CPU'; this.hands = await mkT(V.HandLandmarker, 'hand_landmarker.task', ho, other); dlg = other; lsSet(DLG_KEY, dlg); } this.pose = null; this.dlg = dlg; this.np = maxP; this.fails = 0; this.readyAt = performance.now(); this.state = 'ready'; this.tries = 0; this.err = null; return; }
-      try { pose = await mkT(V.PoseLandmarker, 'pose_landmarker_lite.task', po, dlg); }
-      catch (e) { const other = dlg === 'CPU' ? 'GPU' : 'CPU'; console.warn('Esqueletos: no arranca con', dlg, '→', other, e); this.firstErr = e; pose = await mkT(V.PoseLandmarker, 'pose_landmarker_lite.task', po, other); dlg = other; lsSet(DLG_KEY, dlg); }
+      const pm = this.poseModel || 'pose_landmarker_lite.task'; try { pose = await mkT(V.PoseLandmarker, pm, po, dlg); }
+      catch (e) { const other = dlg === 'CPU' ? 'GPU' : 'CPU'; console.warn('Esqueletos: no arranca con', dlg, '→', other, e); this.firstErr = e; pose = await mkT(V.PoseLandmarker, pm, po, other); dlg = other; lsSet(DLG_KEY, dlg); }
       let hands = null; try { hands = await mkT(V.HandLandmarker, 'hand_landmarker.task', ho, dlg); } catch (e) { console.warn('Esqueletos: manos no disponibles', e); }
       if (gen !== this.gen) { try { pose.close(); hands && hands.close(); } catch {} return; }   // otro arranque más nuevo ganó
       this.pose = pose; this.hands = hands; this.dlg = dlg; this.np = maxP; this.masks = masks; this.fails = 0; this.readyAt = performance.now(); this.state = 'ready'; this.tries = 0; this.err = null;

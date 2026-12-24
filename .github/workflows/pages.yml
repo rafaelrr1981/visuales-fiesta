@@ -67,6 +67,10 @@ jobs:
           if curl -fsSL --retry 3 -o seg.tflite https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite && [ "$(stat -c%s seg.tflite)" -gt 1000000 ]; then
             for d in "$GITHUB_WORKSPACE/_site/lib/mpt" "$GITHUB_WORKSPACE/_site/v2/lib/mpt"; do cp seg.tflite "$d/selfie_multiclass_256x256.tflite"; done
           fi
+          # Cuerpo 3D: el modelo de cuerpo «full» (Google, Apache 2.0), más fino en 3D que el «lite»; si no llega, la app usa el «lite»
+          if curl -fsSL --retry 3 -o pf.task https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task && [ "$(stat -c%s pf.task)" -gt 4000000 ]; then
+            for d in "$GITHUB_WORKSPACE/_site/lib/mpt" "$GITHUB_WORKSPACE/_site/v2/lib/mpt"; do cp pf.task "$d/pose_landmarker_full.task"; done
+          fi
           cd "$GITHUB_WORKSPACE"
           touch _site/.nojekyll
           # GitHub Pages admite 1 GB por web: avisa con margen
@@ -81,6 +85,22 @@ jobs:
           python "$GITHUB_WORKSPACE/v2/tools/palpito/vda/exporta.py" vda.onnx da2.onnx "$GITHUB_WORKSPACE/_site/video/lib/vda"
           cp "$GITHUB_WORKSPACE/v2/tools/palpito/vda/LICENCIA.txt" "$GITHUB_WORKSPACE/_site/video/lib/vda/"
           echo "Con la IA de Pálpito, la web ocupa $(du -sm "$GITHUB_WORKSPACE/_site" | cut -f1) MB de 1000"
+      - name: Cuerpo 3D, el GNM Body de Google
+        run: |
+          # GNM Body v4 (Google, Apache 2.0) de su repositorio oficial de Hugging Face. construye.py lo reduce para el móvil (no va en git: se puede
+          # volver a crear) y compara.mjs mide nuestras cuentas (v2/cuerpo.js) contra las de Google (gnm/shape de google/gnm) con el modelo de verdad.
+          # Si algo falla, la app se publica igual, sin el cuerpo (el preset lo dice).
+          set +e; ok=1; pip install -q etils jaxtyping scipy
+          mkdir -p /tmp/gnmb && cd /tmp/gnmb
+          curl -fsSL --retry 5 -o gnm_body.npz https://huggingface.co/google/gnm-v4/resolve/main/gnm_body.npz || ok=0
+          if [ $ok = 1 ]; then echo '262c7a3ff1a3b28926b3b251324a58c465eace7a8d1950c9da28f41db3556353  gnm_body.npz' | sha256sum -c - || echo "::warning::GNM Body ha cambiado en Hugging Face (otra huella): se convierte igual y lo comprueba compara.mjs"; ls -la gnm_body.npz; fi
+          if [ $ok = 1 ]; then git clone -q --depth 1 https://github.com/google/gnm repo || ok=0; fi
+          if [ $ok = 1 ]; then T="$GITHUB_WORKSPACE/v2/tools/cuerpo"
+            python "$T/construye.py" gnm_body.npz "$GITHUB_WORKSPACE/v2/lib/head/gnm.bin.gz" cuerpo.bin.gz informe.json && python "$T/referencia.py" gnm_body.npz repo informe.json ref.json && node "$T/compara.mjs" cuerpo.bin.gz ref.json || ok=0; fi
+          if [ $ok = 1 ]; then for d in _site/lib/body _site/v2/lib/body; do mkdir -p "$GITHUB_WORKSPACE/$d" && cp cuerpo.bin.gz "$GITHUB_WORKSPACE/$d/"; done; else echo "::warning::Cuerpo 3D: no se ha podido preparar el GNM Body"; fi
+          # sus miniaturas (índice y fichas de opciones), dibujadas con el modelo de verdad; si fallan, la app enseña el nombre en su lugar
+          if [ $ok = 1 ]; then python "$T/miniaturas.py" gnm_body.npz repo "$GITHUB_WORKSPACE/_site" && cp "$GITHUB_WORKSPACE"/_site/thumbs/cuerpo-3d-*.webp "$GITHUB_WORKSPACE/_site/v2/thumbs/" && cp "$GITHUB_WORKSPACE"/_site/opts/cu*.webp "$GITHUB_WORKSPACE/_site/v2/opts/" || echo "::warning::Cuerpo 3D: sin miniaturas"; fi
+          echo "Con el cuerpo, la web ocupa $(du -sm "$GITHUB_WORKSPACE/_site" | cut -f1) MB de 1000"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

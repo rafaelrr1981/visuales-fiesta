@@ -152,6 +152,13 @@ El usuario pidió integrar diez métodos (23-dic-2026). Se aplican solos: no hac
   y 3). `?mini` hace los clips a un cuarto de tamaño, para probar.
   **Sala** (`ra.js`, clase `Sala`; botón solo si hay realidad aumentada): WebXR con profundidad y, si Chrome la da, la imagen de la cámara. Cada mirada escribe unas filas de casas nuevas en `CF` (escena `sala`, programa `sims`, en metros);
   `vota()` averigua sola si la imagen de la cámara viene boca abajo; `solo` dibuja solo los granos sueltos y `alfa: 2` deja ver la sala real. «Guardar escena» la convierte en un paseo. Aquí se prueba con una sesión simulada; en un móvil real aún no se ha comprobado.
+- **Cuerpo 3D** (`v2/cuerpo.js` motor sin WebGL, `v2/marioneta.js` cámara → giros, `v2/cuerpofx.js` dibujo; vista `cuer`, familia «Cuerpo 3D», mandos `CU_PARAMS`, prefijo `cu`; lee `v2/notas/cuerpo.md`): el GNM Body v4 de Google
+  (Apache 2.0, versión preliminar) hace lo que hace la persona de la cámara; la música mueve la luz (frentes que salen de la cadera y recorren el esqueleto, `camino` por vértice). **El modelo no va en git**: el despliegue baja
+  `gnm_body.npz` de Hugging Face, lo reduce con `v2/tools/cuerpo/construye.py` a `lib/body/cuerpo.bin.gz` y `compara.mjs` mide `cuerpo.js` contra el código de Google (`referencia.py`, repositorio google/gnm); el registro del
+  despliegue enseña las juntas y los dedos. Para probar aquí: `sintetico.py` hace un cuerpo de prueba con el mismo esquema (tubos + nuestra cabeza) en `v2/lib/body/` (ignorado por git: no lo subas nunca). La cabeza del cuerpo es la
+  malla de GNM Head: los 68 gestos OpenXR salen de `lib/head/gnm.bin.gz` y la cara se copia con `COPIA`/`COPIA1` de `cabeza.js`. Giros locales en ejes del mundo (como Google), cuaterniones con w ≥ 0; la torsión la reparte el
+  aparejo de 88 juntas. Marioneta: cada hueso apunta como en la persona; la torsión de brazo y muslo hace que codo y rodilla doblen por su bisagra; el «nivel» quita la inclinación de la cámara; con `P.mirror` hace de espejo;
+  sin nadie, `reposo()`. Detector: `skel.js` con `poseModel` (el «full», que pone el despliegue en `lib/mpt/`; si no llega, el «lite»).
 - **Multicámara** (`v2/multicam.js`, `v2/multicam-ui.js`, vista `mc`, mandos `MC_PARAMS`, prefijo `mc`): hasta cuatro cámaras (amigos por QR, las del móvil o vídeos). `MC` (clase `MultiCam`) guarda
   los huecos y decide los cortes (`tick`: fija, al azar o Dope!, con el oído de `director.js` aunque Dope! esté apagado); `MultiCamFX` dibuja (una pasada; tres mientras dura el paso de una cámara a
   otra). El preset de cada cámara es una capa `fx` escondida con `mcP` (id de la escena), `mcS` (hueco) y entrada `mc`: al recorrer `layers`, cuéntala o sáltala a propósito. Solo se dibujan las

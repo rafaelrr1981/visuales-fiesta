@@ -1603,6 +1603,30 @@ export const MC_PARAMS = [
   { g: MCG.i, k: 'mcGolpe', l: 'Salto con el bombo', min: 0, max: 2, d: 0.4 },
   { g: MCG.i, k: 'mcEco', l: 'Estela', min: 0, max: 1, d: 0 },
 ];
+// CUERPO 3D (cuerpofx.js + marioneta.js): el cuerpo GNM de Google movido por la persona de la cámara; la música mueve la luz
+const CUG = { e: 'Escena', m: 'Marioneta', l: 'Luz y música', c: 'Cámara' };
+export const CU_PARAMS = [
+  { g: CUG.e, k: 'cuEstilo', l: 'Estilo', min: 0, max: 3, d: 0, step: 1, opts: ['Arcilla', 'Malla', 'Rayos', 'Puntos'] },
+  { g: CUG.e, k: 'cuPal', l: 'Colores', min: 0, max: 4, d: 0, step: 1, opts: ['Arcilla', 'Neón', 'Oro', 'Hielo', 'Brasa'] },
+  { g: CUG.e, k: 'cuSuelo', l: 'Suelo', min: 0, max: 2, d: 1, step: 1, opts: ['Sin suelo', 'Sombra', 'Espejo'] },
+  { g: CUG.c, k: 'cuEnc', l: 'Encuadre', min: 0, max: 2, d: 0, step: 1, opts: ['Automático', 'Cuerpo entero', 'Medio cuerpo'] },
+  { g: CUG.e, k: 'cuSem', l: 'Persona', min: 0, max: 999, d: 1, step: 1 },
+  { g: CUG.e, k: 'cuRaro', l: 'Lo distinta que es la persona', min: 0, max: 2, d: 0.8 },
+  { g: CUG.e, k: 'cuEcos', l: 'Ecos', min: 0, max: 4, d: 0, step: 1 },
+  { g: CUG.e, k: 'cuEcoT', l: 'Retraso de cada eco (s)', min: 0.05, max: 0.5, d: 0.18 },
+  { g: CUG.e, k: 'cuTamP', l: 'Tamaño del punto', min: 0.3, max: 3, d: 1 },
+  { g: CUG.e, k: 'cuRej', l: 'Rejilla del suelo', min: 0, max: 1, d: 0.4 },
+  { g: CUG.m, k: 'cuSuave', l: 'Suavizado del movimiento', min: 0, max: 1, d: 0.5 },
+  { g: CUG.m, k: 'cuGestos', l: 'Gestos de la cara', min: 0, max: 2, d: 1 },
+  { g: CUG.m, k: 'cuLengua', l: 'Saca la lengua si abres mucho la boca', min: 0, max: 1, d: 1, step: 1 },
+  { g: CUG.m, k: 'cuSigue', l: 'Seguir tu sitio en la imagen', min: 0, max: 1, d: 0 },
+  { g: CUG.l, k: 'cuLuz', l: 'Luz con la música', min: 0, max: 2, d: 1 },
+  { g: CUG.l, k: 'cuLuzV', l: 'Velocidad de la luz', min: 0.3, max: 3, d: 1 },
+  { g: CUG.l, k: 'cuBrillo', l: 'Brillo', min: 0.3, max: 2, d: 1 },
+  { g: CUG.l, k: 'cuHalo', l: 'Halo', min: 0, max: 2, d: 0.6 },
+  { g: CUG.l, k: 'cuExp', l: 'Exposición', min: 0.4, max: 2, d: 1 },
+  { g: CUG.c, k: 'cuCam', l: 'Movimiento de la cámara', min: 0, max: 2, d: 1 },
+];
 // APARICIONES (apariciones.js): nube de puntos de la persona (o de una figura inventada) con la luz mandada por el golpe
 const APG = { e: 'Escena', p: 'Puntos', k: 'El golpe', c: 'Cámara', l: 'Luz y color' };
 export const AP_PARAMS = [
@@ -1865,6 +1889,7 @@ for (const p of RX_PARAMS) BASE[p.k] = p.d;
 for (const p of MD_PARAMS) BASE[p.k] = p.d;
 for (const p of FO_PARAMS) BASE[p.k] = p.d;
 for (const p of AP_PARAMS) BASE[p.k] = p.d;
+for (const p of CU_PARAMS) BASE[p.k] = p.d;
 for (const p of MC_PARAMS) BASE[p.k] = p.d;
 for (const p of NV_PARAMS) BASE[p.k] = p.d; BASE.nvFx = 0;
 for (const p of P2_PARAMS) BASE[p.k] = p.d;
@@ -2392,6 +2417,10 @@ export const FACTORY = [
   // MULTICÁMARA: la misma mesa con distinto reparto y ritmo de partida
   ...[['Directo', {}], ['Partida', { mcVis: 1, mcPaso: 0, mcGolpe: 0.7 }], ['Franjas', { mcVis: 4, mcPaso: 7, mcFr: 9, mcInc: 0.4, mcEmpuje: 1 }], ['Doble exposición', { mcVis: 5, mcPaso: 1, mcPasoT: 2, mcDoble: 1.1, contrast: 1.15, saturation: 0.75 }], ['Mosaico', { mcVis: 2, mcPaso: 0, mcMarco: 1.4 }], ['Sala de control', { mcVis: 3, mcPaso: 0, mcIgual: 0.8 }]
   ].map(([n, o]) => ({ name: 'Multicámara · ' + n, ...BASE, view: 'mc', bloom: 0.12, vignette: 0.15, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
+  // CUERPO 3D: el GNM Body de Google hace lo que hace la persona de la cámara; sin nadie, respira y se balancea con la música
+  ...[['Arcilla', {}], ['Malla neón', { cuEstilo: 1, cuPal: 1, cuSuelo: 2, cuRej: 0.6, cuHalo: 0.9 }], ['Cristal', { cuEstilo: 2, cuPal: 3, cuSuelo: 0, cuHalo: 1.1 }], ['Polvo de oro', { cuEstilo: 3, cuPal: 2, cuSuelo: 2, cuTamP: 1.3 }],
+    ['Ecos de cristal', { cuEstilo: 2, cuPal: 1, cuEcos: 4, cuEcoT: 0.12, cuSuelo: 0, cuHalo: 1 }], ['Espejo de oro', { cuPal: 2, cuSuelo: 2, cuBrillo: 1.15 }], ['Brasa', { cuPal: 4, cuEcos: 2, cuEcoT: 0.22, cuLuz: 1.4 }]
+  ].map(([n, o]) => ({ name: 'Cuerpo 3D · ' + n, ...BASE, view: 'cuer', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // APARICIONES: cinco vídeos de nubes de puntos medidos fotograma a fotograma (notas/apariciones.md)
   ...[['Talla', { apPal: 0, apSolido: 1, apN: 70, apTam: 1.25, apRaya: 1.1, apDesl: 0.85, apVuela: 1, apMarco: 1, apRej: 0, apNegro: 0, apFlash: 0, apBlur: 0, apSalto: 0.25, apPlanos: 0.25, apCorteN: 8, apPelo: 0.05, apCerco: 0, apGrano: 0, apEntre: 0.15, apRel: 1.5, apHalo: 0.5 }],
     ['Exposición múltiple', { apPal: 1, apN: 90, apMult: 0.95, apPlanos: 0.85, apCorteN: 1, apBorde: 1.4, apRej: 0.8, apFlash: 0.6, apBlur: 0.55, apSalto: 0.35, apPelo: 0.12, apNegro: 0.3, apCalor: 0.8, apFran: 0.4, apEntre: 0.2, apFund: 0.85 }],

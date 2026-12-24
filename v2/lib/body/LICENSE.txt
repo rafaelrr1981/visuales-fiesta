@@ -1,0 +1,11 @@
+Modelo de cuerpo para «Cuerpo 3D» (cuerpo.bin.gz)
+
+GNM Body v4 (versión preliminar), de Google (https://github.com/google/GNM, pesos en https://huggingface.co/google/gnm-v4),
+licencia Apache 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+Modelo estadístico del cuerpo humano entero: malla de 37.105 puntos con manos, ojos, dientes y lengua; 64 articulaciones más
+24 de torsión, identidad y expresión.
+
+Cambios (v2/tools/cuerpo/construye.py, en cada publicación): solo se guardan 36 direcciones de identidad (10 de proporciones
+del esqueleto, 16 de complexión y 10 de cara) en enteros pequeños y los 4 pesos más fuertes de cada punto; las expresiones
+son las 68 de nuestra cabeza GNM Head (misma malla en la cabeza); se añaden el material de cada punto y las aristas de los
+cuadriláteros.
