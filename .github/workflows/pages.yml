@@ -92,7 +92,7 @@ jobs:
           # Si algo falla, la app se publica igual, sin el cuerpo (el preset lo dice).
           set +e; ok=1; pip install -q etils jaxtyping scipy
           mkdir -p /tmp/gnmb && cd /tmp/gnmb
-          curl -fsSL --retry 5 -o gnm_body.npz https://huggingface.co/google/gnm-v4/resolve/main/gnm_body.npz || ok=0
+          R=https://huggingface.co/google/gnm-v4/resolve/main; curl -fsSL --retry 5 -o gnm_body.npz $R/v4_0/gnm_body.npz || curl -fsSL --retry 5 -o gnm_body.npz $R/gnm_body.npz || ok=0   # cada versión menor en su carpeta (v4_0), como en gnm_data_loader.py
           if [ $ok = 1 ]; then echo '262c7a3ff1a3b28926b3b251324a58c465eace7a8d1950c9da28f41db3556353  gnm_body.npz' | sha256sum -c - || echo "::warning::GNM Body ha cambiado en Hugging Face (otra huella): se convierte igual y lo comprueba compara.mjs"; ls -la gnm_body.npz; fi
           if [ $ok = 1 ]; then git clone -q --depth 1 https://github.com/google/gnm repo || ok=0; fi
           if [ $ok = 1 ]; then T="$GITHUB_WORKSPACE/v2/tools/cuerpo"
