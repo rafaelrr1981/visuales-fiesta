@@ -1,0 +1,38 @@
+name: Motor Brush
+# Compila Brush (Gaussian Splatting, Apache 2.0, https://github.com/ArthurBrussee/brush) para el navegador y lo deja en la publicación «motores» del repositorio.
+# pages.yml lo coge de ahí. Solo hace falta repetirlo si se cambia de versión de Brush: cambia COMMIT aquí y la huella en pages.yml
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/brush.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  brush:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      COMMIT: f0c682c
+    steps:
+      - name: Traer Brush
+        run: git clone https://github.com/ArthurBrussee/brush.git /tmp/brush && cd /tmp/brush && git checkout "$COMMIT"
+      - name: Compilar
+        run: |
+          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown && rustup default stable && rustc --version
+          cd /tmp/brush && cargo build --locked --release --target wasm32-unknown-unknown -p brush-js
+          V=$(grep -A1 'name = "wasm-bindgen"' Cargo.lock | grep version | cut -d'"' -f2); cargo install wasm-bindgen-cli --version "$V" --locked
+          wasm-bindgen target/wasm32-unknown-unknown/release/brush_js.wasm --target web --out-dir /tmp/pkg
+      - name: Encoger
+        run: |
+          cd /tmp && npm pack binaryen@123.0.0 --silent && mkdir -p by && tar xzf binaryen-*.tgz -C by
+          node by/package/bin/wasm-opt -O2 --strip-debug --strip-producers --enable-bulk-memory --enable-nontrapping-float-to-int --enable-reference-types --enable-multivalue --enable-mutable-globals --enable-sign-ext pkg/brush_js_bg.wasm -o brush.wasm
+          mkdir -p sal/brush && gzip -9 -n -c brush.wasm > sal/brush/brush.wasm.gz && cp pkg/brush_js.js sal/brush/ && cp /tmp/brush/LICENSE sal/brush/LICENSE-brush.txt && ls -la sal/brush
+          tar czf brush-web.tgz -C sal brush && sha256sum brush-web.tgz
+      - name: Publicar en «motores»
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view motores >/dev/null 2>&1 || gh release create motores --latest=false --title "Motores de LEA-FAR Materia" --notes "Piezas que la web coge al publicarse. Brush (Gaussian Splatting), de Arthur Brussee, Apache 2.0, compilado para el navegador."
+          gh release upload motores /tmp/brush-web.tgz --clobber
