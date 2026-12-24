@@ -194,7 +194,6 @@ export class Circuit {
     const col = (i, d, t) => { if (mode === 1) { this.cr = IC[i * 3]; this.cg = IC[i * 3 + 1]; this.cb = IC[i * 3 + 2]; }
       else if (mode === 2) { const c = DC[d]; this.cr = c[0]; this.cg = c[1]; this.cb = c[2]; }
       else { const k = Math.min(63, Math.max(0, (t * 63) | 0)) * 3; this.cr = RL[k]; this.cg = RL[k + 1]; this.cb = RL[k + 2]; } };
-    const lgF = f => Math.min(1, Math.log2(f) / 9);
 
     // árbol de expansión: Kruskal con pesos al azar; cruzar un contorno cuesta más, así los caminos lo siguen
     const diag = P.crDiag ?? 0.35, cK = (P.crContour ?? 0.6) * 8, EA = this.EA, EB = this.EB, ED = this.ED, EK = this.EK, ER = this.ER;
@@ -266,7 +265,7 @@ export class Circuit {
         if (V[i] > 0.3 && Math.min(V[i - 1], V[i + 1], V[i - gw], V[i + gw]) < 0.12) cand.push(i); }
       const floor = lo * 0.5, maxLen = Math.round((P.crRootLen ?? 1) * 0.35 * Math.max(gw, gh)), rootI = (P.crRootI ?? 1) * gain, stack = [];
       for (let r = 0; r < nR && cand.length; r++) {
-        const u = cand[(rnd() * cand.length) | 0], x = u % gw, y = (u / gw) | 0;
+        const u = cand[(rnd() * cand.length) | 0];
         const gx = Lx[u + 1] - Lx[u - 1], gy = Lx[u + gw] - Lx[u - gw];
         let d = Math.round(Math.atan2(-gy, -gx) / (Math.PI / 4)) & 7;   // hacia lo oscuro
         if ((d & 1) && rnd() > diag) d = (d + (rnd() < 0.5 ? 1 : 7)) & 7;

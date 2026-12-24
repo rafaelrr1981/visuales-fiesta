@@ -3,7 +3,7 @@
 // Tres estilos de partida (bosque pintado, diorama isométrico de tramas, 8 bits sobre negro), tres mezclas nuevas
 // (ciudad con lluvia, templo synthwave, discoteca isométrica), una sala de recreativa de principios de los 90, el glitch
 // 8 bits y cinco mundos de vídeos (oasis del faraón, skyline synthwave y tres dioramas hechos con caracteres ASCII).
-import { PixBuf, rgb, shade, mix, ramp as ramp0, bayer as bayer0, rngf, fbm, vnoise, text, textW, scaleArt, drawFigure, glyph, unpack, pack } from './pixel.js';
+import { PixBuf, rgb, shade, ramp as ramp0, bayer as bayer0, rngf, fbm, vnoise, text, textW, scaleArt, drawFigure, unpack, pack } from './pixel.js';
 // K = escala de diseño (líneas del lienzo / 180; puede no ser entera): las medidas se multiplican por K y los sprites se
 // dibujan a su tamaño base y se amplían con EPX. KI = K entero para textos y tramas. Todo cae en la rejilla del lienzo.
 let K = 1, KI = 1;
@@ -37,8 +37,6 @@ function spr(w, h, draw) { const b = new PixBuf(w, h), g0 = GR; GR = 1; draw(b);
 const PROP = (name, verbs, s, extra = {}) => ({ name, verbs, s, slots: 2, weight: 1, ...extra });
 function bench(pal) { return spr(22, 12, p => { p.rect(1, 4, 20, 3, pal[2]); p.rect(1, 4, 20, 1, pal[3]); p.rect(3, 7, 2, 5, pal[1]); p.rect(17, 7, 2, 5, pal[1]); p.rect(1, 0, 20, 2, pal[2]); p.rect(2, 2, 2, 2, pal[1]); p.rect(18, 2, 2, 2, pal[1]); }); }
 function lamp(post, glass, glow) { return spr(9, 30, p => { p.rect(4, 6, 1, 24, post); p.rect(3, 28, 3, 2, post); p.rect(2, 1, 5, 6, post); p.rect(3, 2, 3, 4, glass); p.px(4, 0, post); p.ellipse(4, 4, 4, 3, (x, y) => bayer(x, y) < 0.25 ? glow : 0); p.rect(3, 2, 3, 4, glass); }); }
-function flameAt(pb, x, y, t, k = 1) { const f = Math.floor(t * 12) % 3, H = [rgb('#fff4b0'), rgb('#ffc23a'), rgb('#ff6a1a'), rgb('#b8230e')];
-  for (let j = 0; j < 6 * k; j++) { const w = Math.max(0, Math.round((2.2 - j * 0.35 / k) * k + ((f + j) % 2 ? 0.4 : -0.2))); for (let i = -w; i <= w; i++) pb.px(x + i + (j > 2 && f === 1 ? 1 : 0), y - j, H[Math.min(3, Math.floor(Math.abs(i) / Math.max(1, w) * 2 + j / (2.5 * k)))]); } }
 export function glowDot(pb, x, y, c, r = 2) { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const d = Math.hypot(i, j); if (d <= r && bayer(x + i, y + j) > d / (r + 0.5)) pb.px(x + i, y + j, c); } }
 
 // semilla ≠ 1 → otra composición: los objetos se recolocan al azar sin pisarse (los de pared se deslizan por su pared)
@@ -55,11 +53,6 @@ function scatter(props, v, kind, n, walk, avoid) { const used = [];
 const vary = seed => seed !== 1 ? rngf(seed * 7919 + 3) : null;
 
 // =====================================================================================================
-export const WORLD_LIST = [
-  ['bosque', 'Bosque encantado'], ['isla', 'Isla diorama'], ['ocho', '8 bits nocturno'],
-  ['ciudad', 'Ciudad de lluvia'], ['templo', 'Templo synthwave'], ['disco', 'Discoteca 8 bits'], ['arcade', 'Recreativa 90'], ['glitch', 'Glitch 8 bits'],
-  ['faraon', 'Oasis del faraón'], ['skyline', 'Skyline synthwave'],
-];
 export const WORLDS = {};
 
 // ---------- 1. BOSQUE ENCANTADO (pixel pintado, verdes y teal, luciérnagas) ----------

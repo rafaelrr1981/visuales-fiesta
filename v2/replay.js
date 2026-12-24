@@ -3,7 +3,7 @@
 // segundo y en pequeño. Cuando pasa algo grande (un salto, un perfecto, una eliminación…) y es lo mejor de la ronda hasta
 // ahora, se guarda ese trozo con lo que pasa 0,6 s después. Al acabar la ronda se repite a cámara lenta, con zoom al
 // protagonista, bandas de cine, grano y el rótulo de lo que hizo.
-import { mangaText, PIX, outlined, ease, rgba } from './fx2d.js';
+import { mangaText, PIX, outlined, ease } from './fx2d.js';
 
 export class Replay {
   constructor() { this.N = 46; this.fps = 22; this.w = 448; this.ring = []; this.head = 0; this.acc = 0; this.best = -1; this.hl = null; this.pending = null; this.buf = []; this.scan = null; }

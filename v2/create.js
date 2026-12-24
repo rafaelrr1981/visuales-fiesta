@@ -14,7 +14,6 @@ import { PixBuf, rgb, unpack, pack, shade, bayer } from './pixel.js';
 import { WORLDS } from './worldgen.js';
 
 export const CR_STYLES = [['8bit', '8 bits'], ['vapor', 'Vaporwave'], ['arcade', 'Arcade'], ['synth', 'Synthwave'], ['neogeo', 'Neo Geo']];
-export const CR_SLOTS = [['techo', 'Techo'], ['pared', 'Pared'], ['suelo', 'Suelo / mesa']];
 const NES = ['#7c7c7c', '#0000fc', '#0000bc', '#4428bc', '#940084', '#a80020', '#a81000', '#881400', '#503000', '#007800', '#006800', '#005800', '#004058', '#000000',
   '#bcbcbc', '#0078f8', '#0058f8', '#6844fc', '#d800cc', '#e40058', '#f83800', '#e45c10', '#ac7c00', '#00b800', '#00a800', '#00a844', '#008888',
   '#f8f8f8', '#3cbcfc', '#6888fc', '#9878f8', '#f878f8', '#f85898', '#f87858', '#fca044', '#f8b800', '#b8f818', '#58d854', '#58f898', '#00e8d8', '#787878',

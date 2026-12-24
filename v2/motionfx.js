@@ -22,7 +22,6 @@ vec3 hs(sampler2D T, vec2 u, float l){ vec2 r = vec2(textureSize(T, int(l + 0.5)
   return (textureLod(T, p, L).rgb * a.x + textureLod(T, vec2(q.x, p.y), L).rgb * b.x) * a.y + (textureLod(T, vec2(p.x, q.y), L).rgb * a.x + textureLod(T, q, L).rgb * b.x) * b.y; }
 vec3 halos(sampler2D T, vec2 u){ return hs(T, u, 1.0) * 0.3 + hs(T, u, 2.0) * 0.26 + hs(T, u, 3.0) * 0.2 + hs(T, u, 4.0) * 0.15 + hs(T, u, 5.0) * 0.1 + hs(T, u, 6.0) * 0.07; }
 `;
-export const MD_COLORES = ['Oro', 'Coral', 'Hielo', 'Blanco', 'Violeta', 'Verde'];
 // núcleo, cuerpo y cola de cada color (luz lineal)
 const PAL = [[[1, .95, .72], [1, .68, .2], [.5, .2, .03]], [[1, .86, .78], [1, .3, .2], [.42, .05, .08]], [[.9, 1, 1], [.12, .78, 1], [.03, .16, .85]], [[1, 1, 1], [.75, .82, .95], [.2, .25, .4]], [[1, .92, 1], [.72, .3, 1], [.2, .05, .7]], [[.94, 1, .9], [.3, 1, .42], [.02, .36, .2]]];
 const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -99,7 +98,6 @@ void main(){ vec2 u = gl_FragCoord.xy / res, p = vec2(u.x * asp, u.y); vec3 c = 
 
 function prog(gl, vs, fs, out) { if (!out) return compile(gl, vs, fs); const p = gl.createProgram(); for (const [k, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(k); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error('Shader: ' + gl.getShaderInfoLog(h)); gl.attachShader(p, h); }
   gl.transformFeedbackVaryings(p, out, gl.INTERLEAVED_ATTRIBS); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('Link: ' + gl.getProgramInfoLog(p)); const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); } return { p, u }; }
-const hsv = (c, h) => { if (!h) return c; const a = h * Math.PI / 180, s = Math.sin(a), k = Math.cos(a), m = (c[0] + c[1] + c[2]) / 3 * (1 - k), r = s / 1.7320508; return [c[0] * k + m + (c[2] - c[1]) * r, c[1] * k + m + (c[0] - c[2]) * r, c[2] * k + m + (c[1] - c[0]) * r].map(v => Math.max(0, v)); };
 
 class Base { constructor(gl, R) { this.gl = gl; this.R = R; this.mo = new Mosh(gl, R); this.pu = new Pulso(); this.va = gl.createVertexArray(); }
   luz(W, H) { const o = this.lz; if (o && o.w === W && o.h === H) return o; if (o) this.mo.libre(o); gl_ext(this.gl); return this.lz = this.mo.tex(W, H, this.gl.RGBA16F, true, Math.floor(Math.log2(Math.max(W, H))) + 1); }

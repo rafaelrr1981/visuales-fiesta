@@ -40,7 +40,7 @@ export async function analyzeVideo(file, opt, progress) {
     const t = Math.min(dur - 0.05, (i + 0.5) * dt); await seekTo(v, t);
     cx.drawImage(v, 0, 0, W, H); tx.drawImage(cv, i * 48, 0, 48, 27);
     const d = cx.getImageData(0, 0, W, H).data, L = new Float32Array(W * H), hist = new Float32Array(48);
-    let sl = 0, ss = 0, rg = 0, yb = 0, rg2 = 0, yb2 = 0, warm = 0;
+    let sl = 0, ss = 0, rg = 0, yb = 0, rg2 = 0, yb2 = 0;
     for (let k = 0, p = 0; k < W * H; k++, p += 4) { const r = d[p] / 255, g = d[p + 1] / 255, b = d[p + 2] / 255, [h, s, val] = hsv(r, g, b), l = 0.299 * r + 0.587 * g + 0.114 * b;
       L[k] = l; sl += l; ss += s; const a = r - g, c = 0.5 * (r + g) - b; rg += a; yb += c; rg2 += a * a; yb2 += c * c;
       hist[(s < 0.15 ? 12 + Math.min(3, Math.floor(l * 4)) * 0 : Math.floor(h * 12) % 12) + 16 * Math.min(2, Math.floor(val * 3))] += 1; }

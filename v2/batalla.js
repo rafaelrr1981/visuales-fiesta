@@ -11,7 +11,7 @@ import { Replay } from './replay.js';
 import { EXTRA_MODES } from './modos.js';
 import { EXTRA_MODES2, PLAYLIST } from './modos2.js';
 
-import { POSES, SEG_W, RATE, segsOf, angDiff, segAngles, poseSim, drawPoseFig } from './poses.js';
+import { POSES, RATE, segsOf, angDiff, segAngles, poseSim, drawPoseFig } from './poses.js';
 export { POSES, segsOf, segAngles, poseSim, drawPoseFig };
 
 // ---------- premios especiales (se sortean al final de cada ronda) ----------

@@ -78,6 +78,8 @@ El usuario pidió integrar diez métodos (23-dic-2026). Se aplican solos: no hac
   (`src`), Preset (`pre`, el panel de la familia y, al final, el audio por bandas y la cámara, `p-music`) y Ajustes (`aj`); su ☰ lleva Proyectos, Audio, Salida (proyector) y App.
   La pestaña Fuente ofrece todas las entradas (`srcOpts`); la ventana de las cámaras de amigos (`#rcwin`) solo sale al elegir esa entrada. **Sin textos de ayuda en los paneles (lo pidió el usuario):** escribe las
   explicaciones como `<p class="note">` sin id, junto a lo que explican; se esconden solas (clase `ay`) y el botón «?» de la hoja las junta (`ayuda()`). Los rótulos cortos y los avisos de estado (con id) sí se ven.
+- **Código sin uso (24-dic-2026):** la lista de presets vive solo en el índice y los subtipos (`renderDrop`, `renderSub`); los paneles de la hoja ya no llevan fichas ni hay pantallas deslizantes. Panel de cada familia = `FXTAB` (`app.js`): familia nueva,
+  su línea ahí. Los presets propios se guardan en ☰ → Proyectos → «Tus presets». Al quitar una función entera, pasa `v2/tools/limpia/` (lee su `LEEME.md`). El despliegue no publica `tools/`, `src/` ni `notas/`.
 - **Capas anidadas:** una capa de efecto con entrada `layer` procesa otra capa (`input.src` = su id) o todo lo de debajo (`'below'`); la
   procesada va justo debajo (`blockOf`, `setLayerSrc`) y se dibuja aunque esté oculta; `Renderer.uploadTex` mete su imagen como si fuera la
   cámara. Filtros de cada capa en orden (`fxOrd`: `lq`, `mh`, `img`; `mosh.js` separa `prep` y `stage`).
@@ -170,7 +172,7 @@ El usuario pidió integrar diez métodos (23-dic-2026). Se aplican solos: no hac
 - **Esculturas** (`v2/esculturas.js` motor, `v2/figuras.js` mallas; vista `escu`, mandos `EU_PARAMS`, prefijo `eu`): figuras con cuerpo cubiertas de granos con peso. Cada grano tiene casa (un punto de la malla o de la
   foto), se suelta, lo lleva un fluido 3D (rejilla 48×48×36 en un atlas de 6×6) y vuelve. Pasadas: casa → aire → granos → luz (nube y mapa de sombras) → cuerpo, suelo, granos y urna → fin. Reglas: los granos son opacos y
   con luz (nunca aditivos); la suelta va por jerarquía de golpe (`jer`: el de cada 16 arrasa, el de cada 4 arranca una lámina, los demás rozan); el agujero del cuerpo se cierra con `max(U - 0.22, 0) + 0.03`. Una figura nueva
-  = una función en `FIG` de `figuras.js` (malla centrada, unas 2 unidades de alto) y su nombre en `EU_FIGS`. La cabeza es la de `CAB`, las fotos son las de Foto 3D y la cámara usa la silueta de Motion Detect. La idea nace de
+  = una función en `FIG` de `figuras.js` (malla centrada, unas 2 unidades de alto) su sitio en `FIG_ID` (`esculturas.js`) y su nombre en las opciones de `euFig` (`presets.js`). La cabeza es la de `CAB`, las fotos son las de Foto 3D y la cámara usa la silueta de Motion Detect. La idea nace de
   estudiar substance.be; el código, las figuras y los nombres son nuestros: no copies nada de allí.
 - **Pálpito** (`v2/palpito.js` visor, `palpito-ui.js` panel, grabación y exportar; vista `palp`, mandos `PP_PARAMS`, prefijo `pp`; lee `v2/notas/palpito.md`): una ola de luz cruza la escena por su profundidad. Dos entradas (`ppSrc`):
   - **Vídeo procesado** (lo pidió así el usuario, 23-dic-2026: *el resultado es un MP4 que el visor reproduce, nunca se dibuja en directo*). La cocina (`palpito-cocina.js`) da cuatro vueltas: (1) la IA mira la escena entera, con memoria (`palpito-ia.js`:

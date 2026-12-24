@@ -4,8 +4,8 @@
 // camina con A* por la rejilla del suelo, se aparta de los demás y actúa con su animación. Los objetos que añades
 // pesan más en sus decisiones y se ven más grandes. «Recreativa 90» se juega con mando, teclado o cruceta táctil.
 // Cuando la música tiene bombo todos se ponen a bailar coreografías al pulso y ponen caras (dance.js).
-import { PixBuf, rgb, unpack, pack, shade, bayer, rngf, text, textW, drawBody, drawFigure, facePix, makeFace, quantize, downsample, toPalette, scaleArt, pixelate, vnoise, ANIMS } from './pixel.js';
-import { WORLDS, glowDot, hsh } from './worldgen.js';
+import { PixBuf, rgb, unpack, pack, shade, bayer, rngf, text, textW, drawBody, drawFigure, facePix, makeFace, downsample, toPalette, scaleArt, pixelate, vnoise, ANIMS } from './pixel.js';
+import { WORLDS, hsh } from './worldgen.js';
 import { compile, FULLSCREEN_VS } from './depth.js';
 import { Groove, CHOREOS, drawPose, drawFigurePose, drawMouth } from './dance.js';
 import { stylizePart } from './create.js';
@@ -68,7 +68,6 @@ export class World {
     this.sel = null; this.selT = 0; this.flashT = 0; this.input = null; this.hud = { score: 0, coins: 0, msg: '', msgT: 0, hearts: 3 }; this.uid = 1; this.drag = null;
     this.k = 1; this.q = 1; this.tc = new Map(); this.fxc = new Map(); this.groove = new Groove(); this.mob = null; this.bar = 0;
   }
-  setItems(items) { this.items = items || []; this.itemsKey = ''; }
   // ---------- construcción del mundo y de sus habitantes ----------
   ensure(P, W, H) {
     // salida siempre pensada para 1080 líneas; wGrid = tamaño del píxel en esa salida (1…6 px). El lienzo tiene 1080/wGrid

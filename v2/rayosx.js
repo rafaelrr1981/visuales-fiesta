@@ -222,7 +222,7 @@ export class RayosX {
     if (pz && this.vis > 0.05) { const a = A * this.vis, sq = 3.2 * k;
       const pts = [151, 168, 1, 13, 152, 234, 454].map(i => pz.lm(i)), eyeR = avg2(pz.lm(33), pz.lm(133)), eyeL = avg2(pz.lm(263), pz.lm(362)); pts.push(eyeR, eyeL);
       for (const p of pts) T.rect(p[0] - sq, p[1] - sq, p[0] + sq, p[1] + sq, lw, a * 0.95);
-      const top = pz.lm(10), chin = pz.lm(152), ext = (y1 - y0) * 0.08, vx = (top[0] + chin[0]) / 2;
+      const top = pz.lm(10), chin = pz.lm(152), ext = (y1 - y0) * 0.08;
       const ya = full ? 0 : y0, yb = full ? H : y1, xa = full ? 0 : x0, xb = full ? W : x1;
       T.dash(top[0], Math.min(yb, top[1] + ext * 2.2), chin[0], Math.max(ya, chin[1] - ext * 1.6), lw * 0.8, a * 0.6, 4 * k, 3 * k);
       T.dash(Math.max(xa, eyeR[0] - (eyeL[0] - eyeR[0]) * 1.6), (eyeR[1] + eyeL[1]) / 2, Math.min(xb + 30 * k, eyeL[0] + (eyeL[0] - eyeR[0]) * 1.8), (eyeR[1] + eyeL[1]) / 2, lw * 0.8, a * 0.5, 4 * k, 3 * k);
@@ -255,7 +255,7 @@ export class RayosX {
 
   // lecturas: se pintan en un lienzo pequeño y se colocan como texturas (barato: solo se sube lo que ocupa el texto)
   texts(P, W, H, t, pz, B, full, k, lv) { const c = this.txt, x = this.tx, fs = Math.round(Math.max(6, 9.5 * k)), lh = Math.round(fs * 1.35), cw = Math.round(fs * 0.62);
-    const blocks = []; const a = (P.rxHud ?? 1) * Math.max(full ? 1 : this.open, 0.0);
+    const a = (P.rxHud ?? 1) * Math.max(full ? 1 : this.open, 0.0);
     if (this.hint && pz) { // sin lente: una indicación bajo la barbilla
       const msg = 'PELLIZCA Y ABRE LOS DEDOS · LENTE', w = Math.ceil(cw * (msg.length + 1)), h = lh + 2; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
       x.clearRect(0, 0, w, h); x.font = `${fs}px ui-monospace, "DejaVu Sans Mono", Menlo, monospace`; x.textBaseline = 'top'; x.fillStyle = `rgba(255,255,255,${0.55 + 0.35 * Math.sin(t * 3)})`; x.fillText(msg, 0, 1);

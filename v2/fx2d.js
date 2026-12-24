@@ -105,7 +105,6 @@ export class Particles {
 const METAL = { oro: ['#fff6b8', '#ffc928', '#a86e00'], plata: ['#ffffff', '#c9d2dc', '#5f6a78'], bronce: ['#ffe0bd', '#d08a45', '#6e3a10'], rayo: ['#eafcff', '#3fd0ff', '#0a4f9e'],
   fuego: ['#fff1a8', '#ff7a00', '#a31000'], arcoiris: null, alas: ['#fff6b8', '#ffc928', '#a86e00'], notas: ['#f3e3ff', '#b46bff', '#4b168c'], cohete: ['#ffffff', '#d9dee6', '#5b6573'],
   estrella: ['#fff6b8', '#ffd21f', '#b07000'], piedra: ['#d9d6cf', '#8f8a80', '#45413a'], diamante: ['#f2fdff', '#8eeaff', '#2a8fb5'], hielo: ['#ffffff', '#bdf2ff', '#4aa7d1'] };
-export const CROWN_KINDS = Object.keys(METAL);
 export function drawCrown(x, X, Y, r, ang, kind = 'oro', k = 1, t = 0) {
   const m = METAL[kind] || METAL.oro, w = r * 1.6, h = r * 1.0; x.save(); x.translate(X, Y); x.rotate(ang);
   if (kind === 'alas') for (const s of [-1, 1]) { x.save(); x.scale(s, 1); const fl = Math.sin(t * 6) * 0.12; x.rotate(-fl); x.fillStyle = '#ffffff'; x.strokeStyle = '#7a8aa0'; x.lineWidth = Math.max(1, r * 0.04);

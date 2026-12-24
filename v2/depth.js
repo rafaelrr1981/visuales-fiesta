@@ -152,16 +152,6 @@ export class DepthNet {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     return this.out.t; // canal R = profundidad en metros (mayor = más lejos)
   }
-  // Para pruebas: ejecuta la red con un tensor de entrada CHW Float32 ya preparado
-  runTensor(chw) {
-    const gl = this.gl, px = new Float32Array(224 * 224 * 4);
-    for (let i = 0; i < 224 * 224; i++) { px[i * 4] = chw[i]; px[i * 4 + 1] = chw[224 * 224 + i]; px[i * 4 + 2] = chw[2 * 224 * 224 + i]; }
-    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 224, 224, 0, gl.RGBA, gl.FLOAT, px);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    this.run(t);
-    return this.read();
-  }
   read() {
     const gl = this.gl, o = this.out, px = new Float32Array(o.w * o.h * 4);
     gl.bindFramebuffer(gl.FRAMEBUFFER, o.fb); gl.readPixels(0, 0, o.w, o.h, gl.RGBA, gl.FLOAT, px); gl.bindFramebuffer(gl.FRAMEBUFFER, null);

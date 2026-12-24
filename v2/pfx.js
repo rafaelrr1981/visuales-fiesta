@@ -20,8 +20,6 @@ export const RAFAGAS = {
   fiesta: ['ui/confetti', 'explosions/firework-burst', 'pickups/collect-burst', 'ui/combo-counter', 'pickups/power-star'],
   monedas: ['ui/coin-collect', 'pickups/coin-spin', 'pickups/gem-spin', 'pickups/heart-pickup', 'pickups/xp-orb'],
 };
-export const TRANSICIONES = [['transitions/iris', 'Iris'], ['transitions/star-iris', 'Estrella'], ['transitions/diamond-wipe', 'Diamantes'], ['transitions/pixel-dissolve', 'Bloques'],
-  ['transitions/shatter-wipe', 'Cristal'], ['transitions/slash-wipe', 'Tajo'], ['transitions/crt-off', 'Tele'], ['transitions/blinds', 'Persianas'], ['transitions/burn-away', 'Fuego'], ['transitions/glitch-wipe', 'Glitch']];
 // paleta de un efecto a partir de colores (de oscuro a claro)
 export const ramp = cols => cols.map(c => typeof c === 'string' ? c : '#' + c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join(''));
 

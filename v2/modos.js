@@ -1,7 +1,7 @@
 // VISUALES 2 · MÁS JUEGOS PARA LA PISTA: Congelados, Limbo y Rey de la pista
 // Usan el motor de batalla.js (fases, puntos, coronas, bocadillos, partículas, premios, podio, Salón de la fama) y deciden
 // solo lo suyo: cuándo se gana o se pierde, qué se ve encima de cada uno y su estética (hielo, barra de neón, oro).
-import { mangaText, PIX, outlined, burst, drawCrown, iceFrame, rnd, ease, rgba, fmt, twinkle } from './fx2d.js';
+import { mangaText, PIX, outlined, burst, iceFrame, rnd, ease, fmt } from './fx2d.js';
 
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60).padStart(2, '0')}`;
 export function snowflake(x, X, Y, r, col = '#dff8ff') { x.save(); x.translate(X, Y); x.strokeStyle = col; x.lineWidth = Math.max(1.5, r * 0.18); x.lineCap = 'round'; x.shadowColor = '#7fe4ff'; x.shadowBlur = r;

@@ -1,6 +1,6 @@
 // VISUALES 2 · FIGURAS: las formas que se pueden esculpir en Esculturas (esculturas.js). Todas acaban igual: una malla centrada en el origen, de unas dos
 // unidades de alto, con posición, normal, color propio y sombra propia (0 = hundido, 1 = despejado). Las inventadas se calculan con fórmulas al pedirlas.
-import { dado, lim, mez, suave, TAU } from './trazo.js';
+import { dado, lim, mez, TAU } from './trazo.js';
 const resta = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norma = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
 // junta láminas f(u, v) → { p: [x, y, z], c: [r, g, b], s: sombra } de nu × nv puntos; «cierra» cose el final con el principio en u

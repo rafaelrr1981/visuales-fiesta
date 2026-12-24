@@ -53,10 +53,8 @@ body.proj #projbadge{display:block}
 .sheet.closed{transform:translateX(calc(100% + 10px))}
 .sheet .head{display:flex;align-items:center;gap:8px;padding:10px 12px 0}
 .sheet .head strong{flex:1;font-size:15px}
-.tabs{flex-wrap:wrap;flex:none}.sheet .head{flex:none}
+.sheet .head{flex:none}
 @media (min-width:700px){body.panel #gl{width:calc(100vw - min(380px,88vw))}}
-.tabs{display:flex;gap:6px;padding:10px 12px 6px;overflow-x:auto}
-.tabs button{flex:1;min-width:88px}
 .body{overflow-y:auto;padding:6px 14px 18px;overscroll-behavior:contain}
 .pane{display:none}.pane.on{display:block}
 h3{font-size:13px;font-weight:600;color:var(--dim);margin:16px 0 6px}
@@ -84,25 +82,9 @@ select{background:#1b1b1b;border:1px solid var(--line);border-radius:10px;min-he
 #err{color:#ff8a8a;font-size:14px;min-height:1em}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(20,20,20,.92);border:1px solid var(--line);padding:10px 16px;border-radius:12px;z-index:9;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
-.layer{border:1px solid var(--line);border-radius:12px;padding:7px;margin:6px 0;background:rgba(255,255,255,.04);display:flex;gap:8px;align-items:stretch}
-.layer .lc{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:8px}
-.layer.main{border-color:rgba(215,255,58,.45)}
-.layer.dragging{opacity:.6;border-color:var(--acc)}
-.layer .lh{display:flex;align-items:center;gap:6px;min-height:40px}
-.layer .lh button{flex:0 0 36px;width:36px;min-width:36px;height:36px;min-height:36px;padding:0;font-size:13px}
-.layer .lh .grip{flex:0 0 26px;width:26px;min-width:26px;cursor:grab;font-size:18px;background:transparent;border:0;box-shadow:none;touch-action:none}
-.layer .lh button.nm{flex:1 1 auto;width:auto;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.layer .lrow{display:flex;gap:8px;align-items:center;min-height:34px}
-.layer .lrow label{font-size:13px;color:var(--dim)}
-.layer .lrow .op{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px}
-.layer .lrow .op output{flex:0 0 40px;text-align:right;font:15px/1 var(--tx);color:var(--dim)}
-.layer input[type=range]{flex:1 1 auto;min-width:0;width:100%;accent-color:var(--acc)}
-.layer .lrow select{flex:0 0 112px;width:112px;min-height:32px;height:32px;padding:0 20px 0 8px;font-size:11px;background-position:right 6px center}
-.layer select{min-height:30px;font-size:13px}
 .chk{display:flex;align-items:center;gap:10px;min-height:44px}
 .chk input{width:22px;height:22px;accent-color:var(--acc)}
 body.panel .top{right:calc(min(380px,88vw) + 10px)}
-.tabs button{min-width:72px}
 .camhud{position:fixed;top:calc(max(10px,env(safe-area-inset-top)) + 56px);left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));z-index:5;display:none;gap:10px;align-items:center;flex-wrap:wrap;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:12px;padding:3px 8px 0}
 body.cam .camhud{display:flex}
 body.cam .hud{top:calc(max(10px,env(safe-area-inset-top)) + 104px)}
@@ -120,8 +102,7 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 .camhud input:disabled{opacity:.35}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
 .tcard{position:relative;padding:0;min-height:0;aspect-ratio:4/3;overflow:hidden;border-radius:10px;background:#111;display:block}
-.tcard img,.tcard .tsw{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:flex}
-.tcard .tsw b{flex:1}
+.tcard img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:flex}
 .tcard span{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 4px;font-size:11.5px;font-weight:600;line-height:1.15;text-align:left;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.85))}
 .tcard.on{outline:3px solid var(--acc);outline-offset:-3px}
 .tcard.on span{color:var(--acc)}
@@ -160,13 +141,6 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 .syrow input[type=range]{width:100%;accent-color:var(--acc);height:26px}
 .syrow button{font:14px var(--tx);padding:2px 0;background:#000;color:var(--dim);border:0;box-shadow:var(--pxb)}.syrow button.on{color:#000;background:var(--acc)}
 .syamt{grid-column:2/5;display:grid;grid-template-columns:1fr 3.4em;gap:6px;align-items:center;margin:-2px 0 5px}.syamt input{accent-color:#ff3df0;width:100%}
-.sygrp{margin:8px 0 2px;font:16px var(--px);color:var(--acc);letter-spacing:.08em;cursor:pointer}.sygrp::before{content:"▸ "}.sygrp.open::before{content:"▾ "}
-.kgrp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 4px;margin-bottom:6px}
-.knob{display:flex;flex-direction:column;align-items:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:ns-resize;padding:2px 0}
-.knob svg{width:58px;height:58px}
-.knob b{font-size:11.5px;font-weight:500;text-align:center;line-height:1.15}
-.knob i{font-style:normal;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
-.knob:focus-visible{outline:2px solid var(--acc);border-radius:8px}
 #ghud{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 92px);transform:translateX(-50%);z-index:8;pointer-events:none;opacity:0;transition:opacity .25s;padding:0;width:min(58vw,250px)}
 #ghud.on{opacity:1;transition:opacity .06s}
 /* menú de deslizar (como Snapseed): columna de ajustes junto al dedo */
@@ -234,9 +208,7 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 .dioL .dc.on{border-color:#00f0ff;box-shadow:0 0 10px #00f0ff66}
 .dioL canvas{width:100%;display:block;image-rendering:pixelated}
 .dioL .dx{position:absolute;top:2px;right:2px;padding:0 6px;min-height:0;font-size:12px;line-height:20px;border-radius:8px;margin:0}
-
 /* panel de capas: entra por la derecha y sustituye a la hoja de ajustes */
-#navback,#nav,#nlayers{display:none!important}
 #laybtn{position:relative;display:grid;place-items:center;color:var(--acc)}
 #laybtn[aria-expanded=true]{background:var(--acc);color:#000}
 #laycount{position:absolute;top:-6px;right:-6px;min-width:14px;height:14px;padding:0 2px;background:#ffd23f;color:#000;font:700 9px/14px var(--px);font-style:normal;text-align:center}
@@ -267,7 +239,6 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 .lprow .lpm{flex:0 0 auto;height:28px;padding:0 8px;box-shadow:var(--pxb);font:700 8px/1 var(--px);text-transform:uppercase}
 .lprow .lpm.on{background:var(--acc);color:#000}
 .lprow .lpv{grid-column:2/-1;display:flex;gap:8px;align-items:center}
-
 /* capas anidadas */
 .lprow.child{background:#020608;border-left:1px dashed rgba(0,240,255,.35)}
 .lprow .lps{height:26px;min-height:26px;padding:0 8px;box-shadow:var(--pxb);font:700 8px/1 var(--px);text-transform:uppercase;color:#ffd23f;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -280,12 +251,10 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 .lask .tx{display:flex;flex-direction:column;gap:3px;min-width:0}
 .lask .tx b{font:700 9px/1.2 var(--px);text-transform:uppercase;color:var(--ink)}
 .lask .tx small{font:11px/1.2 var(--tx);color:var(--mute,#7fa)}
-
 .lprow .lpf{grid-column:2/-1;display:flex;gap:5px;flex-wrap:wrap}
 .lprow .lpf button{height:24px;min-height:24px;padding:0 8px;box-shadow:var(--pxb);font:700 8px/1 var(--px);text-transform:uppercase;color:var(--mute,#7fa);touch-action:none}
 .lprow .lpf button.on{color:#000!important;background:var(--acc)}
 .lprow .lpf button.drag{background:var(--acc);color:#000}
-
 /* máscaras: a mano, personas y nodos, sobre los visuales en vivo */
 #mkedit.m-people #mksvg{pointer-events:none}
 #mkedit:not(.m-nodes) #mkinv,#mkedit:not(.m-nodes) #mkwrap{display:none}
@@ -297,7 +266,6 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 .mkparts button{height:30px;min-height:30px;padding:0 12px;font:700 9px/1 var(--px);text-transform:uppercase}
 .mkparts button.on,#mkfol.on{background:var(--acc);color:#000}
 #mkdel{color:#ff5c8a}
-
 /* hoja de la capa: Fuente · Preset · Ajustes, y el menú ☰ con Proyectos, Audio, Salida y App */
 .sheet .head{position:relative}
 .sheet .head .secs button[data-sec]{width:auto;min-width:0;padding:0 9px;font:700 9px/1 var(--px);text-transform:uppercase;letter-spacing:.06em}
@@ -314,15 +282,12 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 #p-src2 .srcg button svg{flex:0 0 auto;width:22px;height:18px}
 #p-src2 .srcg button.on{background:var(--acc);color:#000}
 #ppfu,#genfu{margin-top:12px}.genf{margin-top:12px}.genf p{margin:0 0 6px}.genf:has(.btns:empty){margin-bottom:-6px}#ppfu .ppfc,#genfu .ppfc{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px}#ppfu .ppfc button,#genfu .ppfc button{display:flex;gap:0;width:100%;height:28px;min-height:28px;padding:0;overflow:hidden}#ppfu .ppfc i,#genfu .ppfc i{flex:1}#ppfu .ppfc button.on,#genfu .ppfc button.on{box-shadow:0 0 0 3px var(--acc),0 0 10px rgba(0,240,255,.8)}
-
 /* las pestañas Fuente · Preset · Ajustes van en su propia fila, a todo lo ancho de la hoja */
 .sheet .head{flex-wrap:wrap}
 .sheet .head .secs{order:3;flex:1 0 100%;margin-top:6px;gap:4px}
 .sheet .head .secs button[data-sec]{flex:1 1 0;height:32px;min-height:32px;padding:0 4px}
 .sheet .head .secs #smenu{flex:0 0 40px;width:40px;min-width:40px!important;height:32px}
-
 #hdlm.on{background:#ffd23f;color:#000;box-shadow:var(--pxb),0 0 12px rgba(255,210,63,.5)}
-
 /* familias del desplegable como iconos, todos en una línea */
 .pdsec{grid-column:1/-1;margin:8px 0 0;padding:2px 2px 3px;font:700 10px/1.2 var(--px);text-transform:uppercase;letter-spacing:.06em;color:#ffd23f;border-bottom:1px solid rgba(255,210,63,.35)}
 .pdsec:first-child{margin-top:0}
@@ -355,7 +320,7 @@ button:active{transform:translateY(1px)}
 button.on,button.primary{background:var(--acc);color:#001016;font-weight:700;text-shadow:none;box-shadow:var(--pxa),inset -2px -2px 0 0 rgba(0,60,80,.55)}
 button.primary:not(.on){background:var(--acc2);color:#e9fbff;box-shadow:0 -2px 0 0 #7fb0ff,0 2px 0 0 #7fb0ff,-2px 0 0 0 #7fb0ff,2px 0 0 0 #7fb0ff,0 0 14px rgba(47,116,255,.6),inset -2px -2px 0 0 rgba(0,0,40,.45)}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px dashed var(--acc);outline-offset:3px}
-.top .name,.top>button,.camhud,.toast,.layer,select{border:0;border-radius:0;background:#000;box-shadow:var(--pxb),0 0 12px rgba(0,240,255,.2)}
+.top .name,.top>button,.camhud,.toast,select{border:0;border-radius:0;background:#000;box-shadow:var(--pxb),0 0 12px rgba(0,240,255,.2)}
 .top .name span{font:700 11px/1.3 var(--px);text-transform:uppercase;color:var(--acc);text-shadow:var(--glow);letter-spacing:.04em}
 .top .name button{box-shadow:none;font-size:18px;color:var(--acc)}
 .top>button{backdrop-filter:none;font-size:10px;padding:0 7px;min-width:40px}
@@ -363,28 +328,20 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px dashed
 .sheet{background:#000;border-left:0;box-shadow:-2px 0 0 0 var(--acc),-6px 0 18px rgba(0,240,255,.25);backdrop-filter:none;
   background-image:repeating-linear-gradient(0deg,rgba(0,240,255,.045) 0 1px,transparent 1px 3px)}
 .sheet .head strong{font:400 11px/1.4 var(--ttl);color:var(--acc);text-shadow:var(--glow);text-transform:uppercase}
-.tabs{gap:8px;padding:12px 14px 8px}
-.tabs button{min-height:36px;font-size:11px;padding:0 8px}
 .body{padding:6px 16px 22px}
 h3{font:700 12px/1.2 var(--px);text-transform:uppercase;letter-spacing:.08em;color:var(--acc2);text-shadow:0 0 6px rgba(47,116,255,.6);margin:18px 0 8px;border-bottom:2px solid rgba(47,116,255,.45);padding-bottom:4px}
 h3::before{content:"▸ ";color:var(--acc)}
 .note{font:17px/1.2 var(--tx);color:var(--dim)}
 .row label,.mod span,.chk{font:18px/1.2 var(--tx)}
-.row output,.mod output,.knob i{font:16px/1 var(--tx);color:var(--acc)}
+.row output,.mod output{font:16px/1 var(--tx);color:var(--acc)}
 input[type=range]{accent-color:var(--acc)}
 select{color:var(--ink);font:18px var(--tx)}
 .tcard{border-radius:0;background:#000;box-shadow:var(--pxb);overflow:visible}
-.tcard img,.tcard .tsw{image-rendering:pixelated}
+.tcard img{image-rendering:pixelated}
 .tcard span{font:400 9.5px/1.25 var(--px);text-transform:uppercase;color:var(--ink);background:linear-gradient(transparent,rgba(0,0,0,.9) 55%);text-shadow:0 0 4px rgba(0,240,255,.6)}
 .tcard.on{outline:0;background:#000;box-shadow:0 -3px 0 0 var(--acc2),0 3px 0 0 var(--acc2),-3px 0 0 0 var(--acc2),3px 0 0 0 var(--acc2),0 0 16px rgba(47,116,255,.8)}
 .tcard.on span{color:#fff;text-shadow:0 0 6px var(--acc2)}
 .tgrid{gap:10px;padding:3px}
-.knob b{font:400 8.5px/1.25 var(--px);text-transform:uppercase;color:var(--ink);letter-spacing:0;overflow-wrap:anywhere;max-width:100%;padding:0 1px}
-.knob svg path:first-of-type{stroke:#06303a}
-.knob svg path:nth-of-type(2){stroke:var(--acc);filter:drop-shadow(0 0 2px rgba(0,240,255,.9))}
-.knob svg circle{fill:#000;stroke:var(--acc2);stroke-width:2}
-.knob svg line{stroke:var(--acc)}
-.kgrp{gap:10px 4px}
 .hud{font:16px var(--tx);color:var(--acc)}
 .meters i{border-radius:0;background:var(--acc)!important;box-shadow:0 0 6px var(--acc)}
 .kick{border-radius:0}
@@ -420,13 +377,8 @@ select{color:var(--ink);font:18px var(--tx)}
 .start.ok .ld,.start.ok .ldp{display:none}
 .start.ok button{animation:ldin .35s ease-out both}
 @keyframes ldin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-body:has(#start) .navback{display:none}
 @keyframes blink{50%{opacity:0}}
 input[type=color]{box-shadow:var(--pxb)}
-.mkplus{display:block;width:100%;min-height:22px;height:22px;margin:2px 0;padding:0;font:400 14px/1 var(--px);color:var(--acc);background:transparent;box-shadow:none;opacity:.85;text-shadow:var(--glow)}
-.mkplus:hover,.mkplus:focus-visible{opacity:1;background:rgba(0,240,255,.08)}
-.layer.mask{margin-left:14px;border-style:dashed}
-.layer .mkr{grid-template-columns:auto auto 1fr}
 #mkedit{position:fixed;inset:0;z-index:7;touch-action:none}
 #mkedit[hidden]{display:none}
 #mksvg{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
@@ -442,7 +394,6 @@ input[type=color]{box-shadow:var(--pxb)}
 @keyframes favpop{50%{transform:scale(1.35)}}
 .tcard.isfav::after{content:"";position:absolute;top:5px;right:5px;width:14px;height:12px;background:#ff2e6a;filter:drop-shadow(0 0 3px rgba(255,46,106,.9));-webkit-mask:var(--heart) center/contain no-repeat;mask:var(--heart) center/contain no-repeat;z-index:1}
 :root{--heart:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 6' shape-rendering='crispEdges'%3E%3Cpath d='M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z'/%3E%3C/svg%3E")}
-#favnote:empty{display:none}
 .sheet .head{display:flex;align-items:center;gap:6px;padding:10px 10px 0;flex:none}
 .sheet .head .secs{display:flex;gap:6px}
 .sheet .head .hgap{flex:0 1 116px;min-width:8px}
@@ -452,17 +403,12 @@ input[type=color]{box-shadow:var(--pxb)}
 .sheet .head .secs .ib svg{width:19px;height:19px}
 .ib.bare,#close.bare{background:transparent!important;box-shadow:none!important;color:var(--acc)}
 #close{margin-left:auto}
-.sheet .tabs{gap:5px;padding:8px 10px 6px}
-.sheet .tabs button{flex:1 1 auto;min-width:0;min-height:26px;height:26px;font-size:8.5px;letter-spacing:.03em;padding:0 7px;margin:0}
-.sheet .tabs button.ib{flex:0 0 40px;width:40px;height:28px}
 .sheet .body .btns button{min-height:32px;font-size:10px;padding:0 10px}
 .sheet .body .btns.ibs button.ib{width:40px;height:32px;padding:0!important}
 .prj .pa button.ib{width:30px;min-width:30px!important;height:26px}
 .prj .pa button.ib svg{width:14px;height:14px}
-.layer .mkr button.ib{width:36px}
 .tcard.on{box-shadow:0 0 0 3px var(--acc),0 0 14px rgba(0,240,255,.8)!important}
 .tcard.on span{color:#fff}
-.tabs button[hidden]{display:none}
 .savebtn{position:relative;min-width:34px!important;width:34px;height:34px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;background:transparent!important;box-shadow:none!important;color:var(--acc)}
 .savebtn svg{width:18px;height:18px;display:block;shape-rendering:crispEdges}
 .savebtn.dirty::after{content:"";position:absolute;top:5px;right:3px;width:6px;height:6px;background:#ff2e6a;box-shadow:0 0 6px #ff2e6a}
@@ -516,12 +462,6 @@ input[type=color]{box-shadow:var(--pxb)}
 #cabscan .cbx{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;width:54px;height:54px;font-size:24px}
 #cabscan.flash::after{content:"";position:absolute;inset:0;background:#fff;animation:cbf .35s forwards;pointer-events:none}
 @keyframes cbf{to{opacity:0}}
-.hdph{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 8px}
-.hdslot{position:relative;aspect-ratio:3/4;display:flex;align-items:flex-end;overflow:hidden;cursor:pointer;background:#000;box-shadow:var(--pxb)}
-.hdslot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.9}
-.hdslot img:not([src]){display:none}
-.hdslot span{position:relative;width:100%;text-align:center;padding:7px 4px;font:400 10px/1.2 var(--px);text-transform:uppercase;color:var(--acc);background:rgba(0,0,0,.78);text-shadow:var(--glow)}
-.hdslot input{display:none}
 .fahud{position:fixed;left:50%;bottom:calc(64px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:7;display:none;font:400 11px/1.4 var(--ttl);color:var(--acc);background:#000;padding:8px 12px;box-shadow:var(--pxb),0 0 14px rgba(0,240,255,.35);text-shadow:var(--glow);white-space:nowrap}
 .fahud.on{display:block}.fahud.ok{color:#001016;background:var(--acc)}
 /* deslizadores de 1 px */
@@ -567,7 +507,6 @@ input[type=range]:disabled{opacity:.35;cursor:default}
 @media (orientation:landscape){#pdrop .pdgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}#pdrop.sub .pdgrid{grid-template-columns:repeat(3,minmax(0,1fr))}#pdrop.sub .pdc img,#pdrop.sub .pdc i{aspect-ratio:auto;height:calc(50dvh - 62px)}}
 .pdrop.sub{height:auto;max-height:min(82vh,900px)}#pdrop.sub{max-height:none}.pdt{flex:1;min-width:0;padding:0 6px;font:700 12px/1.3 var(--px);text-transform:uppercase;letter-spacing:.04em;color:var(--acc);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ay,.lr.help{display:none!important}.note:empty{display:none}#ayw,#rcwin{z-index:12}.wb{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px 18px;font:400 19px/1.25 var(--tx);color:var(--ink)}.wb h4{margin:16px 0 6px;font:400 12px/1.3 var(--px);text-transform:uppercase;letter-spacing:.05em;color:#ffd23f}.wb h4:first-child{margin-top:0}.wb p{margin:0 0 8px}.sheet .note{overflow-wrap:anywhere}.wb a{color:var(--acc)}#ayb{font:400 19px/1 var(--px);color:var(--acc)}
-.pgrid,h3:has(+ .pgrid){display:none!important}
 .top>button{white-space:nowrap}
 /* segunda línea: parámetros de la cámara (se abre con el icono de la cámara), también a media altura */
 .camhud{top:calc(max(10px,env(safe-area-inset-top)) + 28px)!important;padding:2px 6px!important;gap:8px}
@@ -592,7 +531,6 @@ body.camopen .hud{top:calc(max(10px,env(safe-area-inset-top)) + 54px)!important}
 .sheet{zoom:var(--z)}
 body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
 @media (min-width:700px){body.panel #gl{width:calc(100vw - var(--pw))}}
-.sheet .tabs,#alllist,#p-favs{display:none!important}
 .sheet .head{padding:8px 8px 6px;border-bottom:2px solid var(--acc)}
 .sheet .head .hgap{flex:1 1 auto}
 .sheet .body{padding:0 12px 40px;scroll-padding-top:4px}
@@ -682,7 +620,6 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
 .sheet .body>.pane button.bsp{flex:none;min-height:28px;padding:0 8px;font-size:11px;opacity:.75}.sheet .body>.pane button.bsp.on{opacity:1}
 .sheet .body>.pane button.bx{flex:0 0 36px;min-height:30px;padding:0;font-size:16px}
 .brow input[type=range]{width:100%;height:26px;accent-color:var(--bc,var(--acc));margin:0}
-.bno{margin:4px 0;font:18px/1.1 var(--tx);color:var(--dim)}
 .sheet .body>.pane button.badd{width:100%;min-height:38px;margin-top:4px}
 .bpick{max-height:min(46vh,320px);overflow:auto;margin-top:8px;padding:2px 2px 6px;overscroll-behavior:contain}
 .bpick h4{margin:8px 0 5px;font:18px/1 var(--tx);color:var(--dim)}
@@ -691,71 +628,11 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
 .sheet .body>.pane .bopts button.on{color:#000;background:var(--bc)}
 .bnat{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;font:20px/1 var(--tx)}
 </style>
-<style id="nav2">
-/* VISUALES 2 · NAVEGACIÓN POR PANTALLAS: Índice ← Entrada ← Presets ← Visuales. La flecha de arriba a la izquierda se queda fija
-   y todo el interfaz se desliza a la derecha para enseñar la pantalla de la izquierda. */
+<style>
 #app{position:fixed;inset:0}
-#app.nvmov,.nv{transition:transform .46s cubic-bezier(.2,.8,.2,1)}
-#nav{position:fixed;inset:0;z-index:11;pointer-events:none}
-.nv{position:absolute;inset:0;display:flex;flex-direction:column;pointer-events:auto;will-change:transform;transform:translateX(-400vw);
-  background:radial-gradient(circle at 50% 0,#08243a 0,#000 70%);background-color:#000}
-.nvh{display:flex;align-items:center;gap:10px;flex:none;height:24px;margin:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left))}
-.nvsp{flex:0 0 36px}
-.nvh h2{flex:0 1 auto;min-width:0;max-width:40%;margin:0;font:400 12px/1.2 var(--ttl);color:var(--acc);text-shadow:var(--glow);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nvfwd{margin-left:auto;flex:none;height:24px;min-height:24px;padding:0 10px;font:400 10px/1 var(--px);text-transform:uppercase}
-.nvb{flex:1;min-height:0;overflow:auto;padding:12px max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
-.nvnote{font:17px/1.2 var(--tx);color:var(--dim);margin:12px 2px}
-.navback{position:fixed;z-index:12;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));width:36px;height:24px;min-height:24px;min-width:0;padding:0;
-  display:flex;align-items:center;justify-content:center;color:var(--acc);background:#000;box-shadow:var(--pxb),0 0 12px rgba(0,240,255,.25)}
-.navback svg{width:15px;height:15px;shape-rendering:crispEdges}
-.navback:active{box-shadow:var(--pxa)}
-.nlayers{left:auto;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 52px);width:auto;padding:0 8px;font:400 9px/1 var(--ttl);letter-spacing:.06em;color:#ffd84a;box-shadow:var(--pxb),0 0 12px rgba(255,216,74,.35)}
-body.innav .nlayers{display:none}
-.navback[hidden],body.hidden:not(.innav) .navback,body.inar .navback,body:has(#mkedit:not([hidden])) .navback{display:none}
-/* índice */
-.ixadd{display:block;width:100%;min-height:52px;font:400 14px/1 var(--px);text-transform:uppercase;letter-spacing:.06em}
-.ixadd.ixsec{min-height:40px;font-size:11px;margin-top:8px;opacity:.85}
-.ixlayers{margin-top:6px}
-.layer.big{padding:7px;margin:6px 0;box-sizing:border-box;min-height:107px}   /* un 25 % más baja que antes (143 px) */
-.layer.big .lthumb{flex:0 0 104px;width:104px;height:auto;min-height:0;align-self:stretch;padding:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#05141a;box-shadow:var(--pxb);font:28px/1 var(--px);color:var(--acc)}
-.layer.big .lthumb{position:relative}.layer.big .lthumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.layer .lh .nm{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;min-width:0;height:auto;min-height:36px;padding:2px 4px;background:transparent;box-shadow:none;text-align:left;text-transform:none}
-.layer .lh .nm b{max-width:100%;font:700 11px/1.2 var(--px);text-transform:uppercase;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.layer .lh .nm small{max-width:100%;font:16px/1 var(--tx);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.layer.big .lh .nm b{font-size:12px}.layer.big .lh .nm small{font-size:16px}
-.layer.act{box-shadow:var(--pxa)}
-.layer.act .nm b{color:var(--acc);text-shadow:var(--glow)}
-/* entrada */
-.ingrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:12px;height:100%;min-height:260px}
-@media (orientation:portrait){.ingrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.incard{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:96px;height:100%;padding:10px;text-transform:none}
-.incard svg{width:46px;height:40px;shape-rendering:crispEdges;color:var(--acc);filter:drop-shadow(0 0 6px rgba(0,240,255,.55))}
-.incard b{font:700 13px/1.1 var(--px);text-transform:uppercase;letter-spacing:.04em;color:var(--ink)}
-.incard small{font:17px/1.1 var(--tx);color:var(--dim);text-align:center}
-.incard.on,.incard.on:hover{background:rgba(0,240,255,.12)!important;box-shadow:var(--pxa);color:var(--ink)}.incard.on b{color:var(--acc)}.incard.on small{color:var(--ink)}
-/* presets: 6 por página con miniaturas grandes; se pasa de página deslizando */
-.nvchips{flex:1 1 auto;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
-.nvchips::-webkit-scrollbar{display:none}
-.nvchips button{flex:none;height:24px;min-height:24px;padding:0 8px;font:400 9px/1 var(--px);text-transform:uppercase}
-.nvpg{flex:none;font:16px/1 var(--tx);color:var(--dim)}
-.prpages{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
-.prpages::-webkit-scrollbar{display:none}
-.prpage{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:10px;
-  padding:10px max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
-@media (orientation:portrait){.prpage{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}}
-.prc{position:relative;display:block;width:100%;height:100%;min-height:0;padding:0;overflow:hidden;background:#05141a;text-transform:none}
-.prc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.prc span{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:18px 8px 6px;background:linear-gradient(transparent,rgba(0,0,0,.85));text-align:left}
-.prc b{font:700 12px/1.15 var(--px);text-transform:uppercase;color:#fff;text-shadow:0 0 4px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.prc small{font:16px/1 var(--tx);color:var(--acc)}
-.prc.on{box-shadow:var(--pxa)}
-.prc:active{transform:scale(.97)}
-.prc.noimg{background:linear-gradient(135deg,#061c2a,#2f74ff55)}
 </style>
 </head>
 <body>
-<button id="navback" class="navback" aria-label="Atrás: paso anterior"></button>
-<button id="nlayers" class="navback nlayers" hidden aria-label="Hay varios presets a la vez: ver las capas"></button>
 <div id="app">
 <canvas id="gl"></canvas>
 
@@ -811,11 +688,6 @@ body.innav .nlayers{display:none}
     <button class="favbtn" id="fav2" aria-label="Añadir a favoritos" aria-pressed="false"></button><button class="savebtn" id="save2" aria-label="Guardar proyecto"></button>
     <button id="lrfold" class="ib bare" data-ico="fold" aria-label="Plegar o desplegar todos los grupos"></button><button id="ayb" class="ib bare" type="button" aria-label="Ayuda">?</button><button id="close" class="ib bare" data-ico="close" aria-label="Cerrar panel"></button>
   </div>
-  <div class="tabs" role="tablist">
-    <button class="ib" data-sec="lib" data-tab="projects" data-ico="folder" aria-label="Proyectos"></button><button class="ib" data-sec="lib" data-tab="favs" data-ico="heart" aria-label="Favoritos"></button><button class="ib on" data-sec="lib" data-tab="presets" data-ico="grid" aria-label="Presets"></button>
-    <button data-sec="fx" data-tab="cloud">Nube 3D</button><button data-sec="fx" data-tab="mesa">Mesa</button><button data-sec="fx" data-tab="mesa2">Mesa 2</button><button data-sec="fx" data-tab="vec">Vectors</button><button data-sec="fx" data-tab="body">Cuerpo</button><button data-sec="fx" data-tab="flor">Flor 3D</button><button data-sec="fx" data-tab="strata">Estratos</button><button data-sec="fx" data-tab="long">Long Movie</button><button data-sec="fx" data-tab="head">Cara 3D</button><button data-sec="fx" data-tab="grow">Crecer</button><button data-sec="fx" data-tab="face">Rostro 3D</button><button data-sec="fx" data-tab="phys">Física</button><button data-sec="fx" data-tab="mosaic">Mosaico LED</button><button data-sec="fx" data-tab="cflow">Flujo de color</button><button data-sec="fx" data-tab="circ">Circuito</button><button data-sec="fx" data-tab="create">Create</button><button data-sec="fx" data-tab="world">Mundos</button><button data-sec="fx" data-tab="spectro">Espectro</button><button data-sec="fx" data-tab="synth">Sintetizador</button><button data-sec="fx" data-tab="p3d">Partículas 3D</button><button data-sec="fx" data-tab="dio">Lugares</button><button data-sec="fx" data-tab="v3d">Vector 3D</button><button data-sec="fx" data-tab="q3">Partículas3</button><button data-sec="fx" data-tab="mn">Manos</button><button data-sec="fx" data-tab="rx">Rayos X</button><button data-sec="fx" data-tab="tz">Trazos</button><button data-sec="fx" data-tab="an">Anémonas</button><button data-sec="fx" data-tab="ia">IA</button><button data-sec="fx" data-tab="pp">Pálpito</button><button data-sec="fx" data-tab="mt">Materia</button><button data-sec="fx" data-tab="eu">Esculturas</button><button data-sec="fx" data-tab="p2">Pixel 2</button><button data-sec="fx" data-tab="nv">Nuevos</button><button data-sec="fx" data-tab="mc">Multicámara</button><button data-sec="fx" data-tab="apar">Apariciones</button><button data-sec="fx" data-tab="foto">Foto 3D</button><button data-sec="fx" data-tab="mdfx">Motion Detect</button><button data-sec="fx" data-tab="fil">Filamentos</button>
-    <button class="ib" data-sec="scene" data-tab="layers" data-ico="layers" aria-label="Capas"></button><button class="ib" data-sec="scene" data-tab="source" data-ico="camera" aria-label="Fuente"></button><button class="ib" data-sec="scene" data-tab="audio" data-ico="speaker" aria-label="Audio"></button><button class="ib" data-sec="scene" data-tab="params" data-ico="sliders" aria-label="Ajustes"></button>
-  </div>
   <div class="body">
     <section class="pane" id="p-mando">
       <h3>Mando a distancia</h3>
@@ -832,20 +704,12 @@ body.innav .nlayers{display:none}
       <div id="prlist"></div>
       <p class="note" id="prstore"></p>
       <p class="note">Un proyecto guarda la escena entera: el efecto con sus ajustes, las capas (orden, fusión, opacidad), las máscaras, la fuente (cámara frontal o trasera, vídeo o foto), el vídeo de Long Movie con su montaje y las fotos o el modelo de Cara 3D. Solo se guarda al pulsar el disquete (el cuadrado rosa avisa de cambios sin guardar); mantenlo pulsado para «Guardar como». Los vídeos se copian dentro de la app una sola vez aunque los usen varios proyectos. La cámara no se graba: al abrir el proyecto se vuelve a conectar la misma. «Exportar» crea un archivo .leafar.zip con todo dentro para tener copia o pasarlo del teléfono al portátil, y allí «Importar archivo».</p>
-    </section>
-    <section class="pane" id="p-favs">
-      <div class="tgrid" id="favlist"></div>
-      <p class="note" id="favnote">Pulsa el corazón junto al nombre de un efecto y aparecerá aquí, sea de la pestaña que sea.</p>
-    </section>
-    <section class="pane on" id="p-presets">
+      <h3>Tus presets</h3>
       <div class="btns"><button id="psave" class="primary">Guardar como nuevo</button><button id="pupd">Sobrescribir</button><button id="pdel">Borrar</button></div>
-      <div id="alllist"></div>
-      <div class="btns"><button id="pcopy">Copiar presets</button><button id="ppaste">Pegar presets</button></div>
-      <p class="note">Todos los presets de la app, agrupados por efecto (★ = tuyos). Desliza el dedo a izquierda o derecha sobre la imagen para pasar de uno a otro; un toque oculta o muestra los controles.</p>
+      <div class="btns"><button id="pcopy">Copiar todos</button><button id="ppaste">Pegar</button></div>
+      <p class="note">Guarda el preset que se ve, con tus ajustes, como uno nuevo de su familia (★). Sobrescribir y Borrar solo actúan sobre los tuyos.</p>
     </section>
     <section class="pane" id="p-cloud">
-      <h3>Presets de Nube 3D</h3>
-      <div class="tgrid" id="plist"></div>
       <h3>Vista</h3>
       <div class="btns" id="views"></div>
       <h3>Paleta</h3>
@@ -857,8 +721,6 @@ body.innav .nlayers{display:none}
     </section>
     <section class="pane" id="p-params"></section>
     <section class="pane" id="p-mesa">
-      <h3>Presets de glitch</h3>
-      <div class="tgrid" id="mplist"></div>
       <div class="mtop"><button id="mesaon">MESA: apagada</button><label class="chk"><input type="checkbox" id="keyon"> Solo personas</label></div>
       <h3>Disparos</h3>
       <div class="trigwrap"><div id="trigs"></div>
@@ -870,8 +732,6 @@ body.innav .nlayers{display:none}
       <p class="note">Gira cada mando arrastrando el dedo arriba o abajo. Doble toque: valor por defecto. Todo se guarda en el preset, y en Audio puedes asignar cualquier mando de la mesa a graves, medios, agudos o golpe.</p>
     </section>
     <section class="pane" id="p-mesa2">
-      <h3>Presets de Mesa 2</h3>
-      <div class="tgrid" id="m2plist"></div>
       <div class="mtop"><button id="m2on">MESA 2: apagada</button><button id="ntscon">Señal NTSC/VHS: no</button></div>
       <h3>Mezclador A/B (estilo Panasonic MX50)</h3>
       <div class="trigwrap">
@@ -895,8 +755,6 @@ body.innav .nlayers{display:none}
       <p class="note">El orden es: imagen → mezclador A/B → realimentación → señal NTSC/VHS → Mesa (CRT y glitch). La T-BAR va de A (abajo, tu imagen) a B (arriba). En luma key, las zonas oscuras de A se sustituyen por B; en chroma key, el color elegido. «Retardo» como fuente B mezcla la imagen de hace unos segundos (usa el retardo de la realimentación 2). La señal NTSC/VHS es una adaptación a la GPU del procesado de ntsc-rs (© valadaptive, licencia MIT).</p>
     </section>
     <section class="pane" id="p-long">
-      <h3>Presets de Long Movie</h3>
-      <div class="tgrid" id="lmplist"></div>
       <h3>Tu vídeo largo</h3>
       <div class="btns"><button id="lmup" class="primary">Subir vídeo largo</button><button id="lmredo">Otro montaje</button><button id="lmplay">Pausa</button></div>
       <input type="file" id="lmf" accept="video/*" hidden>
@@ -922,8 +780,6 @@ body.innav .nlayers{display:none}
         <p class="note" id="hdlmnote">Secuencia de planos de cámara sobre la cabeza, con cortes secos.</p>
         <div id="hdlmknobs"></div>
       </div>
-      <h3>Presets de Cara 3D</h3>
-      <div class="tgrid" id="hdplist"></div>
       <div id="fmbox" hidden>
       <h3>Red de colores</h3>
       <div hidden><p class="note" style="margin:6px 0 2px">Graves</p><div class="btns" id="fmabass"></div>
@@ -989,8 +845,6 @@ body.innav .nlayers{display:none}
       </div>
     </section>
     <section class="pane" id="p-grow">
-      <h3>Presets de Crecimiento</h3>
-      <div class="tgrid" id="grplist"></div>
       <div class="btns"><button id="grsurprise" class="primary">Sorpréndeme</button><button id="grclear">Lienzo nuevo</button><button id="grburst">Brotar</button><button id="grinv">Invertir</button></div>
       <p class="note" style="margin:6px 0 4px">Patrón</p><div class="btns" id="grpats"></div>
       <p class="note" style="margin:6px 0 4px">Paleta</p><div class="btns" id="grpals"></div>
@@ -1000,8 +854,6 @@ body.innav .nlayers{display:none}
       <p class="note">Los organismos crecen solos con la música: los graves hacen brotar troncos nuevos, los medios los ramifican, los agudos sacan raicillas finas, el bombo lanza un brote y el volumen marca la velocidad. «Profundidad» limita cuántas veces se ramifica cada uno; «Detalles↔todo» decide si nacen donde la imagen tiene detalle o en cualquier sitio; «Desvanecer» borra lo antiguo poco a poco. «Sobre el relieve» y «Calcar» hacen crecer las raíces encima de la cámara, el vídeo o la foto (pestaña Fuente).</p>
     </section>
     <section class="pane" id="p-face">
-      <h3>Presets de Rostro 3D</h3>
-      <div class="tgrid" id="faplist"></div>
       <h3>Origen de la imagen</h3>
       <div class="btns"><button id="faauto" class="primary">Rostro a la distancia</button><button id="fanow">Capturar ya</button><button id="falive">En vivo</button></div>
       <div class="btns"><button id="faimg">Subir imagen</button><button id="favid">Subir vídeo</button></div>
@@ -1015,8 +867,6 @@ body.innav .nlayers{display:none}
       <p class="note">Cada renglón de la imagen se convierte en una línea que se levanta según su brillo (y, si quieres, según la profundidad) y cuelga una cortina hasta el suelo: así el rostro queda esculpido en un bloque de láminas. La detección del rostro usa MediaPipe (Apache 2.0) en el propio teléfono; «Ángulo cámara» calibra la distancia si la cifra no cuadra. Con «Solo persona» desaparece el fondo usando la profundidad; «Umbral fondo» lo hace con el brillo (útil con fotos sobre fondo oscuro).</p>
     </section>
     <section class="pane" id="p-phys">
-      <h3>Presets de Física</h3>
-      <div class="tgrid" id="phplist"></div>
       <p class="note" style="margin:6px 0 4px">Motor</p><div class="btns" id="phmodes"></div>
       <div class="btns"><button id="phshake" class="primary">Sacudir</button><button id="phreset">Reiniciar</button></div>
       <div id="phk_memb" class="phk"></div><div id="phk_pits" class="phk"></div><div id="phk_coral" class="phk"></div><div id="phk_springs" class="phk"></div><div id="phk_fur" class="phk"></div><div id="phk_cloth" class="phk"></div>
@@ -1024,16 +874,12 @@ body.innav .nlayers{display:none}
       <p class="note">Seis motores de simulación, cada uno con sus propios controles. Membranas: reacción-difusión que se estira en radial alrededor de los centros, con ríos lisos, esquirlas, fibras y vainas. Erosión: picaduras que avanzan como un frente, con luz rasante y sombras largas. Coral: relieve radial con zoom infinito y profundidad de campo. Muelles: red de nódulos y muelles con física real en 3D. Pelo magnético: limaduras que siguen el campo de polos que se mueven. Tela: tejido arrugado en penumbra con purpurina. Toca la imagen para empujar la simulación; «Sacudir» y el bombo dan un golpe.</p>
     </section>
     <section class="pane" id="p-mosaic">
-      <h3>Presets de Mosaico LED</h3>
-      <div class="tgrid" id="mzplist"></div>
       <p class="note" style="margin:6px 0 4px">Paleta (columnas · teselas)</p><div class="btns" id="mzpals"></div>
       <div class="btns"><button id="mzshuffle" class="primary">Barajar bloques</button><button id="mzkick" class="auto">♪ Barajar con el bombo</button></div>
       <div id="mzknobs"></div>
       <p class="note">Una pantalla de LEDs dividida en columnas y teselas sobre una rejilla. Cada columna lleva filamentos enredados y destellos, con un degradado vertical que fluye y se funde despacio; las teselas son bloques con ondas horizontales que aparecen y desaparecen a saltos. «Rejilla» fija el tamaño de los bloques, «LEDs» la resolución de la pantalla y «Cámara» hace que tu imagen encienda la pantalla: la gente se dibuja en LEDs.</p>
     </section>
     <section class="pane" id="p-cflow">
-      <h3>Presets de Flujo de color</h3>
-      <div class="tgrid" id="cfplist"></div>
       <p class="note" style="margin:6px 0 4px">Paleta del flujo</p><div class="btns" id="cfpals"></div>
       <div class="btns"><button id="cffinger" class="auto">✋ Pintar con el dedo</button><button id="cfrev">⇅ Invertir flujo</button><button id="cfwave" class="primary">Onda</button><button id="cfshuffle">Mezclar colores</button></div>
       <div id="cfknobs"></div>
@@ -1041,8 +887,6 @@ body.innav .nlayers{display:none}
       <p class="note">Las bandas de color fluyen por la retícula: «Bandas» las hace más finas o anchas, «Dirección» las inclina, «Dureza» pasa de degradado a franjas nítidas y «Color×altura» hace que las cumbres cambien de color. Con «✋ Pintar con el dedo», al arrastrar sobre la imagen la retícula se ondula como una tela y el color se desvía a tu paso (los gestos de cambiar preset quedan desactivados mientras tanto). «Cámara→ondas» hace que el movimiento de la gente mande ondas suaves por la tela; «Silueta» la levanta un poco donde hay alguien.</p>
     </section>
     <section class="pane" id="p-create">
-      <h3>Create</h3>
-      <div class="tgrid" id="cplist"></div>
       <h3>Escena</h3>
       <div class="btns"><button id="cscene" class="primary">🖼 Foto de la escena</button><button id="ccapscene">📷 Capturar escena</button><button id="cscene0">Sala de ejemplo</button>
         <input type="file" id="cfscene" accept="image/*" hidden></div>
@@ -1064,8 +908,6 @@ body.innav .nlayers{display:none}
       <p class="note">Los personajes y objetos son los mismos de Mundos. Cada estilo de personaje tiene su forma de moverse: Concierto (gente de concierto, bailan con los brazos arriba), Neón VHS (grandes, con luz cian y estela al moverse), Brisa (esbeltos, el viento les mueve el pelo y la falda), Cartoon (cabezones con contorno negro) y Mini (muñequitos de dos cabezas que dan saltitos). Las luces de la foto laten con los graves.</p>
     </section>
     <section class="pane" id="p-world">
-      <h3>Mundos</h3>
-      <div class="tgrid" id="wplist"></div>
       <div class="btns"><button id="wseed" class="primary">🎲 Otro diseño</button><button id="wseed1">↺ Diseño original</button></div>
       <p class="note" style="margin:6px 0 4px">Añadir desde una foto (galería o cámara del móvil)</p>
       <div class="btns"><button id="waddchar" class="primary">＋ Personaje</button><button id="wadddog">＋ Perro / animal</button><button id="waddobj">＋ Objeto</button><button id="waddland">＋ Paisaje</button>
@@ -1079,16 +921,12 @@ body.innav .nlayers{display:none}
       <p class="note">Toca un personaje u objeto que hayas añadido para ver su ✕ encima (tócala para quitarlo) y arrástralo para cambiarlo de sitio. Los 📷 capturan lo que ve la cámara de la app. En Recreativa 90 el primer invitado es el jugador: mando de PlayStation o Xbox por Bluetooth (✕ saltar, □ golpear, ○ usar, △ cambiar de personaje), teclado (flechas, Espacio, J, K, L) o la cruceta táctil. Cuando la música tiene bombo todos dejan lo que hacen y bailan al pulso (robot, fiebre del sábado, pollito, saltos, cancán y brazos), con caras de sorpresa, alegría o grito: «Música→baile» regula cuánto hace falta para que bailen (0 = nunca) y «Caras (boca)» los gestos.</p>
     </section>
     <section class="pane" id="p-spectro">
-      <h3>Presets de Espectro</h3>
-      <div class="tgrid" id="sxplist"></div>
       <p class="note" style="margin:6px 0 4px">Paleta</p><div class="btns" id="sxpals"></div>
       <p class="note" style="margin:6px 0 4px">Color</p><div class="btns" id="sxmodes"></div>
       <div id="sxknobs"></div>
       <p class="note">Analizador de espectro en 3D: cada pico está hecho de franjas y la altura es la frecuencia. La franja de abajo escucha los graves y, subiendo, cada franja escucha una banda más aguda hasta los agudos arriba; con la energía de su banda la franja brilla, engorda y se extruye (el pico se ensancha a esa altura). Cada pico además crece con su propia zona del espectro y el bombo da un destello. Usa el micrófono o el audio del vídeo (pestaña Audio); en silencio suena una música simulada.</p>
     </section>
     <section class="pane" id="p-synth">
-      <h3>Presets del Sintetizador</h3>
-      <div class="tgrid" id="syplist"></div>
       <h3>Mezclador de presets</h3>
       <div class="sypadw"><canvas id="sypad" aria-label="Mezclador: arrastra el punto entre las cuatro esquinas"></canvas>
         <button class="sycor" data-c="0">A</button><button class="sycor" data-c="1">B</button><button class="sycor" data-c="2">C</button><button class="sycor" data-c="3">D</button></div>
@@ -1102,8 +940,6 @@ body.innav .nlayers{display:none}
       <p class="note">Sintetizador de vídeo: una forma lenta (ondas, ruido, química) dobla unas líneas finas y una segunda rejilla casi igual crea el moiré. Cada mando tiene su botón ♪: tócalo para que siga a los graves, medios, agudos, el bombo o una onda lenta, y ajusta cuánto con la barra que aparece debajo (a la izquierda, al revés).</p>
     </section>
     <section class="pane" id="p-p3d">
-      <h3>Presets de Partículas 3D</h3>
-      <div class="tgrid" id="p3plist"></div>
       <div id="p3varw" hidden><p class="note" style="margin:6px 0 2px">Variante (motor y óptica)</p><div class="btns" id="p3var"></div></div>
       <p class="note" style="margin:6px 0 2px">Motor 3D (el mismo preset dibujado con otro motor)</p><div class="btns" id="p3engines"></div>
       <div class="btns" id="p3modes"></div>
@@ -1131,8 +967,6 @@ body.innav .nlayers{display:none}
       <p class="note">Miles de partículas de color colocadas en anillos concéntricos: cada una vuelve a su sitio como un muelle, el borde ondula, los anillos giran con torsión y las cruces blancas las apartan y abren los huecos negros. Órbitas es el vídeo del pavo real (anillos fijos con red de líneas); Ondas es el de la medusa (anillos de cruces que nacen en el centro y empujan la membrana). En Audio eliges qué hace cada banda y con los mandos de la sección Audio cuánto. Los mandos de la Mesa (estelas, CRT, glitch) siguen funcionando encima.</p>
     </section>
     <section class="pane" id="p-v3d">
-      <h3>Presets de Vector 3D</h3>
-      <div class="tgrid" id="v3plist"></div>
       <div class="btns"><button id="v3foto" class="primary">Recortar una foto</button><button id="v3cam">Foto de la cámara ahora</button><button id="v3glb">Modelo .glb</button></div>
       <input type="file" id="v3fotof" accept="image/*" hidden><input type="file" id="v3glbf" accept=".glb,model/gltf-binary" hidden>
       <p class="note" id="v3status"></p>
@@ -1146,8 +980,6 @@ body.innav .nlayers{display:none}
       <p class="note">El modelo se corta de verdad: cada lámina, tesela o punto es una pieza 3D colocada sobre la superficie con su posición exacta, y se dibuja con bordes suavizados a la resolución de la pantalla o del proyector. En Auto usa la cabeza que tengas en Cara 3D, o la foto de la capa si la entrada es una foto fija; si no hay nada, el modelo del preset. Con una foto, recorta al sujeto (persona, perro, casa u objeto), le pone fondo negro y le da volumen para que gire; por eso la espalda de una foto es inventada y de fábrica la foto va de lado a lado en vez de dar la vuelta entera. «Aspecto» cambia de golpe cómo son las láminas. Recorte: U²-Net (Apache 2.0) y MediaPipe (Apache 2.0), en el teléfono.</p>
     </section>
     <section class="pane" id="p-fil">
-      <h3>Presets de Filamentos</h3>
-      <div class="tgrid" id="filplist"></div>
       <div class="btns"><button id="filnew" class="primary">Empezar de nuevo</button><button id="filcam">Dibujar sobre la cámara</button></div>
       <div class="btns" id="filkinds"></div>
       <div class="btns" id="filviews"></div>
@@ -1157,8 +989,6 @@ body.innav .nlayers{display:none}
       <p class="note">Hilos que crecen solos, se enredan y los arrastra una corriente. Cada materia crece de una forma: laberinto, coral, células que se dividen, espirales o gusanos. Las líneas son curvas calculadas, no píxeles: salen nítidas en el teléfono y en el proyector. «Dibujar sobre la cámara» siembra los hilos en los contornos de lo que ve la cámara, así que crecen sobre las personas. Con el bombo salen trazos nuevos.</p>
     </section>
     <section class="pane" id="p-mn">
-      <h3>Presets de Manos</h3>
-      <div class="tgrid" id="mnplist"></div>
       <div class="btns"><button id="mncam" class="primary">Abrir la cámara</button></div>
       <p class="note" id="mnstatus"></p>
       <div class="btns" id="mnstyles"></div>
@@ -1166,24 +996,18 @@ body.innav .nlayers{display:none}
       <p class="note">Enseña las manos a la cámara (hasta cuatro a la vez) y se dibujan al momento donde están: en rayos X, con cada hueso sobre sus articulaciones de verdad, o hechas de líneas arcoíris con relieve. Con «Una de cada», la primera mano sale de una forma y la segunda de la otra, y el poliedro flota entre las dos: crece al separarlas. Los 21 puntos de cada mano los encuentra MediaPipe (Google, Apache 2.0) en el propio teléfono.</p>
     </section>
     <section class="pane" id="p-tz">
-      <h3>Presets de Trazos</h3>
-      <div class="tgrid" id="tzplist"></div>
       <div class="btns"><button class="primary" data-semilla="tzSeed">Otra semilla</button></div>
       <div class="btns" id="tztraz"></div><div class="btns" id="tzpals"></div>
       <div id="tzknobs"></div>
       <p class="note">Piezas vectoriales que entran y salen al compás. <b>Graves</b>: las piezas grandes, su escalera de copias y el tirón de la línea. <b>Medios</b>: trazados finos, ramas y tramas. <b>Agudos</b>: piezas menudas y nudos. A la derecha de la línea, la imagen se estira hasta el borde. Cada semilla es otra composición.</p>
     </section>
     <section class="pane" id="p-an">
-      <h3>Presets de Anémonas</h3>
-      <div class="tgrid" id="anplist"></div>
       <div class="btns"><button class="primary" data-semilla="anSeed">Otra semilla</button></div>
       <div class="btns" id="anpals"></div>
       <div id="anknobs"></div>
       <p class="note">Decenas de miles de fibras peinadas por una corriente. <b>Graves</b>: los focos se abren, las fibras crecen y sale una onda. <b>Medios</b>: el vaivén y la corriente. <b>Agudos</b>: chispas en las puntas y bolas. Al cambiar de semilla las fibras no saltan: se vuelven a peinar.</p>
     </section>
     <section class="pane" id="p-ia">
-      <h3>Presets de IA</h3>
-      <div class="tgrid" id="iaplist"></div>
       <h3>Crear con IA</h3>
       <textarea id="iatxt" rows="3" maxlength="600" aria-label="Qué quieres ver" placeholder="Escribe qué quieres ver. Por ejemplo: medusas de cristal que se abren con el bombo"></textarea>
       <div class="btns"><button id="iacrea" class="primary" type="button">Crear visual</button><button id="iacambia" type="button" hidden>Cambiar este</button><button id="iavaria" type="button" hidden>Hacer una variante</button><button id="iaidea" type="button">Dame una idea</button><button id="iapara" type="button" hidden>Parar</button></div>
@@ -1209,15 +1033,11 @@ body.innav .nlayers{display:none}
         <div class="ppgr" id="ppmias"></div>
         <div class="btns"><button type="button" id="ppexp">Exportar a MP4</button></div>
       </div>
-      <h3>Presets de Pálpito</h3>
-      <div class="tgrid" id="ppplist"></div>
       <div class="btns" id="ppsrcs"></div><div class="btns" id="ppcols"></div><div class="btns" id="ppsents"></div><div class="btns" id="ppencs"></div>
       <div id="ppknobs"></div>
       <p class="note">Una ola de luz cruza la escena desde quien está más cerca hasta el fondo. El vídeo (hasta 12 segundos) se procesa una vez, en tu teléfono: una IA calcula la profundidad, un motor saca caras, pelo y pliegues, y queda un MP4 terminado, en bucle y a cámara lenta, que el visor solo reproduce. Después puedes cambiarle el color, la velocidad y el encuadre. No cierres la app mientras trabaja. «Grabar con luz» enciende el flash fijo: en sitios oscuros da una imagen limpia. Funciona mejor de 1 a 3 metros. «En vivo» usa la cámara sin esperar, con menos detalle.</p>
     </section>
     <section class="pane" id="p-mt">
-      <h3>Presets de Materia</h3>
-      <div class="tgrid" id="mtplist"></div>
       <div class="btns"><button class="primary" type="button" id="mtabre">Crear escena</button></div>
       <div class="btns" id="mtescs"></div><div class="btns" id="mtmats"></div><div class="btns" id="mtcols"></div>
       <div class="tgrid" id="mtmias"></div>
@@ -1225,47 +1045,35 @@ body.innav .nlayers{display:none}
       <p class="note"><b>Graves</b>: sueltan los granos en ondas. <b>Medios</b>: mueven el viento y las líneas. <b>Agudos</b>: dan chispa. «Mi escena» son las fotos, los vídeos y los paseos que hayas hecho en LEA-FAR Materia, en este mismo aparato. «En vivo» usa la imagen de Fuente.</p>
     </section>
     <section class="pane" id="p-eu">
-      <h3>Presets de Esculturas</h3>
-      <div class="tgrid" id="euplist"></div>
       <div class="btns"><button class="primary" type="button" id="eucab">Escanear mi cara</button><button type="button" id="eufot">Mis fotos</button><button type="button" id="eusemb" data-semilla="euSem">Otra forma</button></div>
       <div class="btns" id="eufigs"></div><div class="btns" id="eucuer"></div><div class="btns" id="eugran"></div><div class="btns" id="eupals"></div><div class="btns" id="euluz"></div><div class="btns" id="euurn"></div>
       <div id="euknobs"></div>
       <p class="note">Figuras con cuerpo, cubiertas de granos que tienen peso y luz. <b>Graves</b>: el bombo arranca láminas de granos y el aire se las lleva; luego cada uno vuelve a su sitio. <b>Medios</b>: la luz rasante, los remolinos y la boca. <b>Agudos</b>: brasas y destellos. Mantén un dedo y arrastra para empujar la arena. La cabeza es la que tengas puesta en Cara 3D, y las fotos, las de Foto 3D. Cráneo: Babylon.js Assets, CC BY 4.0.</p>
     </section>
     <section class="pane" id="p-p2">
-      <h3>Presets de Pixel 2</h3>
-      <div class="tgrid" id="p2plist"></div>
       <div class="btns"><button class="primary" data-semilla="p2Seed">Otra semilla</button></div>
       <div class="btns" id="p2modos"></div><div class="btns" id="p2pals"></div><div class="btns" id="p2cortes"></div><div class="btns" id="p2mallas"></div><div class="btns" id="p2azares"></div>
       <div id="p2knobs"></div>
       <p class="note"><b>Arena</b>: los agudos aceleran las cabezas, los medios hacen gotear las líneas y los graves bajan la escena y levantan la arena. <b>Ficha y Taller</b>: cada pieza sigue a su banda (cadenas, tuberías y discos a los graves; cables, columnas y telas a los medios; engranajes, turbinas y chips a los agudos) y con el golpe algunas cambian por otras. <b>Cebra</b>: los graves ensanchan, empujan y hacen temblar las bandas; los medios mueven las interferencias de dentro de las líneas; los agudos afinan el grano. <b>Mosaico</b>: los graves abren las habitaciones y estiran las roturas, los medios corren las líneas de las paredes y los agudos hacen saltar tramas y macizos. «Recuadros macizos» y «Cuántos se abren» a la mitad = como en el vídeo.</p>
     </section>
     <section class="pane" id="p-nv">
-      <h3>Presets de Nuevos</h3>
-      <div class="tgrid" id="nvplist"></div>
       <div class="btns"><button class="primary" data-semilla="nvSeed">Otra semilla</button></div>
       <div class="btns" id="nvpals"></div>
       <div id="nvknobs"></div>
       <p class="note">Veinte mundos distintos, uno por vídeo. En todos: los <b>graves</b> mandan en lo grande (se abre, crece, salta), los <b>medios</b> en lo que fluye y los <b>agudos</b> en las chispas y el detalle. Cada ocho o dieciséis compases cambian de composición solos; «Otra semilla» la cambia ya.</p>
     </section>
     <section class="pane" id="p-mc">
-      <h3>Presets de Multicámara</h3>
-      <div class="tgrid" id="mcplist"></div>
       <div class="btns"><button id="mcabre" class="primary">Abrir la mesa de cámaras</button></div>
       <div class="btns" id="mcdirs"></div><div class="btns" id="mcviss"></div><div class="btns" id="mcpasos"></div><div class="btns" id="mcquiens"></div>
       <div id="mcknobs"></div>
       <p class="note">Hasta cuatro cámaras a la vez: los móviles de tus amigos (escanean el QR), las de este teléfono o vídeos. El director las pincha solo: con la duración que tú pongas, al azar o con Dope!, que escucha la canción y mira cuánto se mueve la gente. Arrastra un preset a una cámara o a la imagen entera.</p>
     </section>
     <section class="pane" id="p-apar">
-      <h3>Presets de Apariciones</h3>
-      <div class="tgrid" id="applist"></div>
       <div class="btns" id="appals"></div><div class="btns" id="apsrcs"></div>
       <div id="apknobs"></div>
       <p class="note">La persona que ve la cámara, hecha de puntos de luz (sin cámara sale una figura inventada). Manda el golpe de la música: un destello con la silueta nítida, la cámara entra de un salto, los puntos se abren con desenfoque y todo se apaga hasta el siguiente. «Quitar el fondo» separa a la persona por su distancia.</p>
     </section>
     <section class="pane" id="p-foto">
-      <h3>Presets de Foto 3D</h3>
-      <div class="tgrid" id="foplist"></div>
       <div class="btns"><button id="foadd" class="primary" type="button">Añadir mis fotos</button><button id="fonow" type="button">Foto de la cámara ahora</button></div>
       <input type="file" id="fofile" accept="image/*" multiple hidden>
       <p class="note" id="fostatus"></p>
@@ -1276,8 +1084,6 @@ body.innav .nlayers{display:none}
       <p class="note">Cada foto se convierte en una nube de puntos con relieve: la profundidad se calcula en tu aparato (Depth Anything V2 Small, Apache 2.0; la primera vez se descarga y, si no se puede, se usa la red rápida de la app) y lo que queda tapado detrás de cada cosa se rellena para que la cámara pueda moverse. Las fotos no salen del aparato. Con «Cámara o vídeo», el muro guarda momentos de lo que está pasando.</p>
     </section>
     <section class="pane" id="p-mdfx">
-      <h3>Presets de Motion Detect</h3>
-      <div class="tgrid" id="mdplist"></div>
       <div id="mdknobs"></div>
       <p class="note">«Aura»: ponte delante de la cámara; con cada golpe de la música tu contorno se enciende y suelta una onda de partículas, y al moverte las arrancas y las arrastras. «Esfera»: cada mano lleva una luz; cierra el puño para cargarla y ábrelo para que estalle. Para proyectar en una pared, pon «Ver la cámara» a 0. El detector, la vista de la cámara y los gestos están en la pestaña Motion Detect.</p>
     </section>
@@ -1303,15 +1109,11 @@ body.innav .nlayers{display:none}
       <p class="note">Todo se calcula en tu teléfono u ordenador: la imagen de la cámara no sale de él. Manos y cuerpo: MediaPipe (Google, Apache 2.0). RTMO: OpenMMLab (Apache 2.0) con ONNX Runtime (MIT). MoveNet: Google (Apache 2.0) con TensorFlow.js.</p>
     </section>
     <section class="pane" id="p-rx">
-      <h3>Presets de Rayos X</h3>
-      <div class="tgrid" id="rxplist"></div>
       <p class="note" id="rxstatus"></p>
       <div id="rxknobs"></div>
       <p class="note">Ponte delante de la cámara: dentro de la lente, la cabeza se vuelve un cráneo de cristal que gira contigo y abre la mandíbula cuando abres la boca. Con «Con la pinza»: junta el pulgar y el índice y ábrelos (como para ampliar en la pantalla) y se crea la lente donde está tu mano; luego, con el resto de dedos recogidos, abre o cierra el pulgar y el índice para agrandarla o achicarla; da un golpe rápido con el índice hacia la lente (como a una chapa) y sale volando de la pantalla. La lente sigue a tu cara. El bombo enciende el cráneo y le pasa un barrido de luz; en los subidones se deshace en esquirlas y vuelve. Cara y manos: MediaPipe (Google, Apache 2.0), en el propio teléfono. Cráneo: modelo «skull» de Babylon.js Assets (CC BY 4.0), adaptado.</p>
     </section>
     <section class="pane" id="p-q3">
-      <h3>Presets de Partículas3</h3>
-      <div class="tgrid" id="q3plist"></div>
       <p class="note" id="q3status"></p>
       <div class="btns" id="q3syss"></div>
       <div class="btns" id="q3pals"></div>
@@ -1319,8 +1121,6 @@ body.innav .nlayers{display:none}
       <p class="note">Diez sistemas de partículas en 3D con un motor propio: cada partícula es un trazo nítido con profundidad de campo y estela según su velocidad, y la luz se suma en 16 bits antes de revelarse. Un dedo a los lados gira la cámara, el pellizco acerca, dos dedos arriba y abajo la inclinan y dos a los lados cambian la forma. Si el teléfono no llega a la fluidez, baja solo la cantidad de partículas y la recupera cuando puede.</p>
     </section>
     <section class="pane" id="p-dio">
-      <h3>Presets de Lugares</h3>
-      <div class="tgrid" id="dioplist"></div>
       <div class="btns"><button id="dioadd" class="primary">Añadir fotos</button><button id="diolive">Foto de la cámara ahora</button></div>
       <input type="file" id="diofile" accept="image/*" multiple hidden>
       <p class="note" id="diostatus"></p>
@@ -1337,8 +1137,6 @@ body.innav .nlayers{display:none}
       <p class="note">Sube fotos de casas, habitaciones, salas de fiesta o la calle, por dentro o por fuera: cada una se convierte en pixel art (paleta corta, píxeles limpios, contornos; algoritmo basado en Pixel Snapper, licencia MIT) y gana relieve con la profundidad que calcula la app. Todo se hace en el móvil, sin coste. La cámara se mueve un poco (avance, deslizar, giro, grúa) o pasa a maqueta isométrica, y cambia de lugar al ritmo con transiciones de píxeles. El agua ondula y brilla, pasan nubes y gaviotas, y en modo fiesta barren las paredes focos de colores. Con Pixel FX (pixelfx, licencia MIT) se añaden clima en pixel art (lluvia, nieve, pétalos, luciérnagas, aurora…), mariposas, murciélagos y peces de vez en cuando, fuegos artificiales con el bombo en modo fiesta y diez transiciones de videojuego (iris, estrella, cristal, persianas, tele que se apaga…). Para «entrenar» el estilo, elige imágenes del tipo de píxel que te guste: la app saca su paleta y su tamaño de píxel. Sin fotos, usa lo que ve la cámara.</p>
     </section>
     <section class="pane" id="p-circ">
-      <h3>Presets de Circuito</h3>
-      <div class="tgrid" id="crplist"></div>
       <p class="note" style="margin:6px 0 4px">Paleta</p><div class="btns" id="crpals"></div>
       <p class="note" style="margin:6px 0 4px">Color de cada trazo</p><div class="btns" id="crmodes"></div>
       <div class="btns"><button id="crshuffle" class="primary">Barajar</button><button id="crsvg">Exportar fotograma en SVG</button></div>
@@ -1346,8 +1144,6 @@ body.innav .nlayers{display:none}
       <p class="note">La imagen se dibuja con trazos luminosos sobre una rejilla, como un circuito: donde hay luz los tramos se encienden y forman un laberinto denso; en la penumbra solo aguantan los troncos, y desde el borde de la luz salen raíces hacia la oscuridad. «Ebullición» rehace el laberinto en cada fotograma (1) o lo deja quieto (0); «Seguir contornos» hace que los caminos corran por los bordes de la imagen; «Diagonales» pasa de circuito recto a orgánico. Todo es vectorial: «Exportar fotograma en SVG» guarda el dibujo para Illustrator o para imprimir.</p>
     </section>
     <section class="pane" id="p-strata">
-      <h3>Presets de Estratos</h3>
-      <div class="tgrid" id="splist"></div>
       <p class="note" style="margin:6px 0 4px">Relieve hecho con</p><div class="btns" id="ssrc"></div>
       <div class="btns"><button id="skick" class="auto">♪ Cambiar estratos con el bombo</button></div>
       <div id="sknobs"></div>
@@ -1356,8 +1152,6 @@ body.innav .nlayers{display:none}
       <p class="note">Un relieve de roca generado en la tarjeta gráfica y visto a ras de suelo: «Estratos» corta la altura en mesetas, «Filo» endurece las paredes, la luz rasante proyecta sombras reales y «Enfoque»/«Apertura» controlan la profundidad de campo. Con «Cámara» el relieve sale de tu imagen: la gente se convierte en montaña. Si va lento, baja «Calidad».</p>
     </section>
     <section class="pane" id="p-flor">
-      <h3>Presets de Flor 3D</h3>
-      <div class="tgrid" id="fplist"></div>
       <p class="note" style="margin:6px 0 4px">Forma base</p><div class="btns" id="fshapes"></div>
       <p class="note" style="margin:6px 0 4px">Render</p><div class="btns" id="frender"></div>
       <p class="note" style="margin:6px 0 4px">Cómo se combinan anillos y pétalos</p><div class="btns" id="fcomp"></div>
@@ -1370,8 +1164,6 @@ body.innav .nlayers{display:none}
       <p class="note">Cómo funciona: una textura de anillos y pétalos que se mueve («Falloff») decide cuánto gira y crece cada punto de la forma («Transformación ponderada»). Donde el falloff vale 1, el punto recibe toda la rotación y escala; donde vale 0, se queda quieto. Así una esfera se abre en pétalos en espiral. «Mutar» busca una flor nueva y llega a ella suavemente.</p>
     </section>
     <section class="pane" id="p-body">
-      <h3>Presets de cuerpo</h3>
-      <div class="tgrid" id="bplist"></div>
       <h3>Efecto</h3>
       <div class="btns" id="bmodes"></div>
       <p class="note" style="margin:6px 0 4px">Eje del tiempo (slit-scan): de dónde sale el pasado</p><div class="btns" id="baxes"></div>
@@ -1382,8 +1174,6 @@ body.innav .nlayers{display:none}
       <p class="note">Slit-scan 3D: cada punto del cuerpo viene de un instante distinto (hasta 3 s atrás). Bandada: tu sombra se deshace en pájaros donde te mueves y vuelven a formarte al parar. Enjambre: cada partícula está atada a un punto de tu cuerpo. Fantasmas: ecos de tu silueta en el tiempo. Mantén «Soltar» para liberar todas las partículas y «Reunir» para que vuelvan.</p>
     </section>
     <section class="pane" id="p-vec">
-      <h3>Presets de vectores</h3>
-      <div class="tgrid" id="vplist"></div>
       <h3>Algoritmo</h3>
       <div class="btns" id="vmodes"></div>
       <div class="btns"><button id="vseed" class="primary">Nueva semilla</button><button id="vrestart">Reiniciar</button><button id="vpulse">Pulso</button></div>
@@ -1414,13 +1204,6 @@ body.innav .nlayers{display:none}
       <p class="note">Elige banda, parámetro y cantidad. «Ondulación de la malla» y «Vibración» mueven la malla con el sonido; la cantidad negativa invierte el efecto.</p>
       <div id="mods"></div>
       <button id="addmod">Añadir modulación</button>
-    </section>
-    <section class="pane" id="p-layers">
-      <div class="btns" hidden><button id="addvid" class="primary">Añadir vídeo</button></div>
-      <input type="file" id="vidfile" accept="video/*,image/*" multiple hidden>
-      <div id="layers"></div>
-      <p class="note">Arrastra ⠿ para cambiar el orden: lo de arriba se pinta encima. Los vídeos se repiten en bucle sin fin. Los efectos tienen fondo negro: para ver lo de debajo usa Trama, Aclarar o Sobreexposición lineal. Las capas se pierden al cerrar la app porque los vídeos están en tu teléfono.</p>
-      <p class="note">Máscaras: el ＋ entre capa y capa añade una máscara a la capa de debajo (también al efecto principal). Toca la imagen para poner nodos; si tocas el primero, la forma se cierra y solo se ve lo de dentro; si pulsas «Listo» sin cerrarla, los nodos forman líneas del ancho elegido y solo se ve lo que tapan. Los nodos se arrastran, tocar una línea de una forma cerrada añade otro nodo y «Invertir» da la vuelta a la máscara.</p>
     </section>
     <section class="pane" id="p-source">
       <p class="note"><b>Gente bailando</b>: personas inventadas que bailan al compás de la música y valen para cualquier efecto. Los bailes son de bailarines profesionales: AIST++ (Google, CC BY 4.0). Los cuerpos parten de MakeHuman (CC0).</p>
@@ -1486,27 +1269,7 @@ body.innav .nlayers{display:none}
 </div>
 
 </div><!-- /#app -->
-<!-- Visuales 2 · índice táctil: tres pantallas a la izquierda de los visuales -->
-<div id="nav">
-  <section class="nv" id="nv-index" aria-label="Índice">
-    <header class="nvh"><span class="nvsp"></span><h2>Visuales 2</h2><button class="nvfwd" aria-label="Ir a los visuales">Visuales ▸</button></header>
-    <div class="nvb">
-      <button id="ixchg" class="ixadd primary">Cambiar preset</button>
-      <button id="ixadd" class="ixadd ixsec">＋ Añadir capa encima (mezclar dos presets)</button>
-      <div id="ixlayers" class="ixlayers"></div>
-      <p class="nvnote">Toca una capa para editarla. El ＋ entre capas añade una máscara a la de debajo. ⠿ arrastra para ordenar: lo de arriba se pinta encima.</p>
-    </div>
-  </section>
-  <section class="nv" id="nv-input" aria-label="Entrada de la capa">
-    <header class="nvh"><span class="nvsp"></span><h2 id="nvin-t">Entrada</h2><button class="nvfwd" aria-label="Ir a los visuales">Visuales ▸</button></header>
-    <div class="nvb"><div class="ingrid" id="ingrid"></div></div>
-  </section>
-  <section class="nv" id="nv-presets" aria-label="Elige el preset">
-    <header class="nvh"><span class="nvsp"></span><h2 id="nvpr-t">Preset</h2><div class="nvchips" id="nvchips"></div><span class="nvpg" id="nvpg"></span><button class="nvfwd" aria-label="Ir a los visuales">Visuales ▸</button></header>
-    <div class="prpages" id="prpages"></div>
-  </section>
-  <input type="file" id="nvfile" hidden>
-</div>
+<input type="file" id="nvfile" hidden>
 <dialog id="dlg"><form method="dialog"><h3 id="dlgt"></h3><p class="note" id="dlgm"></p><input id="dlgi" autocomplete="off" maxlength="60"><div class="btns"><button value="ok" class="primary" id="dlgo">Aceptar</button><button value="cancel" id="dlgc">Cancelar</button></div></form></dialog>
 <div id="rcover" hidden><b>Escanea para mandar tu cámara</b><canvas id="rcbigqr"></canvas><small id="rcbigurl"></small><small>Toca para cerrar</small></div>
 <script>
@@ -1527,7 +1290,7 @@ body.innav .nlayers{display:none}
 // último preset) y se recarga sola una vez; si vuelve a fallar, la portada dice el motivo en vez de quedarse muda
 addEventListener('error', e => { if (window.__appOK || !document.getElementById('start') || !e.error) return;
   let n = 0; try { n = +sessionStorage.getItem('vf2.rescate') || 0; } catch {}
-  if (n < 1) { try { sessionStorage.setItem('vf2.rescate', 1); for (const k of ['lrSec', 'lrOpen', 'session', 'camopen', 'snapSel', 'tabPre', 'last']) localStorage.removeItem('vf2.' + k); } catch {}
+  if (n < 1) { try { sessionStorage.setItem('vf2.rescate', 1); for (const k of ['lrSec', 'lrOpen', 'session', 'camopen', 'snapSel', 'last']) localStorage.removeItem('vf2.' + k); } catch {}
     location.reload(); return; }
   const el = document.getElementById('err'); if (el) el.textContent = 'La app no ha podido arrancar: ' + (e.message || e.error.message || e.error);
   window.__ld?.done(); });

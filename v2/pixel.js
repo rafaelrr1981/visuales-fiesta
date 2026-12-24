@@ -36,7 +36,6 @@ export class PixBuf {
   outline(c) { const o = new Uint32Array(this.d); for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) { if (o[y * this.w + x] >>> 24) continue;
       const n = (xx, yy) => xx >= 0 && yy >= 0 && xx < this.w && yy < this.h && o[yy * this.w + xx] >>> 24; if (n(x - 1, y) || n(x + 1, y) || n(x, y - 1) || n(x, y + 1)) this.d[y * this.w + x] = c; } return this; }
 }
-export function pbFromCanvas(cv) { const p = new PixBuf(cv.width, cv.height); p.img.data.set(cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data); return p; }
 
 // cuantización de color por corte en la mediana (para que las fotos parezcan pixel art)
 export function quantize(pb, n = 12) {

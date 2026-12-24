@@ -393,14 +393,6 @@ export class Renderer {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, b); const o = new Uint8Array(n * n * 4); if (ok) gl.readPixels(0, 0, n, n, gl.RGBA, gl.UNSIGNED_BYTE, o);
     gl.bindFramebuffer(gl.FRAMEBUFFER, a); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return ok ? o : null;
   }
-  samplePix(tex, px, py) {
-    const gl = this.gl, fb = this.pickFb || (this.pickFb = gl.createFramebuffer()); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); let out = null;
-    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) {
-      while (gl.getError()) {} const a = new Uint8Array(4); gl.readPixels(px | 0, py | 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, a);
-      if (!gl.getError()) out = [...a].map(v => v / 255); else { const f = new Float32Array(4); gl.readPixels(px | 0, py | 0, 1, 1, gl.RGBA, gl.FLOAT, f); if (!gl.getError()) out = [...f]; } }
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return out;
-  }
   composite(layers, W, H) {
     const gl = this.gl;
     if (!this.comp || this.comp[0].w !== W || this.comp[0].h !== H) {

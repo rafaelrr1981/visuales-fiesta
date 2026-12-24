@@ -49,7 +49,7 @@ export class Oido {
     // intensidad continua: presencia del bajo, volumen y actividad, lenta
     const iL = lim((this.loudS - (refLoud - 13)) / 13), iB = bajoOff ? 0 : lim((lp - (refLow - 10)) / 9), iA = lim(this.fa.media(75) / Math.max(0.6, this.qFa.saca(0.6) * 0.42)), I = 0.42 * iB + 0.38 * iL + 0.2 * iA; this.I += (I - this.I) * d / (I > this.I ? 0.7 : 1.8);
     if (this.t - this.evT > 0.4) { this.evT = this.t; this.tempo(); this.tension(); }
-    if (this.bpm) { const f0 = this.fase; this.fase += d * this.bpm / 60; if (this.fase >= 1) { this.fase -= 1; this.pulso++; } }
+    if (this.bpm) { this.fase += d * this.bpm / 60; if (this.fase >= 1) { this.fase -= 1; this.pulso++; } }
     this.decide(d, { low, loud, fl, lp, refLow, refLoud, refFl, bajoOn, bajoOff });
   }
   // tempo por autocorrelación de los golpes; el pulso se engancha al bombo

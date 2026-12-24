@@ -250,7 +250,7 @@ function boxBlur(a, W, H, r) { const t = new Float32Array(a.length);
 export async function photoRelief(blob, status = () => {}) {
   try {
     status('Leyendo la foto fija…');
-    const full = await toCanvas(blob, 2048), small = scaleCanvas(full, 1024), sw = small.width;
+    const full = await toCanvas(blob, 2048), small = scaleCanvas(full, 1024);
     let mask = null, lm = null;
     try { status('Recortando la silueta…'); mask = await withTimeout(maskOf(small), 60000, 'sin silueta'); } catch (e) { console.warn(e); }
     try { status('Buscando la cara…'); const fm = await withTimeout(detector('fm'), 60000, 'sin detector'); lm = await fm(small); } catch (e) { console.warn(e); }

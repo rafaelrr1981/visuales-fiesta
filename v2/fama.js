@@ -1,7 +1,7 @@
 // VISUALES 2 · SALÓN DE LA FAMA
 // Cada ronda deja su carta: la foto del campeón y la de cada premio especial, con su título, su cifra y la hora. Se guardan en
 // el teléfono (IndexedDB, «visuales2-fama»), salen en un mural entre partidas y se pueden exportar en una sola imagen.
-import { drawCard, mangaText, PIX, outlined, burst, ease } from './fx2d.js';
+import { drawCard, mangaText, PIX, outlined, ease } from './fx2d.js';
 
 const DB = 'visuales2-fama', ST = 'e', MAX = 200;
 let dbP = null;

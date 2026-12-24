@@ -36,6 +36,7 @@ jobs:
           # Urbex radar (carpeta urbex/): otra app, en /urbex/; sus datos están en un repositorio privado, nunca aquí
           mkdir -p _site/urbex && cp -r urbex/. _site/urbex/
           rm -rf _site/video/tools _site/materia/tools _site/materia/ESTADO.md _site/urbex/tools _site/urbex/FORMATO.md   # pruebas y notas: solo en el repositorio
+          for d in _site _site/v2; do rm -rf $d/tools $d/src $d/notas $d/ARTE.md $d/nucleo-palpito.c $d/lib/pixelfx/tools $d/lib/pixelfx/docs; done
           # Esqueletos: MediaPipe Tasks Vision (Google, Apache 2.0) y los modelos de cuerpo, manos y caras, comprobados por su huella
           mkdir -p /tmp/mpt && cd /tmp/mpt && npm pack @mediapipe/tasks-vision@1.3.0 ptmaker-vision-models@1.1.0 --silent
           mkdir tv md && tar xzf mediapipe-tasks-vision-1.3.0.tgz -C tv && tar xzf ptmaker-vision-models-1.1.0.tgz -C md

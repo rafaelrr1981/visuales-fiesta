@@ -128,7 +128,6 @@ export class FaceScan {
     this.cap = { n, i: 0, fps, next: 0 }; this.crop = crop || [0, 0, 1, 1]; this.live = false; this.frames = 0; this.still = !!still;
   }
   goLive() { this.live = true; this.cap = null; this.crop = [0, 0, 1, 1]; }
-  get capturing() { return !!this.cap; }
   writeLayer(layer, P) {
     const gl = this.gl, R = this.R;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, this.arr, 0, layer);

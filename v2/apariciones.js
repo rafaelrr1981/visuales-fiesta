@@ -11,7 +11,6 @@ const RUI = `float h1(float n){ return fract(sin(n * 12.9898 + 4.1) * 43758.5453
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }`;
 const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mez = (a, b, k) => a + (b - a) * k;
 // colores: fondo, sombra, medio, luz, cerco de dentro, cerco de fuera, grano · [cerco, grano, resplandor, fondo con luz en el centro]
-export const AP_PAL = ['Pizarra', 'Gris y marino', 'Hielo, violeta y verde', 'Crema y grano de oro', 'Fantasma azul', 'Brasa'];
 const PAL = [
   { f: [.155, .185, .215], a: [.012, .016, .02], b: [.44, .49, .52], c: [.86, .9, .9], r1: [0, 0, 0], r2: [0, 0, 0], g: [1, 1, 1], k: [0, 0, .12, 1] },
   { f: [0, 0, 0], a: [.015, .016, .02], b: [.36, .37, .385], c: [.97, .985, 1], r1: [0, 0, 0], r2: [0, 0, 0], g: [1, 1, 1], k: [0, 0, .5, 0] },

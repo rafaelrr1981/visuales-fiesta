@@ -901,7 +901,6 @@ Object.assign(FX, {
   lnMagenta: VEC('Líneas · Polvo magenta', { yaw: -62, tilt: -30, roll: -10, zoom: 0.95, y: -0.1 }, { sp: 5, D: 0.07, w: 1.1, bgA: 0, col: 0, dash: 3, c1: '#7a1ac0', c2: '#ff9af8', c3: '#ffffff', V0: [0, 0, 0, 0], V1: [0.25, 2, 0, 1], V2: [0.05, 0.0, 0.12, 0.8], V3: [0.85, 0.3, 1.0, 1.0] }),
 });
 for (const k of Object.keys(FX)) if (FX[k].vec) FX[k].look = 'vec';
-export const FX_LIST = Object.entries(FX).map(([k, v]) => [k, v.n]);
 // qué mueve cada gesto en cada efecto (el resto, como en Cara 3D: pellizco = zoom, 1 dedo ↕ = negro, 3 dedos = tono)
 // parámetros fx* / fp* que de verdad cambian cada efecto: se miran en su propio GLSL y en cómo está definido
 const usesC = {};

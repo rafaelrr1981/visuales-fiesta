@@ -4,8 +4,8 @@ import { Motion, MOTORES, SENALES, GESTOS, ACCIONES, GESTOS_DEF, aplicaRutas, Ac
 
 export function montaMotion(A) {
   const { $, store } = A, M = new Motion(), acc = new Acciones();
-  const cfg = Object.assign({ on: false, motor: 'mp', suave: 0.45, maxP: 2, gest: { ...GESTOS_DEF } }, store.get('md', {})), rutas = store.get('mdRutas', {}); let golpe = 0, negro = 0, tono = 0, tonoA = 0, src = null, cam = false;
-  const guarda = () => store.set('md', cfg), guardaR = () => store.set('mdRutas', rutas), propio = p => p.view === 'aura' || p.view === 'esfera';
+  const cfg = Object.assign({ on: false, motor: 'mp', suave: 0.45, maxP: 2, gest: { ...GESTOS_DEF } }, store.get('md', {})), rutas = store.get('mdRutas', {}); let golpe = 0, negro = 0, tono = 0, tonoA = 0, src = null;
+  const guarda = () => store.set('md', cfg), guardaR = () => store.set('mdRutas', rutas);
   // reparto automático: los mismos mandos que mueven los dedos en la pantalla, ahora con las manos
   function auto() { const sp = A.curSpec(), k = g => sp[g] && sp[g].k, L = [['my', k('v1') || k('v2'), 0.85], ['mx', sp.h1 && sp.h1.k || sp.h2 && sp.h2.k, 0.8], ['mab', k('v2'), 0.8], ['sep', k('h2'), 0.8], ['mgi', 'hue', 0.5]], u = new Set(), out = []; for (const [s, q, a] of L) { if (!q || u.has(q) || !A.info(q)) continue; u.add(q); out.push({ s, k: q, a }); } return out; }
   const deEste = () => rutas[A.cur().name] || auto(), mias = () => rutas[A.cur().name] ||= auto().map(r => ({ ...r }));

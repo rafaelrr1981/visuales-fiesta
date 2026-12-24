@@ -1,6 +1,6 @@
 // MULTICÁMARA · la mesa: cuatro huecos para cámaras con su «+», un realizador con su botón y una bandeja de presets que se arrastran con el
 // dedo hasta una cámara o hasta la imagen (la escena entera). app.js le pasa lo que necesita (A) y llama a paso() en cada fotograma.
-import { MC, MC_DIR, MC_VIS, MC_PASO, MC_QUIEN } from './multicam.js';
+import { MC, MC_VIS, MC_PASO } from './multicam.js';
 
 const HTML = `<div id="mc" class="ui" hidden>
   <div class="mch"><b>MULTICÁMARA</b><button type="button" id="mcescb"></button><button type="button" id="mcmin" aria-label="Plegar la mesa">▾</button></div>

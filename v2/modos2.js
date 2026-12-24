@@ -2,7 +2,7 @@
 // Golpes al ritmo, Tira y afloja, Esquiva, Foto de grupo y Pintores de luz.
 // Todos usan el motor de batalla.js (fases, puntos encima de la cabeza, coronas, bocadillos, partículas, repetición, premios,
 // podio y Salón de la fama); aquí va solo lo de cada juego: sus reglas, su arte y su marcador.
-import { mangaText, PIX, MANGA, outlined, burst, rnd, ease, rgba, shade, fmt, twinkle, glowSprite, drawCard } from './fx2d.js';
+import { mangaText, PIX, MANGA, outlined, burst, rnd, ease, rgba, shade, glowSprite } from './fx2d.js';
 import { POSES, RATE, poseSim, drawPoseFig } from './poses.js';
 import { stamp } from './modos.js';
 

@@ -6,15 +6,13 @@
 //   4 luz    mapa de sombra de la luz principal y sombra dentro de la nube (la densidad del aire, recorrida hacia cada luz)
 //   5 dibujo cuerpo sólido (piedra, metal o su propio color) y granos opacos con volumen; brasas en coma flotante, resplandor y revelado
 import { compile, FULLSCREEN_VS } from './depth.js';
-import { Compas, lienzo, pasa, dado, lim, mez, hex, TAU } from './trazo.js';
+import { Compas, lienzo, pasa, dado, lim, mez, hex } from './trazo.js';
 import { SUA } from './motionfx.js';
 import { CAB, generica } from './cabeza.js';
-import { figura, craneo, encaja, sombrea } from './figuras.js';
+import { figura, craneo } from './figuras.js';
 import { Foto3D } from './foto3d.js';
 
-export const EU_FIGS = ['Cabeza', 'Cámara', 'Fotos', 'Cráneo', 'Caracola', 'Nudo', 'Rosa', 'Medusa', 'Coral', 'Roca'];
 const FIG_ID = [, , , 'craneo', 'caracola', 'nudo', 'rosa', 'medusa', 'coral', 'roca'];
-export const EU_CUERPO = ['Su color', 'Mármol', 'Obsidiana', 'Oro', 'Arcilla', 'Nada'], EU_GRANO = ['Arena', 'Pan de oro', 'Perla', 'Ceniza'], EU_LUZ = ['Taller', 'Eclipse', 'Candela', 'Dúo', 'Foco'], EU_URNA = ['Ninguna', 'Cubo', 'Esfera', 'Columna'];
 // colores de los granos: sombra, medio, luz · brasa
 export const EU_PALS = { 'Su color': null, 'Oro': ['#6b3c08', '#d99a2b', '#ffe6a3', '#ffb347'], 'Tiza': ['#8d8a86', '#d8d5cf', '#ffffff', '#ffd9a0'], 'Carbón': ['#0b0b0d', '#26262b', '#5b5b63', '#ff5a1f'], 'Cobre': ['#3b1208', '#b4552d', '#ffc19a', '#4fe3d0'], 'Lapislázuli': ['#07123f', '#1f49c9', '#9cc4ff', '#ffd277'], 'Jade': ['#04241c', '#1f8f6b', '#c3f4d6', '#ffe08a'], 'Coral': ['#4a0b18', '#f0506a', '#ffd2c2', '#6ff0ff'], 'Amatista': ['#1b0b3a', '#7b45d8', '#e6c8ff', '#ff8ad0'], 'Hielo': ['#1b3a52', '#8fc7e8', '#f4fcff', '#8fe9ff'] };
 // juegos de luz: [principal: acimut, altura, color, fuerza], [rasante: acimut, altura, color, fuerza], relleno arriba, relleno abajo

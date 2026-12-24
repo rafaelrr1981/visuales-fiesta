@@ -1,5 +1,4 @@
 // Análisis de audio por bandas en Hz con niveles auto-normalizados y detección de golpe.
-export const BAND_NAMES = ['Graves', 'Medios', 'Agudos'];
 export const BAND_COLORS = ['#ff3d6e', '#ffb627', '#35d6ff'];
 
 export class AudioEngine {

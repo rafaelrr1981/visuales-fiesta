@@ -6,10 +6,9 @@
 //   3 Cebra  · bandas verticales de líneas (pixel2c.js)
 //   4 Mosaico · malla de recuadros que se abren y se rompen (mosaico.js)
 import { compile, FULLSCREEN_VS } from './depth.js';
-import { Compas, dado, lim, mez, suave, hex, lienzo, pasa, TAU } from './trazo.js';
+import { Compas, dado, lim, mez, suave, hex, pasa, TAU } from './trazo.js';
 import { Cebra } from './pixel2c.js';
 import { Mosaico } from './mosaico.js';
-export const P2_MODOS = ['Arena', 'Ficha', 'Taller', 'Cebra', 'Mosaico'];
 // siete tintas fijas y tres que corren
 export const P2_PALS = [
   ['Violeta', '#ff6f91', '#e04fc8', '#8a34c4', '#5548cc', '#1f6f60', '#ece8da', '#3f55a8', '#ff6f91', '#2b8a76', '#5f52e0'],

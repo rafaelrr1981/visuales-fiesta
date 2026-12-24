@@ -78,7 +78,6 @@ export function drawFigurePose(pb, arms, x0, y0, c, p) {
 }
 
 // ---------- bocas ----------
-export const EXPR = ['sorpresa', 'alegria', 'grito'];
 // boca abierta sobre la cara (pb de la cabeza; mu, mv = centro de la boca en 0-1): «o» de sorpresa, sonrisa abierta con
 // dientes o grito con la boca muy abierta
 export function drawMouth(pb, mu, mv, ex) {

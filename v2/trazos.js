@@ -3,8 +3,7 @@
 // el rojo va adelantado y el azul retrasado; y un eco muy tenue corre hacia la izquierda cada 24 píxeles.
 // Graves = piezas grandes, su escalera y el tirón de la línea. Medios = trazados finos, ramas y tramas. Agudos = piezas menudas y nudos.
 import { compile, FULLSCREEN_VS } from './depth.js';
-import { Trazo, Compas, dado, lim, mez, suave, sale, hex, lienzo, pasa, TAU, F, TR } from './trazo.js';
-export const TZ_TRAZADOS = ['Circuito (el del vídeo)', 'Ornamento de arquitectura', 'Naturaleza', 'Girih: estrellas y lacería', 'Bauhaus: cuartos y módulos'];
+import { Trazo, Compas, dado, lim, mez, sale, hex, lienzo, pasa, TAU, TR } from './trazo.js';
 export const TZ_PALS = { Señal: ['#5dff6b', '#b9e055', '#ff6080', '#55f0b8', '#58d8f0', '#ffab57'], Coral: ['#ff6080', '#ff9a6b', '#ffd2c2', '#ff3d5e', '#ffb0c0', '#ff7a45'], Hielo: ['#58d8f0', '#9beaff', '#5b8cff', '#55f0b8', '#c8f4ff', '#7d6bff'], Oro: ['#ffd25a', '#ffab57', '#fff0c0', '#e08a2a', '#ffe08a', '#c9a24a'], Ácido: ['#d7ff3a', '#5dff6b', '#f4ff8a', '#00e58a', '#b6ff00', '#7dffce'], Violeta: ['#b26bff', '#ff5de0', '#7d6bff', '#ff9af0', '#58d8f0', '#e0b8ff'] };
 const NEGRO = [0, 0, 0], Q = Math.PI / 4, PI = Math.PI;
 const curva = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n)), anillo = (x, y, r, a0, a1, n = 18) => curva(n, k => [x + r * Math.cos(mez(a0, a1, k)), y + r * Math.sin(mez(a0, a1, k))]);

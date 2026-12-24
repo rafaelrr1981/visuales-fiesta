@@ -4,7 +4,7 @@
 // Unidades: decímetros. x = izquierda de la persona, y = arriba, z = hacia delante (hacia la cámara).
 import { compile } from './depth.js';
 import { Compas } from './trazo.js';
-const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mez = (a, b, t) => a + (b - a) * t, sua = (t, a = 0, b = 1) => { t = lim((t - a) / (b - a)); return t * t * (3 - 2 * t); };
+const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), sua = (t, a = 0, b = 1) => { t = lim((t - a) / (b - a)); return t * t * (3 - 2 * t); };
 const azar = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 // huesos: 0 pelvis · 1-3 columna · 4 cuello · 5 cabeza · 6-9 clavícula, brazo, antebrazo y mano (izq.) · 10-13 (der.) · 14-17 muslo, pierna, pie y punta (izq.) · 18-21 (der.) · 22-24 pulgar, dedos y puntas (izq.) · 25-27 (der.) · 28-29 pelo
 const NH = 30, PA = [-1, 0, 1, 2, 3, 4, 3, 6, 7, 8, 3, 10, 11, 12, 0, 14, 15, 16, 0, 18, 19, 20, 9, 9, 23, 13, 13, 26, 5, 28], ESP = [0, 1, 2, 3, 4, 5, 10, 11, 12, 13, 6, 7, 8, 9, 18, 19, 20, 21, 14, 15, 16, 17];
@@ -106,9 +106,6 @@ void main(){ if (fondo == 0) { o = vec4(0, 0, 0, 1); return; } vec4 q = IV * vec
 // de la profundidad de la gráfica a metros. Lo que no es persona ni suelo queda un poco detrás del último
 const FS_D = `#version 300 es
 precision highp float; uniform highp sampler2D D; uniform vec2 res; uniform vec3 c; uniform float lejos; out vec4 o; void main(){ vec2 p = gl_FragCoord.xy / res; p.y = 1. - p.y; vec2 e = .30 / res; float s = 0.; for (int i = 0; i < 4; i++) { float z = texture(D, p + vec2(float(i & 1) * 2. - 1., float(i >> 1) * 2. - 1.) * e).r * 2. - 1.; s += 1. / min(lejos, z > .99995 ? lejos : c.x / (c.y - z * c.z)); } o = vec4(4. / s / 10., 0, 0, 1); }`;
-const FS_C = `#version 300 es
-precision highp float; uniform sampler2D T; uniform vec2 res; out vec4 o; void main(){ o = texture(T, gl_FragCoord.xy / res); }`;
-
 const mul = (a, b) => { const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) o[j * 4 + i] = a[i] * b[j * 4] + a[4 + i] * b[j * 4 + 1] + a[8 + i] * b[j * 4 + 2] + a[12 + i] * b[j * 4 + 3]; return o; };
 const mira = (e, c, u = [0, 1, 0]) => { const z = nor([e[0] - c[0], e[1] - c[1], e[2] - c[2]]), x = nor([u[1] * z[2] - u[2] * z[1], u[2] * z[0] - u[0] * z[2], u[0] * z[1] - u[1] * z[0]]), y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]]; return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -(x[0] * e[0] + x[1] * e[1] + x[2] * e[2]), -(y[0] * e[0] + y[1] * e[1] + y[2] * e[2]), -(z[0] * e[0] + z[1] * e[1] + z[2] * e[2]), 1]); };
 const inv = m => { const a = Array.from(m), n = 4, I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(a[c * 4 + r]) > Math.abs(a[c * 4 + p])) p = r; for (let k = 0; k < n; k++) { [a[k * 4 + c], a[k * 4 + p]] = [a[k * 4 + p], a[k * 4 + c]]; [I[k * 4 + c], I[k * 4 + p]] = [I[k * 4 + p], I[k * 4 + c]]; } const d = a[c * 4 + c]; for (let k = 0; k < n; k++) { a[k * 4 + c] /= d; I[k * 4 + c] /= d; } for (let r = 0; r < n; r++) if (r !== c) { const f = a[c * 4 + r]; for (let k = 0; k < n; k++) { a[k * 4 + r] -= f * a[k * 4 + c]; I[k * 4 + r] -= f * I[k * 4 + c]; } } } return new Float32Array(I); };

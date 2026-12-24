@@ -8,7 +8,7 @@ const h = (t, c, x, f) => { const e = document.createElement(t); if (c) e.classN
 const pix = L => { let d = ''; L.forEach((r, y) => [...r].forEach((c, x) => { if (c === '#') d += `M${x} ${y}h1v1h-1z`; })); return `<svg viewBox="0 0 ${L[0].length} ${L.length}" aria-hidden="true"><path d="${d}"/></svg>`; };
 const I = { tocar: ['....#....', '...#.#...', '...#.#...', '...#.###.', '.#.#.#.##', '##.#....#', '.##.....#', '..#....#.', '...####..'], pre: ['####.####', '#..#.#..#', '#..#.#..#', '####.####', '.........', '####.####', '#..#.#..#', '#..#.#..#', '####.####'], cam: ['.........', '..##.....', '#######..', '#.....#.#', '#..#..###', '#.###.###', '#..#..###', '#.....#.#', '#######..'], man: ['.#..#..#.', '.#..#..#.', '###.#..#.', '.#..#.###', '.#..#..#.', '.#.###.#.', '.#..#..#.', '.#..#..#.', '.#..#..#.'], mas: ['.........', '.........', '.........', '##..##.##', '##..##.##', '.........', '.........', '.........', '.........'], llave: ['..#####..', '.#.....#.', '.#.....#.', '#########', '#########', '####.####', '####.####', '#########', '#########'] };
 const vib = n => { try { navigator.vibrate?.(n); } catch {} };
-let E = {}, G = [], P = {}, nivel = [0, 0, 0, 0], peer = null, cam = null, ded = null, vivo = false, quiere = true, intento = 0, rT = 0, ultimo = 0, vista = ls.get('vista', 'tocar'), modo = 'lanza', famSel = '', repe = ls.get('repe', []), iRep = -1, atras = [], fija = false, ajus = ls.get('ajus', { vib: false, img: false }), micro = null, inclina = false, wake = null, envioCam = null;
+let E = {}, G = [], P = {}, nivel = [0, 0, 0, 0], peer = null, cam = null, ded = null, vivo = false, quiere = true, intento = 0, rT = 0, ultimo = 0, vista = ls.get('vista', 'tocar'), modo = 'lanza', famSel = '', repe = ls.get('repe', []), iRep = -1, atras = [], ajus = ls.get('ajus', { vib: false, img: false }), micro = null, inclina = false, wake = null, envioCam = null;
 const id = ls.get('id') || 'm' + Math.random().toString(36).slice(2, 12); ls.set('id', id);
 const cod = (location.hash.slice(1) || ls.get('cod', '')).split('.'); if (cod.length === 2 && /^vf2m-[a-z0-9]{10}$/.test(cod[0])) ls.set('cod', cod.join('.')); try { history.replaceState(null, '', location.pathname + location.search); } catch {}
 
@@ -42,7 +42,7 @@ const veCams = () => manda({ t: 'ver', q: 'cam', on: vista === 'cam' ? 1 : 0 });
 $('pnow').onclick = () => ve('pre'); $('dope').onclick = () => { manda({ t: 'dope', on: E.dope?.on ? 0 : 1 }); vib(20); };
 
 // ---------- superficie táctil ----------
-const pad = $('pad'), lz = $('lienzo'), cx = lz.getContext('2d'); let W = 1, H = 1, D = new Map(), pend = new Map(), nD = 0;
+const pad = $('pad'), lz = $('lienzo'), cx = lz.getContext('2d'); let W = 1, H = 1, D = new Map(), pend = new Map();
 function medida() { const r = pad.getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1); if (!r.width) return; W = r.width; H = r.height; lz.width = Math.round(W * k); lz.height = Math.round(H * k); cx.setTransform(k, 0, 0, k, 0, 0); } new ResizeObserver(medida).observe(pad);
 const pos = e => { const r = pad.getBoundingClientRect(), m = Math.min(r.width, r.height); return [+((e.clientX - r.left - r.width / 2) / m).toFixed(4), +((e.clientY - r.top - r.height / 2) / m).toFixed(4)]; };
 // El menú de deslizar (deslizar.js, el mismo de la app) se maneja aquí mismo, sin esperar a la red: un toque lo abre, ↕ elige, ↔ cambia y al levantar se

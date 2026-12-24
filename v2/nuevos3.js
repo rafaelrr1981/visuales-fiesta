@@ -1,7 +1,6 @@
 // NUEVOS · los de líneas (crecen, se enredan, conducen luz) y los de memoria (cuadros que se arrastran a sí mismos)
-import { malla, pinta, uni, abre, cierra, lleno, tex } from './nuevos.js';
+import { malla, pinta, uni, abre, lleno, tex } from './nuevos.js';
 import { dado, lim, mez } from './trazo.js';
-const lado = (c, k) => Math.max(k * 0.35, k * Math.min(1, Math.sqrt(c.W * c.H / 2.2e6)));
 // montón de segmentos: cada uno, dos puntos (xyz), grosor en cada punta y cuatro datos sueltos. Se dibujan como tiras con borde suave
 export class Segs { constructor(gl, vs, fs, max) { this.gl = gl; this.max = max; this.d = new Float32Array(max * 12); this.n = 0; this.v = gl.createVertexArray(); this.b = gl.createBuffer(); gl.bindVertexArray(this.v); gl.bindBuffer(gl.ARRAY_BUFFER, this.b); gl.bufferData(gl.ARRAY_BUFFER, this.d.byteLength, gl.DYNAMIC_DRAW); for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 48, i * 16); gl.vertexAttribDivisor(i, 1); } gl.bindVertexArray(null);
     // vs define: vec4 proy(vec3 v) (posición en pantalla) y void tinte(float k) (rellena c y ancho)

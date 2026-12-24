@@ -2,10 +2,8 @@
 //  · gente: personas en 3D que bailan al compás (gente.js, opciones en gente-ui.js).
 //  · palpito: el vídeo procesado por Pálpito. La imagen sale del MP4 y la profundidad, de su archivo pequeño (hondo): un mapa de 256 px por fotograma, así que nunca se desacompasan.
 // Una fuente nueva = una clase con pinta(t, P, W, H) → { t: textura de la imagen (fila 0 abajo), w, h, d: textura con la distancia (224×224, fila 0 arriba) o null, el: vídeo o null } y su línea en CLASES.
-import { compile, FULLSCREEN_VS } from './depth.js';
 import { Palpito } from './palpito.js';
 import { Gente } from './gente.js';
-const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 // de cercanía (1 = lo más cerca) a distancia en metros, que es lo que esperan los efectos
 const FS_LEJOS = `#version 300 es
 precision highp float; uniform sampler2D T; uniform vec2 res; out vec4 o; void main(){ o = vec4(1. / (texture(T, gl_FragCoord.xy / res).r * .9 + .1), 0., 0., 1.); }`;

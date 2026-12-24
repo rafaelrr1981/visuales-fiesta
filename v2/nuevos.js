@@ -2,7 +2,7 @@
 //   c = lo que hace falta para dibujar (música, fases, mandos) y Z = el lienzo de luz (RGBA16F). El color final, el resplandor y la
 //   separación de colores son comunes. Fases: cada banda empuja la suya, así nada vuelve atrás ni salta.
 import { compile, FULLSCREEN_VS } from './depth.js';
-import { Compas, dado, lim, mez } from './trazo.js';
+import { Compas, lim, mez } from './trazo.js';
 export const UNI = `uniform vec2 res, cam; uniform vec4 B, F; uniform float t, sem, n, esc, forma, det, kn, sub, par;\n`;
 // ruido y utilidades sin seno: igual en todas las GPU
 export const LIB = `#define TAU 6.2831853
