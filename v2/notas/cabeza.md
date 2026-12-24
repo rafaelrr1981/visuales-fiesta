@@ -26,3 +26,14 @@ Prueba: `tools/cabeza/orbita/` con dos personas inventadas (77 y 123). Error de 
   Lo que queda: con pelo largo aún se cuela algún mechón en la sien si el móvil no tiene el recorte por partes; una sombra dura bajo la mandíbula puede dejar una raya.
 - El detector deja de ver la cara hacia los 65° (lo que estima como 50-56°): de un vídeo de perfil a perfil solo valen los dos tercios del centro.
 - Ojo con la prueba: las personas inventadas salen del mismo modelo, así que una sola foto de frente las acierta mejor que a una persona real. Con caras reales, las vistas de lado podrían aportar más si se arregla lo de arriba.
+
+## Parecido con la persona (24-dic-2026, v96)
+
+El usuario comparó la cabeza con la foto: «no se parece en nada». Causas y arreglos, mirando su foto (no se guarda en ningún sitio):
+- **Ojos inventados** (iris claro calculado) → con foto, los ojos salen de ella tal cual (`hornea(..., { ojos: true })`: sin prueba de piel ni corrección de luz; `ojoB = -1` lo marca en el sombreador). Por defecto son **planos**:
+  sin pestañas inventadas, sin parpadeo ni mirada y sin luces añadidas (`ojo3` en `head3d.js`). «👁 Ojos 3D» (`CAB.ojos3d`, `vf2.hdOjos3d`) vuelve a los que se mueven. Las inventadas siempre llevan ojos 3D.
+- **Gesto neutro** cuando la foto sonríe: la forma calculada para la cara sonriente queda ancha y caída. Ahora la cabeza guarda el gesto de la foto (`suma(M, P, fit.V[0].ps)` en `deVistas`).
+- **Luz quitada y vuelta a poner** (manchas naranjas y pálidas): `quita` 0,88 → 0,2 con foto, y «Cara · Avatar» con `hdRelight` 0,5 (antes 0,8). Además había un párpado cerrado un 7 % fijo (fuera con ojos planos).
+- **Mechones sobre la cara**: una línea fina y oscura (mucho más que la piel y que lo que la rodea) no se pinta, salvo cerca de cejas, ojos, labios y nariz (`ras`); una barba, pareja, se queda. Con rizos gruesos aún se cuela algo: mejor la foto con el pelo apartado.
+- Las cabezas hechas antes con foto se rehacen solas al ponerlas (`vp` < 2 en la ficha); la anterior queda en `pack1`.
+- Lo que falta: la forma con fotos muy cercanas (gran angular). `ajusta()` usa una cámara sin perspectiva y un selfi a 30 cm deforma nariz y mejillas.

@@ -2042,7 +2042,7 @@ export const FACTORY = [
   { name: 'Long · Rosa mono', ...BASE, view: 'long', lmPal: 'Rosa mono', lmPaint: 4, lmFlat: 0.5, lmMosh: 1.4, bloom: 0.2, vignette: 0.2 },
   { name: 'Long · Limpio', ...BASE, view: 'long', lmGrade: 0.2, lmPaint: 0, lmFlat: 0, lmDrop: 0.25, lmMosh: 0.6, lmTint: 0.4, bloom: 0.1, vignette: 0.1 },
   // CARA 3D (tu cabeza en 3D a partir de dos fotos; también sirve de fuente para todos los efectos)
-  { name: 'Cara · Avatar', ...BASE, view: 'head', hdMode: 'foto', hdSpin: 9, hdSwing: 42, hdRelight: 0.8, hdAmb: 0.12, hdLMv: 60, bloom: 0.15, vignette: 0.2 },
+  { name: 'Cara · Avatar', ...BASE, view: 'head', hdMode: 'foto', hdSpin: 9, hdSwing: 42, hdRelight: 0.5, hdAmb: 0.12, hdLMv: 60, bloom: 0.15, vignette: 0.2 },
   { name: 'Cara · Escaneo', ...BASE, view: 'head', hdMode: 'scan', hdPal: 'Escáner', hdSpin: 14, hdSwing: 32, hdRelight: 0.35, hdTilt: 2, bloom: 0.2, vignette: 0.15 },
   { name: 'Cara · Escultura', ...BASE, view: 'head', hdMode: 'liso', hdPal: 'Mármol', hdSpin: 7, hdSwing: 36, hdAmb: 0.04, hdLAz: -60, hdLMv: 70, hdLight: 1.15, hdSpec: 0.25, hdRim: 0.3, bloom: 0.15, vignette: 0.25 },
   { name: 'Cara · Holograma', ...BASE, view: 'head', hdMode: 'iris', hdPal: 'Holograma', hdSpin: 8, hdSwing: 45, hdAmb: 0.08, hdLight: 0.75, hdWire: 0.35, hdWireN: 50, hdRim: 1.2, hdLMv: 45, bloom: 0.5, vignette: 0.2 },

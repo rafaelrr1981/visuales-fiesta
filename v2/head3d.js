@@ -5,7 +5,7 @@ import { Ride } from './coche.js';
 import { compile, FULLSCREEN_VS } from './depth.js';
 import { CANON_V, CANON_T } from './facemodel.js';
 import { FaceFX } from './facefx.js';
-import { PIEL_VS, CAB, generica } from './cabeza.js';
+import { PIEL_VS, CAB, generica, ojos3d } from './cabeza.js';
 
 const VS = `#version 300 es
 precision highp float;
@@ -20,7 +20,7 @@ void main(){
 const FS = `#version 300 es
 precision highp float;
 in vec3 vW; in vec3 vN; in vec3 vMN; in vec2 vUF; in vec3 vG; in vec3 vM; in vec4 vX;
-uniform sampler2D TF; uniform float det3, hasF, mode, photo, relight, wire, wireN, bands, sat, amb, spec, rim, light, t, gloss, yTop, yBot;
+uniform sampler2D TF; uniform float ojo3, det3, hasF, mode, photo, relight, wire, wireN, bands, sat, amb, spec, rim, light, t, gloss, yTop, yBot;
 uniform float scanN, scanA, cyc, fans, fanSz, holes, pits, grade, gradeSp, fringe, gAsp, body;
 uniform vec3 L, eye, cA, cB, cC, backCol, skin;
 out vec4 o;
@@ -57,7 +57,8 @@ void main(){
     vec3 lz = light * 1.65 * dl * sh * vec3(1.06, 1.0, 0.94) + (amb * 2.2 + 0.05) * so * mix(vec3(0.62, 0.72, 0.95), vec3(1.0), 0.5 + 0.5 * n.y); vec3 r_ = al * mix(vec3(1.25 * osc), lz, relight);
     float es = pielM > 0.5 ? pow(nh, 18.0) * 0.10 + pow(nh, 70.0) * 0.13 : peloM > 0.5 ? 0.0 : 0.0; if (peloM > 0.5) { vec3 T = normalize(cross(vec3(1.0, 0.0, 0.0), n) + vec3(0.0, 1e-3, 0.0)); float th = dot(T, H_) + (h21(vec2(floor(vUF.x * 1400.0), 3.0)) - 0.5) * 0.34; es = (pow(max(0.0, 1.0 - th * th), 40.0) * (0.035 + 0.5 * dot(al, vec3(0.33)))) * sh; r_ += al * pow(max(0.0, 1.0 - th * th), 9.0) * 0.9 * light * sh * relight; }
     r_ += vec3(1.0, 0.97, 0.92) * es * spec * 2.5 * light * sh; r_ += (pow(1.0 - nv, 3.0) * max(dot(n, R1), 0.0) * 1.6 + (peloM > 0.5 ? pow(max(dot(-v, R1) , 0.0), 4.0) * 0.1 : 0.0)) * rim * vec3(0.75, 0.85, 1.0) * so * (peloM > 0.5 ? al * 2.0 + 0.03 : vec3(1.0));
-    if (ojoM > 0.5) { r_ *= mix(0.55, 1.0, smoothstep(0.1, 0.6, so)); vec3 rf = reflect(-v, n); float vent = smoothstep(0.93, 0.965, dot(rf, normalize(L + vec3(0.0, 0.15, 0.25)))) * 0.9 + smoothstep(0.86, 0.95, dot(rf, normalize(vec3(-L.x, 0.5, 0.7)))) * 0.12; r_ += vent * (0.4 + 0.6 * light); }
+    if (ojoM > 0.5 && ojo3 < 0.5) r_ = al * 1.15;   // ojos planos de la foto: su color tal cual, sin luz azul de relleno ni brillos
+    if (ojoM > 0.5 && ojo3 > 0.5) { r_ *= mix(0.55, 1.0, smoothstep(0.1, 0.6, so)); vec3 rf = reflect(-v, n); float vent = smoothstep(0.93, 0.965, dot(rf, normalize(L + vec3(0.0, 0.15, 0.25)))) * 0.9 + smoothstep(0.86, 0.95, dot(rf, normalize(vec3(-L.x, 0.5, 0.7)))) * 0.12; r_ += vent * (0.4 + 0.6 * light); }
     r_ = max(r_, 0.0); photoLit = sqrt(r_ * (1.0 + r_ * 0.12) / (1.0 + 0.42 * r_)); }
   float hgt = clamp((vM.y - yBot) / max(yTop - yBot, 1e-3), 0.0, 1.0);
   vec3 c;
@@ -394,7 +395,7 @@ export class Head3D {
     if (!CAB.act) generica(window.__cabSem || 12); }
   // la cabeza que hay puesta (CAB): la malla y la textura se suben cuando cambia; cada fotograma, solo los puntos que se mueven
   toma() { if (this.cv === CAB.ver) return; this.cv = CAB.ver;
-    const c = CAB.act; if (!c || !c.sale) return; if (this.ct !== c.tex || this.cc !== c.pelo.color) { this.upTex(this.TF, c.textura()); this.ct = c.tex; this.cc = c.pelo.color; } this.hasF = true; this.setMesh(c.sale.mesh); this.vida = c.vida; this.vv = c.vida.ver; this.generic = !!c.inventada; }
+    const c = CAB.act; if (!c || !c.sale) return; if (this.ct !== c.tex || this.cc !== c.pelo.color) { this.upTex(this.TF, c.textura()); this.ct = c.tex; this.cc = c.pelo.color; } this.hasF = true; this.setMesh(c.sale.mesh); this.vida = c.vida; this.vv = c.vida.ver; this.generic = !!c.inventada; this.ojo3 = ojos3d(c) ? 1 : 0; }
   vive(P) { this.toma(); const v = this.vida, m = this.m; if (!v || !m.gnm) return; v.tick({ vida: P.hdVida, gesto: P.hdGesto, asiente: P.hdAsiente, aire: P.hdAire, lv: P.lv, giro: this.giro || 0, copia: CAB.copia }); if (this.vv === v.ver) return; this.vv = v.ver; const gl = this.gl, a = m.npes * 3; [m.pos, m.nrm].forEach((d, k) => { gl.bindBuffer(gl.ARRAY_BUFFER, this.bufs[k]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d, 0, m.nk * 3); if (!k) gl.bufferSubData(gl.ARRAY_BUFFER, a * 4, d, a, d.length - a); }); }
   tex() { const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([200, 170, 150, 255]));
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; }
@@ -463,7 +464,7 @@ export class Head3D {
     const pl = P.hdLMv ?? 26, lz = this.lmLuz, az = ((P.hdLAz ?? -35) + pl * Math.sin(t * 0.27)) * D + (lz ? lz[0] : 0), el = ((P.hdLEl ?? 25) + pl * 0.4 * Math.sin(t * 0.19 + 1)) * D - (lz ? lz[1] : 0);
     gl.uniform3f(u.L, Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
     const mode = Math.max(0, HD_MODES.findIndex(m => m[0] === (P.hdMode || 'foto')));
-    gl.uniform1f(u.mode, mode); gl.uniform1f(u.photo, P.hdPhoto || 0); gl.uniform1f(u.relight, P.hdRelight ?? 0.5); gl.uniform1f(u.wire, P.hdWire || 0); gl.uniform1f(u.wireN, P.hdWireN ?? 40);
+    gl.uniform1f(u.mode, mode); gl.uniform1f(u.ojo3, this.ojo3 ?? 1); gl.uniform1f(u.photo, P.hdPhoto || 0); gl.uniform1f(u.relight, P.hdRelight ?? 0.5); gl.uniform1f(u.wire, P.hdWire || 0); gl.uniform1f(u.wireN, P.hdWireN ?? 40);
     gl.uniform1f(u.bands, P.hdBands ?? 12); gl.uniform1f(u.sat, P.hdSat ?? 1); gl.uniform1f(u.amb, P.hdAmb ?? 0.25); gl.uniform1f(u.spec, P.hdSpec ?? 0.4); gl.uniform1f(u.rim, P.hdRim ?? 0.5);
     gl.uniform1f(u.light, P.hdLight ?? 1); gl.uniform1f(u.gloss, 8 + (P.hdGloss ?? 0.5) * 80); gl.uniform1f(u.t, t); gl.uniform1f(u.yTop, this.m.yTop); gl.uniform1f(u.yBot, this.m.yBot);
     gl.uniform3fv(u.cA, pal[0]); gl.uniform3fv(u.cB, pal[1]); gl.uniform3fv(u.cC, pal[2]);
