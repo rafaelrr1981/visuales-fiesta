@@ -4,7 +4,7 @@ Lo primero que se lee en un chat nuevo sobre Materia, después de `CLAUDE.md` (c
 Aquí va lo que el código no cuenta: qué se quiere, qué está probado de verdad, qué falta y en qué ya se tropezó.
 **Al terminar cada entrega se pone al día este archivo**, en la misma subida. Repositorio público: nada personal aquí.
 
-Última revisión: 24 de diciembre de 2026 · caché publicada `leafar-materia-v19` · web: https://rafaelrr1981.github.io/visuales-fiesta/materia/
+Última revisión: 24 de diciembre de 2026 · caché publicada `leafar-materia-v21` (el mismo código que la v19) · web: https://rafaelrr1981.github.io/visuales-fiesta/materia/
 
 ## Qué es y qué quiere el usuario
 
@@ -67,6 +67,12 @@ Quiere todos los que se nombraron (VGGT, Depth Anything 3, DUSt3R, MASt3R y los 
 
 Medidos en su ordenador contra la distancia exacta del árbol inventado (solo el árbol, 8 vistas, error mediano): Depth Anything 2 pequeño 11,8 %; Depth Anything 3 pequeño 13-14 % (de una en una, 23 %); mediano 14,8 %; **grande 9,9 %**, y pone delante de su sitio el 22 % en vez del 37 %. O sea: con hojas solo mejora el grande, que pesa 1,4 GB (10 minutos de bajada), tarda 3,4 s por vista y no permite uso comercial; por eso el de serie sigue siendo el 2. Un Paseo entero con el pequeño, en su ordenador: 70 vistas de 70, error 0,058 (0,071 con el 2). Falta medirlos con interiores y con vídeos suyos. Tiempos por vista: 0,55 s el pequeño, 1,1-1,5 s el mediano.
 VGGT, DUSt3R y MASt3R no tienen versión para el navegador (buscado el 24-dic-2026): salen en la lista sin poder elegirse. **Falta el programa para el ordenador** (Python; Nvidia con CUDA, el resto con el procesador o DirectML) que hable con la app. DUSt3R, MASt3R y Depth Anything 3 grande no permiten uso comercial, y sus fiestas o instalaciones pueden serlo: se avisa en la lista.
+
+### Acabado de foto (Gaussian Splatting con Brush): parado, en la rama `materia-foto`
+
+La v20 lo llevaba escondido y la v21 lo quitó (24-dic-2026): `main` es la v19, la última probada en su ordenador. **No se ha entrenado ni un árbol, así que no se sabe si mejora.** Se retoma solo cuando él haya visto su árbol con la v21 y si hace falta.
+Hecho en la rama: `gauss.js` y `gauss-worker.js` (sacan de un Paseo las cámaras, las fotos y los puntos, y entrenan con Brush), `manchas.js` y `orden-worker.js` (dibujo; `manchas.py` da igual que el cálculo a mano), materia «Foto» y `?foto`. `brush.yml` compila Brush y lo deja en la publicación `motores`.
+Falta: entrenar en una gráfica de verdad. Su AMD cumple lo que pide (`subgroups` y 16 memorias por programa; hacen falta 12). Aquí, sin gráfica, no llega a dar ni 10 pasos en varios minutos: no insistir. Primera prueba al retomarlo, corta y con imagen para enseñar: el árbol inventado en su ordenador con `?foto`.
 
 ### Medidas del S23 Ultra (23-dic-2026, con la medición antigua, v6)
 

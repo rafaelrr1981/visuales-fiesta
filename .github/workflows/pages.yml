@@ -81,10 +81,6 @@ jobs:
           python "$GITHUB_WORKSPACE/v2/tools/palpito/vda/exporta.py" vda.onnx da2.onnx "$GITHUB_WORKSPACE/_site/video/lib/vda"
           cp "$GITHUB_WORKSPACE/v2/tools/palpito/vda/LICENCIA.txt" "$GITHUB_WORKSPACE/_site/video/lib/vda/"
           echo "Con la IA de Pálpito, la web ocupa $(du -sm "$GITHUB_WORKSPACE/_site" | cut -f1) MB de 1000"
-      - name: Materia, el motor del acabado de foto
-        run: |
-          # Brush (Gaussian Splatting, Apache 2.0), compilado para el navegador por brush.yml y guardado en la publicación «motores». Si no está, Materia funciona igual sin él
-          mkdir -p _site/materia/lib && if curl -fsSL --retry 3 -o /tmp/brush.tgz "https://github.com/${{ github.repository }}/releases/download/motores/brush-web.tgz"; then tar xzf /tmp/brush.tgz -C _site/materia/lib && ls -la _site/materia/lib/brush; else echo "::warning::Sin el motor Brush"; fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -1,5 +1,0 @@
-// MATERIA · ordena las manchas de atrás hacia delante. Por cajas (65536 distancias): unos pocos milisegundos con cientos de miles.
-// En segundo plano mientras se ve en directo; al calcular un clip o una imagen, manchas.js llama a ordena() y espera
-const H = new Uint32Array(65537);
-export function ordena(P, K, n, [x, y, z], o) { n = Math.min(n, K.length); const al = Math.ceil(n / 1024) * 1024, D = new Float32Array(n); if (!o || o.length !== al) o = new Uint32Array(al); let a = 1e30, b = -1e30; for (let i = 0; i < n; i++) { const v = P[i * 3] * x + P[i * 3 + 1] * y + P[i * 3 + 2] * z; D[i] = v; if (v < a) a = v; if (v > b) b = v; } const e = 65535 / (b - a || 1); H.fill(0); for (let i = 0; i < n; i++) { const k = (D[i] - a) * e | 0; K[i] = k; H[k + 1]++; } for (let i = 0; i < 65536; i++) H[i + 1] += H[i]; for (let i = 0; i < n; i++) o[H[K[i]]++] = i; return o; }
-if (typeof document === 'undefined') { let P = null, K = null; onmessage = ({ data: d }) => { if (d.pos) { P = d.pos; K = new Uint16Array(P.length / 3); return; } const o = ordena(P, K, d.n, d.Z, d.o); postMessage({ o, n: Math.min(d.n, K.length) }, [o.buffer]); }; }

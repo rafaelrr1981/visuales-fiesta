@@ -8,4 +8,3 @@ datos/*.mat
 __pycache__/
 datos/*.mjpeg
 datos/t/
-datos/foto/
