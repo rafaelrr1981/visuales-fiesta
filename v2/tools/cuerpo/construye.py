@@ -78,12 +78,21 @@ if len(hd) == NH:
     else:   # pieza a pieza
         inv = -np.ones(NV, int); inv[hd] = np.arange(NH); bt = inv[T[np.all(inv[T] >= 0, 1)]]
         PH, PB = piezas(NH, HT), piezas(NH, bt); rep['cabezaPiezas'] = dict(nuestra=sorted([len(x) for x in PH], reverse=True)[:12], cuerpo=sorted([len(x) for x in PB], reverse=True)[:12])
-        m = -np.ones(NH, int); libres = list(range(len(PB))); cH = HV.mean(0); cB = HVb.mean(0)
+        m = -np.ones(NH, int); libres = list(range(len(PB))); cH = HV.mean(0); cB = HVb.mean(0); pz = []
         for ph in sorted(PH, key=len, reverse=True):
+            if len(ph) < 8: continue
             cand = [k for k in libres if len(PB[k]) == len(ph)]
             if not cand: continue
-            k = min(cand, key=lambda k: np.linalg.norm((HVb[PB[k]].mean(0) - cB) - (HV[ph].mean(0) - cH))); libres.remove(k); m[ph] = PB[k]
-        if (m >= 0).all():
+            k = min(cand, key=lambda k: np.linalg.norm((HVb[PB[k]].mean(0) - cB) - (HV[ph].mean(0) - cH))); libres.remove(k); m[ph] = PB[k]; pz.append(len(ph))
+        rep['cabezaPiezasIguales'] = pz
+        # lo que no tiene pieza gemela (córneas sin triángulos en nuestra cabeza): el más cercano entre lo que sobra, tras encajar con lo ya emparejado
+        if (m >= 0).sum() > 100:
+            from scipy.spatial import cKDTree
+            ok_ = m >= 0; X0, Y0 = HV[ok_], HVb[m[ok_]]; mx, my = X0.mean(0), Y0.mean(0); U, Sg, Vt = np.linalg.svd((Y0 - my).T @ (X0 - mx)); D = np.eye(3); D[2, 2] = np.sign(np.linalg.det(U @ Vt)); Rr = U @ D @ Vt; sc = (Sg * np.diag(D)).sum() / ((X0 - mx) ** 2).sum()
+            XA = ((HV - mx) @ Rr.T) * sc + my; rep['cabezaEncajePiezas'] = round(float(np.linalg.norm(XA[ok_] - Y0, axis=1).mean()), 5)
+            usados = np.zeros(NH, bool); usados[m[ok_]] = True; resto = np.where(~usados)[0]
+            if (~ok_).any() and len(resto): kd = cKDTree(HVb[resto]); dd, kk = kd.query(XA[~ok_]); m[~ok_] = resto[kk]; rep['cabezaRestoCercano'] = dict(n=int((~ok_).sum()), media=round(float(dd.mean()), 5))
+            elif (~ok_).any(): kd = cKDTree(HVb); dd, kk = kd.query(XA[~ok_]); m[~ok_] = kk
             a2 = acierto(hd[m]); rep['cabezaPorPiezas'] = round(a2, 4)
             if a2 > .9: mapa = hd[m]; rep['cabezaReparto'] = 'piezas'
 if mapa is None and len(hd):   # el más cercano tras encajar (posición, giro y tamaño; unas vueltas)
