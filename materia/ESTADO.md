@@ -4,7 +4,7 @@ Lo primero que se lee en un chat nuevo sobre Materia, después de `CLAUDE.md` (c
 Aquí va lo que el código no cuenta: qué se quiere, qué está probado de verdad, qué falta y en qué ya se tropezó.
 **Al terminar cada entrega se pone al día este archivo**, en la misma subida. Repositorio público: nada personal aquí.
 
-Última revisión: 23 de diciembre de 2026 · caché publicada `leafar-materia-v13` · web: https://rafaelrr1981.github.io/visuales-fiesta/materia/
+Última revisión: 24 de diciembre de 2026 · caché publicada `leafar-materia-v14` · web: https://rafaelrr1981.github.io/visuales-fiesta/materia/
 
 ## Qué es y qué quiere el usuario
 
@@ -17,7 +17,7 @@ Grabar un sitio con el móvil y convertirlo en granos que se mueven con la músi
 - Tiene que ir en su móvil (S23 Ultra) y en su portátil (Iris Xe, 16 GB, pantalla táctil). **Salida en HD; 4K no.**
 - Todo se calcula en el aparato: sin nube, sin pagar, sin subir sus vídeos.
 
-## Qué hay hecho (trece entregas, publicadas el 22 y el 23-dic-2026)
+## Qué hay hecho (catorce entregas, publicadas el 22 y el 23-dic-2026)
 
 | Entrega | Qué hace | Archivos |
 |---|---|---|
@@ -34,6 +34,7 @@ Grabar un sitio con el móvil y convertirlo en granos que se mueven con la músi
 | 11 Dos capas limpias | La franja mezclada del borde de lo cercano ya no se queda en la pared; en Cotas la superficie tapa lo de detrás | `captura.js` (`ORILLA`), `motor.js` (`tapa`) |
 | 12 Paseo completo | Nada de lo que enseña una vista puede faltar en la escena; no quema los vídeos claros; con poco recorrido prepara y abre también el vídeo en relieve | `funde.js`, `paseo-worker.js`, `app.js` |
 | 13 El Paseo manda | Si la versión en vídeo falla, se queda el Paseo abierto; la red caída se levanta sola; avisos con la causa de verdad | `app.js`, `captura.js`, `viva.js` |
+| 14 El árbol | Paseos con hojas: la distancia de cada píxel se vota entre las vistas; bordes en su sitio; sin cielo pegado; granos pequeños en lo que no es plano, hasta el doble de granos y volumen en el acabado | `funde.js` (entero), `hondo.js` (`pule`), `paseo-worker.js`, `motor.js` (`relieve`), `ritmo.js` (`lento`) |
 
 ## Qué está probado y qué no
 
@@ -46,6 +47,9 @@ además el grano atado tardaba 130 ms en llegar a su sitio y 40 en cambiar de co
 La prueba no lo veía porque los bordes del vídeo inventado eran nítidos; ahora van borrosos y se compara con la misma escena sin lámpara. **Falta que mire v11 en su móvil.**
 **Primer Paseo suyo que sale (v11, 24-dic) y le pareció mucho peor que el vídeo: «han desaparecido elementos como la lámpara».** Informe: 5,7 s, 9 vistas, 46 % medido, red con error 0,1, tramos 2. Causas vistas al reproducirlo: `funde` tiraba lo que no confirmaban otras dos vistas; al partirse en dos tramos se descarta uno entero; y `aclara` quemaba vídeos ya claros. v12 completa lo que falta, y si el recorrido es corto abre el vídeo. **Falta que lo mire.**
 **Paseo de un árbol, 20 s (v12, 24-dic): se hizo, pero salió «Ese vídeo no se puede abrir. Prueba con un MP4».** Era el paso del vídeo que v12 hacía después; daba ese aviso ante cualquier fallo y abría la iglesia. Reproducido provocando una caída de la gráfica; **la causa en su móvil no se sabe** (v13 la apunta en el informe: «Versión en vídeo: no salió»). Ese Paseo tiene que seguir en su lista.
+**Ese árbol, visto (v12, «Paseo 6»): «una malla casi transparente, sin solidez ni coherencia».** Informe: 85 claves de 85, 27 vueltas, 55 % medido, 623 mil granos. Reproducido con un árbol inventado (`esc_arbol.c`: 95 mil hojas, viento, cielo entre las ramas): salen 85 de 85 claves y 666 mil granos. Causas medidas:
+(1) `acuerdo` tiraba casi toda la copa aunque la medida en bruto acertaba en 6 o 7 de cada 10 píxeles, y el hueco lo ponía la red, que falla en casi la mitad (sobre todo hacia delante); (2) la medida engorda 3 o 4 píxeles los bordes y se llevaba hierba y cielo pegados al tronco y a las hojas; (3) al promediar vistas en celdas de 3 cm se perdían las hojas, y el móvil enseñaba además solo una parte al azar de los granos, más gordos.
+Con el mismo vídeo, v13 → v14: granos que flotan delante, 18 → 10 %; en su sitio, 73 → 77 %; diferencia de color, 26 → 19. El detalle de cada hoja no se puede calcar: entre dos fotogramas seguidos ya cambia casi entero. Ojo: «completados» del informe viejo no se podía comparar con «granos» (uno se contaba antes de juntar y otro después); ahora dice «huecos rellenados N %». **Falta que lo mire.**
 **Antes de v11, ningún Paseo suyo había salido.** Aquí solo hay un navegador sin gráfica y escenas inventadas. Del S23 Ultra ya hay medidas (abajo); del portátil, no.
 
 ### Medidas del S23 Ultra (23-dic-2026, con la medición antigua, v6)
@@ -105,7 +109,7 @@ En el portátil puede medir Claude directamente con la extensión de Chrome, cua
 
 `python3 materia/tools/pruebas/prepara.py` crea los recorridos inventados (minuto y medio) y `sh materia/tools/pruebas/todas.sh [nombres]` pasa las pruebas:
 `nucleo` (error de cámara, 3 s), `fija` y `viva` (motor, segundos), `paseo_web` (reconstrucción entera, 3 min), y las de la app con dedos y pantallas: `app_movil`, `paseo_app`, `ruta`, `taller`,
-`sala`, `sala_app`, `visuales`, y las de v7: `guia` (la cuenta de la guía y la vertical, en node), `medir` (medición y gobernador), `grabar` (cámara falsa; con `entero` reconstruye lo grabado) y `vertical` (vídeo con el móvil de pie), y las de v8: `hondo` (profundidad contra la exacta, de día y a oscuras, en node) y `oscuro` (vídeo a oscuras, con un corte en medio y reintento de los viejos; necesita `prepara.py i`). Las de v9: `lampara` (relieve contra imagen, en píxeles; 5 min; acepta los nombres de las variantes) y `video_app` (un vídeo guardado con una versión vieja se arregla al abrirlo) y `video_directo` (lo mismo visto dentro de Visuales 2). `fantasma` mide la imagen final. Con v11 pasaron el 24-dic-2026 las de escenas vivas, taller, sala, Visuales 2 y `paseo_app`; las del núcleo de Paseo y `lampara`, con v9 (v10 no toca el núcleo). Dejan capturas en `/tmp/paseo`: hay que mirarlas. Aparte: `larga.py` (la música durante un rato), `ver_mapas.py`, `ver_nube.py` y `ver_mat.py` (ver lo que calcula Paseo).
+`sala`, `sala_app`, `visuales`, y las de v7: `guia` (la cuenta de la guía y la vertical, en node), `medir` (medición y gobernador), `grabar` (cámara falsa; con `entero` reconstruye lo grabado) y `vertical` (vídeo con el móvil de pie), y las de v8: `hondo` (profundidad contra la exacta, de día y a oscuras, en node) y `oscuro` (vídeo a oscuras, con un corte en medio y reintento de los viejos; necesita `prepara.py i`). Las de v9: `lampara` (relieve contra imagen, en píxeles; 5 min; acepta los nombres de las variantes) y `video_app` (un vídeo guardado con una versión vieja se arregla al abrirlo) y `video_directo` (lo mismo visto dentro de Visuales 2). `fantasma` mide la imagen final. El árbol: `prepara.py t` (7 min) y `node materia/tools/pruebas/arbol.mjs nombre` (sin navegador: nota y capturas en `/tmp/paseo/arbol`; `exacta=1` da el techo, con la distancia perfecta), y `arbol_app.py` para verlo en la app. Con v11 pasaron el 24-dic-2026 las de escenas vivas, taller, sala, Visuales 2 y `paseo_app`; las del núcleo de Paseo y `lampara`, con v9 (v10 no toca el núcleo). Dejan capturas en `/tmp/paseo`: hay que mirarlas. Aparte: `larga.py` (la música durante un rato), `ver_mapas.py`, `ver_nube.py` y `ver_mat.py` (ver lo que calcula Paseo).
 En la página: `?prueba` (deja `window.MT`), `?claves=9` (Paseo corto), `?mini` (clips pequeños). `materia/tools/pruebas` no se publica en la web.
 Si cambia `motor.js`, probar también `visuales`; si cambian `audio.js`, `director.js` o `deslizar.js` de `../v2/`, probar Materia.
 
@@ -117,6 +121,8 @@ Si cambia `motor.js`, probar también `visuales`; si cambian `audio.js`, `direct
 - **El borde de un objeto es una franja, no una raya:** el color de la pared junto a un salto sale del fondo limpio (`orilla`), nunca de la imagen.
 - **Una materia de líneas también tiene que tapar:** lo que hay entre líneas se dibuja vacío, pero con profundidad.
 - **Un aviso de error no adivina la causa:** «prueba con un MP4» salía también por falta de memoria. Y un paso añadido nunca puede tapar el resultado que ya estaba hecho.
+- **Tirar lo dudoso y rellenar con la red** sale peor que votar lo dudoso entre todas las vistas.
+- **Mirar con todos los granos engaña:** el móvil enseña los que aguanta. Las capturas se hacen con 240, 500 y 950 mil (`arbol_app.py`).
 - **Escoger «i % 5»** en una sucesión de reparto uniforme deja hileras: cada grupo lleva la suya.
 - **Mezclar dos profundidades** da objetos dobles. Se mueven (`encaje.js`) y, donde no coinciden, se elige una.
 - **`encaje.js` va en la gráfica**, así que se examina solo en cada aparato con un caso conocido (`prueba()`, nota en «Medir»). Si falla, solo se enseñan las imágenes medidas.

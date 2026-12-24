@@ -8,6 +8,14 @@ os.makedirs(B, exist_ok=True)
 subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', AQ + '/esc_paseo.c', '-o', B + 'esc', '-lm'], check=True)
 QUE = {'p': (2, 24), 'a': (2, 140), 'i': (0, 140), 'b': (1, 50)}   # escena de esc_paseo.c y fotogramas
 N = os.cpu_count() or 2
+if 't' in sys.argv[1:]:   # el árbol: una vuelta andando, 23 s, de pie
+    sys.argv.remove('t'); T = D + 't/'; os.makedirs(T, exist_ok=True)
+    for q in ('arbol', 'arbol2'): subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', AQ + '/esc_arbol.c', '-o', B + q, '-lm'], check=True)
+    ps = [subprocess.Popen([B + 'arbol', T + 'f', str(i), str(N), '183', '720', '1280', '1']) for i in range(N)]
+    if any(p.wait() for p in ps): sys.exit('falló t')
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', '8', '-i', T + 'f%03d.ppm', '-c:v', 'libx264', '-crf', '21', '-pix_fmt', 'yuv420p', D + 'arbol.mp4'], check=True)
+    for f in glob.glob(T + 'f*.ppm'): os.remove(f)
+    if len(sys.argv) == 1: sys.exit()
 for k in sys.argv[1:] or ['p', 'a']:
     esc, n = QUE[k]; sal = D + k; os.makedirs(sal, exist_ok=True)
     if len(glob.glob(sal + '/*.jpg')) >= n: print(k, 'ya estaba'); continue

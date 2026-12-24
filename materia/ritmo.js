@@ -5,15 +5,16 @@ export const ESCALERA = [[1, 1], [0.9, 1], [0.82, 1], [0.82, 0.8], [0.75, 0.66],
 const LENTO = 21, VENTANA = 1500;   // ms: a partir de ahí, a un fotograma de 60 por segundo se le ha pasado su sitio
 export class Ritmo {
   // nivel: el último que fue bien en este aparato
-  constructor(nivel = 0, avisa = () => {}) { this.nivel = Math.max(0, Math.min(ESCALERA.length - 1, nivel | 0)); this.avisa = avisa; this.tot = 0; this.n = 0; this.res = ESCALERA[this.nivel][0]; this.techo = -1; this.castigo = 30000; this.reloj = 0; this.subio = -1e9; this.olvida(); }
+  constructor(nivel = 0, avisa = () => {}) { this.nivel = Math.max(0, Math.min(ESCALERA.length - 1, nivel | 0)); this.avisa = avisa; this.tot = 0; this.n = 0; this.res = ESCALERA[this.nivel][0]; this.techo = -1; this.castigo = 30000; this.lento = LENTO; this.reloj = 0; this.subio = -1e9; this.olvida(); }
   olvida() { this.t = this.c = this.malos = 0; this.bien = 0; }
   de(k) { const [r, f] = ESCALERA[k]; return [r, Math.max(Math.min(this.tot, POCOS), Math.round(this.tot * f))]; }
+  // lento: a partir de cuántos ms un fotograma llega tarde (21 para 60 por segundo; en un paseo, 38: importan más las formas)
   // granos que pide el usuario: se conserva el nivel y se reparte de nuevo
   pide(tot) { this.tot = tot; [this.res, this.n] = this.de(this.nivel); this.olvida(); }
   pon(k) { this.nivel = Math.max(0, Math.min(ESCALERA.length - 1, k)); [this.res, this.n] = this.de(this.nivel); this.olvida(); }
   // cada fotograma, con lo que ha tardado (ms). Cuenta los que llegan tarde, no la media: 54 por segundo de media se ven a tirones
   cuadro(ms) {
-    this.reloj += ms; this.t += ms; this.c++; if (ms > LENTO) this.malos++; if (this.t < VENTANA || this.c < 12) return; const q = this.malos / this.c, ult = ESCALERA.length - 1; this.fps = this.c / this.t * 1000; this.lentos = q; this.t = this.c = this.malos = 0;
+    this.reloj += ms; this.t += ms; this.c++; if (ms > this.lento) this.malos++; if (this.t < VENTANA || this.c < 12) return; const q = this.malos / this.c, ult = ESCALERA.length - 1; this.fps = this.c / this.t * 1000; this.lentos = q; this.t = this.c = this.malos = 0;
     if (q > 0.2) { this.bien = 0; if (this.nivel >= ult) return; if (this.reloj - this.subio < 9000) { this.techo = this.nivel; this.hasta = this.reloj + this.castigo; this.castigo = Math.min(600000, this.castigo * 2); } const [r, n] = this.de(this.nivel = Math.min(ult, this.nivel + (q > 0.7 ? 2 : 1))); this.res = Math.min(this.res, r); this.n = Math.min(this.n, n); this.avisa(this.nivel); }
     else if (q < 0.04) { this.bien += VENTANA; if (this.bien === VENTANA * 6) this.avisa(this.nivel); if (this.bien < VENTANA * 6 || !this.nivel) return; if (this.nivel - 1 <= this.techo && this.reloj < this.hasta) return; this.subio = this.reloj; this.pon(this.nivel - 1); }
     else this.bien = 0;

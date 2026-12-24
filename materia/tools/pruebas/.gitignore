@@ -7,3 +7,4 @@ datos/*.mp4
 datos/*.mat
 __pycache__/
 datos/*.mjpeg
+datos/t/

@@ -1,5 +1,5 @@
 // versión: la misma que «leafar-materia-vN» de sw.js (guia.mjs comprueba que coincidan)
-export const VER = '13';
+export const VER = '14';
 // MATERIA · datos comunes a la app y al puente con Visuales 2: escenas de ejemplo, colores y ajustes de las escenas del usuario
 // k: ancho que tiene que caber de pie (en medias alturas) · gira: cuánto pasea la cámara · viaje: paseo hacia delante
 export const ESCENAS = [
@@ -14,7 +14,7 @@ export const COLORES = [
   { n: 'Coral', mez: 1, tS: [0.07, 0.012, 0.15], tL: [1, 0.55, 0.52], tinA: [1, 0.3, 0.42], tinB: [0.62, 0.35, 0.85], foA: [0.005, 0.002, 0.010], foB: [0.028, 0.012, 0.042], mu: ['#12061f', '#45195e', '#a23a78', '#ef7f77', '#ffd6bd'] },
   { n: 'Plata', mez: 1, tS: [0.018, 0.02, 0.022], tL: [0.92, 0.92, 0.88], tinA: [1, 1, 0.96], tinB: [0.62, 0.64, 0.64], foA: [0.002, 0.002, 0.002], foB: [0.018, 0.019, 0.02], mu: ['#0b0c0d', '#3a3d3f', '#808483', '#c5c7c2', '#ffffff'] } ];
 // las escenas del usuario comparten estos ajustes: ANDA, un paseo; VIVA, fotos, vídeos y la cámara
-export const ANDA = { k: 0.8, gira: 0.09, vuelta: 0, viaje: 0, nie: 0.03, expo: 0.87, halo: 0.7, cotas: 22, largo: 0.9, sube: 0 };
+export const ANDA = { vol: 0.85, k: 0.8, gira: 0.09, vuelta: 0, viaje: 0, nie: 0.03, expo: 0.87, halo: 0.7, cotas: 22, largo: 0.9, sube: 0 };
 export const VIVA = { vivo: true, k: 1, gira: 0.17, vuelta: 0, viaje: 0, nie: 0.02, expo: 0.84, halo: 0.55, cotas: 18, largo: 0.85, sube: 0 };
 // un archivo 3D traído de otra app
-export const OBJETO = { k: 0.9, gira: 0.35, vuelta: 0.05, viaje: 0, nie: 0.03, expo: 0.9, halo: 0.8, cotas: 26, largo: 1, sube: 0 };
+export const OBJETO = { vol: 0.7, k: 0.9, gira: 0.35, vuelta: 0.05, viaje: 0, nie: 0.03, expo: 0.9, halo: 0.8, cotas: 26, largo: 1, sube: 0 };
