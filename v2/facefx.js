@@ -16,19 +16,19 @@ import { PIEL_VS } from './cabeza.js';
 // ------------------------------------------------------------------ geometría
 const VS_G = `#version 300 es
 precision highp float;
-layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aUF; layout(location=4) in vec3 aG; layout(location=5) in vec4 aC;
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aUF; layout(location=4) in vec3 aG;
 ${PIEL_VS}uniform mat4 M, VP; uniform float zs, puff, half_; uniform vec3 offL, offR, soff;
-out vec3 vW; out vec3 vN; out vec3 vMN; out vec2 vUF; out vec3 vG; out vec3 vM; out vec4 vC;
+out vec3 vW; out vec3 vN; out vec3 vMN; out vec2 vUF; out vec3 vG; out vec3 vM;
 void main(){
   vec3 p = aP; p.z *= zs; vec3 n = normalize(vec3(aN.xy * zs, aN.z)); p += n * puff; hueso(p, n, zs); p += half_ < -0.5 ? offL : half_ > 0.5 ? offR : vec3(0.0); p += soff;
-  vec4 w = M * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(M) * n); vMN = n; vUF = aUF; vG = aG; vM = aP; vC = aC;
+  vec4 w = M * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(M) * n); vMN = n; vUF = aUF; vG = aG; vM = aP;
   gl_Position = VP * w; }`;
 // foto fija: rejilla con el relieve leído de una textura (alto en r, máscara en g)
 const VS_P = `#version 300 es
 precision highp float;
 layout(location=0) in vec2 aU;
 uniform sampler2D TD; uniform mat4 M, VP; uniform float asp, zs, half_; uniform vec2 dU; uniform vec3 offL, offR, soff;
-out vec3 vW; out vec3 vN; out vec3 vMN; out vec2 vUF; out vec3 vG; out vec3 vM; out vec4 vC;
+out vec3 vW; out vec3 vN; out vec3 vMN; out vec2 vUF; out vec3 vG; out vec3 vM;
 float H(vec2 u){ return textureLod(TD, u, 0.0).r * zs; }
 void main(){
   vec2 u = aU; float h = H(u);
@@ -36,12 +36,12 @@ void main(){
   float hx = H(u + vec2(dU.x, 0.0)) - H(u - vec2(dU.x, 0.0)), hy = H(u + vec2(0.0, dU.y)) - H(u - vec2(0.0, dU.y));
   vec3 n = normalize(vec3(-hx / (4.0 * asp * dU.x), hy / (4.0 * dU.y), 1.0));
   vM = p; p += half_ < -0.5 ? offL : half_ > 0.5 ? offR : vec3(0.0); p += soff;
-  vec4 w = M * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(M) * n); vMN = vec3(0.0, 0.0, 1.0); vUF = u; vG = vec3(u, 1.0); vC = vec4(1.0);
+  vec4 w = M * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(M) * n); vMN = vec3(0.0, 0.0, 1.0); vUF = u; vG = vec3(u, 1.0);
   gl_Position = VP * w; }`;
 const FS_G = `#version 300 es
 precision highp float;
-in vec3 vW; in vec3 vN; in vec3 vMN; in vec2 vUF; in vec3 vG; in vec3 vM; in vec4 vC;
-uniform sampler2D TF, TD; uniform float hasF, useVC, sat, half_, isPh, slabOn; uniform vec4 slab;
+in vec3 vW; in vec3 vN; in vec3 vMN; in vec2 vUF; in vec3 vG; in vec3 vM;
+uniform sampler2D TF, TD; uniform float hasF, sat, half_, isPh, slabOn; uniform vec4 slab;
 uniform vec3 L, backCol, skin;
 layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2;
 void main(){
@@ -50,7 +50,7 @@ void main(){
   if (isPh > 0.5 && texture(TD, vUF).g < 0.5) discard;
   vec3 mn = normalize(vMN);
   float wF = max(vG.z, smoothstep(0.15, 0.6, mn.z));
-  vec3 cf = useVC > 0.5 ? vC.rgb : hasF > 0.5 ? texture(TF, vUF).rgb : skin;
+  vec3 cf = hasF > 0.5 ? texture(TF, vUF).rgb : skin;
   vec3 cs = mn.z < -0.1 ? backCol : cf;
   vec3 ph = mix(cs, cf, wF); float l = dot(ph, vec3(0.299, 0.587, 0.114)); ph = mix(vec3(l), ph, sat);
   vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
@@ -1018,8 +1018,8 @@ export class FaceFX {
     gl.uniform3fv(u.backCol, hd.backCol); gl.uniform3fv(u.skin, hd.skin);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ph ? this.TP : hd.TF); gl.uniform1i(u.TF, 0);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, ph ? this.TDp : hd.TF); gl.uniform1i(u.TD, 2);
-    if (ph) { gl.uniform1f(u.hasF, 1); gl.uniform1f(u.useVC, 0); gl.uniform1f(u.asp, this.photo.asp); gl.uniform2f(u.dU, 1 / this.photo.DW, 1 / this.photo.DH); }
-    else { gl.uniform1f(u.hasF, hd.hasF ? 1 : 0); gl.uniform1f(u.useVC, hd.useVC ? 1 : 0); }
+    if (ph) { gl.uniform1f(u.hasF, 1); gl.uniform1f(u.asp, this.photo.asp); gl.uniform2f(u.dU, 1 / this.photo.DW, 1 / this.photo.DH); }
+    else { gl.uniform1f(u.hasF, hd.hasF ? 1 : 0); }
     gl.bindVertexArray(ph ? this.pvao : hd.vao);
     gl.uniform1f(u.slabOn, 0); gl.uniform3f(u.soff, 0, 0, 0);
     // losas: la cabeza cortada en trozos [x0, x1, y0, y1] (en el modelo); cada uno se pinta aparte con su desplazamiento

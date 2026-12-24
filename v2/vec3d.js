@@ -179,7 +179,7 @@ export const V3 = { photo: null, glb: null, status: '', busy: false, onStatus: n
 export async function v3SetPhoto(src) { if (V3.busy) { V3.next = src; return; } V3.busy = true; const st = t => { V3.status = t; V3.onStatus && V3.onStatus(t); };
   try { const { photoModel } = await import('./vec3dphoto.js'); const r = await photoModel(src, { depthFn: V3.depthFn, status: st }); V3.photo = { ...r, key: 'f' + (++wSeq) }; V3.photoFrom = src; } catch (e) { console.warn('Foto a 3D', e); st('No he podido recortar esa foto: ' + (e.message || e)); V3.photoFrom = src; }
   V3.busy = false; if (V3.next) { const n = V3.next; V3.next = null; return v3SetPhoto(n); } }
-export async function v3SetGLB(blob) { const { parseGLB } = await import('./head3d.js'); const g = await parseGLB(await blob.arrayBuffer()); let tex = null; if (g.image) { const b = await createImageBitmap(g.image); tex = document.createElement('canvas'); tex.width = Math.min(2048, b.width); tex.height = Math.min(2048, b.height); tex.getContext('2d').drawImage(b, 0, 0, tex.width, tex.height); }
+export async function v3SetGLB(blob) { const { parseGLB } = await import('./glb.js'); const g = await parseGLB(await blob.arrayBuffer()); let tex = null; if (g.image) { const b = await createImageBitmap(g.image); tex = document.createElement('canvas'); tex.width = Math.min(2048, b.width); tex.height = Math.min(2048, b.height); tex.getContext('2d').drawImage(b, 0, 0, tex.width, tex.height); }
   // ¿caras planas (casas, edificios) o superficie suave? Se mira si los vecinos comparten la normal
   const T = g.idx.length / 3, flat = T < 6000; V3.glb = { mesh: { pos: g.pos, nrm: g.nrm, uv: g.uv, idx: g.idx, col: g.col, flat }, tex, key: 'g' + (++wSeq), tris: T }; return V3.glb; }
 

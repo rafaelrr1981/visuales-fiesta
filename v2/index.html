@@ -984,8 +984,6 @@ body.innav .nlayers{display:none}
       <p class="note">Foto plana: los efectos de vídeo usan una foto tal cual, con un relieve suave. Sirve para una estatua o una persona de cuerpo entero.</p>
       <div class="btns"><button id="cabplana">Elegir foto plana</button><button id="cabplanano">Volver a la cabeza 3D</button></div><input type="file" id="cabpf" accept="image/*" hidden>
       <p class="note" id="fxstatus"></p>
-      <p class="note">Modelo 3D propio (.glb), por ejemplo de un escáner.</p>
-      <div class="btns"><button id="hdglb">Cargar .glb</button><button id="hdrot">Enderezar</button></div><input type="file" id="hdglbf" accept=".glb,model/gltf-binary" hidden>
       </details>
       <p class="note">La cabeza sale del modelo GNM Head de Google (Apache 2.0), que se ajusta a tu cara con los puntos de MediaPipe. Todo se hace en tu teléfono: las fotos no salen de él.</p>
       </div>
@@ -1145,7 +1143,7 @@ body.innav .nlayers{display:none}
       <div class="btns" id="v3pals"></div>
       <label class="chk"><input type="checkbox" id="v3full"> Vuelta entera también con fotos</label>
       <div id="v3knobs"></div>
-      <p class="note">El modelo se corta de verdad: cada lámina, tesela o punto es una pieza 3D colocada sobre la superficie con su posición exacta, y se dibuja con bordes suavizados a la resolución de la pantalla o del proyector. En Auto usa la cabeza 3D o el modelo .glb que tengas en Cara 3D, o la foto de la capa si la entrada es una foto fija; si no hay nada, el modelo del preset. Con una foto, recorta al sujeto (persona, perro, casa u objeto), le pone fondo negro y le da volumen para que gire; por eso la espalda de una foto es inventada y de fábrica la foto va de lado a lado en vez de dar la vuelta entera. «Aspecto» cambia de golpe cómo son las láminas. Recorte: U²-Net (Apache 2.0) y MediaPipe (Apache 2.0), en el teléfono.</p>
+      <p class="note">El modelo se corta de verdad: cada lámina, tesela o punto es una pieza 3D colocada sobre la superficie con su posición exacta, y se dibuja con bordes suavizados a la resolución de la pantalla o del proyector. En Auto usa la cabeza que tengas en Cara 3D, o la foto de la capa si la entrada es una foto fija; si no hay nada, el modelo del preset. Con una foto, recorta al sujeto (persona, perro, casa u objeto), le pone fondo negro y le da volumen para que gire; por eso la espalda de una foto es inventada y de fábrica la foto va de lado a lado en vez de dar la vuelta entera. «Aspecto» cambia de golpe cómo son las láminas. Recorte: U²-Net (Apache 2.0) y MediaPipe (Apache 2.0), en el teléfono.</p>
     </section>
     <section class="pane" id="p-fil">
       <h3>Presets de Filamentos</h3>

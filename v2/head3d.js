@@ -1,4 +1,4 @@
-// CARA 3D · el dibujo de la cabeza. La cabeza la hace cabeza.js (modelo GNM ajustado a tu cara o inventado) o es un .glb del usuario (parseGLB); aquí se pinta girando con sus acabados
+// CARA 3D · el dibujo de la cabeza. La cabeza la hace cabeza.js (modelo GNM ajustado a tu cara o inventado); aquí se pinta girando con sus acabados
 // (foto, liso, degradado, iridiscente, bandas, escaneo, busto) y puede hacer de fuente para todos los efectos: va a la textura de vídeo y deja su profundidad exacta.
 // También están aquí los detectores de MediaPipe (468 puntos y silueta) que usan la cabeza, Vectores y la foto plana con relieve.
 import { Ride } from './coche.js';
@@ -9,18 +9,18 @@ import { PIEL_VS, CAB, generica } from './cabeza.js';
 
 const VS = `#version 300 es
 precision highp float;
-layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aUF; layout(location=4) in vec3 aG; layout(location=5) in vec4 aC;
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aUF; layout(location=4) in vec3 aG;
 ${PIEL_VS}uniform mat4 M, VP; uniform float flipY, zs, puff;
-out vec3 vW; out vec3 vN; out vec3 vMN; out vec2 vUF; out vec3 vG; out vec3 vM; out vec4 vC;
+out vec3 vW; out vec3 vN; out vec3 vMN; out vec2 vUF; out vec3 vG; out vec3 vM;
 void main(){
   vec3 p = aP; p.z *= zs; vec3 n = normalize(vec3(aN.xy * zs, aN.z)); p += n * puff; hueso(p, n, zs);
-  vec4 w = M * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(M) * n); vMN = n; vUF = aUF; vG = aG; vM = aP; vC = aC;
+  vec4 w = M * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(M) * n); vMN = n; vUF = aUF; vG = aG; vM = aP;
   gl_Position = VP * w; gl_Position.y *= flipY;
 }`;
 const FS = `#version 300 es
 precision highp float;
-in vec3 vW; in vec3 vN; in vec3 vMN; in vec2 vUF; in vec3 vG; in vec3 vM; in vec4 vC; in vec4 vX;
-uniform sampler2D TF; uniform float det3, hasF, useVC, mode, photo, relight, wire, wireN, bands, sat, amb, spec, rim, light, t, gloss, yTop, yBot;
+in vec3 vW; in vec3 vN; in vec3 vMN; in vec2 vUF; in vec3 vG; in vec3 vM; in vec4 vX;
+uniform sampler2D TF; uniform float det3, hasF, mode, photo, relight, wire, wireN, bands, sat, amb, spec, rim, light, t, gloss, yTop, yBot;
 uniform float scanN, scanA, cyc, fans, fanSz, holes, pits, grade, gradeSp, fringe, gAsp, body;
 uniform vec3 L, eye, cA, cB, cC, backCol, skin;
 out vec4 o;
@@ -45,10 +45,10 @@ void main(){
   float lit = amb * mix(1.0, so * 1.25, step(0.001, det3)) + (1.0 - amb) * light * dif * mix(1.0, smoothstep(0.0, 0.55, so), step(0.001, det3));
   // color de la foto en la cara; lo que mira hacia atrás en un modelo sin color, oscuro
   float wF = max(vG.z, smoothstep(0.15, 0.6, mn.z));
-  vec3 cf = useVC > 0.5 ? vC.rgb : hasF > 0.5 ? texture(TF, vUF).rgb : skin;
+  vec3 cf = hasF > 0.5 ? texture(TF, vUF).rgb : skin;
   vec3 cs = mn.z < -0.1 ? backCol : cf;
   vec3 ph = mix(cs, cf, wF);
-  float pelo = useVC > 0.5 || hasF < 0.5 ? 0.0 : clamp((1.0 - texture(TF, vUF).a) / 0.37, 0.0, 1.0) * wF;
+  float pelo = hasF < 0.5 ? 0.0 : clamp((1.0 - texture(TF, vUF).a) / 0.37, 0.0, 1.0) * wF;
   float l = dot(ph, vec3(0.299, 0.587, 0.114)); ph = mix(vec3(l), ph, sat);
   vec3 photoLit = ph * mix(1.0, lit * 1.15, relight) + spec * sp * 0.35 * (1.0 - 0.85 * pelo);
   if (det3 > 0.0) { // piel, pelo y ojos de verdad: luz principal, relleno frío y contraluz; la piel deja pasar algo de luz roja en el borde de la sombra
@@ -82,7 +82,7 @@ void main(){
   }
   else if (mode > 4.5) {
     // ESCANEO: textura teñida, malla irregular, abanicos con huecos, picaduras, borde inferior desmallado
-    vec3 base = (hasF > 0.5 || useVC > 0.5) ? ph : cA;
+    vec3 base = hasF > 0.5 ? ph : cA;
     float lb = dot(base, vec3(0.299, 0.587, 0.114)) * (0.35 + 0.75 * lit);
     lb = clamp((lb - 0.12) * 1.5, 0.0, 1.0);
     float sh = 0.5 + 0.5 * sin(t * gradeSp);
@@ -370,44 +370,6 @@ function computeNormals(pos, idx) { const n = new Float32Array(pos.length);
     const ux = pos[B] - pos[A], uy = pos[B + 1] - pos[A + 1], uz = pos[B + 2] - pos[A + 2], vx = pos[C] - pos[A], vy = pos[C + 1] - pos[A + 1], vz = pos[C + 2] - pos[A + 2];
     const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; for (const q of [A, B, C]) { n[q] += nx; n[q + 1] += ny; n[q + 2] += nz; } }
   for (let i = 0; i < n.length; i += 3) { const l = Math.hypot(n[i], n[i + 1], n[i + 2]) || 1; n[i] /= l; n[i + 1] /= l; n[i + 2] /= l; } return n; }
-// lector mínimo de glTF binario (.glb): mallas sin comprimir con su transformación, UV, colores de vértice y la textura base
-export async function parseGLB(buf) {
-  const dv = new DataView(buf); if (dv.getUint32(0, true) !== 0x46546C67) throw new Error('No es un archivo .glb');
-  let off = 12, json = null, bin = null;
-  while (off < buf.byteLength) { const len = dv.getUint32(off, true), type = dv.getUint32(off + 4, true);
-    if (type === 0x4E4F534A) json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, off + 8, len))); else if (type === 0x004E4942) bin = new Uint8Array(buf, off + 8, len); off += 8 + len; }
-  if (!json) throw new Error('GLB sin descripción');
-  const ext = json.extensionsUsed || []; if (ext.includes('KHR_draco_mesh_compression') || ext.includes('EXT_meshopt_compression')) throw new Error('Este .glb está comprimido (Draco/Meshopt). Expórtalo sin compresión.');
-  const NC = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }, CT = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
-  const acc = i => { const a = json.accessors[i], bv = json.bufferViews[a.bufferView], T = CT[a.componentType], n = NC[a.type], cnt = a.count;
-    const stride = bv.byteStride || n * T.BYTES_PER_ELEMENT, start = bin.byteOffset + (bv.byteOffset || 0) + (a.byteOffset || 0), out = new Float32Array(cnt * n), d = new DataView(bin.buffer);
-    const rd = { 5120: (o) => d.getInt8(o), 5121: o => d.getUint8(o), 5122: o => d.getInt16(o, true), 5123: o => d.getUint16(o, true), 5125: o => d.getUint32(o, true), 5126: o => d.getFloat32(o, true) }[a.componentType];
-    const norm = a.normalized ? { 5120: 127, 5121: 255, 5122: 32767, 5123: 65535 }[a.componentType] || 1 : 1;
-    for (let k = 0; k < cnt; k++) for (let c = 0; c < n; c++) out[k * n + c] = rd(start + k * stride + c * T.BYTES_PER_ELEMENT) / norm;
-    return { v: out, n }; };
-  const mat4 = nd => { if (nd.matrix) return nd.matrix.slice(); const t = nd.translation || [0, 0, 0], r = nd.rotation || [0, 0, 0, 1], s = nd.scale || [1, 1, 1], [x, y, z, w] = r;
-    return [(1 - 2 * (y * y + z * z)) * s[0], 2 * (x * y + z * w) * s[0], 2 * (x * z - y * w) * s[0], 0, 2 * (x * y - z * w) * s[1], (1 - 2 * (x * x + z * z)) * s[1], 2 * (y * z + x * w) * s[1], 0,
-      2 * (x * z + y * w) * s[2], 2 * (y * z - x * w) * s[2], (1 - 2 * (x * x + y * y)) * s[2], 0, t[0], t[1], t[2], 1]; };
-  const mul = (a, b) => { const r = new Array(16).fill(0); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) r[i * 4 + j] += a[k * 4 + j] * b[i * 4 + k]; return r; };
-  const P = [], N = [], U = [], C = [], I = []; let base = 0, image = null, hasN = true, hasU = false, hasC = false;
-  const visit = (ni, parent) => { const nd = json.nodes[ni], M = mul(parent, mat4(nd));
-    if (nd.mesh != null) for (const pr of json.meshes[nd.mesh].primitives) { if (pr.mode != null && pr.mode !== 4) continue;
-      const pa = acc(pr.attributes.POSITION).v, cnt = pa.length / 3;
-      for (let k = 0; k < cnt; k++) { const x = pa[k * 3], y = pa[k * 3 + 1], z = pa[k * 3 + 2]; P.push(M[0] * x + M[4] * y + M[8] * z + M[12], M[1] * x + M[5] * y + M[9] * z + M[13], M[2] * x + M[6] * y + M[10] * z + M[14]); }
-      if (pr.attributes.NORMAL != null) { const na = acc(pr.attributes.NORMAL).v; for (let k = 0; k < cnt; k++) { const x = na[k * 3], y = na[k * 3 + 1], z = na[k * 3 + 2]; N.push(M[0] * x + M[4] * y + M[8] * z, M[1] * x + M[5] * y + M[9] * z, M[2] * x + M[6] * y + M[10] * z); } } else hasN = false;
-      if (pr.attributes.TEXCOORD_0 != null) { hasU = true; const ua = acc(pr.attributes.TEXCOORD_0).v; for (let k = 0; k < ua.length; k++) U.push(ua[k]); } else for (let k = 0; k < cnt * 2; k++) U.push(0);
-      if (pr.attributes.COLOR_0 != null) { hasC = true; const ca = acc(pr.attributes.COLOR_0); for (let k = 0; k < cnt; k++) C.push(ca.v[k * ca.n], ca.v[k * ca.n + 1], ca.v[k * ca.n + 2], 1); } else for (let k = 0; k < cnt; k++) C.push(1, 1, 1, 1);
-      if (pr.indices != null) { const ia = acc(pr.indices).v; for (let k = 0; k < ia.length; k++) I.push(ia[k] + base); } else for (let k = 0; k < cnt; k++) I.push(k + base);
-      if (!image && pr.material != null) { const mt = json.materials[pr.material], ti = mt && mt.pbrMetallicRoughness && mt.pbrMetallicRoughness.baseColorTexture;
-        if (ti) { const tx = json.textures[ti.index], im = json.images[tx.source]; if (im.bufferView != null) { const bv = json.bufferViews[im.bufferView]; image = new Blob([bin.slice(bv.byteOffset || 0, (bv.byteOffset || 0) + bv.byteLength)], { type: im.mimeType || 'image/png' }); } } }
-      base += cnt; }
-    for (const ch of nd.children || []) visit(ch, M); };
-  const scene = json.scenes ? json.scenes[json.scene || 0] : { nodes: json.nodes.map((_, i) => i) };
-  for (const ni of scene.nodes) visit(ni, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
-  if (!P.length) throw new Error('El .glb no tiene mallas');
-  return { pos: new Float32Array(P), nrm: hasN ? new Float32Array(N) : null, uv: hasU ? new Float32Array(U) : null, col: hasC && !image ? new Float32Array(C) : null, idx: new Uint32Array(I), image };
-}
-
 // Long Movie de Cara 3D: planos medidos de un vídeo de referencia (los 4 primeros, con sus duraciones 4,5 · 2,5 · 3,5 · 3 s de 13,5 s)
 // y 4 más del mismo estilo. Cada plano va de «a» a «b»: giro (yaw, °, + = la cara mira a la derecha de la imagen), inclinación (tilt, °,
 // + = cámara desde arriba), ladeo (roll, °), zoom, y el punto que queda en el centro (fx, fy, fz, en alturas de cara: fy 0 = barbilla,
@@ -429,25 +391,22 @@ export class Head3D {
     this.backCol = [0.12, 0.08, 0.06]; this.skin = [0.82, 0.66, 0.56];
     this.TF = this.tex(); this.setMesh(caraBase()); this.generic = true; this.cv = 0;
     // sin foto sale una persona inventada, en cuanto carga el modelo (cabeza.js). Todas las capas comparten la misma cabeza (CAB)
-    if (!CAB.act && !CAB.glb) generica(window.__cabSem || 12); }
+    if (!CAB.act) generica(window.__cabSem || 12); }
   // la cabeza que hay puesta (CAB): la malla y la textura se suben cuando cambia; cada fotograma, solo los puntos que se mueven
-  toma() { if (this.cv === CAB.ver) return; this.cv = CAB.ver; if (CAB.glb) { this.vida = null; const v = this.cv; this.loadGLB(CAB.glb, CAB.rot).then(r => { if (v === this.cv) CAB.info?.(r); }).catch(e => CAB.info?.(null, e)); return; }
-    const c = CAB.act; if (!c || !c.sale) return; this.useVC = false; if (this.ct !== c.tex || this.cc !== c.pelo.color) { this.upTex(this.TF, c.textura()); this.ct = c.tex; this.cc = c.pelo.color; } this.hasF = true; this.setMesh(c.sale.mesh); this.vida = c.vida; this.vv = c.vida.ver; this.generic = !!c.inventada; }
+  toma() { if (this.cv === CAB.ver) return; this.cv = CAB.ver;
+    const c = CAB.act; if (!c || !c.sale) return; if (this.ct !== c.tex || this.cc !== c.pelo.color) { this.upTex(this.TF, c.textura()); this.ct = c.tex; this.cc = c.pelo.color; } this.hasF = true; this.setMesh(c.sale.mesh); this.vida = c.vida; this.vv = c.vida.ver; this.generic = !!c.inventada; }
   vive(P) { this.toma(); const v = this.vida, m = this.m; if (!v || !m.gnm) return; v.tick({ vida: P.hdVida, gesto: P.hdGesto, asiente: P.hdAsiente, aire: P.hdAire, lv: P.lv, giro: this.giro || 0, copia: CAB.copia }); if (this.vv === v.ver) return; this.vv = v.ver; const gl = this.gl, a = m.npes * 3; [m.pos, m.nrm].forEach((d, k) => { gl.bindBuffer(gl.ARRAY_BUFFER, this.bufs[k]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d, 0, m.nk * 3); if (!k) gl.bufferSubData(gl.ARRAY_BUFFER, a * 4, d, a, d.length - a); }); }
   tex() { const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([200, 170, 150, 255]));
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; }
   upTex(t, cv) { const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, cv); const g = cv instanceof ImageData; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, g ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, g ? gl.REPEAT : gl.CLAMP_TO_EDGE); if (g) { gl.generateMipmap(gl.TEXTURE_2D); const e = gl.getExtension('EXT_texture_filter_anisotropic'); if (e) gl.texParameterf(gl.TEXTURE_2D, e.TEXTURE_MAX_ANISOTROPY_EXT, 4); } }
   setMesh(m) {
-    const gl = this.gl; this.m = m; this.useVC = !!m.col; if (!this.vao) { this.vao = gl.createVertexArray(); this.bufs = [0, 1, 2, 3].map(() => gl.createBuffer()); this.ib = gl.createBuffer(); this.qvao = gl.createVertexArray(); }
+    const gl = this.gl; this.m = m; if (!this.vao) { this.vao = gl.createVertexArray(); this.bufs = [0, 1, 2, 3].map(() => gl.createBuffer()); this.ib = gl.createBuffer(); this.qvao = gl.createVertexArray(); }
     gl.bindVertexArray(this.vao);
     [[m.pos, 3, 0], [m.nrm, 3, 1], [m.uvF, 2, 2], [m.g, 3, 4]].forEach(([a, n, k], i) => { gl.bindBuffer(gl.ARRAY_BUFFER, this.bufs[i]); gl.bufferData(gl.ARRAY_BUFFER, a, k < 2 && m.gnm ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, gl.FLOAT, false, 0, 0); });
-    if (!this.cbuf) this.cbuf = gl.createBuffer();
-    if (m.col) { gl.bindBuffer(gl.ARRAY_BUFFER, this.cbuf); gl.bufferData(gl.ARRAY_BUFFER, m.col, gl.STATIC_DRAW); gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5, 4, gl.FLOAT, false, 0, 0); }
-    else { gl.disableVertexAttribArray(5); gl.vertexAttrib4f(5, 1, 1, 1, 1); }
     this.xbuf ||= gl.createBuffer(); if (m.mat) { gl.bindBuffer(gl.ARRAY_BUFFER, this.xbuf); gl.bufferData(gl.ARRAY_BUFFER, m.mat, gl.STATIC_DRAW); gl.enableVertexAttribArray(6); gl.vertexAttribPointer(6, 4, gl.FLOAT, false, 0, 0); } else gl.disableVertexAttribArray(6);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.idx, gl.STATIC_DRAW); gl.bindVertexArray(null);
     this.nIdx = m.idx.length; this.ready = true; this.extra = null;
-    if (!m.col && !m.template) { try { const e = buildExtras(m); if (!this.xvao) { this.xvao = gl.createVertexArray(); this.xb = [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()]; }
+    if (!m.template) { try { const e = buildExtras(m); if (!this.xvao) { this.xvao = gl.createVertexArray(); this.xb = [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()]; }
       gl.bindVertexArray(this.xvao); [[e.pos, 3], [e.nrm, 3]].forEach(([a, n], k) => { gl.bindBuffer(gl.ARRAY_BUFFER, this.xb[k]); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, gl.FLOAT, false, 0, 0); });
       for (const k of [2, 3, 4, 5]) gl.disableVertexAttribArray(k);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.xb[2]); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, e.idx, gl.STATIC_DRAW); gl.bindVertexArray(null); this.extra = e.idx.length; } catch (er) { console.warn(er); } }
@@ -509,7 +468,7 @@ export class Head3D {
     gl.uniform1f(u.light, P.hdLight ?? 1); gl.uniform1f(u.gloss, 8 + (P.hdGloss ?? 0.5) * 80); gl.uniform1f(u.t, t); gl.uniform1f(u.yTop, this.m.yTop); gl.uniform1f(u.yBot, this.m.yBot);
     gl.uniform3fv(u.cA, pal[0]); gl.uniform3fv(u.cB, pal[1]); gl.uniform3fv(u.cC, pal[2]);
     gl.uniform3fv(u.backCol, this.backCol); gl.uniform3fv(u.skin, this.skin);
-    gl.uniform1f(u.det3, this.m.gnm ? Math.max(0.001, P.hdDet ?? 1) : 0); gl.uniform1f(u.hasF, this.hasF ? 1 : 0); gl.uniform1f(u.useVC, this.useVC ? 1 : 0);
+    gl.uniform1f(u.det3, this.m.gnm ? Math.max(0.001, P.hdDet ?? 1) : 0); gl.uniform1f(u.hasF, this.hasF ? 1 : 0);
     gl.uniform1f(u.scanN, P.hdScanN ?? 70); gl.uniform1f(u.scanA, P.hdScanA ?? 0.8); gl.uniform1f(u.cyc, P.hdCycle ?? 0.5); gl.uniform1f(u.fans, (P.hdFans ?? 0.25) * (1 + (P.lv ? P.lv[2] : 0) * (P.hdHigh ?? 0)));
     gl.uniform1f(u.fanSz, P.hdFanSz ?? 1); gl.uniform1f(u.holes, P.hdHoles ?? 0.45); gl.uniform1f(u.pits, P.hdPits ?? 0.35); gl.uniform1f(u.grade, P.hdGrade ?? 0.85);
     gl.uniform1f(u.gradeSp, P.hdGradeSp ?? 0.4); gl.uniform1f(u.fringe, P.hdFringe ?? 0.12); gl.uniform1f(u.gAsp, this.m.gAsp || 1.4); gl.uniform1f(u.body, 0);
@@ -569,25 +528,6 @@ export class Head3D {
     gl.uniform1f(u.sh1, base); gl.uniform1f(u.sh2, base + hw * 0.24 * mv * gap); gl.uniform1f(u.edgeX, hcx + hw * 0.55 * Math.sin(T * 0.23 + 2)); gl.uniform1f(u.gapW, gap > 0 ? hw * 0.07 * gap + 2 : 0);
     gl.uniform1f(u.amt, Math.min(1, P.hdGlass)); gl.uniform1f(u.px, Math.max(1, H / 1080)); gl.uniform3f(u.edgeC, 0.78, 0.82, 1.0);
     gl.bindVertexArray(this.qv); this.R.quad(this.pG, outT, W, H); gl.bindVertexArray(null);
-  }
-  // modelo 3D externo (.glb): por ejemplo, un escaneo de fotogrametría
-  async loadGLB(blob, rotX = 0) {
-    const g = await parseGLB(await blob.arrayBuffer());
-    let { pos, nrm, uv, col, idx } = g;
-    if (rotX % 4) { const k = rotX % 4, rot = (a, b) => { for (let i = 0; i < a.length; i += 3) { const y = a[i + 1], z = a[i + 2]; a[i + 1] = -z; a[i + 2] = y; } };
-      for (let r = 0; r < k; r++) { rot(pos); if (nrm) rot(nrm); } }
-    // centra y escala a la altura de la cabeza de la app
-    let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (let i = 0; i < pos.length; i += 3) for (let c = 0; c < 3; c++) { mn[c] = Math.min(mn[c], pos[i + c]); mx[c] = Math.max(mx[c], pos[i + c]); }
-    const sc = 2.0 / Math.max(1e-6, Math.max(mx[1] - mn[1], (mx[0] - mn[0]) * 0.8, (mx[2] - mn[2]) * 0.8)), ctr = mn.map((v, c) => (v + mx[c]) / 2);
-    for (let i = 0; i < pos.length; i += 3) for (let c = 0; c < 3; c++) pos[i + c] = (pos[i + c] - ctr[c]) * sc;
-    const yTop = (mx[1] - ctr[1]) * sc, yBot = (mn[1] - ctr[1]) * sc, nv = pos.length / 3;
-    if (!nrm) nrm = computeNormals(pos, idx);
-    const gA = new Float32Array(nv * 3); for (let k = 0; k < nv; k++) gA.set([Math.atan2(pos[k * 3], pos[k * 3 + 2]) / 6.2832 + 0.5, (yTop - pos[k * 3 + 1]) / (yTop - yBot), 1], k * 3);
-    const m = { pos, nrm, uvF: uv || new Float32Array(nv * 2), g: gA, col, idx, yTop, yBot, pivot: [0, 0, 0], gAsp: Math.PI * Math.max(mx[0] - mn[0], mx[2] - mn[2]) / Math.max(1e-6, mx[1] - mn[1]) * 0.8 };
-    if (g.image) { const bm = await createImageBitmap(g.image); const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; c.getContext('2d').drawImage(bm, 0, 0); this.upTex(this.TF, c); this.hasF = true; }
-    else this.hasF = false;
-    this.ct = null; this.setMesh(m); this.generic = false;
-    return { verts: nv, tris: idx.length / 3, tex: !!g.image, vc: !!col };
   }
   step(P, t) { const dt = Math.min(0.1, Math.max(0, t - (this.lt || t))); this.lt = t; this.vive(P); return dt; }
   // vista propia de la pestaña (con fondo)
