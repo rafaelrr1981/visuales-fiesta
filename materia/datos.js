@@ -1,5 +1,5 @@
 // versión: la misma que «leafar-materia-vN» de sw.js (guia.mjs comprueba que coincidan)
-export const VER = '18';
+export const VER = '19';
 // MATERIA · datos comunes a la app y al puente con Visuales 2: escenas de ejemplo, colores y ajustes de las escenas del usuario
 // k: ancho que tiene que caber de pie (en medias alturas) · gira: cuánto pasea la cámara · viaje: paseo hacia delante
 export const ESCENAS = [

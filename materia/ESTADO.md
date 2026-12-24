@@ -4,7 +4,7 @@ Lo primero que se lee en un chat nuevo sobre Materia, después de `CLAUDE.md` (c
 Aquí va lo que el código no cuenta: qué se quiere, qué está probado de verdad, qué falta y en qué ya se tropezó.
 **Al terminar cada entrega se pone al día este archivo**, en la misma subida. Repositorio público: nada personal aquí.
 
-Última revisión: 24 de diciembre de 2026 · caché publicada `leafar-materia-v18` · web: https://rafaelrr1981.github.io/visuales-fiesta/materia/
+Última revisión: 24 de diciembre de 2026 · caché publicada `leafar-materia-v19` · web: https://rafaelrr1981.github.io/visuales-fiesta/materia/
 
 ## Qué es y qué quiere el usuario
 
@@ -17,7 +17,7 @@ Grabar un sitio con el móvil y convertirlo en granos que se mueven con la músi
 - Tiene que ir en su móvil (S23 Ultra) y en su portátil (Iris Xe, 16 GB, pantalla táctil). **Salida en HD; 4K no.**
 - Todo se calcula en el aparato: sin nube, sin pagar, sin subir sus vídeos.
 
-## Qué hay hecho (dieciocho entregas, publicadas el 22 y el 23-dic-2026)
+## Qué hay hecho (diecinueve entregas, publicadas el 22 y el 23-dic-2026)
 
 | Entrega | Qué hace | Archivos |
 |---|---|---|
@@ -38,7 +38,7 @@ Grabar un sitio con el móvil y convertirlo en granos que se mueven con la músi
 | 15 Windows | Materia no abría en Windows: el programa de los granos no compilaba en Direct3D y tumbaba la gráfica | `motor.js` (`FS_SIM`) |
 | 16 Encuadre | Un vídeo grabado de pie se ve entero en pantalla ancha (`alto` en la escena) | `ojo.js`, `funde.js` |
 | 17 Motores | Elegir la red de los Paseos (☰ → «Motor de los Paseos»): Depth Anything 2 o 3 (pequeño, mediano, grande), en el navegador. Si el elegido falla, sigue el de siempre | `motores.js`, `motores-worker.js` |
-| 18 Cielo con motor nuevo | Depth Anything 3 no pone el cielo en el infinito y quedaba pegado detrás; se reconoce por lejano, liso, claro y sin medir | `funde.js` (`cielo`, `suave3`) |
+| 18-19 Cielo con motor nuevo | Depth Anything 3 pequeño pone el cielo casi a la distancia del árbol (medido en su ordenador: 1,16 frente a 1,46, con la hierba lejana en 0,65), así que por distancia no se separa. La red de siempre mira diez vistas y enseña su color | `paseo-worker.js`, `funde.js` (`redCielo`) |
 
 ## Qué está probado y qué no
 
@@ -138,6 +138,7 @@ Si cambia `motor.js`, probar también `visuales`; si cambian `audio.js`, `direct
 - **Una materia de líneas también tiene que tapar:** lo que hay entre líneas se dibuja vacío, pero con profundidad.
 - **Un aviso de error no adivina la causa:** «prueba con un MP4» salía también por falta de memoria. Y un paso añadido nunca puede tapar el resultado que ya estaba hecho.
 - **Windows traduce los sombreadores a Direct3D (HLSL):** allí `sign()` devuelve un entero y `vec3(0, 0, sign(x))` no compila; la pérdida de contexto llega en el primer dibujo, no al compilar, y Chrome bloquea WebGL unos minutos. Ceros siempre con punto (`0.`) y un cambio de `motor.js` se prueba en un Windows de verdad: el ordenador del usuario (AMD Radeon integrada, 16 hilos, 32 GB) está a mano por la extensión de Chrome. Para encontrar la línea, se dibuja el programa a trozos cada vez más largos.
+- **Imitar un motor sin mirar sus números:** v18 arregló el cielo en la simulación y no en el de verdad. Primero se piden los datos reales en su ordenador y luego se imita eso.
 - **Tirar lo dudoso y rellenar con la red** sale peor que votar lo dudoso entre todas las vistas.
 - **Mirar con todos los granos engaña:** el móvil enseña los que aguanta. Las capturas se hacen con 240, 500 y 950 mil (`arbol_app.py`).
 - **Escoger «i % 5»** en una sucesión de reparto uniforme deja hileras: cada grupo lleva la suya.
