@@ -11,3 +11,4 @@ Todo corre en `/tmp/gente` (copia aquí estos archivos) con Python, numpy, scipy
 - Persona nueva = una línea en `gentes.py` (cuerpo, ropa y peinado). Ropa: `Cuerpo.camiseta`, `tirantes`, `pantalon`, `falda`, `zapatillas`; pelo: `cabellera`, `melena`, `tubo`, `bola`, `gorro`, `gorra` (`ropa.py`).
 - Baile nuevo = su nombre en `lista.py`. En los nombres, `mXXn` da el tempo: 80 + 10·n golpes por minuto (en `HO`, 110 + 5·n) y los `sBM` duran 16 golpes justos.
 - `prueba.html` dibuja la escena avanzando el reloj a mano: `await nueva(); va({ esc: 1 }, segundos, ancho, alto, { bpm, cada, hondo })`.
+- `video.py` (con `pr.py`) saca un MP4 de muestra con un ritmo inventado; tarda unos 0,5 s por fotograma sin gráfica.
