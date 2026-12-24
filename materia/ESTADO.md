@@ -4,7 +4,7 @@ Lo primero que se lee en un chat nuevo sobre Materia, después de `CLAUDE.md` (c
 Aquí va lo que el código no cuenta: qué se quiere, qué está probado de verdad, qué falta y en qué ya se tropezó.
 **Al terminar cada entrega se pone al día este archivo**, en la misma subida. Repositorio público: nada personal aquí.
 
-Última revisión: 23 de diciembre de 2026 · caché publicada `leafar-materia-v11` · web: https://rafaelrr1981.github.io/visuales-fiesta/materia/
+Última revisión: 23 de diciembre de 2026 · caché publicada `leafar-materia-v12` · web: https://rafaelrr1981.github.io/visuales-fiesta/materia/
 
 ## Qué es y qué quiere el usuario
 
@@ -17,7 +17,7 @@ Grabar un sitio con el móvil y convertirlo en granos que se mueven con la músi
 - Tiene que ir en su móvil (S23 Ultra) y en su portátil (Iris Xe, 16 GB, pantalla táctil). **Salida en HD; 4K no.**
 - Todo se calcula en el aparato: sin nube, sin pagar, sin subir sus vídeos.
 
-## Qué hay hecho (once entregas, publicadas el 22 y el 23-dic-2026)
+## Qué hay hecho (doce entregas, publicadas el 22 y el 23-dic-2026)
 
 | Entrega | Qué hace | Archivos |
 |---|---|---|
@@ -32,6 +32,7 @@ Grabar un sitio con el móvil y convertirlo en granos que se mueven con la músi
 | 9 Relieve casado | En los vídeos de Rápida, la profundidad sigue a la imagen; contornos llevados al color; los vídeos ya guardados se vuelven a medir solos al abrirlos | `cuadros.js`, `encaje.js`, `captura.js`, `viva.js` |
 | 10 Sin fantasma | Lo tapado se rellena sin hileras y con el tono de la pared; los granos atados llegan a la vez que su color; granos pequeños sin poros | `captura.js`, `motor.js` |
 | 11 Dos capas limpias | La franja mezclada del borde de lo cercano ya no se queda en la pared; en Cotas la superficie tapa lo de detrás | `captura.js` (`ORILLA`), `motor.js` (`tapa`) |
+| 12 Paseo completo | Nada de lo que enseña una vista puede faltar en la escena; no quema los vídeos claros; con poco recorrido prepara y abre también el vídeo en relieve | `funde.js`, `paseo-worker.js`, `app.js` |
 
 ## Qué está probado y qué no
 
@@ -42,7 +43,8 @@ No se averiguó qué operación falla en esa gráfica: aquí no hay ninguna. En 
 **v9 no le arregló la lámpara** (mandó captura: materia Arena, granos pequeños, silueta doble y rayada). El diagnóstico de v9 era de otro defecto, real pero menor: se medía el mapa de profundidad y no la imagen final, y sin girar la vista. La causa: la cámara de la app oscila sola (`VIVA.gira`), se ve lo que hay detrás de la lámpara y ese relleno eran 2 de cada 5 granos de una misma sucesión, que caen en hileras, más claros;
 además el grano atado tardaba 130 ms en llegar a su sitio y 40 en cambiar de color. Reproducido y corregido en v10 (`fantasma.py`). **v10 quitó la silueta rayada, no todo** (24-dic, tres capturas: contorno fino de la lámpara en la pared con Arena; en Cotas, lámpara transparente y su hueco detrás. Dijo que pasa con lo más cercano). Causas de base: el borde de un objeto en un vídeo real son varios píxeles mezclados y se quedaban en la pared; y Cotas solo dibujaba líneas, nada tapaba.
 La prueba no lo veía porque los bordes del vídeo inventado eran nítidos; ahora van borrosos y se compara con la misma escena sin lámpara. **Falta que mire v11 en su móvil.**
-**Ningún Paseo suyo ha salido todavía.** Aquí solo hay un navegador sin gráfica y escenas inventadas. Del S23 Ultra ya hay medidas (abajo); del portátil, no.
+**Primer Paseo suyo que sale (v11, 24-dic) y le pareció mucho peor que el vídeo: «han desaparecido elementos como la lámpara».** Informe: 5,7 s, 9 vistas, 46 % medido, red con error 0,1, tramos 2. Causas vistas al reproducirlo: `funde` tiraba lo que no confirmaban otras dos vistas; al partirse en dos tramos se descarta uno entero; y `aclara` quemaba vídeos ya claros. v12 completa lo que falta, y si el recorrido es corto abre el vídeo. **Falta que lo mire.**
+**Antes de v11, ningún Paseo suyo había salido.** Aquí solo hay un navegador sin gráfica y escenas inventadas. Del S23 Ultra ya hay medidas (abajo); del portátil, no.
 
 ### Medidas del S23 Ultra (23-dic-2026, con la medición antigua, v6)
 
