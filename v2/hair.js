@@ -1,9 +1,5 @@
 // VISUALES 2 · LECTURA DEL PELO EN UNA FOTO (color y hasta dónde baja). Lo usa cabeza.js cuando no hay recorte por partes;
 // el pelo en 3D (hebras) se hace en cabeza.js, melena().
-const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const mix = (a, b, t) => a + (b - a) * t;
-const h1 = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
-const vn1 = x => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return h1(i) * (1 - u) + h1(i + 1) * u; };
 const med = a => a.length ? a.slice().sort((p, q) => p - q)[a.length >> 1] : 0;
 
 // ---------------------------------------------------------------- lectura de la foto

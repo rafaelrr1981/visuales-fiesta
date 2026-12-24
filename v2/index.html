@@ -985,11 +985,6 @@ body.innav .nlayers{display:none}
       <p class="note" id="fxstatus"></p>
       <p class="note">Modelo 3D propio (.glb), por ejemplo de un escáner.</p>
       <div class="btns"><button id="hdglb">Cargar .glb</button><button id="hdrot">Enderezar</button></div><input type="file" id="hdglbf" accept=".glb,model/gltf-binary" hidden>
-      <p class="note">IA en la nube: una cabeza hecha en un servidor a partir de la foto de la cabeza puesta. Tarda de medio minuto a unos minutos.</p>
-      <div class="btns" id="hdeng"></div>
-      <input id="hdtok" type="password" autocomplete="off" placeholder="Token de Hugging Face (opcional, da más cuota)" style="width:100%;margin:6px 0;padding:9px;background:#000;color:var(--ink);border:0;box-shadow:var(--pxb);font:18px var(--tx)">
-      <div class="btns"><button id="hdcloud">Generar con IA</button></div>
-      <p class="note" id="hdcstatus"></p>
       </details>
       <p class="note">La cabeza sale del modelo GNM Head de Google (Apache 2.0), que se ajusta a tu cara con los puntos de MediaPipe. Todo se hace en tu teléfono: las fotos no salen de él.</p>
       </div>
@@ -1199,11 +1194,12 @@ body.innav .nlayers{display:none}
       <h3>Qué IA se usa</h3>
       <p class="note" id="iaquien"></p>
       <div class="btns"><button id="iacon" type="button">Conectar IA gratis</button><button id="iacopia" type="button">Copiar encargo</button><button id="iapega" type="button">Pegar respuesta</button></div>
+      <input id="hdtok" type="password" autocomplete="off" placeholder="Clave de Hugging Face (opcional, da más cuota)" style="width:100%;margin:6px 0;padding:9px;background:#000;color:var(--ink);border:0;box-shadow:var(--pxb);font:18px var(--tx)">
       <h3>Este visual</h3>
       <div class="btns"><button data-semilla="iaSeed" type="button">Otra semilla</button></div>
       <div class="btns" id="iapals"></div><div class="btns" id="iatejs"></div>
       <div id="iaknobs"></div>
-      <p class="note">«Crear visual» le pide el código a un modelo abierto, lo prueba aquí y lo arregla si falla; lo que sale se queda en tus presets y funciona sin internet. «Crear vídeo» usa modelos abiertos en Hugging Face: con tu clave (Cara 3D → IA en la nube) tienes 5 minutos de GPU gratis al día. Lo que escribes, y la imagen si la incluyes, se envía a esos servicios.</p>
+      <p class="note">«Crear visual» le pide el código a un modelo abierto, lo prueba aquí y lo arregla si falla; lo que sale se queda en tus presets y funciona sin internet. «Crear vídeo» usa modelos abiertos en Hugging Face: con tu clave tienes 5 minutos de GPU gratis al día. Lo que escribes, y la imagen si la incluyes, se envía a esos servicios.</p>
     </section>
     <section class="pane" id="p-pp">
       <div class="topact" id="pptop">

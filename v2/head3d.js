@@ -1,10 +1,6 @@
-// CARA 3D: avatar 3D de una cabeza a partir de una foto de frente y otra de perfil, todo en el teléfono.
-//  · MediaPipe Face Mesh (478 puntos 3D) da la forma de la cara en la foto frontal.
-//  · MediaPipe Selfie Segmentation recorta la silueta en las dos fotos: el ancho de la cabeza sale de la frontal y
-//    el contorno de frente y nuca, del perfil (casco visual). La cara se incrusta en ese casco.
-//  · El color sale de las dos fotos (frente para la cara, perfil para lados y nuca) con el tono igualado.
-//  · Se dibuja girando con varios acabados (foto, liso, degradado, iridiscente, bandas, alambre) y puede hacer de
-//    fuente para todos los efectos de la app: se pinta en la textura de vídeo y deja su profundidad exacta.
+// CARA 3D · el dibujo de la cabeza. La cabeza la hace cabeza.js (modelo GNM ajustado a tu cara o inventado) o es un .glb del usuario (parseGLB); aquí se pinta girando con sus acabados
+// (foto, liso, degradado, iridiscente, bandas, escaneo, busto) y puede hacer de fuente para todos los efectos: va a la textura de vídeo y deja su profundidad exacta.
+// También están aquí los detectores de MediaPipe (468 puntos y silueta) que usan la cabeza, Vectores y la foto plana con relieve.
 import { Ride } from './coche.js';
 import { compile, FULLSCREEN_VS } from './depth.js';
 import { CANON_V, CANON_T } from './facemodel.js';
@@ -13,20 +9,20 @@ import { PIEL_VS, CAB, generica } from './cabeza.js';
 
 const VS = `#version 300 es
 precision highp float;
-layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aUF; layout(location=3) in vec2 aUS; layout(location=4) in vec3 aG; layout(location=5) in vec4 aC;
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aUF; layout(location=4) in vec3 aG; layout(location=5) in vec4 aC;
 ${PIEL_VS}uniform mat4 M, VP; uniform float flipY, zs, puff;
-out vec3 vW; out vec3 vN; out vec3 vMN; out vec2 vUF; out vec2 vUS; out vec3 vG; out vec3 vM; out vec4 vC;
+out vec3 vW; out vec3 vN; out vec3 vMN; out vec2 vUF; out vec3 vG; out vec3 vM; out vec4 vC;
 void main(){
   vec3 p = aP; p.z *= zs; vec3 n = normalize(vec3(aN.xy * zs, aN.z)); p += n * puff; hueso(p, n, zs);
-  vec4 w = M * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(M) * n); vMN = n; vUF = aUF; vUS = aUS; vG = aG; vM = aP; vC = aC;
+  vec4 w = M * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(M) * n); vMN = n; vUF = aUF; vG = aG; vM = aP; vC = aC;
   gl_Position = VP * w; gl_Position.y *= flipY;
 }`;
 const FS = `#version 300 es
 precision highp float;
-in vec3 vW; in vec3 vN; in vec3 vMN; in vec2 vUF; in vec2 vUS; in vec3 vG; in vec3 vM; in vec4 vC; in vec4 vX;
-uniform sampler2D TF, TS; uniform float det3, hasF, hasS, useVC, mode, photo, relight, wire, wireN, bands, sat, amb, spec, rim, light, t, gloss, yTop, yBot;
+in vec3 vW; in vec3 vN; in vec3 vMN; in vec2 vUF; in vec3 vG; in vec3 vM; in vec4 vC; in vec4 vX;
+uniform sampler2D TF; uniform float det3, hasF, useVC, mode, photo, relight, wire, wireN, bands, sat, amb, spec, rim, light, t, gloss, yTop, yBot;
 uniform float scanN, scanA, cyc, fans, fanSz, holes, pits, grade, gradeSp, fringe, gAsp, body;
-uniform vec3 L, eye, cA, cB, cC, sideGain, backCol, skin;
+uniform vec3 L, eye, cA, cB, cC, backCol, skin;
 out vec4 o;
 float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 vec2 h22(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.xx + p3.yz) * p3.zy); }
@@ -47,10 +43,10 @@ void main(){
     vec3 sx = dFdx(vW), sy = dFdy(vW), r1 = cross(sy, n), r2 = cross(n, sx); float dt_ = dot(sx, r1); vec3 gr = sign(dt_) * (clamp(hx - h0, -0.12, 0.12) * r1 + clamp(hy - h0, -0.12, 0.12) * r2) * 0.055 * det3; n = normalize(abs(dt_) * n - gr); } }
   float dif = max(dot(n, L), 0.0), fres = pow(1.0 - max(dot(n, v), 0.0), 3.0), sp = pow(max(dot(reflect(-L, n), v), 0.0), gloss);
   float lit = amb * mix(1.0, so * 1.25, step(0.001, det3)) + (1.0 - amb) * light * dif * mix(1.0, smoothstep(0.0, 0.55, so), step(0.001, det3));
-  // color de las fotos: frente en la cara, perfil en los lados y la nuca
+  // color de la foto en la cara; lo que mira hacia atrás en un modelo sin color, oscuro
   float wF = max(vG.z, smoothstep(0.15, 0.6, mn.z));
   vec3 cf = useVC > 0.5 ? vC.rgb : hasF > 0.5 ? texture(TF, vUF).rgb : skin;
-  vec3 cs = hasS > 0.5 ? texture(TS, vUS).rgb * sideGain : (mn.z < -0.1 ? backCol : cf);
+  vec3 cs = mn.z < -0.1 ? backCol : cf;
   vec3 ph = mix(cs, cf, wF);
   float pelo = useVC > 0.5 || hasF < 0.5 ? 0.0 : clamp((1.0 - texture(TF, vUF).a) / 0.37, 0.0, 1.0) * wF;
   float l = dot(ph, vec3(0.299, 0.587, 0.114)); ph = mix(vec3(l), ph, sat);
@@ -158,7 +154,7 @@ void main(){ vec2 f = gl_FragCoord.xy; vec3 col = texture(S, f / res).rgb;
   o = vec4(col, 1.0); }`;
 const FS_DEPTH = `#version 300 es
 precision highp float;
-in vec3 vW; in vec3 vN; in vec3 vMN; in vec2 vUF; in vec2 vUS; in vec3 vG; in vec3 vM; in vec4 vX;
+in vec3 vW; in vec3 vN; in vec3 vMN; in vec2 vUF; in vec3 vG; in vec3 vM; in vec4 vX;
 uniform vec3 eye;
 out vec4 o;
 void main(){ o = vec4(length(vW - eye), 0.0, 0.0, 1.0); }`;
@@ -224,23 +220,11 @@ export async function findFront(blob, opt, status = () => {}) {
       if (l) { const r = await refine(boxOf(l, ox / full.width, oy / full.height, sw, sh)); if (r) return r; } } }
   return null;
 }
-// foto de perfil: igual, si la persona sale de cuerpo entero se recorta la cabeza (hasta el cuello) antes de leer el contorno
-async function findSide(blob, status) {
-  const full = await toCanvas(blob, 3072), small = scaleCanvas(full, 1024), m0 = await maskOf(small), w = m0.w, h = m0.h;
-  let top = 0; const rowW = y => { let a = -1, b = -1; for (let x = 0; x < w; x++) if (m0.d[y * w + x] > 0.5) { if (a < 0) a = x; b = x; } return a < 0 ? null : [a, b]; };
-  while (top < h && !rowW(top)) top++; if (top >= h - 10) return { cv: small, mask: m0 };
-  let maxW = 0, neck = -1, x0 = 1e9, x1 = -1;
-  for (let y = top; y < h; y++) { const r = rowW(y); if (!r) continue; const wd = r[1] - r[0]; if (y - top > 6 && wd < maxW * 0.78 && neck < 0) neck = y; if (neck >= 0 && wd > maxW * 1.1) break; maxW = Math.max(maxW, wd); if (neck < 0) { x0 = Math.min(x0, r[0]); x1 = Math.max(x1, r[1]); } }
-  const headH = (neck > 0 ? neck : top + maxW * 1.2) - top; if (headH > h * 0.42 || headH < 8) return { cv: small, mask: m0 };
-  status('Recortando la cabeza del perfil…'); const k = full.width / w, crop = cropCanvas(full, (x0 + x1) / 2 * k, (top + headH * 0.75) * k, headH * 2.2 * k, 1024);
-  return { cv: crop, mask: await maskOf(crop) };
-}
 async function toCanvas(blob, max = 1024) {
   const bm = await createImageBitmap(blob, { imageOrientation: 'from-image' });
   const k = Math.min(1, max / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
   c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); return c;
 }
-function pixels(cv) { return cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, cv.width, cv.height).data; }
 export async function maskOf(cv) {
   const seg = await detector('ss'), m = await seg(cv), w = Math.round(cv.width / 2), h = Math.round(cv.height / 2);
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(m, 0, 0, w, h);
@@ -325,12 +309,6 @@ export async function photoRelief(blob, status = () => {}) {
     return { cv, DW, DH, data, asp, center, unit, eyes, face: !!lm };
   } finally { releaseDetectors(); }
 }
-function meanColor(px, W, pts, r) { let s = [0, 0, 0], n = 0;
-  for (const [x, y] of pts) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const xi = Math.round(x + dx), yi = Math.round(y + dy), i = (yi * W + xi) * 4; if (i < 0 || i >= px.length) continue; s[0] += px[i]; s[1] += px[i + 1]; s[2] += px[i + 2]; n++; }
-  return n ? s.map(v => v / n / 255) : null; }
-function interp(arr, x) { const i = Math.max(0, Math.min(arr.length - 1.001, x)), a = Math.floor(i), f = i - a; return arr[a] * (1 - f) + arr[Math.min(arr.length - 1, a + 1)] * f; }
-const MID = [10, 151, 9, 8, 168, 6, 197, 195, 5, 4, 1, 19, 94, 2, 164, 0, 11, 12, 13, 14, 15, 16, 17, 18, 200, 199, 175, 152];
-
 // ---------------------------------------------------------------- análisis: de fotos a funciones de forma
 function faceFromCanon() {
   const P = []; for (let i = 0; i < 468; i++) P.push([CANON_V[i * 3], CANON_V[i * 3 + 1], CANON_V[i * 3 + 2]]);
@@ -346,24 +324,7 @@ export function analyzeFront(lm, cv, mask) {
   const inside = (X, Y) => { const [u, v] = uv(X, Y); return mask ? mask.at(u, v) : 0; };
   return { face, uv, inside, H, w, h };
 }
-function analyzeSide(cv, mask, flip) {
-  const w = mask.w, h = mask.h, L = new Float32Array(h).fill(-1), R = new Float32Array(h).fill(-1);
-  for (let y = 0; y < h; y++) { let best = 0, bs = -1, s = -1; for (let x = 0; x <= w; x++) { const on = x < w && mask.d[y * w + x] > 0.5;
-      if (on && s < 0) s = x; if (!on && s >= 0) { if (x - s > best) { best = x - s; bs = s; } s = -1; } }
-    if (best > w * 0.02) { L[y] = bs; R[y] = bs + best - 1; } }
-  let top = 0; while (top < h && L[top] < 0) top++; if (top >= h - 10) return null;
-  let D = 0; for (let y = top; y < Math.min(h, top + (h - top) * 0.45); y++) if (L[y] >= 0) D = Math.max(D, R[y] - L[y]);
-  const Hs = Math.min(h - 1 - top, D * 1.25), band = [top + 2, Math.min(h - 3, Math.round(top + Hs))];
-  const bump = A => { let s = 0; for (let y = band[0]; y < band[1]; y += 2) if (A[y - 2] >= 0 && A[y + 2] >= 0) s += Math.abs(A[y + 2] - 2 * A[y] + A[y - 2]); return s; };
-  let dir = bump(R) > bump(L) ? 1 : -1; if (flip) dir = -dir;
-  const fc = y => { const yi = Math.max(top, Math.min(h - 1, Math.round(y))); let k = yi; while (k > top && L[k] < 0) k--; return dir > 0 ? R[k] : L[k]; };
-  const bc = y => { const yi = Math.max(top, Math.min(h - 1, Math.round(y))); let k = yi; while (k > top && L[k] < 0) k--; return dir > 0 ? L[k] : R[k]; };
-  let nose = Math.round(top + Hs * 0.5), best = -1e9;
-  for (let y = Math.round(top + Hs * 0.35); y <= Math.round(top + Hs * 0.7); y++) { const v = dir * fc(y); if (L[y] >= 0 && v > best) { best = v; nose = y; } }
-  return { w, h, top, nose, dir, fc, bc, cvw: cv.width, cvh: cv.height, Hs };
-}
-
-// ---------------------------------------------------------------- malla: casco visual + cara incrustada
+// ---------------------------------------------------------------- mallas
 // BUSTO: hombros con pliegues de ropaje bajo el cuello y corona de laurel a la altura del nacimiento del pelo,
 // calculados a partir de la cabeza construida (así encajan con cualquier cara)
 function buildExtras(m) {
@@ -401,114 +362,9 @@ function buildExtras(m) {
   for (const side of [-1, 1]) for (let i = 0; i < 15; i++) for (const row of [0, 1]) { const a = side * (0.36 + (i + row * 0.5) / 15 * 2.55); leaf(a, row, side, 0.85 + 0.3 * Math.sin(i * 1.7 + row)); }
   return { pos: new Float32Array(pos), nrm: new Float32Array(nrm), idx: new Uint32Array(idx) };
 }
-function buildMesh(face, F, S, opt) {
-  const NA = 192, NY = 200;
-  const yFaceTop = face[10][1], yChin = face[152][1], yNose = face[1][1];
-  let xs = face.map(p => p[0]), faceHalf = (Math.max(...xs) - Math.min(...xs)) / 2;
-  // anchura de la cara por alturas (respaldo si no hay silueta frontal)
-  const bins = 64, fy0 = yChin, fy1 = yFaceTop, fhw = new Float32Array(bins);
-  for (const p of face) { const b = Math.max(0, Math.min(bins - 1, Math.floor((p[1] - fy0) / (fy1 - fy0) * bins))); fhw[b] = Math.max(fhw[b], Math.abs(p[0])); }
-  for (let i = 1; i < bins; i++) if (!fhw[i]) fhw[i] = fhw[i - 1];
-  for (let it = 0; it < 4; it++) { const t = Float32Array.from(fhw); for (let i = 1; i < bins - 1; i++) fhw[i] = (t[i - 1] + 2 * t[i] + t[i + 1]) / 4; }
-  const faceHW = Y => Y < fy0 ? fhw[0] : Y > fy1 ? fhw[bins - 1] : interp(fhw, (Y - fy0) / (fy1 - fy0) * bins - 0.5);
-  // perfil medio de la cara (Z por alturas) desde los puntos de la línea media
-  const mid = MID.map(i => face[i]).sort((a, b) => b[1] - a[1]);
-  const midZ = Y => { if (Y >= mid[0][1]) return mid[0][2]; if (Y <= mid[mid.length - 1][1]) return mid[mid.length - 1][2];
-    for (let i = 0; i < mid.length - 1; i++) if (Y <= mid[i][1] && Y >= mid[i + 1][1]) { const f = (mid[i][1] - Y) / (mid[i][1] - mid[i + 1][1] + 1e-6); return mid[i][2] * (1 - f) + mid[i + 1][2] * f; } return 0; };
-  // cara: Z rasterizado (máximo) sobre su caja, con cobertura suavizada para fundirla con el casco
-  let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9; for (const p of face) { minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]); minY = Math.min(minY, p[1]); maxY = Math.max(maxY, p[1]); }
-  const RX = 150, RY = 180, zr = new Float32Array(RX * RY).fill(-1e9), cov = new Float32Array(RX * RY);
-  const gx = x => (x - minX) / (maxX - minX) * (RX - 1), gy = y => (maxY - y) / (maxY - minY) * (RY - 1);
-  for (let k = 0; k < CANON_T.length; k += 3) { const A = face[CANON_T[k]], B = face[CANON_T[k + 1]], Cc = face[CANON_T[k + 2]];
-    const ax = gx(A[0]), ay = gy(A[1]), bx = gx(B[0]), by = gy(B[1]), cx = gx(Cc[0]), cy = gy(Cc[1]);
-    const x0 = Math.max(0, Math.floor(Math.min(ax, bx, cx))), x1 = Math.min(RX - 1, Math.ceil(Math.max(ax, bx, cx))), y0 = Math.max(0, Math.floor(Math.min(ay, by, cy))), y1 = Math.min(RY - 1, Math.ceil(Math.max(ay, by, cy)));
-    const den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy); if (Math.abs(den) < 1e-9) continue;
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const l1 = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / den, l2 = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / den, l3 = 1 - l1 - l2;
-      if (l1 < -0.02 || l2 < -0.02 || l3 < -0.02) continue; const z = l1 * A[2] + l2 * B[2] + l3 * Cc[2], i = y * RX + x; if (z > zr[i]) zr[i] = z; cov[i] = 1; } }
-  const blur = (a, r) => { const t = new Float32Array(a.length); for (let y = 0; y < RY; y++) for (let x = 0; x < RX; x++) { let s = 0, n = 0; for (let k = -r; k <= r; k++) { const q = Math.min(RX - 1, Math.max(0, x + k)); s += a[y * RX + q]; n++; } t[y * RX + x] = s / n; }
-    for (let y = 0; y < RY; y++) for (let x = 0; x < RX; x++) { let s = 0, n = 0; for (let k = -r; k <= r; k++) { const q = Math.min(RY - 1, Math.max(0, y + k)); s += t[q * RX + x]; n++; } a[y * RX + x] = s / n; } };
-  for (let e = 0; e < 3; e++) { const c0 = Float32Array.from(cov); for (let y = 1; y < RY - 1; y++) for (let x = 1; x < RX - 1; x++) { const i = y * RX + x; if (c0[i] && (!c0[i - 1] || !c0[i + 1] || !c0[i - RX] || !c0[i + RX])) cov[i] = 0; } }   // fuera los bordes inclinados
-  // borde de la cara por filas (para que el cráneo llegue justo hasta él)
-  const edgeAt = Y => { const yi = Math.round(gy(Y)); if (yi < 0 || yi >= RY) return null; let l = -1, r = -1; for (let x = 0; x < RX; x++) if (cov[yi * RX + x]) { if (l < 0) l = x; r = x; }
-    if (l < 0 || r - l < 6) return null; const X = q => minX + q / (RX - 1) * (maxX - minX); return [X(l), zr[yi * RX + l], X(r), zr[yi * RX + r]]; };
-  // fuera de la cara se prolonga su relieve (relleno por difusión) para que el empalme con el cráneo no deje escalón
-  let sum = 0, cnt = 0; for (let i = 0; i < zr.length; i++) if (cov[i]) { sum += zr[i]; cnt++; } const zmean = cnt ? sum / cnt : 0;
-  for (let i = 0; i < zr.length; i++) if (!cov[i]) zr[i] = zmean;
-  for (let it = 0; it < 160; it++) for (let y = 0; y < RY; y++) for (let x = 0; x < RX; x++) { const i = y * RX + x; if (cov[i]) continue;
-    let s2 = 0, n = 0; if (x > 0) { s2 += zr[i - 1]; n++; } if (x < RX - 1) { s2 += zr[i + 1]; n++; } if (y > 0) { s2 += zr[i - RX]; n++; } if (y < RY - 1) { s2 += zr[i + RX]; n++; } zr[i] = s2 / n; }
-  const covB = Float32Array.from(cov); blur(covB, 9); blur(covB, 9);
-  const zs = Float32Array.from(zr); blur(zs, 2);
-  const faceAt = (x, y) => { const fx = gx(x), fy = gy(y); if (fx < 0 || fy < 0 || fx > RX - 1 || fy > RY - 1) return [zmean, 0];
-    const xi = Math.min(RX - 2, Math.floor(fx)), yi = Math.min(RY - 2, Math.floor(fy)), ax = fx - xi, ay = fy - yi, i = yi * RX + xi;
-    const z = (zs[i] * (1 - ax) + zs[i + 1] * ax) * (1 - ay) + (zs[i + RX] * (1 - ax) + zs[i + RX + 1] * ax) * ay;
-    const c = (covB[i] * (1 - ax) + covB[i + 1] * ax) * (1 - ay) + (covB[i + RX] * (1 - ax) + covB[i + RX + 1] * ax) * ay;
-    const w = Math.min(1, Math.max(0, (c - 0.22) / 0.56)); return [z, w * w * (3 - 2 * w)]; };
-  // altura de la coronilla
-  let yTop = yFaceTop + 0.3;
-  if (F && F.inside(0, yFaceTop) > 0.5) { yTop = yFaceTop; while (yTop < yFaceTop + 1.2 && (F.inside(0, yTop + 0.01) > 0.5 || F.inside(-0.08, yTop + 0.01) > 0.5 || F.inside(0.08, yTop + 0.01) > 0.5)) yTop += 0.01; }
-  const yBot = yChin - (opt.neck ?? 0.7);
-  // silueta frontal → semiancho y centro por fila
-  const W = new Float32Array(NY + 1), C = new Float32Array(NY + 1), Zf = new Float32Array(NY + 1), Zb = new Float32Array(NY + 1), Ys = new Float32Array(NY + 1);
-  const skullC = -0.52, skullR = 0.5, headMidY = (yTop + yChin) / 2 + 0.08, headHR = (yTop - yChin) / 2 + 0.06;
-  for (let j = 0; j <= NY; j++) {
-    const Y = yTop - (yTop - yBot) * Math.pow(j / NY, 1.0); Ys[j] = Y;
-    const e = Math.max(0, 1 - ((Y - headMidY) / headHR) ** 2), genW = Y > yChin + 0.05 ? Math.max(0.43 * Math.sqrt(e), Y < yFaceTop - 0.05 ? faceHW(Y) + 0.02 : 0) : 0.3;
-    let w = Y < yChin + 0.05 ? 0.27 : genW, c = 0;
-    if (F) { let xr = 0, xl = 0; const step = 0.005;
-      if (F.inside(0, Y) > 0.5 || F.inside(0.05, Y) > 0.5 || F.inside(-0.05, Y) > 0.5) { while (xr < 1.6 && F.inside(xr + step, Y) > 0.5) xr += step; while (xl > -1.6 && F.inside(xl - step, Y) > 0.5) xl -= step; w = (xr - xl) / 2; c = (xr + xl) / 2; }
-      else w = 0; }
-    if (Y < yChin) { w = Math.min(w || 0.27, 0.28 + 0.06 * (yChin - Y)); c *= 0.3; }
-    if (Y < yChin + 0.35 && Y > yChin - 0.05) w = Math.max(w, faceHW(Y) + 0.01);
-    W[j] = Math.max(w, 0); C[j] = c;
-    // contorno de frente y nuca: del perfil o genérico
-    let zf, zb;
-    if (S) { const r = S.top + (Y - S.yTop) / S.s; zf = S.dir * (S.fc(r) - S.fc(S.nose)) * S.sAbs; zb = S.dir * (S.bc(r) - S.fc(S.nose)) * S.sAbs; }
-    else {
-      zf = Y > yFaceTop ? midZ(yFaceTop) - 0.55 * ((Y - yFaceTop) / Math.max(0.05, yTop - yFaceTop)) ** 2 * Math.max(0.05, yTop - yFaceTop) * 1.6 : Y >= yChin ? midZ(Y) : midZ(yChin) - Math.min(0.24, (yChin - Y) * 1.6);
-      zb = Y > yChin + 0.08 ? Math.min(skullC - skullR * Math.sqrt(Math.max(0.0, 1 - ((Y - headMidY) / (headHR + 0.02)) ** 2)) * 1.05, -0.8) : -0.82; }
-    if (Y < yFaceTop && Y > yChin) { const hw = faceHW(Y) * 0.62, zc2 = Math.max(faceAt(hw, Y)[0], faceAt(-hw, Y)[0]); zf = Math.min(zf, zc2 + 0.08); }   // el casco no lleva la nariz: la pone la cara
-    if (S && Y < yChin) { zf = Math.min(zf, midZ(yChin) - 0.12); zb = Math.max(zb, zf - 0.75); }   // cuello: sin hombros ni pelo suelto
-    if (S && Y >= yChin) zb = Math.max(zb, zf - 1.35);
-    if (!(zf - zb > 0.08)) zb = zf - 0.08;
-    Zf[j] = zf; Zb[j] = zb;
-  }
-  // las siluetas de fotos reales traen ruido: mediana (quita picos) y suavizado
-  const med = (A, r) => { const t = Float32Array.from(A); for (let j = r; j <= NY - r; j++) { const w = Array.from(t.subarray(j - r, j + r + 1)).sort((a, b) => a - b); A[j] = w[r]; } };
-  for (const A of [W, C, Zf, Zb]) { if (F || S) med(A, 5); const it = F || S ? 9 : 1;
-    for (let k = 0; k < it; k++) { const t = Float32Array.from(A); for (let j = 2; j < NY - 1; j++) A[j] = (t[j - 2] + t[j - 1] * 2 + t[j] * 3 + t[j + 1] * 2 + t[j + 2]) / 9; } }
-  W[0] = 0;
-  // exponente de la mitad delantera por fila: el casco pasa por el borde de la cara (sin escalón de máscara)
-  const exF = new Float32Array(NY + 1).fill(0.82);
-  for (let j = 0; j <= NY; j++) { const e = edgeAt(Ys[j]); if (!e) continue; const zc = (Zf[j] + Zb[j]) / 2, a = (Zf[j] - Zb[j]) / 2; let acc = 0, n = 0;
-    for (const [xe, ze] of [[e[0], e[1]], [e[2], e[3]]]) { const sx = Math.abs(xe - C[j]) / Math.max(W[j], 1e-3), tz = (ze - zc) / Math.max(a, 1e-3); if (sx >= 0.98 || tz <= 0.02 || tz >= 1) continue;
-      let ex = 0.82; for (let k = 0; k < 6; k++) { const se = Math.pow(sx, 1 / ex), ce = Math.sqrt(Math.max(1e-4, 1 - se * se)); ex = Math.min(1.3, Math.max(0.3, Math.log(tz) / Math.log(ce))); } acc += ex; n++; }
-    if (n) exF[j] = acc / n; }
-  for (let k = 0; k < 6; k++) { const t = Float32Array.from(exF); for (let j = 1; j < NY; j++) exF[j] = (t[j - 1] + 2 * t[j] + t[j + 1]) / 4; }
-  // rejilla: anillos por altura × ángulo (0 = de frente, π/2 = derecha)
-  const nV = (NY + 1) * (NA + 1) + 1, pos = new Float32Array(nV * 3), uvF = new Float32Array(nV * 2), uvS = new Float32Array(nV * 2), g = new Float32Array(nV * 3), ex = 0.82;
-  for (let j = 0; j <= NY; j++) { const Y = Ys[j], zc = (Zf[j] + Zb[j]) / 2, a = (Zf[j] - Zb[j]) / 2;
-    for (let i = 0; i <= NA; i++) { const th = i / NA * Math.PI * 2, s = Math.sin(th), c = Math.cos(th), k = j * (NA + 1) + i;
-      const ee = c > 0 ? exF[j] : ex; let x = C[j] + W[j] * Math.sign(s) * Math.pow(Math.abs(s), ee), z = zc + a * Math.sign(c) * Math.pow(Math.abs(c), ee), fw = 0;
-      if (c > 0) { const [fz, wgt] = faceAt(x, Y); if (wgt > 0) { z = z + (fz - z) * wgt; fw = wgt; } }
-      pos.set([x, Y, z], k * 3); g.set([i / NA, j / NY, fw], k * 3);
-      if (F) { const [u, v] = F.uv(x, Y); uvF.set([Math.min(1, Math.max(0, u)), Math.min(1, Math.max(0, v))], k * 2); }
-      if (S) { const r = S.top + (Y - S.yTop) / S.s, col = S.fc(S.nose) + S.dir * z / S.sAbs; uvS.set([col / S.w, r / S.h], k * 2); } } }
-  const last = nV - 1, jb = NY; pos.set([C[jb], Ys[jb], (Zf[jb] + Zb[jb]) / 2], last * 3); g.set([0, 1, 0], last * 3);
-  const idx = []; for (let j = 0; j < NY; j++) for (let i = 0; i < NA; i++) { const a = j * (NA + 1) + i, b = a + NA + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
-  for (let i = 0; i < NA; i++) { const a = NY * (NA + 1) + i; idx.push(a, last, a + 1); }
-  // normales por acumulación de triángulos, orientadas hacia fuera
-  const nrm = new Float32Array(nV * 3);
-  for (let t = 0; t < idx.length; t += 3) { const A = idx[t] * 3, B = idx[t + 1] * 3, Cc = idx[t + 2] * 3;
-    const ux = pos[B] - pos[A], uy = pos[B + 1] - pos[A + 1], uz = pos[B + 2] - pos[A + 2], vx = pos[Cc] - pos[A], vy = pos[Cc + 1] - pos[A + 1], vz = pos[Cc + 2] - pos[A + 2];
-    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; for (const q of [A, B, Cc]) { nrm[q] += nx; nrm[q + 1] += ny; nrm[q + 2] += nz; } }
-  // costura: suma las normales de la primera y última columna
-  for (let j = 0; j <= NY; j++) { const a = j * (NA + 1) * 3, b = (j * (NA + 1) + NA) * 3; for (let c = 0; c < 3; c++) { const s = nrm[a + c] + nrm[b + c]; nrm[a + c] = s; nrm[b + c] = s; } }
-  for (let k = 0; k < nV; k++) { const l = Math.hypot(nrm[k * 3], nrm[k * 3 + 1], nrm[k * 3 + 2]) || 1; nrm[k * 3] /= l; nrm[k * 3 + 1] /= l; nrm[k * 3 + 2] /= l; }
-  const front = Math.round(NY * 0.4) * (NA + 1); if (nrm[front * 3 + 2] < 0) for (let k = 0; k < nrm.length; k++) nrm[k] = -nrm[k];
-  const avg = (a, b) => [(face[a][0] + face[b][0]) / 2, (face[a][1] + face[b][1]) / 2, (face[a][2] + face[b][2]) / 2];
-  return { pos, nrm, uvF, uvS, g, idx: new Uint32Array(idx), yTop, yBot, yChin, eyes: [avg(33, 133), avg(362, 263)], pivot: [0, (yTop + yChin) / 2, (Zf[Math.round(NY * 0.3)] + Zb[Math.round(NY * 0.3)]) / 2] };
-}
-
+// lo que se ve el instante en que aún se está cargando el modelo (cabeza.js): la cara canónica de MediaPipe, sin más
+function caraBase() { const f = faceFromCanon(), pos = new Float32Array(f.flat()), idx = new Uint32Array(CANON_T), n = f.length, nrm = computeNormals(pos, idx), ys = f.map(p => p[1]), avg = (a, b) => f[a].map((v, i) => (v + f[b][i]) / 2); if (nrm[1 * 3 + 2] < 0) for (let i = 0; i < nrm.length; i++) nrm[i] = -nrm[i];
+  const g = new Float32Array(n * 3); f.forEach((p, i) => g.set([p[0] + 0.5, 0.5 - p[1], 1], i * 3)); return { pos, nrm, uvF: new Float32Array(n * 2), g, idx, yTop: Math.max(...ys), yBot: Math.min(...ys), yChin: f[152][1], eyes: [avg(33, 133), avg(362, 263)], pivot: [0, (f[10][1] + f[152][1]) / 2, -0.4], template: true }; }
 function computeNormals(pos, idx) { const n = new Float32Array(pos.length);
   for (let t = 0; t < idx.length; t += 3) { const A = idx[t] * 3, B = idx[t + 1] * 3, C = idx[t + 2] * 3;
     const ux = pos[B] - pos[A], uy = pos[B + 1] - pos[A + 1], uz = pos[B + 2] - pos[A + 2], vx = pos[C] - pos[A], vy = pos[C + 1] - pos[A + 1], vz = pos[C + 2] - pos[A + 2];
@@ -569,22 +425,22 @@ export const HD_SHOTS = [
 export class Head3D {
   constructor(gl, R) {
     this.gl = gl; this.R = R; this.pC = compile(gl, VS, FS); this.pD = compile(gl, VS, FS_DEPTH); this.pK = compile(gl, FULLSCREEN_VS, FS_COPY); this.pG = compile(gl, FULLSCREEN_VS, FS_GLASS); this.qv = gl.createVertexArray();
-    this.ang = 0; this.lt = 0; this.kick = 0; this.kickV = 0; this.ready = false; this.hasF = false; this.hasS = false;
-    this.sideGain = [1, 1, 1]; this.backCol = [0.12, 0.08, 0.06]; this.skin = [0.82, 0.66, 0.56];
-    this.TF = this.tex(); this.TS = this.tex(); this.setMesh(buildMesh(faceFromCanon(), null, null, {})); this.generic = true; this.cv = 0;
+    this.ang = 0; this.lt = 0; this.kick = 0; this.kickV = 0; this.ready = false; this.hasF = false;
+    this.backCol = [0.12, 0.08, 0.06]; this.skin = [0.82, 0.66, 0.56];
+    this.TF = this.tex(); this.setMesh(caraBase()); this.generic = true; this.cv = 0;
     // sin foto sale una persona inventada, en cuanto carga el modelo (cabeza.js). Todas las capas comparten la misma cabeza (CAB)
     if (!CAB.act && !CAB.glb) generica(window.__cabSem || 12); }
   // la cabeza que hay puesta (CAB): la malla y la textura se suben cuando cambia; cada fotograma, solo los puntos que se mueven
   toma() { if (this.cv === CAB.ver) return; this.cv = CAB.ver; if (CAB.glb) { this.vida = null; const v = this.cv; this.loadGLB(CAB.glb, CAB.rot).then(r => { if (v === this.cv) CAB.info?.(r); }).catch(e => CAB.info?.(null, e)); return; }
-    const c = CAB.act; if (!c || !c.sale) return; this.useVC = false; if (this.ct !== c.tex || this.cc !== c.pelo.color) { this.upTex(this.TF, c.textura()); this.ct = c.tex; this.cc = c.pelo.color; } this.hasF = true; this.hasS = false; this.setMesh(c.sale.mesh); this.vida = c.vida; this.vv = c.vida.ver; this.generic = !!c.inventada; }
+    const c = CAB.act; if (!c || !c.sale) return; this.useVC = false; if (this.ct !== c.tex || this.cc !== c.pelo.color) { this.upTex(this.TF, c.textura()); this.ct = c.tex; this.cc = c.pelo.color; } this.hasF = true; this.setMesh(c.sale.mesh); this.vida = c.vida; this.vv = c.vida.ver; this.generic = !!c.inventada; }
   vive(P) { this.toma(); const v = this.vida, m = this.m; if (!v || !m.gnm) return; v.tick({ vida: P.hdVida, gesto: P.hdGesto, asiente: P.hdAsiente, aire: P.hdAire, lv: P.lv, giro: this.giro || 0, copia: CAB.copia }); if (this.vv === v.ver) return; this.vv = v.ver; const gl = this.gl, a = m.npes * 3; [m.pos, m.nrm].forEach((d, k) => { gl.bindBuffer(gl.ARRAY_BUFFER, this.bufs[k]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d, 0, m.nk * 3); if (!k) gl.bufferSubData(gl.ARRAY_BUFFER, a * 4, d, a, d.length - a); }); }
   tex() { const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([200, 170, 150, 255]));
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; }
   upTex(t, cv) { const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, cv); const g = cv instanceof ImageData; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, g ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, g ? gl.REPEAT : gl.CLAMP_TO_EDGE); if (g) { gl.generateMipmap(gl.TEXTURE_2D); const e = gl.getExtension('EXT_texture_filter_anisotropic'); if (e) gl.texParameterf(gl.TEXTURE_2D, e.TEXTURE_MAX_ANISOTROPY_EXT, 4); } }
   setMesh(m) {
-    const gl = this.gl; this.m = m; this.useVC = !!m.col; if (!this.vao) { this.vao = gl.createVertexArray(); this.bufs = [0, 1, 2, 3, 4].map(() => gl.createBuffer()); this.ib = gl.createBuffer(); this.qvao = gl.createVertexArray(); }
+    const gl = this.gl; this.m = m; this.useVC = !!m.col; if (!this.vao) { this.vao = gl.createVertexArray(); this.bufs = [0, 1, 2, 3].map(() => gl.createBuffer()); this.ib = gl.createBuffer(); this.qvao = gl.createVertexArray(); }
     gl.bindVertexArray(this.vao);
-    [[m.pos, 3], [m.nrm, 3], [m.uvF, 2], [m.uvS, 2], [m.g, 3]].forEach(([a, n], k) => { gl.bindBuffer(gl.ARRAY_BUFFER, this.bufs[k]); gl.bufferData(gl.ARRAY_BUFFER, a, k < 2 && m.gnm ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, gl.FLOAT, false, 0, 0); });
+    [[m.pos, 3, 0], [m.nrm, 3, 1], [m.uvF, 2, 2], [m.g, 3, 4]].forEach(([a, n, k], i) => { gl.bindBuffer(gl.ARRAY_BUFFER, this.bufs[i]); gl.bufferData(gl.ARRAY_BUFFER, a, k < 2 && m.gnm ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, gl.FLOAT, false, 0, 0); });
     if (!this.cbuf) this.cbuf = gl.createBuffer();
     if (m.col) { gl.bindBuffer(gl.ARRAY_BUFFER, this.cbuf); gl.bufferData(gl.ARRAY_BUFFER, m.col, gl.STATIC_DRAW); gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5, 4, gl.FLOAT, false, 0, 0); }
     else { gl.disableVertexAttribArray(5); gl.vertexAttrib4f(5, 1, 1, 1, 1); }
@@ -652,13 +508,12 @@ export class Head3D {
     gl.uniform1f(u.bands, P.hdBands ?? 12); gl.uniform1f(u.sat, P.hdSat ?? 1); gl.uniform1f(u.amb, P.hdAmb ?? 0.25); gl.uniform1f(u.spec, P.hdSpec ?? 0.4); gl.uniform1f(u.rim, P.hdRim ?? 0.5);
     gl.uniform1f(u.light, P.hdLight ?? 1); gl.uniform1f(u.gloss, 8 + (P.hdGloss ?? 0.5) * 80); gl.uniform1f(u.t, t); gl.uniform1f(u.yTop, this.m.yTop); gl.uniform1f(u.yBot, this.m.yBot);
     gl.uniform3fv(u.cA, pal[0]); gl.uniform3fv(u.cB, pal[1]); gl.uniform3fv(u.cC, pal[2]);
-    gl.uniform3fv(u.sideGain, this.sideGain); gl.uniform3fv(u.backCol, this.backCol); gl.uniform3fv(u.skin, this.skin);
-    gl.uniform1f(u.det3, this.m.gnm ? Math.max(0.001, P.hdDet ?? 1) : 0); gl.uniform1f(u.hasF, this.hasF ? 1 : 0); gl.uniform1f(u.hasS, this.hasS ? 1 : 0); gl.uniform1f(u.useVC, this.useVC ? 1 : 0);
+    gl.uniform3fv(u.backCol, this.backCol); gl.uniform3fv(u.skin, this.skin);
+    gl.uniform1f(u.det3, this.m.gnm ? Math.max(0.001, P.hdDet ?? 1) : 0); gl.uniform1f(u.hasF, this.hasF ? 1 : 0); gl.uniform1f(u.useVC, this.useVC ? 1 : 0);
     gl.uniform1f(u.scanN, P.hdScanN ?? 70); gl.uniform1f(u.scanA, P.hdScanA ?? 0.8); gl.uniform1f(u.cyc, P.hdCycle ?? 0.5); gl.uniform1f(u.fans, (P.hdFans ?? 0.25) * (1 + (P.lv ? P.lv[2] : 0) * (P.hdHigh ?? 0)));
     gl.uniform1f(u.fanSz, P.hdFanSz ?? 1); gl.uniform1f(u.holes, P.hdHoles ?? 0.45); gl.uniform1f(u.pits, P.hdPits ?? 0.35); gl.uniform1f(u.grade, P.hdGrade ?? 0.85);
     gl.uniform1f(u.gradeSp, P.hdGradeSp ?? 0.4); gl.uniform1f(u.fringe, P.hdFringe ?? 0.12); gl.uniform1f(u.gAsp, this.m.gAsp || 1.4); gl.uniform1f(u.body, 0);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.TF); gl.uniform1i(u.TF, 0);
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.TS); gl.uniform1i(u.TS, 1);
   }
   pass(p, P, mt, t, fb, w, h, flip, clear) {
     const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, w, h);
@@ -715,7 +570,7 @@ export class Head3D {
     gl.uniform1f(u.amt, Math.min(1, P.hdGlass)); gl.uniform1f(u.px, Math.max(1, H / 1080)); gl.uniform3f(u.edgeC, 0.78, 0.82, 1.0);
     gl.bindVertexArray(this.qv); this.R.quad(this.pG, outT, W, H); gl.bindVertexArray(null);
   }
-  // modelo 3D externo (.glb): un escaneo de fotogrametría o lo que devuelve la IA en la nube
+  // modelo 3D externo (.glb): por ejemplo, un escaneo de fotogrametría
   async loadGLB(blob, rotX = 0) {
     const g = await parseGLB(await blob.arrayBuffer());
     let { pos, nrm, uv, col, idx } = g;
@@ -728,10 +583,10 @@ export class Head3D {
     const yTop = (mx[1] - ctr[1]) * sc, yBot = (mn[1] - ctr[1]) * sc, nv = pos.length / 3;
     if (!nrm) nrm = computeNormals(pos, idx);
     const gA = new Float32Array(nv * 3); for (let k = 0; k < nv; k++) gA.set([Math.atan2(pos[k * 3], pos[k * 3 + 2]) / 6.2832 + 0.5, (yTop - pos[k * 3 + 1]) / (yTop - yBot), 1], k * 3);
-    const m = { pos, nrm, uvF: uv || new Float32Array(nv * 2), uvS: new Float32Array(nv * 2), g: gA, col, idx, yTop, yBot, pivot: [0, 0, 0], gAsp: Math.PI * Math.max(mx[0] - mn[0], mx[2] - mn[2]) / Math.max(1e-6, mx[1] - mn[1]) * 0.8 };
+    const m = { pos, nrm, uvF: uv || new Float32Array(nv * 2), g: gA, col, idx, yTop, yBot, pivot: [0, 0, 0], gAsp: Math.PI * Math.max(mx[0] - mn[0], mx[2] - mn[2]) / Math.max(1e-6, mx[1] - mn[1]) * 0.8 };
     if (g.image) { const bm = await createImageBitmap(g.image); const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; c.getContext('2d').drawImage(bm, 0, 0); this.upTex(this.TF, c); this.hasF = true; }
     else this.hasF = false;
-    this.hasS = false; this.sideGain = [1, 1, 1]; this.ct = null; this.setMesh(m); this.generic = false;
+    this.ct = null; this.setMesh(m); this.generic = false;
     return { verts: nv, tris: idx.length / 3, tex: !!g.image, vc: !!col };
   }
   step(P, t) { const dt = Math.min(0.1, Math.max(0, t - (this.lt || t))); this.lt = t; this.vive(P); return dt; }
@@ -761,4 +616,3 @@ export class Head3D {
     R.vw = w; R.vh = h; R.depthOverride = Dt.t;
   }
 }
-export { buildMesh, faceFromCanon };

@@ -61,7 +61,6 @@ import { setFaceDetector, fileCanvas, canvasOf, makeCharacter, makeObject, makeL
 import { GameInput, mountTouchPad } from './gamepad.js';
 import { analyzeVideo, planMontage, Player, SCRIPT } from './montage.js';
 import { projects, media, collectGarbage, exportProject, importProject, storageInfo, askPersist } from './projects.js';
-import { CLOUD_ENGINES, cloudHead } from './cloud3d.js';
 import { Gestures, gestureSpec, GESTURE_NAMES } from './gestures.js';
 import { IA_FAB } from './ia.js';
 import { iaUI } from './ia-ui.js';
@@ -670,18 +669,8 @@ $('hdsrc').onclick = () => { if (!headSrc) headR(); setHeadSrc(!headSrc); };
 $('hdglb').onclick = () => $('hdglbf').click();
 $('hdglbf').onchange = e => { const g = e.target.files[0]; e.target.value = ''; if (g) ponFicha(headAlta({ nombre: g.name.replace(/\.glb$/i, ''), glb: g, rot: 0 })); };
 $('hdrot').onclick = () => { if (!headAct || !headAct.glb) { toast('Enderezar sirve para los modelos .glb'); return; } headAct.rot = ((headAct.rot || 0) + 1) % 4; headAct.mini = null; ponFicha(headAct); };
-// IA en la nube: el token se guarda solo en este dispositivo
-let hdEngine = store.get('hdEngine', 'trellis2'), hdCloudBusy = false;
-CLOUD_ENGINES.forEach(([k, l]) => { const b = document.createElement('button'); b.textContent = l; b.dataset.e = k; b.onclick = () => { hdEngine = k; store.set('hdEngine', k); markEng(); }; $('hdeng').appendChild(b); });
-function markEng() { [...$('hdeng').children].forEach(b => b.classList.toggle('on', b.dataset.e === hdEngine)); }
-markEng(); $('hdtok').value = store.get('hfToken', ''); $('hdtok').onchange = () => store.set('hfToken', $('hdtok').value.trim());
-$('hdcloud').onclick = async () => {
-  if (hdCloudBusy) return; const fr = headAct && headAct.front; if (!fr) { $('hdcstatus').textContent = 'Primero crea arriba una cabeza con tu cámara o una foto.'; return; }
-  hdCloudBusy = true; $('hdcloud').classList.add('on'); const st = t => { $('hdcstatus').textContent = t; };
-  try { const g = await cloudHead(hdEngine, fr, $('hdtok').value.trim(), st); st('Lista. Si sale tumbada o de espaldas, usa «Enderezar» y «Ángulo».'); await ponFicha(headAlta({ nombre: 'IA · ' + (headAct.nombre || 'Cabeza'), glb: g, rot: 0, front: fr }));
-  } catch (e) { st(e.message); }
-  hdCloudBusy = false; $('hdcloud').classList.remove('on');
-};
+// la clave de Hugging Face (panel de IA) se guarda solo en este dispositivo
+$('hdtok').value = store.get('hfToken', ''); $('hdtok').onchange = () => { store.set('hfToken', $('hdtok').value.trim()); };
 // ---------- efectos de vídeo de Cara 3D: usan la cabeza 3D o una foto plana con relieve
 var fxSrc = store.get('fxSrc', '3d'), fxStill = null, fxRelBusy = false, fxRelQueued = false, fxRelFor = null;
 function fxStatus(t) { $('fxstatus').textContent = t; }
@@ -1555,7 +1544,7 @@ for (const id of ['p-params', 'p-layers', 'p-source', 'p-audio']) sheetBody.appe
 $('p-presets').after($('p-projects'));
 // filas de botones excluyentes → desplegable (o conmutador si son 2-3 opciones cortas); las paletas, solo con sus tiras de color
 const DDL = { nvpals: 'Color', p2modos: 'Mundo', p2pals: 'Colores', p2cortes: 'Banda nueva cada… (semicorcheas)', p2mallas: 'Malla', p2azares: 'Los recuadros cambian cada…', ppsrcs: 'Imagen', ppcols: 'Color', ppsents: 'Hacia dónde va', ppencs: 'Encuadre', mtescs: 'Escena', mtmats: 'Materia', mtcols: 'Color', eufigs: 'Figura', eucuer: 'Por dentro', eugran: 'Granos', eupals: 'Color', euluz: 'Luz', euurn: 'Urna', iapals: 'Colores', iatejs: 'Tejido', anpals: 'Colores', tztraz: 'Trazado', tzpals: 'Colores', mcdirs: 'Quién pincha', mcviss: 'Reparto', mcpasos: 'Paso', mcquiens: 'Qué cámara elige', appals: 'Colores', apsrcs: 'Sujeto', fomodes: 'Qué se ve', fosrcs: 'De dónde salen', q3syss: 'Sistema', q3pals: 'Paleta', mnstyles: 'Manos', filkinds: 'Materia', filviews: 'Forma', filpals: 'Paleta', v3srcs: 'Modelo', v3styles: 'Partículas', v3looks: 'Aspecto', v3dirs: 'Líneas', v3pals: 'Paleta', skstyles: 'Estilo', skbgs: 'Fondo', skaccs: 'Accesorios', skmodes: 'Juego', skauras: 'Auras', skcools: 'Movimiento chulo', p3modes: 'Modo', p3renders: 'Render', p3cby: 'Color según', p3pals: 'Paleta', p3shapes: 'Figura', views: 'Vista', pals: 'Paleta', blends: 'Mezcla', m2src: 'Fuente B', m2mode: 'Mezcla', m2wipe: 'Cortinilla', wmode: 'Retardo', wmirror: 'Espejo',
-  nTape: 'Cinta', nLines: 'Líneas', lmorder: 'Orden', lmpals: 'Guion', lmfxs: 'Acabado', lmengs: 'Motor 3D', fxsrc: 'Cara', hdeng: 'Motor', hdmodes: 'Acabado', hdpals: 'Colores', grpats: 'Patrón',
+  nTape: 'Cinta', nLines: 'Líneas', lmorder: 'Orden', lmpals: 'Guion', lmfxs: 'Acabado', lmengs: 'Motor 3D', fxsrc: 'Cara', hdmodes: 'Acabado', hdpals: 'Colores', grpats: 'Patrón',
   grpals: 'Paleta', grsrc: 'Fuente', grcam: 'Cámara', famode: 'Captura', faloop: 'Bucle', fadir: 'Líneas', fapals: 'Color', phmodes: 'Motor', mzpals: 'Paleta',
   cfpals: 'Paleta', cstyles: 'Estilo', ccstyles: 'Personajes', sxpals: 'Paleta', sxmodes: 'Color', sypals: 'Paleta', crpals: 'Paleta', crmodes: 'Trazo',
   ssrc: 'Relieve', fshapes: 'Forma', frender: 'Render', fcomp: 'Combinar', bmodes: 'Efecto', baxes: 'Eje', vmodes: 'Algoritmo', engines: 'Modelo' };
