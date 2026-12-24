@@ -4,7 +4,7 @@ Lo primero que se lee en un chat nuevo sobre Materia, después de `CLAUDE.md` (c
 Aquí va lo que el código no cuenta: qué se quiere, qué está probado de verdad, qué falta y en qué ya se tropezó.
 **Al terminar cada entrega se pone al día este archivo**, en la misma subida. Repositorio público: nada personal aquí.
 
-Última revisión: 24 de diciembre de 2026 · caché publicada `leafar-materia-v21` (el mismo código que la v19) · web: https://rafaelrr1981.github.io/visuales-fiesta/materia/
+Última revisión: 24 de diciembre de 2026 · caché publicada `leafar-materia-v22` · web: https://rafaelrr1981.github.io/visuales-fiesta/materia/
 
 ## Qué es y qué quiere el usuario
 
@@ -39,6 +39,7 @@ Grabar un sitio con el móvil y convertirlo en granos que se mueven con la músi
 | 16 Encuadre | Un vídeo grabado de pie se ve entero en pantalla ancha (`alto` en la escena) | `ojo.js`, `funde.js` |
 | 17 Motores | Elegir la red de los Paseos (☰ → «Motor de los Paseos»): Depth Anything 2 o 3 (pequeño, mediano, grande), en el navegador. Si el elegido falla, sigue el de siempre | `motores.js`, `motores-worker.js` |
 | 18-19 Cielo con motor nuevo | Depth Anything 3 pequeño pone el cielo casi a la distancia del árbol (medido en su ordenador: 1,16 frente a 1,46, con la hierba lejana en 0,65), así que por distancia no se separa. La red de siempre mira diez vistas y enseña su color | `paseo-worker.js`, `funde.js` (`redCielo`) |
+| 22 Rehacer | Un Paseo de una versión anterior a la 14 avisa al abrirse y se rehace en su sitio con un toque; el vídeo de todos los Paseos se guarda (antes solo el de los grabados aquí); al acabar se abre en Fiel, porque Onda es casi negra | `app.js` (`viejo`, `rehaz`), `rehacer.py` |
 
 ## Qué está probado y qué no
 
@@ -67,6 +68,8 @@ Quiere todos los que se nombraron (VGGT, Depth Anything 3, DUSt3R, MASt3R y los 
 
 Medidos en su ordenador contra la distancia exacta del árbol inventado (solo el árbol, 8 vistas, error mediano): Depth Anything 2 pequeño 11,8 %; Depth Anything 3 pequeño 13-14 % (de una en una, 23 %); mediano 14,8 %; **grande 9,9 %**, y pone delante de su sitio el 22 % en vez del 37 %. O sea: con hojas solo mejora el grande, que pesa 1,4 GB (10 minutos de bajada), tarda 3,4 s por vista y no permite uso comercial; por eso el de serie sigue siendo el 2. Un Paseo entero con el pequeño, en su ordenador: 70 vistas de 70, error 0,058 (0,071 con el 2). Falta medirlos con interiores y con vídeos suyos. Tiempos por vista: 0,55 s el pequeño, 1,1-1,5 s el mediano.
 VGGT, DUSt3R y MASt3R no tienen versión para el navegador (buscado el 24-dic-2026): salen en la lista sin poder elegirse. **Falta el programa para el ordenador** (Python; Nvidia con CUDA, el resto con el procesador o DirectML) que hable con la app. DUSt3R, MASt3R y Depth Anything 3 grande no permiten uso comercial, y sus fiestas o instalaciones pueden serlo: se avisa en la lista.
+
+**Su «Paseo 6» (el árbol) sigue siendo de la v12** (capturas del 24-dic-2026, 17:55): creyó que nada había cambiado porque la app no avisaba. Por las capturas no es un árbol de hojas como el inventado (`esc_arbol.c`): se ven tiras y flores que cuelgan alrededor de algo, sobre una base redonda. **Lo ganado con el árbol inventado puede no valer igual: hasta ver el suyo rehecho, no dar el árbol por arreglado.**
 
 ### Acabado de foto (Gaussian Splatting con Brush): parado, en la rama `materia-foto`
 

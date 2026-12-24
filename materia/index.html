@@ -102,6 +102,7 @@ html.ra,html.ra body{background:transparent}#app.ra #c,#app.ra .b3d,#app.ra #bes
 #av{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);max-width:88vw;padding:12px 18px;background:#0d2027;border-radius:5px;font-weight:540;z-index:9;text-align:center;transition:opacity .3s;pointer-events:none}
 #av:empty{opacity:0;padding:0;transition:none}
 #pro{position:absolute;left:12px;right:calc(var(--lado) + 12px);top:calc(56px + env(safe-area-inset-top));max-width:460px;height:44px;padding-left:14px;background:rgba(13,32,39,.92);border-radius:4px;overflow:hidden;display:flex;align-items:center;justify-content:space-between;font-weight:560;font-size:15px;z-index:3}#pro button{width:44px;height:44px;text-align:center;font-size:22px}#pro i{position:absolute;left:0;bottom:0;width:100%;height:3px;background:var(--cota);transform-origin:0 0;transform:scaleX(0);transition:transform .2s}
+#viejo{position:absolute;left:12px;right:calc(var(--lado) + 12px);top:calc(56px + env(safe-area-inset-top));max-width:460px;min-height:48px;padding-left:14px;background:rgba(13,32,39,.94);border-radius:4px;display:flex;align-items:center;font-weight:540;font-size:15px;line-height:1.2;z-index:2}#viejo span{flex:1;padding:8px 0}#vieh{height:48px;padding:0 14px;color:var(--cota);font-weight:660}#viex{width:44px;height:48px;text-align:center;font-size:22px}.oculta #viejo{display:none}
 #hud{position:absolute;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);width:min(66vw,280px);font-size:20px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;text-shadow:0 0 12px #000}
 #hud.on{opacity:1}#hud div{display:flex;justify-content:space-between}#hud i{display:block;height:3px;background:var(--cota);transform-origin:0 0;margin-top:6px}
 #app .dz{--off:#8fa7a8;--lit:#e0a03c;font-weight:560;font-stretch:96%}
@@ -152,6 +153,7 @@ html.ra,html.ra body{background:transparent}#app.ra #c,#app.ra .b3d,#app.ra #bes
     <div id="mandos"></div>
   </div>
   <div id="pro" role="status" hidden><span></span><button aria-label="Cancelar">×</button><i></i></div>
+  <div id="viejo" hidden><span></span><button id="vieh">Rehacer</button><button id="viex" aria-label="Dejarlo así">×</button></div>
   <div id="hud" aria-live="polite"><div><span></span><b></b></div><i></i></div>
   <div class="menu" id="mcol" hidden></div>
   <div class="menu" id="mmus" hidden></div>
