@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>foto</title><script type="module">
+// Prueba del acabado de foto: entrena con el lote de datos/foto/ (lo deja arbol.mjs con foto=1) y guarda el resultado en window.R
+import { Gauss } from '../../gauss.js';
+self.entrena = async (op, vistas = 0, lado = 0) => { const D = './datos/foto/', L = await (await fetch(D + 'lote.json')).json(), b = await (await fetch(D + 'puntos.bin')).arrayBuffer(), paso = vistas ? Math.max(1, Math.floor(L.n / vistas)) : 1, C = [], fotos = []; let w = L.w, h = L.h, f = L.f;
+  for (let i = 0; i < L.n; i += paso) { let x = await (await fetch(D + String(i).padStart(4, '0') + '.jpg')).blob(); if (lado && lado < Math.max(L.w, L.h)) { const k = lado / Math.max(L.w, L.h); w = Math.round(L.w * k); h = Math.round(L.h * k); f = L.f * w / L.w; const m = await createImageBitmap(x, { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' }), c = new OffscreenCanvas(w, h); c.getContext('2d').drawImage(m, 0, 0); x = await c.convertToBlob({ type: 'image/jpeg', quality: 0.95 }); } C.push(L.C[i]); fotos.push(x); }
+  let n = L.np, xyz = new Float32Array(b.slice(0, n * 12)), rgb = new Uint8Array(b.slice(n * 12)); if (op.puntos) { const s = L.np - L.cielo, q = op.puntos, N = q + Math.min(L.cielo, op.cielo ?? L.cielo), X = new Float32Array(N * 3), Q = new Uint8Array(N * 3); X.set(xyz.subarray(0, q * 3)); Q.set(rgb.subarray(0, q * 3)); X.set(xyz.subarray(s * 3, (s + N - q) * 3), q * 3); Q.set(rgb.subarray(s * 3, (s + N - q) * 3), q * 3); xyz = X; rgb = Q; n = N; }
+  const V = self.V = []; const G = new Gauss({ dice: m => { V.push(m); console.log(JSON.stringify(m)); }, muestra: s => { (self.S ||= []).push(s); } }); const r = await G.haz({ w, h, f, k1: L.k1, C, fotos }, { n, xyz, rgb }, op); self.R = r; return { n: r?.n, te: r?.te }; };
+self.base64 = a => { const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
+document.title = 'lista';
+</script>

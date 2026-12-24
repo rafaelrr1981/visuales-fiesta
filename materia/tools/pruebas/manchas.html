@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><title>manchas</title><canvas id="c" width="480" height="360"></canvas><script type="module">
+// Manchas sueltas, ovaladas y giradas, dibujadas por el motor. manchas.py las compara con el mismo cálculo hecho a mano
+import { Motor, MATERIAS, camara } from '../../motor.js'; import { guardaM, leeM } from '../../gauss.js';
+const gl = c.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false }), M = new Motor(gl);
+self.pinta = async (m, op = {}) => { for (const k of ['pos', 'esc', 'giro', 'col', 'op']) m[k] = Float32Array.from(m[k]); const gs = leeM(guardaM(m, { cen: [0, 0, 0], radio: 1e3 })), n = 3000, e = { n, lo: [-1, -1, -1], hi: [1, 1, 1], esc: 1, ojo: [0, 0, 3], mira: [0, 0, 0], fov: 50, esp: 0.01, q: new Uint16Array(n * 3).fill(32768), col: new Uint8Array(n * 3), nor: new Int8Array(n * 2), gr: new Uint8Array(n).fill(80), gs }; M.pon(e, n); const p = { ...MATERIAS.find(x => x.id === (op.mat || 'foto')).p }, C = camara(op.ojo || [0, 0, 3], [0, 0, 0], 50, 480 / 360);
+  const o = { dt: 1 / 60, t: 1, m: p, cam: C, suelta: op.suelta || 0, gra: 0, med: 0, agu: 0, viento: 1, remolino: 1, tam: 1, brillo: 0, largo: 1, cotas: 14, halo: 0, nie: 0, expo: 1, foA: [0, 0, 0], foB: [0, 0, 0], lineas: 100 }; for (let i = 0; i < 6; i++) { M.paso({ ...o, t: 1 + i / 60 }, 480, 360, null); await new Promise(r => setTimeout(r, 60)); } M.paso({ ...o, alfa: true }, 480, 360, null); const d = new Uint8Array(480 * 360 * 4); gl.readPixels(0, 0, 480, 360, gl.RGBA, gl.UNSIGNED_BYTE, d); return [Array.from(d), gl.getError()]; };
+document.title = 'lista';
+</script>
