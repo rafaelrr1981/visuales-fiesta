@@ -630,6 +630,8 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
 #p-map .srct{margin:12px 2px 6px;font:700 9px/1.3 var(--px);text-transform:uppercase;letter-spacing:.05em;color:var(--acc)}#p-map .srcg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#p-map .srcg button{display:flex;align-items:center;gap:8px;height:44px;min-height:44px;padding:0 10px;text-align:left;font:700 9px/1.2 var(--px);text-transform:uppercase}#p-map .srcg button svg{flex:0 0 auto;width:24px;height:20px}#p-map .srcg button.on{background:var(--acc);color:#000}
 .mapmini{display:block;width:100%;margin:8px 0 2px;background:#000;box-shadow:var(--pxb)}#p-map .note.mal{color:#ffb627}
 .sheet .body>.pane button.mapsel{display:grid;grid-template-columns:84px minmax(0,1fr) 20px;align-items:center;gap:10px;width:100%;height:auto;min-height:64px;margin:2px 0 8px;padding:0 8px 0 0;background:#000;text-align:left;overflow:hidden}.mapsel img,.mapsel>i{display:block;width:84px;height:63px;object-fit:cover;background:#04090b}.mapsel .tx{display:grid;gap:5px;min-width:0}.mapsel b{font:700 11px/1.2 var(--px);letter-spacing:.03em;color:#fff;overflow:hidden;text-overflow:ellipsis}.mapsel small{font:17px/1 var(--tx);letter-spacing:0;text-transform:none;color:var(--dim)}.mapsel em{font:400 13px/1 var(--px);color:var(--acc)}
+#asa{position:fixed;z-index:6;top:50%;right:0;width:30px;min-width:0;height:72px;min-height:0;margin-top:-36px;padding:0;background:#000d;color:var(--acc);font:400 30px/1 system-ui,sans-serif;transition:right .3s}#asa[hidden]{display:none}body.panel #asa{right:var(--pw)}
+@media(orientation:portrait){#asa{top:24%}}   /* en vertical los visuales van al centro: que no los pise */
 #mapzona{position:fixed;z-index:6;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 62px);display:flex;align-items:center;gap:8px;min-width:0;height:30px;min-height:30px;padding:0 6px 0 10px;background:var(--acc);color:#000;font:700 9px/1 var(--px);text-transform:uppercase;letter-spacing:.04em}#mapzona span{font:700 17px/1 system-ui,sans-serif}
 .dmxn{font:700 15px var(--px);fill:#fff;stroke:#000;stroke-width:4;paint-order:stroke;text-anchor:middle}.dmxn.on{fill:#00f0ff}
 #apkav{position:fixed;z-index:9;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 84px);transform:translateX(-50%);display:flex;gap:10px;align-items:center;width:max-content;max-width:94vw;padding:8px 8px 8px 14px;background:#000d;box-shadow:var(--pxb);font:400 19px/1.15 var(--tx)}#apkav[hidden]{display:none}#apkavb{flex:none;width:auto;padding:0 12px;background:var(--acc);color:#000}#apkavt{flex:1}#apkavx{flex:none;width:40px;min-width:40px;padding:0;font-size:20px}
@@ -1309,7 +1311,7 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
   <div id="dmxfus" aria-hidden="true"></div>
   <svg id="dmxsvg" tabindex="0" aria-label="Recuadros de los focos: arrastra para mover, estirar o girar; con el teclado, las flechas"></svg>
 </div>
-<div id="dmxbar" class="mapbar" hidden><div><button id="dmxlisto" type="button" class="on">Listo</button></div></div>
+<button id="asa" type="button" hidden></button>
 <div id="mkedit" hidden>
   <svg id="mksvg" aria-label="Editor de máscara: toca para poner nodos"></svg>
   <div class="mkbar">

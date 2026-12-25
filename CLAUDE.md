@@ -1,5 +1,7 @@
 # Cómo trabajamos
 
+**Confrontar siempre (lo pidió el usuario, 25-dic-2026):** si en una idea suya hay algo que no está viendo, se le dice antes de hacerlo, en una o dos líneas y con criterio profesional y creativo. Sobre todo si manda quitar algo: primero, para qué sirve.
+
 El usuario pidió integrar diez métodos (23-dic-2026). Se aplican solos: no hace falta que los nombre, no se le cuentan paso a paso y no añaden preguntas. En encargos pequeños (un fallo, un ajuste) se va directo.
 
 **Antes de una pieza grande (app, familia o motor nuevos):**
@@ -106,7 +108,7 @@ El usuario pidió integrar diez métodos (23-dic-2026). Se aplican solos: no hac
   mantener 3 s abre el menú de la capa; dos toques esconden o traen los botones. Tienen que responder al momento: `Gestures` mide con la hora del toque (`timeStamp`), no con el reloj, y al poner el primer dedo olvida los que se
   quedaron sin soltar. Con 2 y 3 dedos sigue el reparto de `gestureSpec`: 2 dedos ↕ y ↔ = los dos mandos que más cambian el aspecto (`v2/impacto.js`, medido con `tools/gestos/impacto.py` y `genera.py`), 3 dedos ↕ = negro,
   girar 2 dedos = tono. Esos mismos y la cantidad (`COUNT`) y la velocidad (`SPEED`) son los primeros de la lista (`snapTop`). Familia nueva = sus entradas en `COUNT`, `SPEED`, `ASPECTO` y, si es 3D, `CAMARA`.
-- **Panel (25-dic-2026, lo pidió el usuario):** las seis pestañas van en **una sola línea**, IN y DMX del ancho de su texto. Nada de pestañitas con flecha en el borde: la × pliega el panel y, en Mapping y DMX, lo que se edita sigue vivo hasta «Listo» (`pliega`, `editaSec`).
+- **Panel (25-dic-2026, lo pidió el usuario):** las seis pestañas van en **una sola línea**, IN y DMX del ancho de su texto. **Plegar y cerrar son dos cosas:** la flecha del borde (`#asa`, en Mapping y DMX) aparta el panel y se sigue editando a pantalla completa; la × lo cierra todo y queda el modo visualización (`pliega`, `editaSec`). No quites la flecha: la mandó borrar creyendo que hacía lo mismo que la × y la recuperó el mismo día.
 - **Rendimiento (25-dic-2026, el usuario notó unos 20 fotogramas menos):** nada de `readPixels` directo en el bucle de dibujo; motor nuevo que se baste solo = una línea en `SUELTOS` (`v2/memoria.js`, borra su memoria a los 40 s sin usarse); `self.__justo` = el aparato no llega. Antes de publicar algo que se dibuja en cada fotograma, compáralo con `v2/tools/rendimiento/` (lee su `LEEME.md`).
 - **Ningún vídeo suena nunca (lo pidió el usuario):** `v2/mudo.js` va el primero en cada página y silencia todo `<video>`/`<audio>` y el altavoz de Web Audio. No añadas sonido de vídeos ni opciones para ponerlo; la música entra por el micrófono. Prueba: `v2/tools/mudo.py`.
 - **DMX** (pestaña `dmx` de la hoja; lee `v2/notas/dmx.md`): los focos del usuario desde la app. `v2/dmx.js` (motor, sin pantalla), `dmx-lee.js` (recuadros sobre la imagen, leídos en la gráfica **en luz lineal**), `dmx-salida.js` (placa RF-Nano

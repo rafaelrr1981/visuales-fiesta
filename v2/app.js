@@ -1659,10 +1659,13 @@ function ayuda() { const w = $('ayw'), b = $('aywb'); b.innerHTML = ''; const T 
 $('ayb').onclick = e => { e.stopPropagation(); $('ayw').hidden ? ayuda() : $('ayw').hidden = true; }; $('aywx').onclick = () => { $('ayw').hidden = true; };
 addEventListener('pointerdown', e => { const w = $('ayw'); if (!w.hidden && !w.contains(e.target) && !e.target.closest('#ayb')) w.hidden = true; }, true);
 let pleg = false; function syncPanel() { if (!$('sheet').classList.contains('closed')) pleg = false; document.body.classList.toggle('panel', !$('sheet').classList.contains('closed')); }
-// la × (y el ☰) pliegan el panel. En Mapping y en DMX, lo que se está editando sigue vivo sobre los visuales hasta tocar «Listo»: en el móvil el panel los tapa (sustituye a la pestañita con flecha, que el usuario mandó quitar el 25-dic-2026)
+// PLEGAR y CERRAR son dos cosas (el usuario lo quiere así, 25-dic-2026). La flecha del borde (Mapping y DMX) pliega: el panel se aparta y se sigue editando a pantalla completa.
+// La × y el ☰ cierran: fuera contornos y barras, modo visualización. pliega(true) = plegar · pliega(false) = volver · pliega(null) = cerrar del todo
 const abierto = () => !$('sheet').classList.contains('closed'), editaSec = s => curSec === s && (pleg || abierto());
-function pliega(v, si) { if (v) { pleg = si || !!(curSec === 'map' ? mapa?.hay() : curSec === 'dmx' ? dmx?.hay() : 0); $('sheet').classList.add('closed'); } else { pleg = false; if (v === false) $('sheet').classList.remove('closed'); } syncPanel(); }
-$('menu').onclick = $('close').onclick = () => pliega(abierto());
+function pliega(v) { pleg = v === true; $('sheet').classList.toggle('closed', v !== false); syncPanel(); asaVe(); }
+$('close').onclick = () => pliega(null); $('menu').onclick = () => pliega(abierto() ? null : false);
+const asa = $('asa'), asaVe = () => { const h = !(editaSec('map') && mapa?.hay() || editaSec('dmx') && dmx?.hay()) || document.body.classList.contains('escan'), p = !abierto(); if (asa.hidden !== h) asa.hidden = h; if (asa.dataset.p !== String(p)) { asa.dataset.p = p; asa.textContent = p ? '‹' : '›'; asa.setAttribute('aria-label', p ? 'Volver al panel' : 'Plegar el panel y seguir editando'); } };
+asa.onclick = () => pliega(abierto()); setInterval(asaVe, 300);
 new MutationObserver(syncPanel).observe($('sheet'), { attributes: true, attributeFilter: ['class'] });
 for (const [id, key, def] of [['atk', 'attack', 0.6], ['rel', 'release', 0.6], ['gate', 'gate', 0.05]]) {
   audio[key] = store.get(key, def); $(id).value = audio[key]; $(id + 'v').textContent = (+audio[key]).toFixed(2);
