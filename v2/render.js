@@ -44,6 +44,7 @@ import { Part3 } from './part3.js';
 import { Pulso, BARRE_GL, VIAJA } from './luces.js';
 import { FS_FX, VS_LINES, FS_LINES, VS_VOX, FS_VOX, FS_SCAN, makeGlyphAtlas } from './fx.js';
 // efectos que se dibujan solos, sin cámara ni vídeo: la única lista (aquí, en el bucle de app.js y en el director)
+const SIN_HONDO = new Set(['aura', 'esfera', 'manos', 'rx']);
 export const SOLOS = new Set(['head', 'world', 'spectro', 'synth', 'p3d', 'dio', 'rings', 'v3d', 'fil', 'techo', 'manos', 'part3', 'aura', 'esfera', 'foto', 'apar', 'mc', 'nuev', 'pix2', 'palp', 'mate', 'escu', 'iag', 'anem', 'trazo', 'cuer']);
 const FS_POST = `#version 300 es
 precision highp float;
@@ -510,6 +511,7 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
   // Ejecuta la red y actualiza el mapa de proximidad (solo cuando llega un fotograma nuevo)
   updateDepth(P) {
     const gl = this.gl; const mirror = P.mirror ? 1 : 0; this.video = this.vidRaw;
+    if (SIN_HONDO.has(P.view) && !P.focusBand && !this.depthOverride && !moshOn(P)) return;   // estos solo miran la imagen: la red de profundidad sobraba en cada fotograma
     const a = this.vw / this.vh, pad = P.fit === 'pad';
     let dTex;
     if (this.depthOverride) { this.crop = [0, 0, 1, 1]; this.net.prep(this.video, this.crop, mirror); dTex = this.depthOverride; }   // profundidad exacta (cabeza 3D)
@@ -673,7 +675,14 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.lay.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return this.lay; }
   // mezcla final de varias capas de efecto: compone y copia a la pantalla sin retocar el color (cada capa ya trae el suyo)
   present(layers, W, H, t) { const c = this.composite([...layers].reverse(), W, H); this.post(NEUTRAL, W, H, t, c, null); }
-  drawScene(P, W, H, t) {
+  // un efecto que falla no puede congelar la app: antes el error cortaba el fotograma entero, se repetía en cada uno (volviendo a compilar) y en pantalla
+  // se quedaba la imagen del preset anterior. Ahora se deja en negro, se avisa una vez y se vuelve a probar a los 20 s o al cambiar de preset
+  drawScene(P, W, H, t) { const v = P.view || 'cloud', gl = this.gl, M = this.malos ||= new Map(), m = M.get(v), now = performance.now(); if (v !== this.vAnt) { this.vAnt = v; if (m && now - m.t > 1500) M.delete(v); }
+    const negro = () => { gl.bindVertexArray(null); gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, null); for (const c of [gl.RASTERIZER_DISCARD, gl.BLEND, gl.DEPTH_TEST, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST]) gl.disable(c); gl.colorMask(true, true, true, true); gl.depthMask(true); gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); };
+    const q = M.get(v); if (q && q.n > 2 && now - q.t < 20000) { negro(); return; }
+    try { this.escena(P, W, H, t); if (q) M.delete(v); }
+    catch (e) { if (gl.isContextLost()) return; const n = (q ? Math.min(q.n, 3) : 0) + 1; M.set(v, { n, t: now }); console.warn('Efecto ' + v, e); try { negro(); } catch {} if (n === 3) try { Renderer.fallo?.(v, e); } catch {} } }
+  escena(P, W, H, t) {
     const gl = this.gl;
     if (P.view && P.view.startsWith('ar-')) P = { ...P, view: 'camera' };
     if (P.view === 'head') { if (!this.head) this.head = new Head3D(gl, this); this.head.draw(P, W, H, t, this.outT); return; }

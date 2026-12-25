@@ -71,7 +71,7 @@ export class Marioneta {
     if (D.poseModel !== quiere && D.state !== 'loading' && !(quiere === 'pose_landmarker_full.task' && D.bajado)) { D.poseModel = quiere; D.restart(); }
     if (D.state === 'off') { D.init(1, false); return; }
     if (D.state === 'error') { if (D.poseModel !== 'pose_landmarker_lite.task') { D.poseModel = 'pose_landmarker_lite.task'; D.bajado = true; D.state = 'off'; } else if ((D.tries || 0) < 4 && now - D.errAt > 4000) D.init(1, false); return; }
-    if (D.state !== 'ready') return; if (op.cara !== false && !D.faceState) D.initFace(1);
+    if (D.state !== 'ready') return; if (op.cara !== false && !D.faceState) D.initFace(1); if (!D.puede()) return;
     const vid = typeof src.currentTime === 'number', vt = vid ? src.currentTime : now; if (vid && vt === this.srcT && now - this.at < 250) return; if (now - (this.at || 0) < 1000 / (op.ritmo || 30) - 4) return; this.srcT = vt; this.at = now;
     const t0 = performance.now(), r = D.detectPose(src); this.vw = src.videoWidth || src.naturalWidth || src.width; this.vh = src.videoHeight || src.naturalHeight || src.height;
     const wl = r && r.worldLandmarks && r.worldLandmarks[0], il = r && r.landmarks && r.landmarks[0];

@@ -4,6 +4,7 @@
 //   Cuerpo · tres motores a elegir (MOTORES): MediaPipe Pose, RTMO (familia RTMPose) y MoveNet MultiPose; los dos últimos en motion-worker.js.
 // Las señales salen suavizadas (One Euro), de 0 a 1, y con su «presencia»: si se pierde una mano, su efecto se apaga solo, sin saltos.
 import { Detector, Euro } from './skel.js';
+import { DetectorHilo } from './mp-hilo.js';
 
 export const MOTORES = [
   { id: 'mp', l: 'MediaPipe', d: 'Google · 33 puntos, silueta y manos. El más completo para el móvil y para 1-4 personas.' },
@@ -45,7 +46,7 @@ export function leeMano(L, asp = 1) { // asp: ancho/alto de la imagen, para medi
   return { x: cx, y: cy, ab, e, pin, gi, palma, g, dedos: e.filter(v => v > 0.6).length }; }
 
 export class Motion {
-  constructor() { this.det = new Detector(); this.motor = 'mp'; this.wk = null; this.cuerpos = []; this.manos = []; this.mask = null; this.maskN = 0; this.S = {}; this.pres = { A: 0, B: 0, D: 0, C: 0, M: 0 }; for (const s of SENALES) this.S[s.k] = 0;
+  constructor() { this.det = typeof Worker === 'function' && typeof createImageBitmap === 'function' ? new DetectorHilo() : new Detector(); this.motor = 'mp'; this.wk = null; this.cuerpos = []; this.manos = []; this.mask = null; this.maskN = 0; this.S = {}; this.pres = { A: 0, B: 0, D: 0, C: 0, M: 0 }; for (const s of SENALES) this.S[s.k] = 0;
     this.eu = { A: null, B: null, C: null }; this.H = { A: null, B: null }; this.ev = []; this.gh = {}; this.gt = {}; this.fr = 0; this.tb = 0; this.th = 0; this.ms = { body: 0, hand: 0 }; this.fps = 0; this.mov = 0; this.cv = document.createElement('canvas'); this.tile = document.createElement('canvas'); this.lt = 0; this.hist = []; }
   // ---------- motores ----------
   usa(id) { if (id === this.motor) return; this.motor = id; this.cuerpos = []; if (this.wk) { this.wk.terminate(); this.wk = null; } }
@@ -63,26 +64,27 @@ export class Motion {
   paso(src, o, t) { const now = performance.now(), dt = Math.min(0.1, Math.max(0.001, (now - (this.lt || now)) / 1000)); this.lt = now; this.o = o; this.dt = dt;
     const vw = src ? src.videoWidth || src.naturalWidth || src.width || 0 : 0, vh = src ? src.videoHeight || src.naturalHeight || src.height || 0 : 0; this.has = vw > 0 && vh > 0 && !(src.readyState < 2);
     if (this.has) { this.vw = vw; this.vh = vh; this.usa(o.motor || 'mp'); this.arranca(); this.mira(src, o, now); }
-    // a los 0,5 s sin ver algo, se da por perdido
-    if (now - this.tb > 500 && this.cuerpos.length) { this.cuerpos = []; } if (now - this.th > 400 && this.manos.length) this.manos = [];
+    // a los 0,5 s sin ver algo, se da por perdido (más si el detector va lento: entre dos miradas no puede desaparecer nadie)
+    const v = this.ms.body + this.ms.hand; this.olvido = Math.max(500, v * 3); if (now - this.tb > this.olvido && this.cuerpos.length) { this.cuerpos = []; } if (now - this.th > Math.max(400, v * 3) && this.manos.length) this.manos = [];
     this.senales(dt, o, now); return this; }
   mira(src, o, now) { const D = this.det, np = Math.max(1, Math.round(o.maxP || 2)), sil = !!o.silueta;
+    if (D.hilo) { D.vigila(now); if (D.state === 'mal') { console.warn('Motion Detect: el detector aparte no va; uso el de siempre', D.err); this.det = new Detector(); return; } }
     if (D.state === 'off') { D.init(np, sil, D.force || null); return; } if (D.state === 'error') { if ((D.tries || 0) < 5 && now - D.errAt > 4000) D.init(np, sil); return; } if (D.state !== 'ready') return;
-    D.setMax(np); D.setMasks(sil);
+    D.setMax(np); D.setMasks(sil); if (!D.puede()) return;   // aún está con el anterior (o descansando): el dibujo sigue
     const vid = typeof src.currentTime === 'number', vt = vid ? src.currentTime : now; if (vid && vt === this.vt && now - this.tm < 300) return; if (!vid && now - (this.tm || 0) < 60) return; this.vt = vt; if (this.tm) this.fps += (1000 / Math.max(1, now - this.tm) - this.fps) * 0.1; this.tm = now; this.fr++;
     const wk = this.wk && this.wk.st === 'ready' ? this.wk : null;
     if (wk && !wk.busy) { wk.busy = true; const k = Math.min(1, 640 / Math.max(this.vw, this.vh)); createImageBitmap(src, { resizeWidth: Math.round(this.vw * k), resizeHeight: Math.round(this.vh * k), resizeQuality: 'low' }).then(b => wk.postMessage({ t: 'frame', bmp: b }, [b])).catch(() => { wk.busy = false; }); }
     // MediaPipe hace el cuerpo si es el motor elegido (o mientras el otro carga) y siempre que haga falta la silueta; cuerpo y manos se turnan
     const cuerpo = o.cuerpo !== false && (!wk || sil), manos = o.manos !== false && D.hands, toca = cuerpo && (!manos || (sil ? this.fr % 3 !== 2 : this.fr % 2 === 0));
-    if (toca) { const t0 = performance.now(), k = Math.min(1, 480 / Math.max(this.vw, this.vh)), c = this.cv, w = Math.round(this.vw * k), h = Math.round(this.vh * k); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } c.getContext('2d').drawImage(src, 0, 0, w, h);
-      const r = D.detectPose(c); if (r) { if (!wk) this.ponCuerpos((r.landmarks || []).map(L => { const a = new Float32Array(51); COCO.forEach((j, i) => { a[i * 3] = L[j].x; a[i * 3 + 1] = L[j].y; a[i * 3 + 2] = L[j].visibility ?? 1; }); return a; }));
-        if (r.segmentationMasks) { this.junta(r.segmentationMasks); for (const m of r.segmentationMasks) try { m.close(); } catch {} } } this.ms.body = wk ? this.ms.body : performance.now() - t0; }
-    else if (manos) { const t0 = performance.now(); this.miraManos(src, o, now); this.ms.hand = performance.now() - t0; } }
+    if (toca) { const k = Math.min(1, 480 / Math.max(this.vw, this.vh)), c = this.cv, w = Math.round(this.vw * k), h = Math.round(this.vh * k); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } c.getContext('2d').drawImage(src, 0, 0, w, h);
+      D.cuerpo(c, r => { if (!wk) this.ponCuerpos(r.P.map(L => { const a = new Float32Array(51); COCO.forEach((j, i) => { a[i * 3] = L[j].x; a[i * 3 + 1] = L[j].y; a[i * 3 + 2] = L[j].visibility ?? 1; }); return a; }));
+        if (r.segs) { this.junta(r.segs); for (const m of r.segs) try { m.close(); } catch {} } else if (r.mask) { this.mask = r.mask.d; this.mw = r.mask.w; this.mh = r.mask.h; this.maskN++; } else if (this.mask && sil) { this.mask.fill(0); this.maskN++; } if (!wk) this.ms.body = r.ms; }); }
+    else if (manos) this.miraManos(src, o, now); }
   // la silueta de todos, junta, en 0..255
   junta(ms) { if (!ms.length) { if (this.mask) { this.mask.fill(0); this.maskN++; } return; } const W = ms[0].width, H = ms[0].height; if (!this.mask || this.mw !== W || this.mh !== H) { this.mask = new Uint8Array(W * H); this.mw = W; this.mh = H; }
     const M = this.mask; ms.forEach((m, j) => { const f = m.getAsFloat32Array(); if (!j) for (let i = 0; i < M.length; i++) M[i] = f[i] * 255; else for (let i = 0; i < M.length; i++) { const v = f[i] * 255; if (v > M[i]) M[i] = v; } }); this.maskN++; }
   // cada persona conserva su número de un fotograma a otro (la más cercana a donde estaba)
-  ponCuerpos(K) { const now = performance.now(), old = this.cuerpos; if (K.length) this.tb = now; else { if (now - this.tb > 500) this.cuerpos = []; return; }
+  ponCuerpos(K) { const now = performance.now(), old = this.cuerpos; if (K.length) this.tb = now; else { if (now - this.tb > (this.olvido || 500)) this.cuerpos = []; return; }
     const cen = k => { let x = 0, y = 0, n = 0; for (const i of [5, 6, 11, 12]) if (k[i * 3 + 2] > 0.15) { x += k[i * 3]; y += k[i * 3 + 1]; n++; } return n ? [x / n, y / n] : [k[0], k[1]]; }, libres = new Set(old), out = [];
     for (const k of K) { const c = cen(k); let b = null, bd = 0.22; for (const o of libres) { const d = Math.hypot(o.c[0] - c[0], o.c[1] - c[1]); if (d < bd) { bd = d; b = o; } } if (b) libres.delete(b); const dt = b ? Math.max(0.01, (now - b.at) / 1000) : 0.03;
       const o = { id: b ? b.id : (this.nid = (this.nid || 0) + 1), eu: b ? b.eu : new Euro(51, 1.6, 0.9), at: now, c, k: null, ant: b ? b.k : null, dt }; o.k = Float32Array.from(o.eu.f(k, dt, this.o ? this.o.suave ?? 0.45 : 0.45)); for (let i = 2; i < 51; i += 3) o.k[i] = k[i];
@@ -93,12 +95,15 @@ export class Motion {
   // manos: con alguien a la vista, se recorta y amplía la zona de cada muñeca (hasta 4 trozos en una sola imagen); si no, la imagen entera
   miraManos(src, o, now) { const D = this.det, T = 320, zonas = [], asp = this.vw / this.vh;
     for (const b of this.cuerpos.slice(0, 2)) for (const [w, e, lado] of [[9, 7, 'I'], [10, 8, 'D']]) { const k = b.k; if (k[w * 3 + 2] < 0.35) continue; const wx = k[w * 3], wy = k[w * 3 + 1], ex = k[e * 3], ey = k[e * 3 + 1], ant = Math.hypot((wx - ex) * asp, wy - ey), r = Math.max(0.09, Math.max(ant, b.alto * 0.5) * 0.95), x = wx + (wx - ex) * 0.35, y = wy + (wy - ey) * 0.35; if (x < -0.05 || x > 1.05 || y < -0.05 || y > 1.05) continue; zonas.push({ x, y, r, lado, id: b.id }); }
-    const lejos = zonas.length && zonas.some(z => z.r < 0.3) && this.fr % 6 !== 5; let L = [];
+    const lejos = zonas.length && zonas.some(z => z.r < 0.3) && this.fr % 6 !== 5;
     if (lejos) { const n = zonas.length, cols = n > 1 ? 2 : 1, rows = Math.ceil(n / cols), c = this.tile, W = T * cols, H = T * rows; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
       zonas.forEach((z, i) => { const s = z.r * 2 * this.vh, X = (i % cols) * T, Y = Math.floor(i / cols) * T; x.drawImage(src, z.x * this.vw - s / 2, z.y * this.vh - s / 2, s, s, X, Y, T, T); });
-      const r = D.detectHands(c); if (r) (r.landmarks || []).forEach((l, i) => { const ux = l[9].x * cols, uy = l[9].y * rows, ci = Math.min(cols - 1, Math.floor(ux)), ri = Math.min(rows - 1, Math.floor(uy)), z = zonas[ri * cols + ci]; if (!z) return; const rx = z.r / asp;
-        L.push({ l: l.map(p => ({ x: z.x - rx + (p.x * cols - ci) * 2 * rx, y: z.y - z.r + (p.y * rows - ri) * 2 * z.r, z: p.z * cols * 2 * rx })), lado: z.lado, k: z.id + z.lado, dw: Math.hypot((l[0].x * cols - ci) - 0.5, (l[0].y * rows - ri) - 0.5) }); }); }
-    else { const r = D.detectHands(src); if (r) L = (r.landmarks || []).map((l, i) => { const h = r.handedness && r.handedness[i] && r.handedness[i][0]; return { l, lado: h ? (h.categoryName === 'Left' ? 'D' : 'I') : 'D' }; }); }   // MediaPipe nombra la mano como si la imagen fuera un espejo
+      D.verManos(c, (r, ms) => { const L = []; this.ms.hand = ms; (r.landmarks || []).forEach((l, i) => { const ux = l[9].x * cols, uy = l[9].y * rows, ci = Math.min(cols - 1, Math.floor(ux)), ri = Math.min(rows - 1, Math.floor(uy)), z = zonas[ri * cols + ci]; if (!z) return; const rx = z.r / asp;
+        L.push({ l: l.map(p => ({ x: z.x - rx + (p.x * cols - ci) * 2 * rx, y: z.y - z.r + (p.y * rows - ri) * 2 * z.r, z: p.z * cols * 2 * rx })), lado: z.lado, k: z.id + z.lado, dw: Math.hypot((l[0].x * cols - ci) - 0.5, (l[0].y * rows - ri) - 0.5) }); }); this.ponManos(L, o, asp); }); }
+    else { let c = src; if (D.hilo) { const k = Math.min(1, 640 / Math.max(this.vw, this.vh)), w = Math.round(this.vw * k), h = Math.round(this.vh * k); c = this.cvm ||= document.createElement('canvas'); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } c.getContext('2d').drawImage(src, 0, 0, w, h); }
+      D.verManos(c, (r, ms) => { this.ms.hand = ms; this.ponManos((r.landmarks || []).map((l, i) => { const h = r.handedness && r.handedness[i] && r.handedness[i][0]; return { l, lado: h ? (h.categoryName === 'Left' ? 'D' : 'I') : 'D' }; }), o, asp); }); }   // MediaPipe nombra la mano como si la imagen fuera un espejo
+  }
+  ponManos(L, o, asp) { const now = performance.now();
     // la misma mano vista dos veces (dos zonas que se tocan) cuenta una
     const U = []; L.sort((a, b) => (a.dw || 0) - (b.dw || 0)); for (const h of L) { const pal = Math.hypot((h.l[0].x - h.l[9].x) * asp, h.l[0].y - h.l[9].y); if (!U.some(u => (h.k && u.k === h.k) || Math.hypot((u.l[9].x - h.l[9].x) * asp, u.l[9].y - h.l[9].y) < Math.max(0.03, pal * 0.8))) U.push(h); }
     if (U.length) { this.th = now; const old = this.manos; this.manos = U.map(h => { const m = leeMano(h.l, asp); let b = null, bd = 0.18; for (const q of old) { const d = Math.hypot(q.m.x - m.x, q.m.y - m.y) + (q.lado === h.lado ? 0 : 0.05); if (d < bd && !q.uso) { bd = d; b = q; } } if (b) b.uso = true; const dt = b ? Math.max(0.01, (now - b.at) / 1000) : 0.04, eu = b ? b.eu : new Euro(8, 1.8, 1.1);

@@ -95,7 +95,7 @@ export class RayosX {
   // ---------- seguimiento ----------
   detect(P, src, vw, vh, dt) { const D = this.det, now = performance.now();
     if (D.state === 'off') D.init(1, false, D.force || null); else if (D.state === 'error' && (D.tries || 0) < 4 && now - D.errAt > 4000) D.init(1, false);
-    if (D.state !== 'ready') return;
+    if (D.state !== 'ready' || !D.puede()) return;
     const vid = typeof src.currentTime === 'number', vt = vid ? src.currentTime : now; if (vid && vt === this.srcT && now - this.lastF < 300) return;
     const wantH = Math.round(P.rxBox ?? 0) === 0;
     // cara en casi todos los fotogramas; manos uno de cada tres (con la lente de pinza)

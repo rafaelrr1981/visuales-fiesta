@@ -114,6 +114,8 @@ El usuario pidió integrar diez métodos (23-dic-2026). Se aplican solos: no hac
   Aura y Esfera, mandos `au*` y `es*`). Tres motores, todos de uso comercial libre: MediaPipe (de serie), RTMO (OpenMMLab, ONNX Runtime Web; sus pesos los baja el
   navegador de Hugging Face la primera vez y quedan en la caché `visuales2-modelos`) y MoveNet MultiPose (TensorFlow.js). El despliegue pone `v2/lib/pose/` desde npm
   (ignorado por git). No uses YOLO-Pose de Ultralytics: es AGPL. Si un motor falla, sigue MediaPipe.
+  **El detector va en otro hilo** (`mp-hilo.js` + `marioneta-worker.js`, compartido con Cuerpo 3D): no vuelvas a ejecutar redes en el hilo del dibujo, bloquean la app (lee `v2/notas/motion.md`). Un efecto que falla ya no congela la app:
+  `Renderer.drawScene` lo recoge y avisa; dibuja siempre dentro de `escena()`. `SIN_HONDO` = presets que no necesitan la red de profundidad.
 - **Foto 3D** (`v2/foto3d.js`, vista `foto`, mandos `FO_PARAMS`, prefijo `fo`): fotos o cámara en puntos con su profundidad. `prepara()` deja tres texturas por foto (color;
   profundidad afinada + huecos; fondo rellenado) y un solo programa dibuja los puntos (`gl.POINTS`), que al abrirse (`foLleno`) vuelven a ser la foto entera. Modos: muro,
   dentro, esfera, alrededor y viaje. Las fotos del usuario están en IndexedDB `visuales2-fotos` (nunca en el repositorio); sin fotos salen escenas dibujadas por código

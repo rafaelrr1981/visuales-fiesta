@@ -127,14 +127,19 @@ export class Detector {
   setMax(n) { if (this.state !== 'ready' || n === this.np) return; this.np = n; try { this.pose.setOptions({ numPoses: n }); this.hands && this.hands.setOptions({ numHands: Math.min(8, n * 2) }); } catch (e) { console.warn(e); } }
   setMasks(on) { if (this.state !== 'ready' || on === this.masks) return; this.masks = on; try { this.pose.setOptions({ outputSegmentationMasks: on }); } catch (e) { console.warn(e); } }
   stamp() { const t = Math.max(this.ts + 1, Math.floor(performance.now())); this.ts = t; return t; }
-  detectPose(src) { if (!this.pose) return null; try { const r = this.pose.detectForVideo(src, this.stamp()); this.ok(); return r; } catch (e) { this.bad(e); return null; } }
+  // en el hilo del dibujo, una red lenta (procesador) no puede quedarse con todo el tiempo: tras cada mirada larga, descansa el doble de lo que tardó
+  puede() { return performance.now() >= (this.libre || 0); }
+  mide(t0) { const n = performance.now(), d = n - t0; this.libre = d > 45 ? n + Math.min(1500, d * 2) : 0; }
+  cuerpo(c, cb) { const t0 = performance.now(), r = this.detectPose(c); if (r) cb({ P: r.landmarks || [], ms: performance.now() - t0, segs: r.segmentationMasks }); }
+  verManos(c, cb) { const t0 = performance.now(), r = this.detectHands(c); if (r) cb(r, performance.now() - t0); }
+  detectPose(src) { if (!this.pose) return null; const t0 = performance.now(); try { const r = this.pose.detectForVideo(src, this.stamp()); this.mide(t0); this.ok(); return r; } catch (e) { this.bad(e); return null; } }
   // caras (solo para «Caras locas»): se carga la primera vez que hace falta, con los 52 gestos de la cara
   async initFace(n) { if (this.faceState) return; this.faceState = 'loading';
     try { const fn = 'face_landmarker.task'; if (this.bytes && !this.bytes[fn]) this.bytes[fn] = await getBytes([abs(MPT + fn), MODEL_CDN[fn]], () => {});
       this.face = await this.mk(this.V.FaceLandmarker, 'face_landmarker.task', { numFaces: Math.max(1, Math.min(6, n)), outputFaceBlendshapes: true, minFaceDetectionConfidence: 0.45, minFacePresenceConfidence: 0.45, minTrackingConfidence: 0.45 }, this.dlg); this.faceState = 'ready'; }
     catch (e) { console.warn('Esqueletos: caras no disponibles', e); this.faceState = 'error'; } }
-  detectFace(src) { if (!this.face) return null; try { const r = this.face.detectForVideo(src, this.stamp()); if (this.onlyFace) this.ok(); return r; } catch (e) { if (this.onlyFace) this.bad(e); else console.warn(e); return null; } }
-  detectHands(src) { if (!this.hands) return null; try { const r = this.hands.detectForVideo(src, this.stamp()); this.ok(); return r; } catch (e) { this.bad(e); return null; } }
+  detectFace(src) { if (!this.face) return null; const t0 = performance.now(); try { const r = this.face.detectForVideo(src, this.stamp()); this.mide(t0); if (this.onlyFace) this.ok(); return r; } catch (e) { if (this.onlyFace) this.bad(e); else console.warn(e); return null; } }
+  detectHands(src) { if (!this.hands) return null; const t0 = performance.now(); try { const r = this.hands.detectForVideo(src, this.stamp()); this.mide(t0); this.ok(); return r; } catch (e) { this.bad(e); return null; } }
 }
 
 // ---------- filtro One Euro (quita el temblor sin retrasar los movimientos rápidos) ----------
@@ -415,7 +420,7 @@ export class SkelFX {
       // vídeo o cámara: cada fotograma nuevo (hasta 30/s); foto fija: 4 veces por segundo basta
       const now = performance.now(), vid = typeof src.currentTime === 'number', vt = vid ? src.currentTime : now, fresh = vt !== this.lastSrcT || !vid || !src.currentTime;
       let pr = null, hr = null, fr = null;
-      if (fresh && now - this.lastPose > (vid ? 30 : 250)) {
+      if (!this.det.puede()) { /* descansa: el dibujo sigue */ } else if (fresh && now - this.lastPose > (vid ? 30 : 250)) {
         // con siluetas, el cuerpo se busca en una copia de 640 px: las máscaras salen de ese tamaño y leerlas cuesta poco
         let inp = src; if (this.det.masks) { const w = 640, h = Math.round(640 * shh / sw); if (this.small.width !== w || this.small.height !== h) { this.small.width = w; this.small.height = h; } this.small.getContext('2d').drawImage(src, 0, 0, w, h); inp = this.small; }
         pr = this.det.detectPose(inp); this.lastPose = now; this.lastSrcT = vt; this.dtc++; }

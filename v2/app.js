@@ -104,7 +104,7 @@ const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, preserv
 let glDead = false, glLostAt = 0, visAt = performance.now();
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); glDead = true; glLostAt = performance.now(); try { saveSession(); } catch {}
   // si se acaba de arrancar el detector de esqueletos en la tarjeta gráfica, es él quien se ha llevado los gráficos: la próxima vez, procesador
-  if (performance.now() - (globalThis.__mpGpuAt || -1e9) < 20000) try { localStorage.setItem('vf2.mpDlg', 'CPU'); } catch {} });
+  if (performance.now() - (globalThis.__mpGpuAt || -1e9) < 20000) try { localStorage.setItem('vf2.mpDlg', 'CPU'); localStorage.setItem('vf2.mpHilo', JSON.stringify({ dlg: 'CPU', t: Date.now() })); } catch {} });
 canvas.addEventListener('webglcontextrestored', () => { try { rebuildGL(); glDead = false; } catch (err) { console.warn('Gráficos', err); reloadResume(); } });
 let net, R, RM = null, depthModel = null, depthW = null;   // RM: motor de la capa principal; R: el de la capa que se edita
 async function initGL() {
@@ -114,6 +114,8 @@ async function initGL() {
   const w = new Uint16Array(bytes.buffer);
   window.__ld?.set(86); net = new DepthNet(gl, model, w); R = RM = new Renderer(gl, net); depthModel = model; depthW = w; window.__ld?.set(95);
 }
+// un efecto que no se puede dibujar en esta gráfica: la app sigue, se dice cuál y por qué, y queda apuntado («fallo») para poder arreglarlo
+Renderer.fallo = (v, e) => { const n = cur.name, m = String(e && e.message || e).replace(/\s+/g, ' ').slice(0, 140); store.set('fallo', { v, n: cur.name, m: String(e && e.stack || e).slice(0, 1500), t: Date.now(), gpu: (() => { try { const x = gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; } catch { return ''; } })() }); toast('«' + n + '» no se puede dibujar en este aparato: ' + m); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), 9000); };
 const ready = initGL().catch(e => { $('err').textContent = 'No se pudo iniciar el motor: ' + e.message; window.__ld?.done(); throw e; });
 // al 100 %: motor listo y letras cargadas (si algo tarda más de 4 s, se entra igual)
 ready.then(() => Promise.race([document.fonts?.ready, new Promise(r => setTimeout(r, 4000))])).then(() => window.__ld?.done(), () => {});
