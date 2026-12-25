@@ -1,5 +1,6 @@
 // Render de la nube de puntos de profundidad + estelas + presentación.
 import { Memoria } from './memoria.js';
+import { Lee } from './lee.js';
 import { Mosh, moshOn } from './mosh.js';
 import { compile, makeTarget, FULLSCREEN_VS } from './depth.js';
 import { Sim } from './sim.js';
@@ -663,7 +664,7 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
     const gl = this.gl; if (!this.pCopyR) this.pCopyR = compile(gl, FULLSCREEN_VS, FS_COPYR);
     if (!this.pxS) { this.pxS = makeTarget(gl, n, n, 'RGBA8', gl.LINEAR); this.pxBuf = new Uint8Array(n * n * 4); }
     gl.useProgram(this.pCopyR.p); gl.disable(gl.BLEND); this.bind(0, this.prox[this.pi].t, this.pCopyR.u.S); gl.uniform2f(this.pCopyR.u.res, n, n);
-    this.quad(this.pCopyR, this.pxS, n, n); gl.readPixels(0, 0, n, n, gl.RGBA, gl.UNSIGNED_BYTE, this.pxBuf);
+    this.quad(this.pCopyR, this.pxS, n, n); (this.pxL ||= new Lee(gl)).pasa(this.pxS.fb, n, n, this.pxBuf);
     return { data: this.pxBuf, w: n, h: n };
   }
   // Visuales 2 · capas de efecto: dibuja el preset completo (escena + posprocesado + Mesa) en una textura propia

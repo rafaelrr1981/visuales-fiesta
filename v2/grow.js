@@ -4,6 +4,7 @@
 // Graves → troncos nuevos, medios → ramificación, agudos → raicillas finas, bombo → brote, volumen → velocidad.
 // Opcional: crecer sobre el relieve de la imagen (cámara, vídeo, foto) o calcar sus contornos.
 import { compile, FULLSCREEN_VS } from './depth.js';
+import { Lee } from './lee.js';
 import { Pulso, VIAJA } from './luces.js';
 
 const VS_SEG = `#version 300 es
@@ -112,7 +113,7 @@ export class Growth {
       this.sm = { t, fb, w, h, buf: new Uint8Array(w * h * 4) }; }
     const u = this.pSm.u; gl.useProgram(this.pSm.p); R.bind(0, R.video, u.V); R.bind(1, R.grid ? R.grid.t : R.video, u.G); gl.uniform2f(u.res, w, h); gl.uniform1f(u.mirror, P.mirror ? 1 : 0);
     gl.bindVertexArray(this.vao); R.quad(this.pSm, this.sm, w, h);
-    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, this.sm.buf);
+    if (!(this.lee ||= new Lee(gl)).pasa(this.sm.fb, w, h, this.sm.buf)) return;   // aún no ha llegado: sigue con la de antes
     const L = new Float32Array(w * h), E = new Float32Array(w * h), b = this.sm.buf;
     for (let i = 0; i < w * h; i++) L[i] = (b[i * 4] * 0.299 + b[i * 4 + 1] * 0.587 + b[i * 4 + 2] * 0.114) / 255;
     let es = 0; for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, gx = L[i + 1] - L[i - 1], gy = L[i + w] - L[i - w]; E[i] = Math.hypot(gx, gy); es += E[i]; }

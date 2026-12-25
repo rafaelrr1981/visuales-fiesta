@@ -7,6 +7,7 @@
 //  4 Cebra térmica    líneas blancas en relieve, arcoíris donde hay pendiente
 // Además pone partículas 3D (los motores three.js, Babylon, PlayCanvas, WebGPU u OGL) que nacen de la imagen ya tratada.
 import { compile, FULLSCREEN_VS } from './depth.js';
+import { Lee } from './lee.js';
 export const LM_FX = ['Guion clásico', 'Goteo tigre', 'Contornos magenta', 'Cinta rota', 'Cebra térmica'];
 const HD = `#version 300 es
 precision highp float;
@@ -82,7 +83,7 @@ export class LongFX {
     f('t', t * (P.lmSpeed ?? 1) % 1000); f('kick', lv[3] * (P.lmKick ?? 1)); f('bass', lv[0]); f('mid', lv[1]); f('high', lv[2]); f('st', this.st); f('drip', P.lmDrip ?? 1); f('bands', P.lmBands ?? 1); f('lines', P.lmLines ?? 1); f('rel', P.lmRel ?? 1); f('tear', P.lmTear ?? 1); f('grain', P.lmGrain ?? 1); f('scan', P.lmScan ?? 0); f('hue', (P.lmHue || 0) / 360); R.quad(this.p, out, W, H); }
   // miniatura de la imagen tratada: de ahí toman sitio y color las partículas 3D
   small(out, W, H) { const gl = this.gl, w = W >= H ? 224 : Math.round(224 * W / H), h = W >= H ? Math.round(224 * H / W) : 224, s = this.T('sm', w, h, 0); gl.bindTexture(gl.TEXTURE_2D, out.t); gl.generateMipmap(gl.TEXTURE_2D); gl.useProgram(this.pC.p); this.R.bind(0, out.t, this.pC.u.S); gl.uniform2f(this.pC.u.res, w, h); this.R.quad(this.pC, s, w, h);
-    if (!this.cv) { this.cv = document.createElement('canvas'); this.cv.live = true; } const c = this.cv; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; this.buf = new Uint8ClampedArray(w * h * 4); this.x2 = c.getContext('2d'); } c.naturalWidth = w; c.naturalHeight = h; gl.bindFramebuffer(gl.FRAMEBUFFER, s.fb); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(this.buf.buffer)); this.x2.putImageData(new ImageData(this.buf, w, h), 0, 0);
+    if (!this.cv) { this.cv = document.createElement('canvas'); this.cv.live = true; } const c = this.cv; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; this.buf = new Uint8ClampedArray(w * h * 4); this.x2 = c.getContext('2d'); } c.naturalWidth = w; c.naturalHeight = h; (this.lee ||= new Lee(gl)).pasa(s.fb, w, h, new Uint8Array(this.buf.buffer)); this.x2.putImageData(new ImageData(this.buf, w, h), 0, 0);
     // profundidad para las partículas: lo encendido, delante; lo negro no suelta ninguna
     const n = 96, d = this.dep ||= new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const o = (((n - 1 - y) * h / n | 0) * w + (x * w / n | 0)) * 4, l = Math.max(this.buf[o], this.buf[o + 1], this.buf[o + 2]), q = (y * n + x) * 4; d[q] = l > 60 ? 90 + l * 0.5 : 0; d[q + 3] = 255; } return { cv: c, depth: { data: d, w: n, h: n } }; }
   add(tex, k, W, H, out) { const gl = this.gl; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(this.pA.p); this.R.bind(0, tex, this.pA.u.S); gl.uniform2f(this.pA.u.res, W, H); gl.uniform1f(this.pA.u.k, k); this.R.quad(this.pA, out, W, H); gl.disable(gl.BLEND); }

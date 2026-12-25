@@ -215,7 +215,8 @@ export class Esculturas {
       const v = cab.vida; v.tick({ vida: P.hdVida ?? 1, gesto: P.euGesto ?? 0.7, asiente: (P.euGesto ?? 0.7) * 1.3, aire: P.hdAire ?? 1, lv: P.lv, giro: 0, copia: CAB.copia }); if (this.vv !== v.ver) { this.vv = v.ver; this.puntos(false); } u.tipo = 1; u.conPiel = 1; u.enc = this.ce; u.jN = [...m.jn, 1]; u.jH = [...m.jh, 1]; u.rN = v.hueso.n; u.rH = v.hueso.h; u.aire = v.hueso.aire; return true; }
     if (f === 3) { if (!this.crM) { craneo().then(m => { this.crM = m; }).catch(e => console.warn('Cráneo', e)); return this.espera(P, dt); } this.pon('craneo', this.crM, 0); const a = this.boca = mez(this.boca || 0, lim(this.co.b[1] * 0.55 * (P.euGesto ?? 0.7)), 1 - Math.exp(-dt * 16)); u.mandi = [0.02 + a * 0.42, 0, 0, 0]; u.eje = this.crM.eje; return true; }
     return this.fija(FIG_ID[f] || 'nudo', P); }
-  espera(P, dt) { if (this.quien) return false; this.esp = (this.esp || 0) + dt; return this.esp > 4 ? this.fija('nudo', P) : false; }
+  // mientras llega la figura se queda la de antes; si era un relieve (foto o cámara) no tiene malla: sin decirlo aquí, el dibujo fallaba y quedaba negro
+  espera(P, dt) { if (this.quien) { if (!this.mal) this.fu.tipo = 2; return false; } this.esp = (this.esp || 0) + dt; return this.esp > 4 ? this.fija('nudo', P) : false; }
   fija(id, P) { const s = Math.round(P.euSem || 0); this.pon(id + s, () => figura(id, s), 0); return this.quienN !== this.quien; }
   pon(k, m, tipo) { if (this.quien === k) return; this.sube(typeof m === 'function' ? m() : m, tipo, k); this.quien = k; this.sale = this.primera ? 0 : 1; this.primera = true; this.cambio = true; }
   // caja de la cabeza: centro y escala para que quepa entera (pelo incluido)
