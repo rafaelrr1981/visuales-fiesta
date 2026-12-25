@@ -148,13 +148,16 @@ export class Circuit {
   sample(P, gw, gh, W, H) {
     const gl = this.gl, R = this.R;
     if (!this.sm || this.sm.w !== gw || this.sm.h !== gh) {
-      if (this.sm) { gl.deleteTexture(this.sm.t); gl.deleteFramebuffer(this.sm.fb); }
-      this.sm = makeTarget(gl, gw, gh, 'RGBA8', gl.NEAREST); this.sm.buf = new Uint8Array(gw * gh * 4);
+      if (this.sm) { gl.deleteTexture(this.sm.t); gl.deleteFramebuffer(this.sm.fb); gl.deleteBuffer(this.sm.pb); if (this.sm.s) gl.deleteSync(this.sm.s); }
+      this.sm = makeTarget(gl, gw, gh, 'RGBA8', gl.NEAREST); this.sm.buf = new Uint8Array(gw * gh * 4); this.sm.pb = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.sm.pb); gl.bufferData(gl.PIXEL_PACK_BUFFER, gw * gh * 4, gl.STREAM_READ); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
     }
+    // la imagen en pequeño se pide en un fotograma y se recoge en otro: leerla de golpe paraba la gráfica en cada uno. Solo la primera se espera
+    const sm = this.sm; if (sm.s) { const q = gl.clientWaitSync(sm.s, 0, 0); if (q !== gl.TIMEOUT_EXPIRED) { gl.deleteSync(sm.s); sm.s = null; gl.bindBuffer(gl.PIXEL_PACK_BUFFER, sm.pb); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, sm.buf); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); } }
+    if (!sm.s) {
     const u = this.pSmp.u; gl.useProgram(this.pSmp.p); R.bind(0, R.video, u.V); gl.uniform2f(u.res, gw, gh);
     gl.uniform4fv(u.fit, R.coverFit(W, H)); gl.uniform1f(u.mirror, P.mirror ? 1 : 0);
     gl.bindVertexArray(this.vao); R.quad(this.pSmp, this.sm, gw, gh);
-    gl.readPixels(0, 0, gw, gh, gl.RGBA, gl.UNSIGNED_BYTE, this.sm.buf);
+    if (!sm.ok) { sm.ok = true; gl.readPixels(0, 0, gw, gh, gl.RGBA, gl.UNSIGNED_BYTE, sm.buf); } else { gl.bindBuffer(gl.PIXEL_PACK_BUFFER, sm.pb); gl.readPixels(0, 0, gw, gh, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); sm.s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); } }
     const b = this.sm.buf, L = this.L, C = this.RGB;
     for (let row = 0; row < gh; row++) { const j = gh - 1 - row;
       for (let x = 0; x < gw; x++) { const s = (row * gw + x) * 4, i = j * gw + x;

@@ -1,4 +1,5 @@
 // Render de la nube de puntos de profundidad + estelas + presentación.
+import { Memoria } from './memoria.js';
 import { Mosh, moshOn } from './mosh.js';
 import { compile, makeTarget, FULLSCREEN_VS } from './depth.js';
 import { Sim } from './sim.js';
@@ -682,7 +683,7 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
   drawScene(P, W, H, t) { const v = P.view || 'cloud', gl = this.gl, M = this.malos ||= new Map(), m = M.get(v), now = performance.now(); if (v !== this.vAnt) { this.vAnt = v; if (m && now - m.t > 1500) M.delete(v); }
     const negro = () => { gl.bindVertexArray(null); gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, null); for (const c of [gl.RASTERIZER_DISCARD, gl.BLEND, gl.DEPTH_TEST, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST]) gl.disable(c); gl.colorMask(true, true, true, true); gl.depthMask(true); gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); };
     const q = M.get(v); if (q && q.n > 2 && now - q.t < 20000) { negro(); return; }
-    try { this.escena(P, W, H, t); if (q) M.delete(v); }
+    try { (this.mem ||= new Memoria(this)).con(v, () => this.escena(P, W, H, t)); if (q) M.delete(v); }
     catch (e) { if (gl.isContextLost()) return; const n = (q ? Math.min(q.n, 3) : 0) + 1; M.set(v, { n, t: now }); console.warn('Efecto ' + v, e); try { negro(); } catch {} if (n === 3) try { Renderer.fallo?.(v, e); } catch {} } }
   escena(P, W, H, t) {
     const gl = this.gl;

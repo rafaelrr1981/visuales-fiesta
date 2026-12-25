@@ -1019,6 +1019,7 @@ export class FaceFX {
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, ph ? this.TDp : hd.TF); gl.uniform1i(u.TD, 2);
     if (ph) { gl.uniform1f(u.hasF, 1); gl.uniform1f(u.asp, this.photo.asp); gl.uniform2f(u.dU, 1 / this.photo.DW, 1 / this.photo.DH); }
     else { gl.uniform1f(u.hasF, hd.hasF ? 1 : 0); }
+    if (!ph) hd.detalle();
     gl.bindVertexArray(ph ? this.pvao : hd.vao);
     gl.uniform1f(u.slabOn, 0); gl.uniform3f(u.soff, 0, 0, 0);
     // losas: la cabeza cortada en trozos [x0, x1, y0, y1] (en el modelo); cada uno se pinta aparte con su desplazamiento

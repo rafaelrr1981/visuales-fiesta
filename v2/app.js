@@ -2565,7 +2565,7 @@ function paramsFor(c, dt) {
 }
 function frameP(Q) { Q.fit = FIT; Q.useDetail = false; const fb = focusBand(); Q.focusBand = Array.isArray(fb) ? fb : null;
   if (fb === 'all') { Q.near = 0; Q.far = 0; Q.cut = 0; } else if (Q.focusBand) Q.cut = Math.max(Q.cut || 0, 0.015); return Q; }
-let perfT = 0, perfN = 0, perfAcc = 0, cpuAcc = 0;
+let justoP = '', justoN = 0, perfT = 0, perfN = 0, perfAcc = 0, cpuAcc = 0;
 // Pixel 2 y Pálpito con un vídeo procesado no miran la cámara: solo, sin otras capas, no hace falta subir la imagen ni calcular su profundidad
 const ligero = () => (cur.view === 'pix2' || cur.view === 'palp' && !Math.round(cur.ppSrc || 0)) && !(cur.bgReal > 0) && layers.length < 2;
 function frame(now) {
@@ -2654,7 +2654,9 @@ function frame(now) {
   if (now - perfT > 2000) { // calidad automática: baja o sube la resolución para mantener la fluidez
     const fpsNow = perfN / perfAcc, target = Math.min(fpsCap || 60, 60);
     if (autoQ && perfT) { if (fpsNow < target * 0.85) qAuto = Math.max(0.45, qAuto - 0.1); else if (fpsNow > target * 0.95) qAuto = Math.min(1, qAuto + 0.05); }
-    window.__perf = { fps: fpsNow, cpu: cpuAcc / perfN, q: qAuto, W, H };
+    // si ni así llega, los motores aligeran lo suyo (menos pelo, detectores con descanso). Se queda hasta cambiar de preset: si no, iría y vendría
+    if (justoP !== cur.name) { justoP = cur.name; justoN = 0; self.__justo = 0; } else if (autoQ && perfT && fpsNow < target * 0.85) { if (++justoN % 2 === 0) self.__justo = Math.min(2, (self.__justo || 0) + 1); }
+    window.__perf = { fps: fpsNow, cpu: cpuAcc / perfN, q: qAuto, W, H, justo: self.__justo || 0 };
     perfT = now; perfN = 0; perfAcc = 0; cpuAcc = 0;
   }
   fpsAcc += dt; fpsN++;
