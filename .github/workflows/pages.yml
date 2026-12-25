@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      # una descarga que se queda parada no puede dejar la publicación colgada (pasó el 25-dic-2026): 30 s sin avanzar = se corta y se reintenta
+      # una descarga que se queda parada no puede dejar la publicación colgada: 30 s sin avanzar = se corta y se reintenta
       - name: Descargas con límite
         run: printf 'connect-timeout = 20\nspeed-limit = 20000\nspeed-time = 30\nmax-time = 420\nretry-all-errors\n' > ~/.curlrc
       # el cuerpo de Google no cambia: se baja una vez y se guarda

@@ -6,7 +6,7 @@ const KEY = 'vf2.mpHilo', DIAS = 7 * 864e5;
 const lee = () => { try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); return d && d.dlg === 'CPU' && Date.now() - d.t < DIAS ? 'CPU' : null; } catch { return null; } }, pon = v => { try { v ? localStorage.setItem(KEY, JSON.stringify({ dlg: v, t: Date.now() })) : localStorage.removeItem(KEY); } catch {} };
 // op: { sinCuerpo, manos: false, cara: cuántas, cada: la silueta de cada persona por separado }
 export class DetectorHilo {
-  constructor(op = {}) { this.op = { manos: true, ...op }; this.uso = performance.now(); this.lle = {}; this.tl = {}; todos.add(new WeakRef(this)); this.hilo = true; this.state = 'off'; this.prog = 0; this.dlg = ''; this.np = 0; this.masks = false; this.hands = false; this.err = null; this.ocupado = false; this.cb = null; this.n = 0; this.fallos = 0; this.force = null; }
+  constructor(op = {}) { this.op = { manos: true, ...op }; this.uso = performance.now(); this.lle = {}; this.tl = {}; todos.add(new WeakRef(this)); barre(); this.hilo = true; this.state = 'off'; this.prog = 0; this.dlg = ''; this.np = 0; this.masks = false; this.hands = false; this.err = null; this.ocupado = false; this.cb = null; this.n = 0; this.fallos = 0; this.force = null; }
   init(np, masks) { if (this.w || this.state === 'mal') return; this.np = np; this.masks = masks; this.state = 'loading'; this.prog = 0; const dlg = this.force || lee() || (navigator.webdriver ? 'CPU' : 'GPU'); this.pide = dlg; this.t0 = performance.now();
     // si la tarjeta gráfica se cae al arrancar el detector, app.js lo apunta y la próxima vez se usa el procesador
     if (dlg === 'GPU') globalThis.__mpGpuAt = performance.now();
@@ -36,5 +36,6 @@ export class DetectorHilo {
   setMax(n) { if (this.state !== 'ready' || n === this.np) return; this.np = n; this.manda(); } setMasks(on) { if (this.state !== 'ready' || on === this.masks) return; this.masks = on; this.manda(); }
   restart(dlg = null) { try { this.w?.terminate(); } catch {} this.w = null; this.ocupado = false; this.cb = null; this.state = 'off'; this.force = dlg; pon(dlg === 'CPU' ? 'CPU' : null); }
 }
-// un detector sin usar guarda sus redes en la memoria del móvil: al minuto y medio se suelta. Si hace falta otra vez, arranca solo
-setInterval(() => { const n = performance.now(); for (const w of todos) { const d = w.deref(); if (!d) todos.delete(w); else if (!document.hidden && d.state === 'ready' && n - d.uso > 90000) d.cierra(); } }, 10000);
+// un detector sin usar guarda sus redes en la memoria del móvil: al minuto y medio se suelta. Si hace falta otra vez, arranca solo. El reloj empieza con el primer detector:
+// suelto en el módulo, los guiones de node que lo importan (tools/cuerpo/marioneta-prueba.mjs) no acababan nunca y colgaban la publicación
+let reloj = 0; function barre() { reloj ||= setInterval(() => { const n = performance.now(); for (const w of todos) { const d = w.deref(); if (!d) todos.delete(w); else if (!document.hidden && d.state === 'ready' && n - d.uso > 90000) d.cierra(); } }, 10000); }
