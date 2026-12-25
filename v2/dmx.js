@@ -5,7 +5,7 @@ export const GRUPOS = [['Rojo', '#ff2a2a'], ['Verde', '#19e03a'], ['Pistacho', '
 // qué es cada canal de un foco: d intensidad · r g b w (blanco) a (ámbar) u (ultravioleta) · e estrobo del foco · 0 siempre a cero · 1 siempre al máximo
 export const FUNC = [['d', 'Intensidad'], ['r', 'Rojo'], ['g', 'Verde'], ['b', 'Azul'], ['w', 'Blanco'], ['a', 'Ámbar'], ['u', 'Ultravioleta'], ['e', 'Estrobo'], ['0', 'A cero'], ['1', 'Al máximo']];
 export const PERFILES = [['rgb', 'RGB', 'rgb'], ['rgbw', 'RGBW', 'rgbw'], ['drgb', 'Intensidad + RGB', 'drgb'], ['drgbw', 'Intensidad + RGBW', 'drgbw'], ['par7', 'PAR de 7 canales', 'drgbe00'], ['par8', 'PAR de 8 canales', 'drgbwe00'], ['mio', 'A medida', '']];
-export const FUENTES = [['img', 'Los visuales'], ['fuego', 'Fuego'], ['lineas', 'Líneas'], ['vid', 'Vídeo propio']];
+export const FUENTES = [['img', 'Los visuales'], ['vid', 'Vídeo propio']];
 export const MODOS = [['dope', 'Dope!'], ['paleta', 'Paleta'], ['musica', 'Música'], ['ola', 'Ola'], ['golpe', 'Golpe'], ['fijo', 'Fijo']];
 export const BANDAS = [['mid', 'Medios'], ['low', 'Graves'], ['high', 'Agudos'], ['kick', 'Golpe'], ['no', 'Fijo']];
 const lim = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, onda = x => 0.5 + 0.5 * Math.cos(2 * Math.PI * x);

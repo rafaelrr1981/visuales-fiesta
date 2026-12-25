@@ -18,20 +18,6 @@ const FS_LIN = `#version 300 es
 precision highp float; uniform sampler2D T; uniform int r; out vec4 o;
 void main() { ivec2 q = ivec2(gl_FragCoord.xy) * r, m = textureSize(T, 0) - 1; vec3 s = vec3(0.); for (int y = 0; y < r; y++) for (int x = 0; x < r; x++) s += pow(texelFetch(T, min(q + ivec2(x, y), m), 0).rgb, vec3(2.2)); o = vec4(s / float(r * r), 1.); }`;
 
-// ---------- fuentes propias de las luces: no se proyectan, solo las leen los recuadros ----------
-const FW = 144, FH = 81;
-class Fuego { constructor() { this.f = new Float32Array(FW * FH); this.g = new Float32Array(FW * FH); this.t = 0; this.a = 0; for (let i = 0; i < 160; i++) this.sube(0.5); }
-  sube(e) { const f = this.f, g = this.g; this.t += 0.025; const t = this.t;
-    for (let x = 0; x < FW; x++) { const c = Math.sin(x * 0.13 + t * 3.1) + Math.sin(x * 0.29 - t * 4.3) + Math.sin(x * 0.061 + t * 1.7), b = Math.max(0, 0.5 + 0.28 * c + (Math.random() - 0.5) * 0.7) * (0.72 + 0.6 * e); f[(FH - 1) * FW + x] = b; f[(FH - 2) * FW + x] = b; }
-    for (let y = 0; y < FH - 1; y++) { const w = Math.sin(y * 0.11 + t * 5) * 0.55 + Math.sin(y * 0.047 - t * 2.3) * 0.6; for (let x = 0; x < FW; x++) { const X = x + w * (1 - y / FH), x0 = Math.floor(X), h = X - x0, i = (y + 1) * FW, j = Math.min(FH - 1, y + 2) * FW, a = (x0 - 1 + FW) % FW, b = (x0 + FW) % FW, c = (x0 + 1) % FW, d = (x0 + 2) % FW;
-      const v = 0.2 * f[i + a] + (0.36 * (1 - h) + 0.2 * h) * f[i + b] + (0.36 * h + 0.2 * (1 - h)) * f[i + c] + 0.02 * f[i + d] + 0.22 * f[j + b]; g[y * FW + x] = Math.max(0, v - 0.0085 - 0.0165 * Math.random()); } }
-    for (let x = 0; x < FW; x++) g[(FH - 1) * FW + x] = f[(FH - 1) * FW + x]; this.f = g; this.g = f; }
-  pinta(D, dt, S) { this.a += Math.min(dt, 0.1); let n = 0; while (this.a > 0.0167 && n++ < 6) { this.a -= 0.0167; this.sube(S ? Math.min(1, 0.35 + S.low * 0.8 + (S.kick || 0) * 0.3) : 0.6); } const f = this.f;
-    for (let i = 0; i < FW * FH; i++) { const v = f[i] < 0 ? 0 : f[i], j = i * 4; D[j] = Math.min(255, 330 * v ** 1.15); D[j + 1] = Math.min(255, 255 * Math.max(0, v - 0.24) ** 1.2 * 1.55); D[j + 2] = Math.min(255, 255 * Math.max(0, v - 0.74) * 2.1); D[j + 3] = 255; } } }
-class Lineas { constructor() { this.x = 0; }
-  pinta(D, dt, S, pal, bpm) { this.x += dt * (bpm || 120) / 120 * 0.55; const P = (pal && pal.length ? pal : ['#ff2e6a', '#ffb627', '#35d6ff', '#7f77dd']).slice(0, 8).map(h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16))), n = P.length;
-    for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) { const u = (x + y * 0.45) / FW * 4 - this.x * 2, k = Math.floor(u), h = Math.abs(u - k - 0.5) * 2, v = Math.max(0, 1 - h * 2.4), w = v * v * (3 - 2 * v), c = P[((k % n) + n) % n], j = (y * FW + x) * 4; D[j] = c[0] * w; D[j + 1] = c[1] * w; D[j + 2] = c[2] * w; D[j + 3] = 255; } } }
-
 export class Lector {
   constructor(gl) { this.gl = gl; this.pb = []; this.F = {}; this.vid = null; this.err = 0; }
   tex(w, h, mip, f) { const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, mip ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1, f || gl.RGBA8, w, h); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; }
@@ -44,8 +30,7 @@ export class Lector {
   fuente(k, dt, now, S, pal, bpm) { const gl = this.gl; let F = this.F[k];
     if (k === 'vid') { const v = this.vid; if (!v || v.readyState < 2 || !v.videoWidth) return null; if (!F) { F = this.F[k] = { c: document.createElement('canvas'), n: 0 }; F.x = F.c.getContext('2d', { alpha: false }); } const e = Math.min(1, 480 / Math.max(v.videoWidth, v.videoHeight)), w = Math.max(2, Math.round(v.videoWidth * e)), h = Math.max(2, Math.round(v.videoHeight * e)); if (F.n === now) return F;
       F.n = now; if (F.c.width !== w || F.c.height !== h) { F.c.width = w; F.c.height = h; if (F.t) gl.deleteTexture(F.t); F.t = null; } if (!F.t) F.t = this.tex(w, h); F.w = w; F.h = h; F.x.drawImage(v, 0, 0, w, h); gl.bindTexture(gl.TEXTURE_2D, F.t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, F.c); return F; }
-    if (!F) { F = this.F[k] = { c: document.createElement('canvas'), m: k === 'fuego' ? new Fuego() : new Lineas(), w: FW, h: FH, n: 0 }; F.c.width = FW; F.c.height = FH; F.x = F.c.getContext('2d'); F.i = F.x.createImageData(FW, FH); F.t = this.tex(FW, FH); }
-    if (F.n === now) return F; F.n = now; F.m.pinta(F.i.data, dt, S, pal, bpm); F.x.putImageData(F.i, 0, 0); gl.bindTexture(gl.TEXTURE_2D, F.t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, FW, FH, gl.RGBA, gl.UNSIGNED_BYTE, F.i.data); return F; }
+    return null; }
   // después de dibujar y antes de devolver el fotograma: la imagen final sigue en el lienzo
   paso(cfg, luces, W, H, dt, now, S, pal, bpm) {
     const gl = this.gl, L = cfg.focos; this.recoge(luces); const R = L.filter(f => f.tipo === 'rec'); if (!R.length || this.err > 3) return; if (this.p && this.pb[(this.k || 0) % 3].s) return;

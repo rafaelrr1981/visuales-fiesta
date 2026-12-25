@@ -1672,6 +1672,10 @@ $('quality').value = quality; $('qualityv').textContent = Math.round(quality * 1
 $('quality').oninput = () => { quality = +$('quality').value; $('qualityv').textContent = Math.round(quality * 100) + '%'; store.set('quality', quality); };
 // proyector por cable (app Android): ⛶ manda los visuales al proyector y el teléfono se queda con los controles
 const APK = 'https://github.com/rafaelrr1981/visuales-fiesta/releases/download/android/LeaFar-Visuals.apk';
+// la app Android instalada es más antigua que la publicada (el icono y lo nativo van dentro del instalador; la web se pone al día sola). Sube APK_V al número de compilación cada vez que cambie android/app
+const APK_V = 16;
+function avisaApk() { let v = 0; try { v = +(LF?.version?.() || '').split('.').pop() || 0; } catch {} if (!v || v >= APK_V || Date.now() - store.get('apkNo', 0) < 864e5) return; const e = $('apkav'); $('apkavt').textContent = 'App nueva, con el icono de LEA-FAR'; e.hidden = false; $('apkavb').onclick = () => { e.hidden = true; store.set('apkNo', Date.now()); location.href = APK; }; $('apkavx').onclick = () => { e.hidden = true; store.set('apkNo', Date.now()); }; }
+{ const t = setInterval(() => { if (document.getElementById('start')) return; clearInterval(t); setTimeout(avisaApk, 1500); }, 1000); }
 const proj = new Projector(canvas, {
   toast,
   state(on, p) { document.body.classList.toggle('proj', on); if (on) { const z = p.size(); document.body.style.setProperty('--pa', (z.w / z.h).toFixed(4)); document.body.classList.remove('hidden'); }

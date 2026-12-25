@@ -39,8 +39,9 @@ El usuario ha comprado la **RF-Nano**. Después comprará tiras LED (se le recom
 - *Lectura en luz lineal.* La imagen se pasa a luz de verdad (RGBA16F) antes de encogerla. Promediando los valores tal cual, una línea fina y brillante sobre negro perdía hasta la mitad de la luz (Trazos 0,17 → 0,11;
   Filamentos 0,10 → 0,05). Ahora queda alrededor del 5 % de lo que se ve, salvo canales sueltos (hasta un 10 %).
 - *El tamaño de imagen que lee cada LED no pasa de medio LED*, o un recuadro grueso mezcla unos con otros.
-- *Cuadrícula (la pidió así el usuario, 25-dic-2026)*: 2 × 2 casillas; en cada una, el haz (o el tubo de la tira), «Foco n» y, debajo, lo que emite. El «＋» va en la primera libre. Mantener más de 1 s quita el foco (con
-  «Deshacer»). El número del foco es su sitio (`id` 1-4) y no cambia al quitar otro. El «＋» solo vale si el dedo bajó en él: si no, al soltar tras borrar se creaba otro.
+- *Cuadrícula (la pidió así el usuario, 25-dic-2026)*: **tres casillas por fila**; en cada una, el haz (o el tubo de la tira), «Foco n» y, debajo, lo que emite. El «＋» va detrás del último foco; con los tres puestos baja a una fila
+  nueva, y al quitar el cuarto esa fila desaparece (el «＋» vuelve al entrar otra vez en la pestaña). Mantener más de 1 s quita el foco (con «Deshacer»). El número del foco (`id` 1-4) no cambia al quitar otro. El «＋» solo vale si el
+  dedo bajó en él: si no, al soltar tras borrar se creaba otro. Quitó «Fuego» y «Líneas» de «Qué lee»: quedan los visuales y un vídeo propio.
 - *Recuadros en directo*: `#dmxedit` está encima de los visuales solo con la pestaña DMX abierta (`capa()`, una vez por fotograma). Un dedo coge el más pequeño que haya debajo; dos dedos, en cualquier sitio, mueven, agrandan y giran el
   elegido. En una tira fina los tiradores se separan para que el centro sirva para moverla. En vertical el panel tapa los visuales: la pestañita `#dmxasa` o un toque fuera de los recuadros lo apartan y lo traen (`body.dmxap`).
   Un recuadro con fuente propia enseña dentro el trozo que lee.

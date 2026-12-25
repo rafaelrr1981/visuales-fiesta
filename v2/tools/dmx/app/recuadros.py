@@ -19,7 +19,8 @@ with sync_playwright() as p:
     # mantener: 0,7 s no borra; 1,3 s sí; deshacer lo devuelve
     B=lambda i:(lambda r:(r['x']+r['width']/2,r['y']+r['height']/2))(g.locator(f'.dmxf[data-id="{i}"]').bounding_box())
     P=B(2); dedo(c,'touchStart',[P]); g.wait_for_timeout(700); g.screenshot(path='/tmp/dmx/k5.png'); dedo(c,'touchEnd',[]); g.wait_for_timeout(200); print('0,7 s',ids()); dedo(c,'touchStart',[P]); g.wait_for_timeout(1300); dedo(c,'touchEnd',[]); g.wait_for_timeout(200); print('1,3 s',ids(),g.evaluate("[...document.getElementById('dmxfocos').children].map(e=>e.textContent)")); g.screenshot(path='/tmp/dmx/k6.png'); g.click('#lundob'); g.wait_for_timeout(200); print('deshecho',ids())
-    g.evaluate("T.dmx.cfg().focos[1].fu='fuego';T.dmx.cfg().focos[2].sal='tira'"); g.evaluate("T.dmx.pon(T.dmx.estado())"); g.click('#dmxmas'); g.wait_for_timeout(700); g.screenshot(path='/tmp/dmx/k7.png')
-    g.evaluate("T.showSec('aj')"); g.wait_for_timeout(300); print('fuera de DMX',ve()); g.evaluate("T.showSec('dmx')"); g.wait_for_timeout(200); print('en DMX',ve()); g.click('#close'); g.wait_for_timeout(300); print('panel cerrado',ve())
+    g.evaluate("T.dmx.cfg().focos[2].sal='tira'"); g.evaluate("T.dmx.pon(T.dmx.estado())"); g.click('#dmxmas'); g.wait_for_timeout(700); g.screenshot(path='/tmp/dmx/k7.png')
+    casillas=lambda:g.evaluate("[...document.getElementById('dmxfocos').children].map(e=>e.textContent)"); print('cuatro',casillas()); P=B(4); dedo(c,'touchStart',[P]); g.wait_for_timeout(1300); dedo(c,'touchEnd',[]); g.wait_for_timeout(200); print('sin el cuarto',casillas()); g.screenshot(path='/tmp/dmx/k6.png')
+    g.evaluate("T.showSec('aj')"); g.wait_for_timeout(300); print('fuera de DMX',ve()); g.evaluate("T.showSec('dmx')"); g.wait_for_timeout(200); print('en DMX',ve(),casillas()); g.click('#close'); g.wait_for_timeout(300); print('panel cerrado',ve())
     print([e for e in g.er if 'performance' not in e and 'too many' not in e][:6]); b.close()
 L=[Image.open(f'/tmp/dmx/k{i}.png') for i in range(8)]; o=Image.new('RGB',(4*388,2*828),(60,60,60)); [o.paste(i,((k%4)*388,(k//4)*828)) for k,i in enumerate(L)]; o.save('/tmp/dmx/k.png')
