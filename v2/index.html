@@ -604,15 +604,19 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
 <style id="dmxcss">
 .sheet .head .secs button[data-sec]{padding:0 1px;letter-spacing:0;font-size:8px}
 /* DMX: escenario, focos, recuadros sobre los visuales y conexión */
-#dmxsim{display:block;width:100%;height:auto;margin:4px 0 8px;box-shadow:var(--pxb)}
-#dmxfocos{display:grid;gap:6px}.sheet .body>.pane button.dmxf{display:flex;align-items:center;gap:10px;width:100%;height:auto;min-height:44px;padding:6px 10px;text-align:left}.dmxf span{flex:none}.dmxf canvas{flex:1;min-width:0;height:24px;background:#000}
-.sheet .body>.pane button.dmxf.on{background:#000;color:var(--acc);outline:2px solid var(--acc);outline-offset:-2px}
+#dmxfocos{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:8px;margin:2px 0 10px}
+.sheet .body>.pane button.dmxf{position:relative;display:grid;gap:5px;width:100%;min-width:0;height:auto;margin:0;padding:5px;background:#000;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden}
+.dmxf canvas{display:block;width:100%;background:#000;pointer-events:none}.dmxf .dmxh{aspect-ratio:1/.8}.dmxf .dmxe{height:30px}.dmxf span{font:bold 12px/1.1 sans-serif;letter-spacing:0;text-transform:none;text-shadow:none;color:#7fb8c4;text-align:center;white-space:nowrap}
+.sheet .body>.pane button.dmxf.on{background:#000;outline:2px solid var(--acc);outline-offset:-2px}.dmxf.on span{color:var(--acc)}
+.dmxf::after{content:"";position:absolute;inset:0;background:#ff2e6a;opacity:.55;transform:scaleY(0);transform-origin:50% 100%;pointer-events:none}.dmxf.borra::after{transform:none;transition:transform .85s linear .2s}
+.dmxv,.sheet .body>.pane button.dmxv{display:grid;place-items:center;width:100%;min-width:0;height:auto;aspect-ratio:1/1.13;margin:0;padding:0;background:#03090c;box-shadow:inset 0 0 0 1px #0f3a45;color:var(--acc)}.sheet .body>.pane button.dmxv{box-shadow:var(--pxb);font:400 64px/1 system-ui,sans-serif!important;letter-spacing:0;text-shadow:var(--glow)}
 #p-dmx h4{margin:12px 0 2px;font:20px/1 var(--tx);color:var(--ink)}#p-dmx .quita{color:#ff5c8a}#p-dmx .note.mal{color:#ffb627}#dmxneg.on{background:#ff2e6a;color:#000}
 .dmxc{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:8px 0}.dmxc label{display:grid;gap:2px;font:17px/1 var(--tx);color:var(--dim)}.dmxc select{width:100%;min-width:0;min-height:36px}
 .dmxg{display:flex;gap:6px;margin:6px 0}.sheet .body>.pane .dmxg button{flex:1;min-width:0;height:36px;padding:0;background:var(--g)}.sheet .body>.pane .dmxg button.on{outline:2px solid #fff;outline-offset:3px;background:var(--g)}
 #dmxmon{display:block;width:100%;height:70px}
-#dmxedit{position:fixed;inset:0;z-index:7;touch-action:none}#dmxedit[hidden],#dmxfu[hidden]{display:none}#dmxsvg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:move}#dmxfu{position:absolute;background:#000}
-#dmxprev{display:block;width:100%;height:24px;margin:0 0 8px;background:#000}#dmxedit .mkrow button{flex:1}#dmxlib.on{background:#ff2e6a;color:#000}
+#dmxedit{position:fixed;inset:0;z-index:4;touch-action:none}#dmxedit[hidden],#dmxasa[hidden]{display:none}#dmxsvg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;outline:0;cursor:grab}#dmxsvg.mueve{cursor:grabbing}#dmxfus canvas{position:absolute;background:#000}
+#dmxasa{position:fixed;z-index:6;top:50%;right:var(--pw);width:34px;min-width:0;height:76px;min-height:0;margin-top:-38px;padding:0;background:#000d;color:var(--acc);font:400 30px/1 system-ui,sans-serif;transition:right .22s}
+body.dmxap #dmxasa{right:0}body.dmxap .sheet{transform:translateX(calc(100% + 10px));transition:transform .22s;pointer-events:none}body.dmxap .top{right:max(10px,env(safe-area-inset-right))}
 .dmxn{font:700 15px var(--px);fill:#fff;stroke:#000;stroke-width:4;paint-order:stroke;text-anchor:middle}.dmxn.on{fill:#00f0ff}
 </style>
 <style id="bandas">
@@ -1277,14 +1281,10 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
 </div>
 <input type="file" id="dmxvid" accept="video/*" hidden>
 <div id="dmxedit" hidden>
-  <canvas id="dmxfu" hidden aria-hidden="true"></canvas>
-  <svg id="dmxsvg" aria-label="Recuadros de los focos: arrastra para mover, estirar o girar"></svg>
-  <div class="mkbar">
-    <p id="dmxinfo"></p>
-    <canvas id="dmxprev" width="300" height="26" aria-hidden="true"></canvas>
-    <div class="mkrow"><button id="dmxsal" type="button">Un color</button><button id="dmxlib" type="button" aria-pressed="false">Deformar</button><button id="dmxok" type="button" class="primary">Listo</button></div>
-  </div>
+  <div id="dmxfus" aria-hidden="true"></div>
+  <svg id="dmxsvg" tabindex="0" aria-label="Recuadros de los focos: arrastra para mover, estirar o girar; con el teclado, las flechas"></svg>
 </div>
+<button id="dmxasa" type="button" hidden></button>
 <div id="mkedit" hidden>
   <svg id="mksvg" aria-label="Editor de máscara: toca para poner nodos"></svg>
   <div class="mkbar">

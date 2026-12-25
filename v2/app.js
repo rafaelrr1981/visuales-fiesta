@@ -1700,7 +1700,7 @@ let gestOn = store.get('gestos3', true);   // clave nueva (22-dic-2026): vuelve 
 const gs = { slot: null, base: 0, seekT: 0 };
 const vidMode = () => lm.player && lm.M && (cur.view === 'long' || lm.src) ? 'montage' : srcKind === 'file' && !image && video.src && !lm.src ? 'file' : null;
 // DMX: la pestaña y las luces (dmx-ui.js, dmx.js, dmx-lee.js y dmx-salida.js)
-var dmx = montaDMX({ $, store, toast, canvas, gl, kv, sec: mkSec, visible: () => curSec === 'dmx' && !$('sheet').classList.contains('closed'), abre: () => { $('sheet').classList.remove('closed'); syncPanel(); showSec('dmx'); },
+var dmx = montaDMX({ $, store, toast, canvas, gl, kv, sec: mkSec, visible: () => curSec === 'dmx' && !$('sheet').classList.contains('closed'), deshaz: (m, f) => ltUndo(m, f),
   dope: () => { const o = dir.oi; return { on: dir.on && !!audio.src, estado: o.estado, t: o.t, desde: o.desde, u: o.u, fase: o.fase, pulso: o.pulso, bpm: o.bpm }; }, sonido: () => { if (!window.__lv) return audio.sources; const [low, mid, high, kick] = window.__lv(performance.now() / 1000); return { low, mid, high, kick }; }, paleta: () => cur.palette });
 // Motion Detect: la pestaña y el motor (motion-ui.js y motion.js)
 var md = montaMotion({ $, store, slug, toast, cur: () => cur, dirty, info: k => ALLP[k], mandos: () => modTargets(), curSpec: () => curSpec(), hay: () => hasSource || !!escSrc, src: () => (typeof mcui !== 'undefined' && mcui && mcui.srcMD()) || (escSrc ? (Gente.pide = performance.now(), FU?.el || null) : null) || (hasSource ? (image || video) : null), camara: () => startCamera(camFacing || 'environment'), dope: () => dirPulsa(),

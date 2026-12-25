@@ -1,0 +1,25 @@
+import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__))); from base import *
+from PIL import Image
+def dedo(c,t,P): c.send('Input.dispatchTouchEvent',{'type':t,'touchPoints':[{'x':x,'y':y,'id':i} for i,(x,y) in enumerate(P)]})
+with sync_playwright() as p:
+    b,g=abre2(p,vp=(384,824),preset='Trazos'); c=g.context.new_cdp_session(g); Q=lambda i:g.evaluate("i=>T.dmx.cfg().focos[i].q.map(p=>p.map(v=>+v.toFixed(3)))",i); ids=lambda:g.evaluate("T.dmx.cfg().focos.map(f=>f.id+':'+f.dir)")
+    g.evaluate("T.dmx.pon({focos:[]});T.openPanelAt('src');T.showSec('dmx')"); g.wait_for_timeout(500); g.screenshot(path='/tmp/dmx/k0.png')
+    ve=lambda:g.evaluate("[!document.getElementById('dmxedit').hidden,!document.getElementById('dmxasa').hidden,document.body.classList.contains('dmxap'),document.querySelectorAll('#dmxsvg text').length]")
+    print('vacía',ve(), g.evaluate("[...document.getElementById('dmxfocos').children].map(e=>e.textContent)"))
+    g.click('#dmxmas'); g.wait_for_timeout(300); g.screenshot(path='/tmp/dmx/k1.png'); print('uno',ve(),g.evaluate("[...document.getElementById('dmxfocos').children].map(e=>e.textContent)"),Q(0))
+    g.click('#dmxmas'); g.click('#dmxmas'); g.wait_for_timeout(500); g.screenshot(path='/tmp/dmx/k2.png'); print('tres',ve(),ids())
+    R=g.evaluate("(()=>{const r=T.dmx.lector.gl.canvas.getBoundingClientRect();return [r.left,r.top,r.width,r.height]})()"); print('lienzo',R)
+    px=lambda i:(lambda q:(R[0]+R[2]*sum(a[0] for a in q)/4,R[1]+R[3]*sum(a[1] for a in q)/4))(Q(i))
+    x,y=px(0); dedo(c,'touchStart',[(x+12,y+14)]); [dedo(c,'touchMove',[(x+12+k*2,y+14-k*3)]) for k in range(1,11)]; dedo(c,'touchEnd',[]); g.wait_for_timeout(200)
+    print('coger el 1 y moverlo 20,-30 →',[round(a-b) for a,b in zip(px(0),(x,y))],'elegido',g.evaluate("document.querySelector('.dmxf.on').dataset.id"))
+    g.touchscreen.tap(40,780); g.wait_for_timeout(500); print('toque fuera: panel aparte',ve()); g.screenshot(path='/tmp/dmx/k3.png')
+    q0=Q(0); x,y=px(0); dedo(c,'touchStart',[(x-20,y)]); dedo(c,'touchStart',[(x-20,y),(x+30,y+20)]); [dedo(c,'touchMove',[(x-20-k*4,y-k),(x+30+k*8,y+20+k*4)]) for k in range(1,11)]; dedo(c,'touchEnd',[]); g.wait_for_timeout(300); print('dos dedos',q0,Q(0)); g.screenshot(path='/tmp/dmx/k4.png')
+    q=Q(0); e=(R[0]+q[2][0]*R[2],R[1]+q[2][1]*R[3]); dedo(c,'touchStart',[(e[0]+4,e[1]+4)]); [dedo(c,'touchMove',[(e[0]+4-k*3,e[1]+4+k*3)]) for k in range(1,11)]; dedo(c,'touchEnd',[]); g.wait_for_timeout(200); print('esquina',q,Q(0))
+    g.click('#dmxasa'); g.wait_for_timeout(400); print('de vuelta',ve())
+    # mantener: 0,7 s no borra; 1,3 s sí; deshacer lo devuelve
+    B=lambda i:(lambda r:(r['x']+r['width']/2,r['y']+r['height']/2))(g.locator(f'.dmxf[data-id="{i}"]').bounding_box())
+    P=B(2); dedo(c,'touchStart',[P]); g.wait_for_timeout(700); g.screenshot(path='/tmp/dmx/k5.png'); dedo(c,'touchEnd',[]); g.wait_for_timeout(200); print('0,7 s',ids()); dedo(c,'touchStart',[P]); g.wait_for_timeout(1300); dedo(c,'touchEnd',[]); g.wait_for_timeout(200); print('1,3 s',ids(),g.evaluate("[...document.getElementById('dmxfocos').children].map(e=>e.textContent)")); g.screenshot(path='/tmp/dmx/k6.png'); g.click('#lundob'); g.wait_for_timeout(200); print('deshecho',ids())
+    g.evaluate("T.dmx.cfg().focos[1].fu='fuego';T.dmx.cfg().focos[2].sal='tira'"); g.evaluate("T.dmx.pon(T.dmx.estado())"); g.click('#dmxmas'); g.wait_for_timeout(700); g.screenshot(path='/tmp/dmx/k7.png')
+    g.evaluate("T.showSec('aj')"); g.wait_for_timeout(300); print('fuera de DMX',ve()); g.evaluate("T.showSec('dmx')"); g.wait_for_timeout(200); print('en DMX',ve()); g.click('#close'); g.wait_for_timeout(300); print('panel cerrado',ve())
+    print([e for e in g.er if 'performance' not in e and 'too many' not in e][:6]); b.close()
+L=[Image.open(f'/tmp/dmx/k{i}.png') for i in range(8)]; o=Image.new('RGB',(4*388,2*828),(60,60,60)); [o.paste(i,((k%4)*388,(k//4)*828)) for k,i in enumerate(L)]; o.save('/tmp/dmx/k.png')
