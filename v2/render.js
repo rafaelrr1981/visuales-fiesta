@@ -514,7 +514,8 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
   // Ejecuta la red y actualiza el mapa de proximidad (solo cuando llega un fotograma nuevo)
   updateDepth(P) {
     const gl = this.gl; const mirror = P.mirror ? 1 : 0; this.video = this.vidRaw;
-    if (SIN_HONDO.has(P.view) && !P.focusBand && !this.depthOverride && !moshOn(P)) return;   // estos solo miran la imagen: la red de profundidad sobraba en cada fotograma
+    this.imgT = performance.now(); this.imgN = (this.imgN || 0) + 1;
+    if ((SIN_HONDO.has(P.view) || P.view === 'mate' && P.srcEl) && !P.focusBand && !this.depthOverride && !moshOn(P)) return;   // estos solo miran la imagen: la red de profundidad sobraba en cada fotograma
     const a = this.vw / this.vh, pad = P.fit === 'pad';
     let dTex;
     if (this.depthOverride) { this.crop = [0, 0, 1, 1]; this.net.prep(this.video, this.crop, mirror); dTex = this.depthOverride; }   // profundidad exacta (cabeza 3D)
@@ -523,7 +524,7 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
       this.crop = !pad ? [0, 0, 1, 1] : a < 1 ? [0.5 - 0.5 / a, 0, 1 / a, 1] : [0, 0.5 - 0.5 * a, 1, a];
       dTex = this.net.run(this.video, this.crop, mirror);
     }
-    gl.disable(gl.BLEND);
+    this.dTex = dTex; gl.disable(gl.BLEND);
     // rango automático: lectura asíncrona (PBO + fence) para no parar la GPU esperando
     if (!this.pbo) { this.pbo = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo); gl.bufferData(gl.PIXEL_PACK_BUFFER, 32 * 32 * 16, gl.STREAM_READ); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); }
     if (this.fence) {
@@ -700,7 +701,7 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
     if (P.view === 'anem') { (this.ane ||= new Anemonas(this.gl)).draw(P, W, H, t, this.outT); return; }
     if (P.view === 'iag') { P.hayIm = !!this.grid; (this.iag ||= new IaFX(this.gl, this)).draw(P, W, H, t, this.outT); return; }
     if (P.view === 'palp') { (this.palp ||= new Palpito(this.gl, this)).draw(P, W, H, t, this.outT); return; }
-    if (P.view === 'mate') { (this.mate ||= new MateriaFX(this.gl)).draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'mate') { (this.mate ||= new MateriaFX(this.gl, this)).draw(P, W, H, t, this.outT); return; }
     if (P.view === 'escu') { (this.escu ||= new Esculturas(this.gl, this)).draw(P, W, H, t, this.outT); return; }
     if (P.view === 'pix2') { (this.px2 ||= new Pixel2(this.gl)).draw(P, W, H, t, this.outT); return; }
     if (P.view === 'nuev') { (this.nuv ||= new Nuevos(this.gl)).draw(P, W, H, t, this.outT); return; }

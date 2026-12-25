@@ -10,6 +10,6 @@ export class Memoria { constructor(R) { this.R = R; vigila(R.gl); this.L = new M
   // dibuja con el motor de esa vista, apuntando lo que crea
   con(vista, f) { const k = SUELTOS[vista]; if (!k) return f(); let q = this.L.get(k); if (!q) this.L.set(k, q = { t: 0, o: new Map() }); q.t = performance.now(); const antes = ahora; ahora = q.o; try { return f(); } finally { ahora = antes; } }
   suelta(k) { const q = this.L.get(k), R = this.R, gl = R.gl; if (!q) return; this.L.delete(k); const m = R[k]; R[k] = null; try { m?.cierra?.(); } catch {} if (gl.isContextLost()) return; gl.bindVertexArray(null); for (const [o, t] of [...q.o]) gl['delete' + t](o); q.o.clear(); }
-  limpia(ms = CADUCA) { const n = performance.now(); for (const [k, q] of [...this.L]) if (n - q.t > ms) this.suelta(k); } }
+  limpia(ms = CADUCA) { const n = performance.now(); for (const [k, q] of [...this.L]) if (this.R[k]?.ocupado) q.t = n; else if (n - q.t > ms) this.suelta(k); } }
 export const limpiaTodo = ms => { for (const w of [...todos]) { const m = w.deref(); if (m) m.limpia(ms); else todos.delete(w); } };
 setInterval(() => { if (!document.hidden) try { limpiaTodo(); } catch (e) { console.warn('Memoria', e); } }, 5000);

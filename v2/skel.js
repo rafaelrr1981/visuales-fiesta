@@ -11,6 +11,7 @@
 //   look      → qué avatar y qué accesorios lleva cada persona (todos igual, uno distinto cada una o los que da el juego)
 // Cada persona trae también sus puntos 3D en metros (world), pensados para mover personajes 3D con huesos más adelante.
 import { tarea } from './mptareas.js';
+import { DetectorHilo } from './mp-hilo.js';
 import { Groove } from './dance.js';
 import { DanceBattle } from './batalla.js';
 import { drawCrown } from './fx2d.js';
@@ -142,6 +143,10 @@ export class Detector {
   detectHands(src) { if (!this.hands) return null; const t0 = performance.now(); try { const r = this.hands.detectForVideo(src, this.stamp()); this.mide(t0); this.ok(); return r; } catch (e) { this.bad(e); return null; } }
 }
 
+// el detector en otro hilo (mp-hilo.js), para que el dibujo no se pare mientras mira; si el navegador no puede, el de siempre
+export const aparte = op => typeof Worker === 'function' && typeof createImageBitmap === 'function' ? new DetectorHilo(op) : Object.assign(new Detector(), op.sinCuerpo ? op.cara ? { onlyFace: true, faceHands: op.manos !== false } : { onlyHands: true } : {});
+export const deReserva = D => { if (!D.hilo) return D; D.vigila(performance.now()); if (D.state !== 'mal') return D; console.warn('Detector aparte: no va; uso el de siempre', D.err); return Object.assign(new Detector(), D.op.sinCuerpo ? D.op.cara ? { onlyFace: true, faceHands: true } : { onlyHands: true } : {}); };
+
 // ---------- filtro One Euro (quita el temblor sin retrasar los movimientos rápidos) ----------
 export class Euro {
   constructor(n, minCut = 1.2, beta = 0.6) { this.x = new Float32Array(n); this.dx = new Float32Array(n); this.ok = false; this.minCut = minCut; this.beta = beta; }
@@ -203,6 +208,7 @@ class Tracker {
   }
 }
 
+// p.ges = gestos de la cara (p.bs es el tamaño del cuerpo: antes se llamaban igual y, con alguien de cuerpo y cara, el juego se paraba)
 // ---------- caras: gestos para las personas del cuerpo, o personas «solo cara» si alguien está muy cerca ----------
 const FACE_MAP = [[0, 1], [1, 473], [2, 473], [3, 263], [4, 468], [5, 468], [6, 33], [7, 454], [8, 234], [9, 291], [10, 61]];
 class FaceTracker {
@@ -211,11 +217,11 @@ class FaceTracker {
   update(fr, dt, asp, smooth, bodies) {
     const L = (fr && fr.faceLandmarks) || [], B = (fr && fr.faceBlendshapes) || [], used = new Set(), seen = new Set();
     const faces = L.map((lm, i) => { const bs = {}; for (const c of (B[i] && B[i].categories) || []) bs[c.categoryName] = c.score; const fw = Math.max(0.01, Math.hypot((lm[454].x - lm[234].x) * asp, lm[454].y - lm[234].y)); return { lm, bs, fw, nx: lm[1].x * asp, ny: lm[1].y }; });
-    const blend = (p, bs) => { const a = Math.min(1, dt * 14); if (!p.bs) p.bs = { ...bs }; else for (const k in bs) p.bs[k] = (p.bs[k] || 0) + (bs[k] - (p.bs[k] || 0)) * a; p.bsAge = 0; };
+    const blend = (p, bs) => { const a = Math.min(1, dt * 14); if (!p.ges) p.ges = { ...bs }; else for (const k in bs) p.ges[k] = (p.ges[k] || 0) + (bs[k] - (p.ges[k] || 0)) * a; p.bsAge = 0; };
     // 1) a quien ya tiene cuerpo detectado
     const cand = []; faces.forEach((f, j) => bodies.forEach(p => { if (p.lost) return; const d = Math.hypot(p.n[0] * asp - f.nx, p.n[1] - f.ny) / f.fw; if (d < 1.2) cand.push([d, j, p]); }));
     cand.sort((a, b) => a[0] - b[0]); for (const [, j, p] of cand) { if (used.has(j) || seen.has(p)) continue; used.add(j); seen.add(p); blend(p, faces[j].bs); }
-    for (const p of bodies) if (!seen.has(p) && p.bs && (p.bsAge = (p.bsAge || 0) + dt) > 0.6) p.bs = null;
+    for (const p of bodies) if (!seen.has(p) && p.ges && (p.bsAge = (p.bsAge || 0) + dt) > 0.6) p.ges = null;
     // 2) caras sin cuerpo: una persona con un cuerpo de mentira bajo la barbilla (no se dibuja; solo sirve para el juego)
     const rest = faces.filter((f, j) => !used.has(j)), c2 = [], usedF = new Set(), usedP = new Set();
     rest.forEach((f, j) => this.people.forEach(p => { const d = Math.hypot(p.n[0] * asp - f.nx, p.n[1] - f.ny) / f.fw; if (d < 1.5) c2.push([d, j, p]); }));
@@ -233,7 +239,7 @@ class FaceTracker {
     for (const i of [25, 27, 29, 31]) put(i, raw[46], raw[47]); for (const i of [26, 28, 30, 32]) put(i, raw[48], raw[49]);
     p.vis.fill(0); for (let i = 0; i <= 10; i++) p.vis[i] = 1; p.vis[11] = p.vis[12] = p.vis[23] = p.vis[24] = 0.32;
     if (p.lost > 0.3) p.eu.ok = false; p.n.set(p.eu.f(raw, dt, smooth)); p.lost = 0; p.age += dt; p.bc = [cx * asp, lm[1].y]; p.bs0 = f.fw;
-    const a = Math.min(1, dt * 14); if (!p.bs) p.bs = { ...f.bs }; else for (const k in f.bs) p.bs[k] = (p.bs[k] || 0) + (f.bs[k] - (p.bs[k] || 0)) * a;
+    const a = Math.min(1, dt * 14); if (!p.ges) p.ges = { ...f.bs }; else for (const k in f.bs) p.ges[k] = (p.ges[k] || 0) + (f.bs[k] - (p.ges[k] || 0)) * a;
   }
 }
 
@@ -392,7 +398,7 @@ const MIX = ['gorro', 'gato', 'aureola', 'gafas', 'cuernos', 'alas'];
 
 // ---------- el efecto completo ----------
 export class SkelFX {
-  constructor() { this.cv = document.createElement('canvas'); this.x = this.cv.getContext('2d'); this.small = document.createElement('canvas'); this.aura = null; this.mver = 0; this.det = new Detector(); this.tr = new Tracker(); this.ft = new FaceTracker(); this.lastFace = 0; this.mot = null; this.groove = new Groove(); this.battle = new DanceBattle();
+  constructor() { this.cv = document.createElement('canvas'); this.x = this.cv.getContext('2d'); this.small = document.createElement('canvas'); this.aura = null; this.mver = 0; this.det = aparte({ cada: true }); this.tr = new Tracker(); this.ft = new FaceTracker(); this.lastFace = 0; this.mot = null; this.groove = new Groove(); this.battle = new DanceBattle();
     this.parts = []; this.events = [];
     this.lastPose = 0; this.lastHand = 0; this.lastSrcT = -1; this.fps = 0; this.dtc = 0; this.tone = null; this.wasGame = false; }
   get people() { return this.tr.people; }
@@ -407,7 +413,7 @@ export class SkelFX {
     const cv = this.cv, x = this.x, k = Math.min(W, H) / 720, maxP = Math.max(1, Math.min(6, Math.round(P.skMax ?? 4)));
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     const game = !!P.skGame, auraMode = Math.round(P.skAura ?? 1), coolOn = (P.skCool ?? 0.8) > 0.01, masksOn = auraMode >= 2 || (auraMode >= 1 && (game || coolOn));
-    const D = this.det;
+    this.det = deReserva(this.det); const D = this.det;
     if (D.state === 'off') D.init(maxP, masksOn, D.force || null);
     else if (D.state === 'error' && (D.tries || 0) < 4 && performance.now() - D.errAt > 4000) D.init(maxP, masksOn);   // reintento automático
     else { D.setMax(maxP); D.setMasks(masksOn); }
@@ -419,28 +425,32 @@ export class SkelFX {
     if (has && this.det.state === 'ready') {
       // vídeo o cámara: cada fotograma nuevo (hasta 30/s); foto fija: 4 veces por segundo basta
       const now = performance.now(), vid = typeof src.currentTime === 'number', vt = vid ? src.currentTime : now, fresh = vt !== this.lastSrcT || !vid || !src.currentTime;
-      let pr = null, hr = null, fr = null;
-      if (!this.det.puede()) { /* descansa: el dibujo sigue */ } else if (fresh && now - this.lastPose > (vid ? 30 : 250)) {
+      let pr = null, hr = null, fr = null, dd = dt; if (D.hilo) { const q = D.toma(); pr = q.pose || null; hr = q.manos || null; fr = q.cara || null; if (q.dt) dd = q.dt; if (q.t) this.vistoT = q.t; }
+      // con el detector aparte se turnan el cuerpo y las manos (o las caras): si no, en un aparato lento el cuerpo no deja sitio y las manos no salen nunca
+      const otra = D.hilo && this.tocaOtra && now - (faceMode ? this.lastFace : this.lastHand) > (vid ? 60 : 250) && (faceMode ? !!D.face : P.skHands !== false && D.hands);
+      if (!this.det.puede()) { /* aún mira el anterior, o descansa: el dibujo sigue */ } else if (fresh && !otra && now - this.lastPose > (vid ? 30 : 250)) { this.tocaOtra = true;
         // con siluetas, el cuerpo se busca en una copia de 640 px: las máscaras salen de ese tamaño y leerlas cuesta poco
         let inp = src; if (this.det.masks) { const w = 640, h = Math.round(640 * shh / sw); if (this.small.width !== w || this.small.height !== h) { this.small.width = w; this.small.height = h; } this.small.getContext('2d').drawImage(src, 0, 0, w, h); inp = this.small; }
-        pr = this.det.detectPose(inp); this.lastPose = now; this.lastSrcT = vt; this.dtc++; }
-      else if (faceMode && this.det.face && now - this.lastFace > (vid ? 40 : 250)) { fr = this.det.detectFace(src); this.lastFace = now; }
-      else if (P.skHands !== false && now - this.lastHand > (vid ? 45 : 250)) { hr = this.det.detectHands(src); this.lastHand = now; }
-      if (pr || hr) this.tr.update(pr, hr, Math.max(dt, 1 / 120), sw / shh, P.skSmooth ?? 0.5);
+        pr = this.det.detectPose(inp) || pr; this.lastPose = now; this.lastSrcT = vt; this.dtc++; }
+      else if (faceMode && this.det.face && now - this.lastFace > (vid ? 40 : 250)) { fr = this.det.detectFace(src) || fr; this.lastFace = now; this.tocaOtra = false; }
+      else if (P.skHands !== false && now - this.lastHand > (vid ? 45 : 250)) { hr = this.det.detectHands(src) || hr; this.lastHand = now; this.tocaOtra = false; }
+      if (pr || hr) this.tr.update(pr, hr, Math.max(dd, 1 / 120), sw / shh, P.skSmooth ?? 0.5);
       // la tarjeta gráfica que no encuentra nunca a nadie (pasa en algunos móviles): se prueba el procesador; si este sí
       // encuentra a alguien enseguida, se queda para siempre
-      if (pr) { const got = !!(pr.landmarks && pr.landmarks.length); this.nobody = got ? 0 : (this.nobody || 0) + dt;
-        if (got) { this.everSeen = true; if (this.cpuTrial && performance.now() - this.cpuTrial < 4000) { lsSet(DLG_KEY, 'CPU'); this.cpuTrial = 0; } }
+      if (pr) { const got = !!(pr.landmarks && pr.landmarks.length); this.nobody = got ? 0 : (this.nobody || 0) + dd;
+        if (got) { this.everSeen = true; if (this.cpuTrial && performance.now() - this.cpuTrial < (D.hilo ? 12000 : 4000)) { D.hilo ? D.queda() : lsSet(DLG_KEY, 'CPU'); this.cpuTrial = 0; } }
         else if (!this.everSeen && this.det.dlg === 'GPU' && !this.triedCPU && performance.now() - (this.det.readyAt || 0) > 9000 && this.nobody > 8) { this.triedCPU = true; this.cpuTrial = performance.now(); this.det.switchTo('CPU'); } }
-      if (fr) this.ft.update(fr, Math.max(dt, 1 / 120), sw / shh, P.skSmooth ?? 0.5, this.tr.people);
-      if (pr && pr.segmentationMasks) { try { this.packMasks(pr.segmentationMasks); } catch (e) { console.warn(e); } for (const m of pr.segmentationMasks) try { m.close(); } catch (e) {} }
+      if (fr) this.ft.update(fr, Math.max(dd, 1 / 120), sw / shh, P.skSmooth ?? 0.5, this.tr.people);
+      if (pr && pr.segmentationMasks) { try { this.packMasks(pr.segmentationMasks); } catch (e) { console.warn(e); } for (const m of pr.segmentationMasks) try { m.close?.(); } catch (e) {} }
       if ((this.fpsT = (this.fpsT || 0) + dt) > 1) { this.fps = this.dtc / this.fpsT; this.dtc = 0; this.fpsT = 0; }
     }
     // de la imagen a la pantalla (encuadre que llena, como la cámara) y espejo para la cámara frontal
     const s = has ? Math.max(W / sw, H / shh) : 1, ox = (W - sw * s) / 2, oy = (H - shh * s) / 2, mir = !!P.mirror;
     const toC = (n, c, m) => { for (let i = 0; i < m; i++) { const X = ox + n[i * 2] * sw * s; c[i * 2] = mir ? W - X : X; c[i * 2 + 1] = oy + n[i * 2 + 1] * shh * s; } };
     const ppl = this.tr.people.filter(p => !p.lost || p.lost < 0.25); if (faceMode) for (const p of this.ft.people) if (p.lost < 0.25) ppl.push(p);
-    for (const p of ppl) { toC(p.n, p.c, 33); for (const h of handsOf(p)) toC(h.n, h.c, 21); }
+    // con el detector aparte, el cuerpo llega unas 30 veces por segundo y un poco tarde: entre medias se sigue el movimiento que llevaba
+    const va = (q, m) => { if (!D.hilo) return q.n; const e = q.eu, a = 1 - Math.exp(-dt * 30), re = Math.min(0.12, 0.033 + (now0 - (this.vistoT || now0)) / 1000) * 0.6; if (!q.v || q.v.length !== q.n.length) q.v = q.n.slice(); for (let i = 0; i < m * 2; i++) { const o = q.n[i] + (e?.ok ? e.dx[i] * re : 0), d = o - q.v[i]; q.v[i] = Math.abs(d) > 0.2 ? o : q.v[i] + d * a; } return q.v; }, now0 = performance.now();
+    for (const p of ppl) { toC(va(p, 33), p.c, 33); for (const h of handsOf(p)) toC(va(h, 21), h.c, 21); }
     for (const h of this.tr.free) toC(h.n, h.c, 21);
     // movimiento de cada mitad de la pantalla (Tira y afloja): diferencia entre fotogramas en una copia diminuta
     if (game && has && this.battle.M.needsMotion) this.motion(src, mir); else this.mot = null;
@@ -558,9 +568,9 @@ export class SkelFX {
     const want = this.tr.people.filter(p => p.auraWant && p.mi >= 0 && masks[p.mi]).sort((a, b) => b.auraWant[1] - a.auraWant[1]).slice(0, 4);
     for (const p of this.tr.people) p.auraCh = -1;
     if (!want.length) { if (this.aura) this.aura.has = false; return; }
-    const m0 = masks[want[0].mi], mw = 192, mh = Math.max(2, Math.round(192 * m0.height / m0.width));
+    const m0 = masks[want[0].mi], mw = 192, mh = m0.d ? m0.h : Math.max(2, Math.round(192 * m0.height / m0.width));
     if (!this.mdata || this.mdata.length !== mw * mh * 4) this.mdata = new Uint8Array(mw * mh * 4); else this.mdata.fill(0);
-    want.forEach((p, ch) => { const m = masks[p.mi], f = m.getAsFloat32Array(), W0 = m.width, H0 = m.height; p.auraCh = ch;
+    want.forEach((p, ch) => { if (m0.d) { p.auraCh = ch; const d = masks[p.mi].d; for (let i = 0; i < d.length; i++) this.mdata[i * 4 + ch] = d[i]; return; } const m = masks[p.mi], f = m.getAsFloat32Array(), W0 = m.width, H0 = m.height; p.auraCh = ch;
       for (let y = 0; y < mh; y++) { const sy = Math.min(H0 - 1, Math.floor((y + 0.5) * H0 / mh)) * W0; for (let x = 0; x < mw; x++) { const v = f[sy + Math.min(W0 - 1, Math.floor((x + 0.5) * W0 / mw))]; this.mdata[(y * mw + x) * 4 + ch] = v > 0 ? Math.min(255, v * 255) : 0; } } });
     this.mw = mw; this.mh = mh; this.mver++; if (!this.aura) this.aura = {}; this.aura.has = true;
   }
@@ -589,5 +599,5 @@ export class SkelFX {
   banner(x, W, H, k, txt) { x.save(); x.font = `${Math.round(14 * k)}px "Press Start 2P", monospace`; x.textAlign = 'center'; x.fillStyle = 'rgba(0,0,0,0.6)'; const w = x.measureText(txt).width + 30 * k; x.fillRect(W / 2 - w / 2, H - 60 * k, w, 34 * k); x.fillStyle = '#fff'; x.fillText(txt, W / 2, H - 37 * k); x.restore(); }
   startRound() { this.battle.start(); }
   resetGame() { this.battle.reset(); }
-  dispose() { try { this.det.pose && this.det.pose.close(); this.det.hands && this.det.hands.close(); } catch (e) {} }
+  dispose() { if (this.det.hilo) { this.det.cierra(); return; } try { this.det.pose && this.det.pose.close(); this.det.hands && this.det.hands.close(); } catch (e) {} }
 }

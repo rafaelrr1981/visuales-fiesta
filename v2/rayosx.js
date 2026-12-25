@@ -6,7 +6,7 @@
 // subidón fuerte (o el mando «Desintegrar») lo deshace en esquirlas que se lleva el viento y luego se recompone.
 // Cara y manos: MediaPipe (Google, Apache 2.0) en el propio teléfono. Cráneo: Babylon.js Assets (CC BY 4.0), ver craneo.js.
 import { compile, FULLSCREEN_VS } from './depth.js';
-import { Detector, Euro } from './skel.js';
+import { aparte, deReserva, Euro } from './skel.js';
 import { Craneo, M4 } from './craneo.js';
 import { Pulso } from './luces.js';
 import { CANON_V } from './facemodel.js';
@@ -72,7 +72,7 @@ class Trazos {
 }
 
 export class RayosX {
-  constructor(gl, R) { this.gl = gl; this.R = R; this.cr = new Craneo(gl); this.cr.load(); this.det = new Detector(); this.det.onlyFace = true; this.det.faceHands = true;
+  constructor(gl, R) { this.gl = gl; this.R = R; this.cr = new Craneo(gl); this.cr.load(); this.det = aparte({ sinCuerpo: true, cara: 1 });
     this.pC = compile(gl, FULLSCREEN_VS, FS_COMP); this.pL = compile(gl, VS_L, FS_L); this.pT = compile(gl, VS_T, FS_T);
     this.tr = new Trazos(); this.eu = new Euro(10, 1.1, 0.45); this.face = null; this.lost = 9; this.vis = 0; this.jaw = 0; this.hands = []; this.lastF = 0; this.lastH = 0; this.srcT = -1; this.flip = 0;
     this.box = null; this.rel = null; this.open = 0; this.pinch = null; this.frag = []; this.disS = 0; this.disT = -99; this.slow = 0; this.fast = 0; this.coolT = -99; this.hist = [[], [], [], []]; this.tAcc = 0; this.pu = new Pulso();
@@ -93,16 +93,16 @@ export class RayosX {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); return (this.sb = { t, fb, w: W, h: H }); }
 
   // ---------- seguimiento ----------
-  detect(P, src, vw, vh, dt) { const D = this.det, now = performance.now();
+  oye(r, dt) { const L = r && r.faceLandmarks && r.faceLandmarks[0]; if (L) { this.face = L; this.lost = 0; const bs = r.faceBlendshapes && r.faceBlendshapes[0]; let jo = 0; if (bs) for (const c of bs.categories) if (c.categoryName === 'jawOpen') jo = c.score; this.jawRaw = jo; this.fresh = true; } else this.lost += Math.max(dt, 0.03); }
+  detect(P, src, vw, vh, dt) { const D = this.det = deReserva(this.det), now = performance.now(); if (D.hilo) { const q = D.toma(); if (q.manos) { this.hands = q.manos.landmarks || []; this.handsT = now; } if (q.cara) this.oye(q.cara, q.dt); }
     if (D.state === 'off') D.init(1, false, D.force || null); else if (D.state === 'error' && (D.tries || 0) < 4 && now - D.errAt > 4000) D.init(1, false);
     if (D.state !== 'ready' || !D.puede()) return;
     const vid = typeof src.currentTime === 'number', vt = vid ? src.currentTime : now; if (vid && vt === this.srcT && now - this.lastF < 300) return;
     const wantH = Math.round(P.rxBox ?? 0) === 0;
     // cara en casi todos los fotogramas; manos uno de cada tres (con la lente de pinza)
     this.flip = (this.flip + 1) % 2;
-    if (wantH && D.hands && this.flip === 1 && now - this.lastH > 45) { const r = D.detectHands(src); this.lastH = now; this.srcT = vt; this.hands = (r && r.landmarks || []).map(l => l); this.handsT = now; return; }
-    if (D.face && now - this.lastF > (vid ? 30 : 200)) { const r = D.detectFace(src); this.lastF = now; this.srcT = vt;
-      const L = r && r.faceLandmarks && r.faceLandmarks[0]; if (L) { this.face = L; this.lost = 0; const bs = r.faceBlendshapes && r.faceBlendshapes[0]; let jo = 0; if (bs) for (const c of bs.categories) if (c.categoryName === 'jawOpen') jo = c.score; this.jawRaw = jo; this.fresh = true; } else this.lost += Math.max(dt, 0.03); } }
+    if (wantH && D.hands && this.flip === 1 && now - this.lastH > 45) { const r = D.detectHands(src); this.lastH = now; this.srcT = vt; if (!D.hilo) { this.hands = (r && r.landmarks || []).map(l => l); this.handsT = now; } return; }
+    if (D.face && now - this.lastF > (vid ? 30 : 200)) { const r = D.detectFace(src); this.lastF = now; this.srcT = vt; if (!D.hilo) this.oye(r, dt); } }
 
   pose(W, H, vw, vh, mir, dt, sm, ks = 1) { const L = this.face; if (!L) return null; const s0 = Math.max(W / vw, H / vh), ox = (W - vw * s0) / 2, oy = (H - vh * s0) / 2;
     const D = i => { const p = L[i]; return [ox + p.x * vw * s0, H - (oy + p.y * vh * s0), -p.z * vw * s0]; };

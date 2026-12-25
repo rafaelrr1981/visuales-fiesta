@@ -1,10 +1,12 @@
 // MOTION DETECT · la pestaña: encenderlo para cualquier preset, ver lo que ve la cámara, elegir motor, repartir señales y gestos.
 // app.js le pasa lo que necesita (A) y llama a paso() una vez por fotograma y a aplica(P) con los parámetros de cada preset.
 import { Motion, MOTORES, SENALES, GESTOS, ACCIONES, GESTOS_DEF, aplicaRutas, Acciones, pintaVista } from './motion.js';
+import { MT_ANTES } from './presets.js';
 
 export function montaMotion(A) {
   const { $, store } = A, M = new Motion(), acc = new Acciones();
   const cfg = Object.assign({ on: false, motor: 'mp', suave: 0.45, maxP: 2, gest: { ...GESTOS_DEF } }, store.get('md', {})), rutas = store.get('mdRutas', {}); let golpe = 0, negro = 0, tono = 0, tonoA = 0, src = null;
+  for (const k in rutas) { const n = /^Materia · (.+)$/.exec(k), h = n && MT_ANTES[n[1]]; if (h) { rutas['Materia · ' + h] ||= rutas[k]; delete rutas[k]; } }
   const guarda = () => store.set('md', cfg), guardaR = () => store.set('mdRutas', rutas);
   // reparto automático: los mismos mandos que mueven los dedos en la pantalla, ahora con las manos
   function auto() { const sp = A.curSpec(), k = g => sp[g] && sp[g].k, L = [['my', k('v1') || k('v2'), 0.85], ['mx', sp.h1 && sp.h1.k || sp.h2 && sp.h2.k, 0.8], ['mab', k('v2'), 0.8], ['sep', k('h2'), 0.8], ['mgi', 'hue', 0.5]], u = new Set(), out = []; for (const [s, q, a] of L) { if (!q || u.has(q) || !A.info(q)) continue; u.add(q); out.push({ s, k: q, a }); } return out; }

@@ -1409,8 +1409,10 @@ export const PP_PARAMS = [
 ];
 // MATERIA (materia.js → carpeta materia/): escenas enteras en 3D hechas de granos
 const MTG = { e: 'Escena', a: 'Audio: qué mueve cada banda', g: 'Granos', c: 'Cámara' };
+// nombres de antes del 25-dic-2026 (llevaban la escena puesta) → los de ahora
+export const MT_ANTES = { 'Iglesia en polvo': 'Polvo', 'Bosque de trazos': 'Trazos', 'Ánfora en brasas': 'Brasas', 'Onda en el bosque': 'Onda', 'Espectro de piedra': 'Espectro', 'Ánfora de arena': 'Arena', 'Bosque de líquen': 'Líquen', 'Tú, en granos': 'Retrato en polvo', 'Tú, en trazos': 'Retrato en brasas', 'Mi escena': 'Fiel' };
 export const MT_PARAMS = [
-  { g: MTG.e, k: 'mtEsc', l: 'Escena', min: 0, max: 4, d: 0, step: 1, opts: ['Iglesia', 'Bosque', 'Ánfora', 'En vivo', 'Mi escena'] },
+  { g: MTG.e, k: 'mtEsc', l: 'Escena', min: 0, max: 5, d: 5, step: 1, opts: ['Iglesia', 'Bosque', 'Ánfora', 'Lo de IN', 'Mi escena', 'La que tengas puesta'] },   // se elige arriba del panel (app.js), no como un mando
   { g: MTG.e, k: 'mtMat', l: 'Materia', min: 0, max: 6, d: 1, step: 1, opts: ['Fiel', 'Polvo', 'Trazos', 'Cotas', 'Onda', 'Espectro', 'Arena'] },
   { g: MTG.e, k: 'mtCol', l: 'Color', min: 0, max: 5, d: 0, step: 1, opts: ['Natural', 'Brasa', 'Luna', 'Líquen', 'Coral', 'Plata'] },
   { g: MTG.a, k: 'mtGrave', l: 'Graves · ondas que sueltan los granos', min: 0, max: 2, d: 1 },
@@ -2410,7 +2412,8 @@ export const FACTORY = [
     ['En vivo · Magenta', { ppSrc: 1 }], ['En vivo · Rojo', { ppSrc: 1, ppCol: 1 }], ['En vivo · Hielo', { ppSrc: 1, ppCol: 2, ppVuelta: 4.4 }], ['En vivo · Neón', { ppSrc: 1, ppNeon: 1.8, ppHumo: 0.5, ppSom: 0.15, ppHalo: 0.6 }], ['En vivo · Humo lento', { ppSrc: 1, ppCol: 4, ppNeon: 0.15, ppVuelta: 6.5, ppHalo: 1.6, ppRas: 0.3 }], ['En vivo · Marea', { ppSrc: 1, ppCol: 2, ppOnda: 2.3, ppVuelta: 5.5 }]
   ].map(([n, o]) => ({ name: 'Pálpito · ' + n, ...BASE, view: 'palp', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...(o.ppSrc ? { ppRel: 1.7, ppOnda: 1.3 } : {}), ...o })),
   // MATERIA: escenas en 3D hechas de granos
-  ...[['Iglesia en polvo', {}], ['Bosque de trazos', { mtEsc: 1, mtMat: 2 }], ['Ánfora en brasas', { mtEsc: 2, mtMat: 2, mtCol: 1, mtSue: 0.6 }], ['Cotas de luna', { mtMat: 3, mtCol: 2 }], ['Onda en el bosque', { mtEsc: 1, mtMat: 4 }], ['Espectro de piedra', { mtMat: 5, mtCol: 4 }], ['Ánfora de arena', { mtEsc: 2, mtMat: 6 }], ['Bosque de líquen', { mtEsc: 1, mtMat: 2, mtCol: 3, mtSue: 0.6 }], ['Plano de plata', { mtEsc: 2, mtMat: 3, mtCol: 5 }], ['Va cambiando', { mtEsc: 1, mtCambia: 8 }], ['Tú, en granos', { mtEsc: 3, mtMat: 1, mtFon: 0.5 }], ['Tú, en trazos', { mtEsc: 3, mtMat: 2, mtCol: 1, mtFon: 0.5 }], ['Mi escena', { mtEsc: 4, mtMat: 1 }]
+  // aspectos: ninguno fija la escena (mtEsc 5 = la que tengas puesta)
+  ...[['Polvo', {}], ['Trazos', { mtMat: 2 }], ['Brasas', { mtMat: 2, mtCol: 1, mtSue: 0.6 }], ['Cotas de luna', { mtMat: 3, mtCol: 2 }], ['Onda', { mtMat: 4 }], ['Espectro', { mtMat: 5, mtCol: 4 }], ['Arena', { mtMat: 6 }], ['Líquen', { mtMat: 2, mtCol: 3, mtSue: 0.6 }], ['Plano de plata', { mtMat: 3, mtCol: 5 }], ['Va cambiando', { mtCambia: 8 }], ['Retrato en polvo', { mtFon: 0.5 }], ['Retrato en brasas', { mtMat: 2, mtCol: 1, mtFon: 0.5 }], ['Fiel', { mtMat: 0 }]
   ].map(([n, o]) => ({ name: 'Materia · ' + n, ...BASE, view: 'mate', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // PIXEL 2: los tres vídeos de píxel (Arena, Ficha y Taller) y la cebra de bandas
   ...[['Laberinto', { p2Pal: 2, p2Hueco: 0.25 }], ['Lluvia de fósforo', { p2Pal: 3, p2Hueco: 0.3, p2N: 18, p2Goteo: 1.8, p2Suelo: 0, p2Tintas: 4, p2Seed: 21 }], ['Dunas de neón', { p2Pal: 8, p2Hueco: 0.1, p2N: 8, p2Goteo: 1.5, p2Caida: 0.4, p2Seed: 33 }], ['Tinta', { p2Pal: 6, p2Hueco: 0.2, p2N: 14, p2Res: 420, p2Tintas: 3, p2Halo: 0.1, p2Seed: 12 }],

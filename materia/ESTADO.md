@@ -4,7 +4,7 @@ Lo primero que se lee en un chat nuevo sobre Materia, después de `CLAUDE.md` (c
 Aquí va lo que el código no cuenta: qué se quiere, qué está probado de verdad, qué falta y en qué ya se tropezó.
 **Al terminar cada entrega se pone al día este archivo**, en la misma subida. Repositorio público: nada personal aquí.
 
-Última revisión: 24 de diciembre de 2026 · caché publicada `leafar-materia-v22` · web: https://rafaelrr1981.github.io/visuales-fiesta/materia/
+Última revisión: 25 de diciembre de 2026 · caché publicada `leafar-materia-v23` · web: https://rafaelrr1981.github.io/visuales-fiesta/materia/
 
 ## Qué es y qué quiere el usuario
 
@@ -40,6 +40,7 @@ Grabar un sitio con el móvil y convertirlo en granos que se mueven con la músi
 | 17 Motores | Elegir la red de los Paseos (☰ → «Motor de los Paseos»): Depth Anything 2 o 3 (pequeño, mediano, grande), en el navegador. Si el elegido falla, sigue el de siempre | `motores.js`, `motores-worker.js` |
 | 18-19 Cielo con motor nuevo | Depth Anything 3 pequeño pone el cielo casi a la distancia del árbol (medido en su ordenador: 1,16 frente a 1,46, con la hierba lejana en 0,65), así que por distancia no se separa. La red de siempre mira diez vistas y enseña su color | `paseo-worker.js`, `funde.js` (`redCielo`) |
 | 22 Rehacer | Un Paseo de una versión anterior a la 14 avisa al abrirse y se rehace en su sitio con un toque; el vídeo de todos los Paseos se guarda (antes solo el de los grabados aquí); al acabar se abre en Fiel, porque Onda es casi negra | `app.js` (`viejo`, `rehaz`), `rehacer.py` |
+| 23 Dentro de Visuales | En Visuales 2 se mete foto, vídeo, cámara o archivo 3D sin salir; los presets son aspectos y se queda la escena puesta; lo de IN entra directo; los archivos 3D ya se abren allí y los paseos llevan los mismos granos. `apaga`, `cerca`, `quiere`, `nombra` y `recorte` pasan a `datos.js`, comunes a las dos | `puente.js`, `viva.js` (`directo`, `ponTex`), `../v2/materia-ui.js` |
 
 ## Qué está probado y qué no
 
@@ -55,6 +56,7 @@ La prueba no lo veía porque los bordes del vídeo inventado eran nítidos; ahor
 **Ese árbol, visto (v12, «Paseo 6»): «una malla casi transparente, sin solidez ni coherencia».** Informe: 85 claves de 85, 27 vueltas, 55 % medido, 623 mil granos. Reproducido con un árbol inventado (`esc_arbol.c`: 95 mil hojas, viento, cielo entre las ramas): salen 85 de 85 claves y 666 mil granos. Causas medidas:
 (1) `acuerdo` tiraba casi toda la copa aunque la medida en bruto acertaba en 6 o 7 de cada 10 píxeles, y el hueco lo ponía la red, que falla en casi la mitad (sobre todo hacia delante); (2) la medida engorda 3 o 4 píxeles los bordes y se llevaba hierba y cielo pegados al tronco y a las hojas; (3) al promediar vistas en celdas de 3 cm se perdían las hojas, y el móvil enseñaba además solo una parte al azar de los granos, más gordos.
 Con el mismo vídeo, v13 → v14: granos que flotan delante, 18 → 10 %; en su sitio, 73 → 77 %; diferencia de color, 26 → 19. El detalle de cada hoja no se puede calcar: entre dos fotogramas seguidos ya cambia casi entero. Ojo: «completados» del informe viejo no se podía comparar con «granos» (uno se contaba antes de juntar y otro después); ahora dice «huecos rellenados N %». **Falta que lo mire.**
+**La red rápida no se cargaba dentro de Visuales en la web publicada** (se pedía `../v2/model.json` desde la raíz: 404). Hasta v22, allí una foto o la cámara no enseñaban nada hasta bajar la red buena entera. Corregido en v23 con la ruta del módulo.
 **Antes de v11, ningún Paseo suyo había salido.** Aquí solo hay un navegador sin gráfica y escenas inventadas. Del S23 Ultra ya hay medidas (abajo); del portátil, no.
 
 ### El ordenador del usuario (24-dic-2026, por la extensión de Chrome)

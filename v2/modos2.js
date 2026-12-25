@@ -244,8 +244,8 @@ const caras = {
   next(b, P) { const ms = b.ms; let i; do i = (Math.random() * FACES.length) | 0; while (i === ms.last); ms.last = i; ms.face = FACES[i]; ms.T = 0; ms.n++; ms.dur = Math.max(2.5, P.skPoseT ?? 4); },
   update(b, live, As, dt, groove, P, k) {
     const ms = b.ms, N = Math.max(3, Math.round(P.skPoses ?? 8)); if (ms.T == null) this.start(b); if (!ms.face) this.next(b, P); ms.T += dt;
-    for (const p of live) { const g = p.g; if (!g || !p.bs) continue; const s = ms.face.f(p.bs); g.sim = (g.sim ?? s) + (s - (g.sim ?? s)) * Math.min(1, dt * 8); if (g.sim > 0.72 && g.fastT == null) g.fastT = ms.T;
-      const S = st(g); let ex = 0; for (const v of Object.values(p.bs)) ex += v; S.expr = (S.expr || 0) + ex * dt * 0.1; }
+    for (const p of live) { const g = p.g; if (!g || !p.ges) continue; const s = ms.face.f(p.ges); g.sim = (g.sim ?? s) + (s - (g.sim ?? s)) * Math.min(1, dt * 8); if (g.sim > 0.72 && g.fastT == null) g.fastT = ms.T;
+      const S = st(g); let ex = 0; for (const v of Object.values(p.ges)) ex += v; S.expr = (S.expr || 0) + ex * dt * 0.1; }
     if (ms.T < ms.dur) return false;
     b.flash = 1; for (const p of live) { const g = p.g, A = As.get(p); if (!g) continue; const s = g.sim || 0, R = rateOf(s), fast = g.fastT != null ? Math.max(0, 1 - g.fastT / ms.dur) : 0;
       g.pstreak = R[2] >= 200 ? (g.pstreak || 0) + 1 : 0; const mul = 1 + Math.min(3, Math.floor(g.pstreak / 2)); if (R[2] === 300) g.perfect = (g.perfect || 0) + 1;
@@ -254,7 +254,7 @@ const caras = {
   },
   meter(b, p) { const s = Math.min(1, p.g.sim || 0); return { f: s, col: s > 0.86 ? '#ffe600' : s > 0.72 ? '#39ff14' : s > 0.55 ? '#00f0ff' : '#ff2d55', label: Math.round(s * 100) + '%' }; },
   mul(b, p) { return 1 + Math.min(3, Math.floor((p.g.pstreak || 0) / 2)); },
-  drawWorld(b, x, live, As, W, H, k, t) { for (const p of live) if (p.bs) { const A = As.get(p), r = Math.max(28 * k, A.head.r * 0.75), side = A.head.x < W * 0.75 ? 1 : -1; const ex = A.head.x + side * A.head.r * 2.1; drawEmoji(x, ex, A.head.y, r, p.bs, k); x.save(); x.strokeStyle = p.col; x.lineWidth = 4 * k; x.shadowColor = p.col; x.shadowBlur = 12 * k; x.beginPath(); x.arc(ex, A.head.y, r * 1.12, 0, TAU); x.stroke(); x.restore(); } },
+  drawWorld(b, x, live, As, W, H, k, t) { for (const p of live) if (p.ges) { const A = As.get(p), r = Math.max(28 * k, A.head.r * 0.75), side = A.head.x < W * 0.75 ? 1 : -1; const ex = A.head.x + side * A.head.r * 2.1; drawEmoji(x, ex, A.head.y, r, p.ges, k); x.save(); x.strokeStyle = p.col; x.lineWidth = 4 * k; x.shadowColor = p.col; x.shadowBlur = 12 * k; x.beginPath(); x.arc(ex, A.head.y, r * 1.12, 0, TAU); x.stroke(); x.restore(); } },
   hud(b, x, live, W, H, k, t, P) {
     const ms = b.ms; if (!ms.face) return; const N = Math.max(3, Math.round(P.skPoses ?? 8)), pop = ease.outBack(Math.min(1, ms.T / 0.3)), r = Math.min(H * 0.13, 95 * k);
     x.save(); x.translate(W / 2, 22 * k + r * 1.2); x.scale(pop, pop); const cw = r * 2.6, ch = r * 2.5; const g = x.createLinearGradient(0, -ch / 2, 0, ch / 2); g.addColorStop(0, 'rgba(60,0,80,0.92)'); g.addColorStop(1, 'rgba(10,0,30,0.92)'); x.fillStyle = g; x.beginPath(); x.roundRect(-cw / 2, -ch / 2, cw, ch, 18 * k); x.fill(); x.strokeStyle = '#ff3df0'; x.lineWidth = 3 * k; x.stroke();
