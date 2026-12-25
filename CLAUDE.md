@@ -74,7 +74,7 @@ El usuario pidió integrar diez métodos (23-dic-2026). Se aplican solos: no hac
 - **Navegación de Visuales 2 (22-dic-2026):** arriba a la izquierda, `#pidx` abre siempre el índice (`renderDrop`): **una sola miniatura por familia** (`famUI`; la del último subtipo usado o la de `FAM_CARA`), más
   Favoritos y Recientes. El nombre del preset (`#pbtn`) abre los subtipos de su familia (`renderSub`, apartados en `SUBSEC`). Las dos ventanas ocupan toda la pantalla, sin título, solo con la ×; los subtipos, de seis en
   seis. Mantener = capa nueva encima. El mando a distancia tiene el mismo índice. `all()` es una lista compartida: no la modifiques, usa `clone()`. Familia nueva = su preset en `FAM_CARA`.
-  El icono de capas abre `#lpanel` por la derecha (`renderLPanel`), que sustituye a la hoja. La hoja (`#sheet`) tiene tres pestañas: Fuente
+  El icono de capas abre `#lpanel` por la derecha (`renderLPanel`), que sustituye a la hoja. La hoja (`#sheet`) tiene, además de Motion Detect y DMX, tres pestañas: Fuente
   (`src`), Preset (`pre`, el panel de la familia y, al final, el audio por bandas y la cámara, `p-music`) y Ajustes (`aj`); su ☰ lleva Proyectos, Audio, Salida (proyector) y App.
   La pestaña Fuente ofrece todas las entradas (`srcOpts`); la ventana de las cámaras de amigos (`#rcwin`) solo sale al elegir esa entrada. **Sin textos de ayuda en los paneles (lo pidió el usuario):** escribe las
   explicaciones como `<p class="note">` sin id, junto a lo que explican; se esconden solas (clase `ay`) y el botón «?» de la hoja las junta (`ayuda()`). Los rótulos cortos y los avisos de estado (con id) sí se ven.
@@ -106,6 +106,9 @@ El usuario pidió integrar diez métodos (23-dic-2026). Se aplican solos: no hac
   mantener 3 s abre el menú de la capa; dos toques esconden o traen los botones. Tienen que responder al momento: `Gestures` mide con la hora del toque (`timeStamp`), no con el reloj, y al poner el primer dedo olvida los que se
   quedaron sin soltar. Con 2 y 3 dedos sigue el reparto de `gestureSpec`: 2 dedos ↕ y ↔ = los dos mandos que más cambian el aspecto (`v2/impacto.js`, medido con `tools/gestos/impacto.py` y `genera.py`), 3 dedos ↕ = negro,
   girar 2 dedos = tono. Esos mismos y la cantidad (`COUNT`) y la velocidad (`SPEED`) son los primeros de la lista (`snapTop`). Familia nueva = sus entradas en `COUNT`, `SPEED`, `ASPECTO` y, si es 3D, `CAMARA`.
+- **DMX** (pestaña `dmx` de la hoja; lee `v2/notas/dmx.md`): los focos del usuario desde la app. `v2/dmx.js` (motor, sin pantalla), `dmx-lee.js` (recuadros sobre la imagen, leídos en la gráfica **en luz lineal**), `dmx-salida.js` (placa RF-Nano
+  por Web Serial o WebUSB, tira por WLED, grabador), `dmx-placa.js` (generado por `v2/tools/dmx/hazlo.sh` desde `placa.c`), `dmx-ui.js` (`montaDMX`). `dmx.paso()` va al final de `frame()`, con la imagen acabada en el lienzo. El parpadeo rápido
+  lo hace la placa. **Sin límite de destellos: lo pidió el usuario, no lo pongas.** Se guarda en `vf2.dmx` y, en los proyectos, en `st.dmx`. El mando a distancia tiene Máster y Apagón.
 - **Motion Detect** (pestaña `md` de la hoja y familia propia): `v2/motion.js` (clase `Motion`: cuerpo, manos, silueta, señales 0-1 `SENALES`, gestos `GESTOS`),
   `v2/motion-ui.js` (rutas señal → mando por preset, `mdRutas`; acciones de cada gesto), `v2/motion-worker.js` (motores en segundo plano) y `v2/motionfx.js` (presets
   Aura y Esfera, mandos `au*` y `es*`). Tres motores, todos de uso comercial libre: MediaPipe (de serie), RTMO (OpenMMLab, ONNX Runtime Web; sus pesos los baja el

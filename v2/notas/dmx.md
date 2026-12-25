@@ -23,3 +23,33 @@ sin pasar por la mesa y, además, que la mesa pueda mover los visuales.
 - **Antes de emitir, escuchar:** con la mesa encendida, la placa recorre 126 canales × 7 grupos y confirma el protocolo con la mesa de verdad.
 - **Orden confirmado por el usuario (20:21):** rojo, verde, verde pistacho (= rojo + verde), azul, morado, turquesa, blanco y otra vez rojo. Es el orden publicado, 7 de 7: el color es el número de grupo en binario (rojo 1, verde 2,
   azul 4), el mismo ID 1-7 que va en la dirección de radio. Queda por ver el verde intermitente con la mesa encendida y escuchar la radio con la placa.
+
+## Pestaña DMX de Visuales 2 (25-dic-2026)
+
+El usuario ha comprado la **RF-Nano**. Después comprará tiras LED (se le recomendó ESP32 con WLED y tira WS2815 o WS2812B, no «DMX512/UCS512»). Lo que pidió y manda sobre todo lo demás:
+
+- **Sin límite de destellos** (entorno seguro, lo pidió expresamente: no vuelvas a poner el de 3 por segundo ni avisos). El parpadeo de 100-300 Hz con los medios es una base de sus espectáculos.
+- Hasta 4 focos con «Añadir foco»; cada uno con **recuadro** (como MadMapper: se mueve, estira, gira y deforma sobre la imagen) o con **controles**. Un recuadro alargado = una tira LED, LED a LED.
+- Dope!: tenue en calma, ola que acelera en la subida, casi negro en huecos y pausas, todo en el estallido. Es «la segunda parte más importante» de su proyecto.
+
+**Archivos.** `dmx.js` (motor sin pantalla: focos, perfiles, modos, Dope!, parpadeo), `dmx-lee.js` (lee los recuadros en la gráfica), `dmx-salida.js` (Web Serial, WebUSB para CH340, WLED por Adalight, grabador STK500),
+`dmx-placa.js` (el programa compilado; lo crea `tools/dmx/hazlo.sh`, no se edita), `dmx-ui.js` (pestaña y editor), `tools/dmx/placa.c` (el programa de la placa, C sin librerías).
+
+**Decisiones medidas**
+- *Lectura en luz lineal.* La imagen se pasa a luz de verdad (RGBA16F) antes de encogerla. Promediando los valores tal cual, una línea fina y brillante sobre negro perdía hasta la mitad de la luz (Trazos 0,17 → 0,11;
+  Filamentos 0,10 → 0,05). Ahora queda alrededor del 5 % de lo que se ve, salvo canales sueltos (hasta un 10 %).
+- *El tamaño de imagen que lee cada LED no pasa de medio LED*, o un recuadro grueso mezcla unos con otros.
+- *El parpadeo lo hace la placa*, no la app: a 60 fotogramas no se puede pasar de 30 Hz. La app manda frecuencia, ciclo y canales (orden P). En el simulador salen 20, 100, 150 y 300 Hz exactos por la radio.
+- *Radio*: 540 paquetes por segundo (como la mesa) o 660 en «Rápido». La placa apaga los focos a los 2,5 s sin datos y calla a los 3 s, para que la mesa pueda recuperar el mando.
+- *Coste*: 4 tiras de 300 LED, en torno a 1,3 ms de procesador por fotograma (medido sin gráfica de verdad).
+- El Android de la app (WebView) no tiene Web Serial ni WebUSB: por ahora la placa se conecta desde Chrome, en el portátil o en el móvil.
+
+**Probado solo con simuladores** (la placa no había llegado): el programa en un ATmega328P simulado (simavr) con radio y mesa de mentira, el grabador contra los dos arranques reales (Optiboot y el antiguo), la cadena
+app → placa → radio → cápsula, y la conexión dentro del navegador con un puerto serie falso.
+
+**Sin probar todavía, por orden:** 1) que su RF-Nano lleve el chip con «+» (la pestaña lo dice al conectar); 2) «Escuchar la mesa», que confirma el protocolo con la suya; 3) que las cápsulas obedezcan; 4) hasta qué frecuencia siguen
+las cápsulas y los focos (muchos suavizan o van a 25-40 Hz: si no llegan, la salida es el estrobo propio del foco, `par.con = 'foco'`, o cable); 5) los canales de cada foco (falta foto de la etiqueta); 6) WebUSB en su móvil; 7) WLED.
+Para las tiras a 100-300 Hz hará falta un programa propio en el ESP32: WLED por USB no llega.
+
+**Pruebas** (desde `v2/tools/dmx/`): `SIMAVR=<carpeta> sh prueba.sh` (placa; simavr hay que compilarlo de GitHub, el de Ubuntu falla), `node motor.mjs`, `node cadena.mjs /tmp/banco /tmp/placa.elf` (los crea `prueba.sh`), `graba.mjs` (sus argumentos, en la cabecera). En la app, con `python3 -m http.server 8780
+--bind 127.0.0.1` en la raíz: `app/precision.py`, `app/luz.py` (lienzo contra recuadro), `app/conexion.py` y `app/mando.py` (este, con `npx peerjs --port 9000 --host 127.0.0.1`).

@@ -601,6 +601,20 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
 .lrb>button,.lrb>.btns:last-child{margin-bottom:4px}
 .sheet select{font:20px var(--tx)}
 </style>
+<style id="dmxcss">
+.sheet .head .secs button[data-sec]{padding:0 1px;letter-spacing:0;font-size:8px}
+/* DMX: escenario, focos, recuadros sobre los visuales y conexión */
+#dmxsim{display:block;width:100%;height:auto;margin:4px 0 8px;box-shadow:var(--pxb)}
+#dmxfocos{display:grid;gap:6px}.sheet .body>.pane button.dmxf{display:flex;align-items:center;gap:10px;width:100%;height:auto;min-height:44px;padding:6px 10px;text-align:left}.dmxf span{flex:none}.dmxf canvas{flex:1;min-width:0;height:24px;background:#000}
+.sheet .body>.pane button.dmxf.on{background:#000;color:var(--acc);outline:2px solid var(--acc);outline-offset:-2px}
+#p-dmx h4{margin:12px 0 2px;font:20px/1 var(--tx);color:var(--ink)}#p-dmx .quita{color:#ff5c8a}#p-dmx .note.mal{color:#ffb627}#dmxneg.on{background:#ff2e6a;color:#000}
+.dmxc{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:8px 0}.dmxc label{display:grid;gap:2px;font:17px/1 var(--tx);color:var(--dim)}.dmxc select{width:100%;min-width:0;min-height:36px}
+.dmxg{display:flex;gap:6px;margin:6px 0}.sheet .body>.pane .dmxg button{flex:1;min-width:0;height:36px;padding:0;background:var(--g)}.sheet .body>.pane .dmxg button.on{outline:2px solid #fff;outline-offset:3px;background:var(--g)}
+#dmxmon{display:block;width:100%;height:70px}
+#dmxedit{position:fixed;inset:0;z-index:7;touch-action:none}#dmxedit[hidden],#dmxfu[hidden]{display:none}#dmxsvg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:move}#dmxfu{position:absolute;background:#000}
+#dmxprev{display:block;width:100%;height:24px;margin:0 0 8px;background:#000}#dmxedit .mkrow button{flex:1}#dmxlib.on{background:#ff2e6a;color:#000}
+.dmxn{font:700 15px var(--px);fill:#fff;stroke:#000;stroke-width:4;paint-order:stroke;text-anchor:middle}.dmxn.on{fill:#00f0ff}
+</style>
 <style id="bandas">
 /* AUDIO DE CADA PRESET: franjas, tarjetas por franja y cámara con los graves (siempre al final del panel) */
 .bandas{margin-top:14px;padding-top:4px;box-shadow:0 -2px 0 var(--line)}
@@ -682,7 +696,7 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
 
 <div class="sheet ui closed" id="sheet">
   <div class="head">
-    <div class="secs" role="tablist" aria-label="Secciones"><button id="smenu" class="ib" type="button" aria-label="Menú: proyectos, audio, salida y app" aria-haspopup="menu" aria-expanded="false">☰</button><button data-sec="src" type="button">Fuente</button><button data-sec="pre" type="button">Preset</button><button data-sec="aj" type="button">Ajustes</button><button data-sec="md" type="button">Motion Detect</button></div>
+    <div class="secs" role="tablist" aria-label="Secciones"><button id="smenu" class="ib" type="button" aria-label="Menú: proyectos, audio, salida y app" aria-haspopup="menu" aria-expanded="false">☰</button><button data-sec="src" type="button">Fuente</button><button data-sec="pre" type="button">Preset</button><button data-sec="aj" type="button">Ajustes</button><button data-sec="md" type="button">Motion Detect</button><button data-sec="dmx" type="button">DMX</button></div>
     <div class="smenu" id="smenulist" role="menu" hidden><button data-sec="proy" role="menuitem" type="button">Proyectos</button><button data-sec="mando" role="menuitem" type="button">Mando a distancia</button><button data-sec="audio" role="menuitem" type="button">Audio</button><button data-sec="salida" role="menuitem" type="button">Salida (proyector)</button><button data-sec="app" role="menuitem" type="button">App: gestos, profundidad, rendimiento</button></div>
     <span class="hgap"></span>
     <button class="favbtn" id="fav2" aria-label="Añadir a favoritos" aria-pressed="false"></button><button class="savebtn" id="save2" aria-label="Guardar proyecto"></button>
@@ -1119,6 +1133,7 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
       <div class="btns"><button id="mdre" type="button">Reiniciar detector</button></div>
       <p class="note">Todo se calcula en tu teléfono u ordenador: la imagen de la cámara no sale de él. Manos y cuerpo: MediaPipe (Google, Apache 2.0). RTMO: OpenMMLab (Apache 2.0) con ONNX Runtime (MIT). MoveNet: Google (Apache 2.0) con TensorFlow.js.</p>
     </section>
+    <section class="pane" id="p-dmx"></section>
     <section class="pane" id="p-rx">
       <p class="note" id="rxstatus"></p>
       <div id="rxknobs"></div>
@@ -1258,6 +1273,16 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
     <button id="s-mat">Materia: escenas en 3D</button>
     <button id="s-file" hidden>Usar un vídeo del teléfono</button>
     <div id="err"></div>
+  </div>
+</div>
+<input type="file" id="dmxvid" accept="video/*" hidden>
+<div id="dmxedit" hidden>
+  <canvas id="dmxfu" hidden aria-hidden="true"></canvas>
+  <svg id="dmxsvg" aria-label="Recuadros de los focos: arrastra para mover, estirar o girar"></svg>
+  <div class="mkbar">
+    <p id="dmxinfo"></p>
+    <canvas id="dmxprev" width="300" height="26" aria-hidden="true"></canvas>
+    <div class="mkrow"><button id="dmxsal" type="button">Un color</button><button id="dmxlib" type="button" aria-pressed="false">Deformar</button><button id="dmxok" type="button" class="primary">Listo</button></div>
   </div>
 </div>
 <div id="mkedit" hidden>

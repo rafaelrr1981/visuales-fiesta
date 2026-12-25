@@ -11,6 +11,7 @@ import { V3, V3_STYLES, V3_DIRS, V3_SRCS, V3_PALS, V3_PAL_NAMES, v3SetPhoto, v3S
 import { V3_PARAMS, V3_LOOKS, FL_PARAMS, TT_PARAMS, MN_PARAMS, Q3_PARAMS, RX_PARAMS, MD_PARAMS, FO_PARAMS, AP_PARAMS, MC_PARAMS, TZ_PARAMS, AN_PARAMS, IA_PARAMS, EU_PARAMS, MT_PARAMS, PP_PARAMS, P2_PARAMS, NV_PARAMS, CU_PARAMS, BANDA_F } from './presets.js';
 import { montaMC } from './multicam-ui.js';
 import { montaMotion } from './motion-ui.js';
+import { montaDMX } from './dmx-ui.js';
 import { Q3_SYS, Q3_PALS, Q3_SYSPAL } from './part3.js';
 import { MN_STYLES } from './manos.js';
 import { ride } from './coche.js';
@@ -1605,15 +1606,16 @@ const MODS = { mando: ['p-mando'], proy: ['p-projects'], audio: ['p-audio'], sal
 const famPane = () => 'p-' + (FXTAB[famOf(cur)] || 'cloud');
 let curSec = null, lastFamPane = null; const secScroll = {};
 function paneIds(sec) { if (sec === 'fx') return [...paneIds('pre'), ...paneIds('aj')];   // todo lo del efecto (Preset y Ajustes)
-  return sec === 'pre' ? [famPane(), 'p-music'] : sec === 'aj' ? ['p-mosh', ...(cur.view === 'rings' ? ['p-rings'] : []), 'p-params', ...(pfxHere() ? ['p-pfx'] : [])] : sec === 'src' ? ['p-src2', 'p-source'] : sec === 'md' ? ['p-md'] : MODS[sec] || []; }
+  return sec === 'pre' ? [famPane(), 'p-music'] : sec === 'aj' ? ['p-mosh', ...(cur.view === 'rings' ? ['p-rings'] : []), 'p-params', ...(pfxHere() ? ['p-pfx'] : [])] : sec === 'src' ? ['p-src2', 'p-source'] : sec === 'md' ? ['p-md'] : sec === 'dmx' ? ['p-dmx'] : MODS[sec] || []; }
 function showSec(sec, boot) {
   if (curSec) secScroll[curSec] = sheetBody.scrollTop;
-  if (!['src', 'pre', 'aj', 'md', ...Object.keys(MODS)].includes(sec)) sec = 'aj';
+  if (!['src', 'pre', 'aj', 'md', 'dmx', ...Object.keys(MODS)].includes(sec)) sec = 'aj';
   curSec = sec; store.set('lrSec', sec); closeDD(); $('smenulist').hidden = true; $('smenu').classList.toggle('on', !!MODS[sec]);
   document.querySelectorAll('.secs button[data-sec], .smenu button').forEach(x => { x.classList.toggle('on', x.dataset.sec === sec); x.setAttribute('aria-selected', x.dataset.sec === sec); });
   const ids = paneIds(sec); document.querySelectorAll('#sheet .pane').forEach(p => p.classList.toggle('on', ids.includes(p.id)));
   if (sec === 'proy') renderProjects();
   if (sec === 'md' && !boot) md?.pinta();
+  if (sec === 'dmx' && !boot) dmx?.pinta();
   if (sec === 'src' && !boot) renderSrc2();   // al arrancar se pinta al final del módulo: necesita las capas, que se crean más abajo
   if (sec === 'pre' || sec === 'aj') { buildMods(); lastFamPane = sec + famPane() + (cur.view === 'rings' ? '+r' : '') + (pfxHere() ? '+p' : ''); if (cur.view === 'synth' && sec === 'pre') setTimeout(() => { try { drawPad(); } catch {} }, 60); }
   sheetBody.scrollTop = secScroll[sec] || 0;
@@ -1637,7 +1639,7 @@ function ayMarca(raiz) { for (const n of raiz.querySelectorAll('.note')) if (!n.
 for (const id of AY_ID) $(id)?.classList.add('ay'); for (const id of AY_INI) { const e = $(id); if (e) { ayIni[id] = e.innerHTML; e.textContent = ''; } }
 ayMarca($('sheet')); ayMarca($('rcbox')); new MutationObserver(L => { for (const m of L) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches('.note')) ayMarca(n.parentElement || sheetBody); else if (n.querySelector?.('.note')) ayMarca(n); } }).observe(sheetBody, { childList: true, subtree: true });
 function ayuda() { const w = $('ayw'), b = $('aywb'); b.innerHTML = ''; const T = (t, L) => { if (!L.length) return; const h = document.createElement('h4'); h.textContent = t; b.append(h, ...L); }, P = html => { const p = document.createElement('p'); p.innerHTML = html; return p; };
-  const grupos = new Map(), pon = (t, html) => { if (!grupos.has(t)) grupos.set(t, []); if (!grupos.get(t).includes(html)) grupos.get(t).push(html); }, nombre = { src: 'Fuente', pre: famUI(cur), aj: 'Ajustes', md: 'Motion Detect', proy: 'Proyectos', mando: 'Mando a distancia', audio: 'Audio', salida: 'Salida (proyector)', app: 'App' }[curSec] || '';
+  const grupos = new Map(), pon = (t, html) => { if (!grupos.has(t)) grupos.set(t, []); if (!grupos.get(t).includes(html)) grupos.get(t).push(html); }, nombre = { src: 'Fuente', pre: famUI(cur), aj: 'Ajustes', md: 'Motion Detect', dmx: 'DMX', proy: 'Proyectos', mando: 'Mando a distancia', audio: 'Audio', salida: 'Salida (proyector)', app: 'App' }[curSec] || '';
   for (const id of paneIds(curSec)) { const p = $(id); if (!p) continue; for (const n of p.querySelectorAll('.ay')) { if (n.id === 'gestlist' || !n.innerHTML.trim()) continue; const o = n.closest('[hidden]'); if (o && p.contains(o)) continue; const g = n.closest('.lr:not(.help)'); pon(g ? g.querySelector('.lrh span').textContent : nombre, n.innerHTML); }
     for (const k in ayIni) { const e = $(k); if (e && p.contains(e)) pon(nombre, ayIni[k]); } }
   if (curSec === 'src') for (const n of $('rcbox').querySelectorAll('.ay')) pon('Cámaras de amigos', n.innerHTML);
@@ -1697,6 +1699,9 @@ ALLP.tbar = { k: 'tbar', l: 'T-BAR', min: 0, max: 1, d: 1 }; ALLP.m2t = { k: 'm2
 let gestOn = store.get('gestos3', true);   // clave nueva (22-dic-2026): vuelve a estar encendido para todos
 const gs = { slot: null, base: 0, seekT: 0 };
 const vidMode = () => lm.player && lm.M && (cur.view === 'long' || lm.src) ? 'montage' : srcKind === 'file' && !image && video.src && !lm.src ? 'file' : null;
+// DMX: la pestaña y las luces (dmx-ui.js, dmx.js, dmx-lee.js y dmx-salida.js)
+var dmx = montaDMX({ $, store, toast, canvas, gl, kv, sec: mkSec, visible: () => curSec === 'dmx' && !$('sheet').classList.contains('closed'), abre: () => { $('sheet').classList.remove('closed'); syncPanel(); showSec('dmx'); },
+  dope: () => { const o = dir.oi; return { on: dir.on && !!audio.src, estado: o.estado, t: o.t, desde: o.desde, u: o.u, fase: o.fase, pulso: o.pulso, bpm: o.bpm }; }, sonido: () => { if (!window.__lv) return audio.sources; const [low, mid, high, kick] = window.__lv(performance.now() / 1000); return { low, mid, high, kick }; }, paleta: () => cur.palette });
 // Motion Detect: la pestaña y el motor (motion-ui.js y motion.js)
 var md = montaMotion({ $, store, slug, toast, cur: () => cur, dirty, info: k => ALLP[k], mandos: () => modTargets(), curSpec: () => curSpec(), hay: () => hasSource || !!escSrc, src: () => (typeof mcui !== 'undefined' && mcui && mcui.srcMD()) || (escSrc ? (Gente.pide = performance.now(), FU?.el || null) : null) || (hasSource ? (image || video) : null), camara: () => startCamera(camFacing || 'environment'), dope: () => dirPulsa(),
   presets: () => all().filter(isMd).map(p => p.name), elige: n => selectPreset(all().findIndex(p => p.name === n)), salta: d => { const f = famOf(cur), L = all(), n = L.length; let i = curIdx; do i = (i + d + n) % n; while (famOf(L[i]) !== f && i !== curIdx); selectPreset(i); },
@@ -2297,7 +2302,7 @@ async function captureState() {
   const st = { v: 1, cur: c,
     source: srcKind === 'camera' ? { kind: 'camera', id: $('cams').value, label: opt ? opt.textContent : '' } : srcKind === 'file' && srcFile ? { kind: 'file', media: await put(srcFile) } : { kind: 'none' },
     layers: [] }, LS = layers.filter(L => !L.mcP);   // las cámaras de Multicámara van en st.mc
-  if (mcui.anfitrion()) st.mc = mcui.guarda();
+  if (mcui.anfitrion()) st.mc = mcui.guarda(); { const q = dmx.estado(); if (q) st.dmx = q; }
   for (const L of LS) {
     if (L.kind === 'main') st.layers.push({ kind: 'main', mode: L.mode, opacity: L.opacity, visible: L.visible, xf: L.xf, removed: !!L.removed });
     else if (L.kind === 'video') st.layers.push({ kind: 'video', name: L.name, mode: L.mode, opacity: L.opacity, visible: L.visible, fit: L.fit, sound: L.sound, xf: L.xf, media: await put(L.file) });
@@ -2332,7 +2337,7 @@ async function openProject(id) {
     activateLayer(layers.find(L => L.kind === 'main'), true);
     const i = all().findIndex(p => p.name === st.cur.name); if (i >= 0) curIdx = i; cur = { ...clone(DEFAULTS), ...clone(st.cur) }; refreshUI();
     // 2) capas y máscaras
-    mcui.vacia(); if (st.mc) store.set('mc', st.mc);
+    mcui.vacia(); if (st.mc) store.set('mc', st.mc); if (st.dmx) dmx.pon(st.dmx);
     layers.forEach(L => L.kind === 'video' && disposeLayer(L)); layers.forEach(disposeFx); layers = []; const nuevas = [];
     for (const d of st.layers || []) { const n0 = layers.length;
       if (d.kind === 'main') layers.push(activeL = { id: 'main', kind: 'main', name: 'Efecto principal', mode: d.mode, opacity: d.opacity, visible: d.visible, xf: d.xf, removed: !!d.removed, ctx: {} });
@@ -2606,6 +2611,7 @@ function frame(now) {
     RA.present(pila, W, H, tv); grabProjThumb();
   }
   try { pfxFrame(W, H, P0.lv); } catch (e) { if (!window.__pfxErr) { window.__pfxErr = 1; console.warn('Pixel FX', e); } }
+  if (dmx) try { dmx.paso(dt, W, H, now); } catch (e) { if (!window.__dmxErr) { window.__dmxErr = 1; console.warn('DMX', e); } }
   if (proj.on) proj.afterDraw();
   if (bakeShot) { const f = bakeShot; bakeShot = null; canvas.toBlob(f, 'image/png'); }
   cpuAcc += performance.now() - c0; perfAcc += dt; perfN++;
@@ -3052,7 +3058,7 @@ var bakeShot = null;   // quien quiera una foto de lo que se ve deja aquí una f
 // ---------- volver a la app al instante: gráficos, cámara, micrófono y la sesión ----------
 // 1) gráficos perdidos (Android los libera al minimizar): se rehace el motor con el mismo preset, capas y fuentes
 function rebuildGL() {
-  FU?.cierra(); FU = null; const old = RM, keep = ['skel', 'p3d', 'gameInput', 'lmPlayer', 'lmLoop', 'worldItems', 'redirect'];
+  FU?.cierra(); FU = null; dmx?.olvida(); const old = RM, keep = ['skel', 'p3d', 'gameInput', 'lmPlayer', 'lmLoop', 'worldItems', 'redirect'];
   const mk = o => { const r = new Renderer(gl, new DepthNet(gl, depthModel, depthW)); if (o) for (const k of keep) if (o[k] != null && (typeof o[k] === 'object' || k === 'lmLoop')) r[k] = o[k]; return r; };
   rPool.length = 0; RM = mk(old); net = RM.net;
   for (const L of layers) {
@@ -3139,7 +3145,7 @@ markIa();
 
 // ---------- mando a distancia (mando.js): otro teléfono o tableta controla la app ----------
 const haySemilla = () => { const p = $(famPane()); return p && [...p.querySelectorAll('[data-semilla]')].find(b => !b.hidden) || null; };
-var mando = montaMando({ $, store, toast, RC, mcui, audio, canvas, updateAudioLabel, all, corto: shortName, famUI, thumbOf, isFav, dropGroups, famCara, notaReciente, addPresetLayer, selectPreset, curOf, curSpec, gval, syncParam: k => { syncParam(k); try { syncKnobs(); } catch {} dirty(); }, info: k => ALLP[k], mandos: () => snapList().filter(q => q.k[0] !== '@'),
+var mando = montaMando({ $, dmx, store, toast, RC, mcui, audio, canvas, updateAudioLabel, all, corto: shortName, famUI, thumbOf, isFav, dropGroups, famCara, notaReciente, addPresetLayer, selectPreset, curOf, curSpec, gval, syncParam: k => { syncParam(k); try { syncKnobs(); } catch {} dirty(); }, info: k => ALLP[k], mandos: () => snapList().filter(q => q.k[0] !== '@'),
   cur: () => cur, layers: () => layers, activa: () => activeL, titulo: L => layerTitle(L), activateLayer: (L, q) => { activateLayer(L, q); renderLayers(); }, removeLayer, renderLayers, syncLayerOp: L => { try { syncLayerOp(L); renderLPanel(); } catch {} }, dir, dirPulsa, dopeFuerza: v => { dir.cfg.fuerza = v; $('dirfz').value = v; $('dirfz').oninput(); }, dopeCambia: v => { if (!!dir.cfg.cambia !== v) $('dircam').click(); },
   tocando: v => { mandoToca = v; }, top: () => snapTop(), capaSel: () => LT.sel ? LT.tool : '', capaTool: k => ltTool(k), semilla: () => haySemilla()?.click(), haySemilla: () => !!haySemilla(), menus: on => document.body.classList.toggle('hidden', !on), favorito: n => { const i = all().findIndex(p => p.name === n); if (i < 0) return; if (n === cur.name) { toggleFav(); return; } favs = isFav(n) ? favs.filter(x => x !== n) : [n, ...favs]; store.set('favs', favs); },
   lv: () => [...audio.levels, audio.kick], recientes: () => recientes, favs: () => favs, nUser: () => userPresets.map(p => p.name).join('|').length + userPresets.length, caras: () => wItems.filter(i => i.type === 'char' && i.sub === 'person'), quitaCara: id => removeWorldItem(id), cara: async (cv, nombre) => { for (let i = 0; wBusy && i < 60; i++) await new Promise(r => setTimeout(r, 500)); return addWorldItem('char', cv, { quieto: true, persona: true, nombre }); } });
