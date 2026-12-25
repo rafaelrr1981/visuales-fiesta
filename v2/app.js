@@ -396,17 +396,20 @@ function swatch(p) { const x = document.createElement('i'); x.style.background =
 // un toque: este preset en la capa que se edita; mantener 0,55 s: capa nueva encima con este preset
 function dropHold(b, i) { let t = 0, x0 = 0, y0 = 0, held = false;
   b.addEventListener('pointerdown', e => { held = false; x0 = e.clientX; y0 = e.clientY; clearTimeout(t); b.classList.add('press');
-    t = setTimeout(() => { held = true; b.classList.remove('press'); try { navigator.vibrate?.(15); } catch {} const f = dropPara?.f; closeDrop(); notaReciente(all()[i].name); if (f) f(i); else addPresetLayer(i); }, 550); });
+    t = setTimeout(() => { held = true; b.classList.remove('press'); try { navigator.vibrate?.(15); } catch {} const f = dropPara?.f; closeDrop(); notaReciente(all()[i].name); if (f) Promise.resolve(f(i)).then(aPreset); else addPresetLayer(i); }, 550); });
   b.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 10) { clearTimeout(t); b.classList.remove('press'); } });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { clearTimeout(t); b.classList.remove('press'); });
   b.addEventListener('contextmenu', e => e.preventDefault());
-  b.onclick = () => { if (held) { held = false; return; } const add = dropMode === 'add', ya = b.classList.contains('on') && dropSub, f = dropPara?.f; closeDrop(); notaReciente(all()[i].name); if (f) { f(i); return; } if (add) { addPresetLayer(i); return; } if (ya) return; const L = activeL;
-    if (L && L.removed) unremoveMain(); selectPreset(i); }; }
+  b.onclick = () => { if (held) { held = false; return; } const add = dropMode === 'add', ya = b.classList.contains('on') && dropSub, f = dropPara?.f; closeDrop(); notaReciente(all()[i].name); if (f) { Promise.resolve(f(i)).then(aPreset); return; } if (add) { addPresetLayer(i); return; } if (ya) { aPreset(); return; } const L = activeL;
+    if (L && L.removed) unremoveMain(); selectPreset(i); aPreset(); }; }
+// al elegir un preset, la hoja pasa sola a la pestaña Preset (lo pidió el usuario, 25-dic-2026). Solo cambia de pestaña: si está cerrada, sigue cerrada. Plegada (Mapping y DMX a pantalla completa) no hay
+// pestaña a la vista y cambiarla quitaría lo que se está editando
+function aPreset() { if (!pleg && curSec !== 'pre') showSec('pre'); }
 function addPresetLayer(i) {
   const top = layers.find(x => !x.removed && x.kind !== 'mask'), q = all()[i];
   // los presets que se dibujan solos van encima con el fondo transparente; los que tratan una imagen procesan la capa de debajo
-  if (SOLOS.has(q.view) && !camaraDe(q) && q.view !== 'manos' && q.view !== 'mc') { makeFxLayer('nada', null, i).then(L => { L.mode = 14; layers.unshift(L); activateLayer(L, true); renderLayers(); }).catch(e => toast('No se pudo crear la capa: ' + (e.message || e))); return; }
-  makeFxLayer('layer', top ? top.id : 'below', i).then(L => { L.mode = 0; layers.unshift(L); if (top) setLayerSrc(L, top.id, true); activateLayer(L, true); renderLayers(); askLayerSrc(L); })
+  if (SOLOS.has(q.view) && !camaraDe(q) && q.view !== 'manos' && q.view !== 'mc') { makeFxLayer('nada', null, i).then(L => { L.mode = 14; layers.unshift(L); activateLayer(L, true); renderLayers(); aPreset(); }).catch(e => toast('No se pudo crear la capa: ' + (e.message || e))); return; }
+  makeFxLayer('layer', top ? top.id : 'below', i).then(L => { L.mode = 0; layers.unshift(L); if (top) setLayerSrc(L, top.id, true); activateLayer(L, true); renderLayers(); aPreset(); askLayerSrc(L); })
     .catch(e => toast('No se pudo crear la capa: ' + (e.message || e)));
 }
 function closeDrop() { $('pdrop').hidden = true; dropMode = null; dropSub = null; dropPara = null; for (const id of ['pbtn', 'pidx']) $(id).setAttribute('aria-expanded', 'false'); }
