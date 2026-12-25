@@ -10,6 +10,12 @@ otro teléfono.
 - Aquí, lo mismo y tres cosas más: la IA traza los objetos, el vídeo puede ser de otro móvil y, si el proyector se mueve, las zonas se recolocan solas.
 - No hay librería web que lo haga. OpenCV tiene `structured_light`, pero no en su versión web; `escaner.js` es propio y **da lo mismo que OpenCV en 20.000 puntos de 20.000** (`compara_cv.py`).
 
+## Zonas y gestos (v108, diseño del usuario)
+- Una **zona** son las piezas con el mismo `g`; comparten todo (`COMUN`) menos la forma, y su marco `q` es el de todas juntas: por eso «Encajar» reparte una sola imagen entre todas. `g` es siempre el `id` de una de sus piezas.
+- Elegir una zona que enseña la escena e ir a Preset le hace una copia propia; si al volver no se ha tocado nada, vuelve a la escena (`auto`).
+- La luz del borde tiene un reloj por velocidad (`fs`): las zonas con la misma velocidad van a la vez y el barrido cruza la pared entero. Lo guardado antes de la versión 2 abre con los bordes apagados.
+- «Mantener» espera al siguiente fotograma antes de actuar: así un aparato atascado no confunde arrastrar con mantener.
+
 ## Escáner (`escaner.js`)
 - Código Gray con su inversa, franja mínima de 4 px a 1920: 9 + 9 bits × 2 = 36 imágenes. La casilla se afina con un plano ajustado a sus vecinas (la rejilla deja medio escalón que se va al promediar) y sin cruzar los saltos del relieve.
 - Las rayas se dibujan **en el mismo lienzo que los visuales**: da igual el camino hasta el proyector (cable, ventana, escalado, WebRTC).

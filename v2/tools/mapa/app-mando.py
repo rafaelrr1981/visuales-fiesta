@@ -16,5 +16,5 @@ with sync_playwright() as p:
         m.wait_for_timeout(700); m.evaluate("[...document.querySelectorAll('button')].filter(b=>b.textContent.trim()==='Mandos').at(-1)?.click()")
         if m.evaluate("document.body.textContent.includes('Zonas y música')"): break
     est=lambda:a.evaluate("JSON.stringify(T.mapa.mando())"); print('antes',est())
-    for t in ['Por turnos','Se dibuja','2','Encendido']: m.evaluate("t=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===t).click()",t); a.wait_for_timeout(900); m.wait_for_timeout(400); print(t,'→',est())
+    for t in ['Por turnos','2','Encendido']: m.evaluate("t=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===t).click()",t); a.wait_for_timeout(900); m.wait_for_timeout(400); print(t,'→',est())
     m.screenshot(path='/tmp/mapa/s4.png'); print(er[:4]); b.close()

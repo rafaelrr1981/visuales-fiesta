@@ -136,26 +136,25 @@ export function planMontage(A, opt = {}) {
 }
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
-// ---------------------------------------------------------------- reproductor: dos vídeos que se turnan + música continua
+// ---------------------------------------------------------------- reproductor: dos vídeos que se turnan, en silencio
 export class Player {
   constructor(file, M) {
     this.url = URL.createObjectURL(file); this.M = M; this.k = -1; this.cur = 0;
     const mk = () => { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = this.url; return v; };
-    this.v = [mk(), mk()]; this.aud = document.createElement('audio'); this.aud.src = this.url; this.aud.preload = 'auto';
+    this.v = [mk(), mk()];
     this.playing = false; this.clock0 = 0; this.wraps = 0; this.lastTau = 0;
   }
   async start() {
     const M = this.M; this.k = -1; this.cur = 0;
     await this.prep(this.v[0], M.plan[0].src); this.v[0].play().catch(() => {}); this.k = 0;
     if (M.plan[1]) this.prep(this.v[1], M.plan[1].src);
-    this.aud.currentTime = M.audioStart; try { await this.aud.play(); this.useAudio = true; } catch { this.useAudio = false; }
     this.clock0 = performance.now(); this.playing = true;
   }
   prep(v, t) { v.pause(); return new Promise(res => { const fin = () => { v.removeEventListener('seeked', fin); res(); }; v.addEventListener('seeked', fin); v.currentTime = t; setTimeout(fin, 1500); }); }
-  time() { if (!this.playing) return 0; if (this.useAudio && !this.aud.paused) { const x = this.aud.currentTime - this.M.audioStart; if (x >= 0) return x; } return (performance.now() - this.clock0) / 1000; }
+  time() { return !this.playing ? 0 : (performance.now() - this.clock0) / 1000; }
   tick() {
     if (!this.playing) return null; const M = this.M; let tau = this.time();
-    if (tau >= M.total) { this.aud.currentTime = M.audioStart; this.clock0 = performance.now(); tau = 0; this.k = -1; this.wraps++; }   // vuelve a empezar
+    if (tau >= M.total) { this.clock0 = performance.now(); tau = 0; this.k = -1; this.wraps++; }   // vuelve a empezar
     let k = 0; for (let i = 0; i < M.plan.length; i++) if (tau >= M.plan[i].start) k = i;
     if (k !== this.k) {
       const nx = this.v[1 - this.cur]; this.cur = 1 - this.cur; const want = M.plan[k].src + (tau - M.plan[k].start);
@@ -168,10 +167,9 @@ export class Player {
   pause() { if (!this.playing) return; this.pt = this.time(); this.stop(); this.paused = true; }
   // salta a un instante del montaje (rebobinar o avanzar con el dedo); el siguiente tick vuelve a colocar los vídeos
   seek(tau) { const M = this.M; tau = ((tau % M.total) + M.total) % M.total; this.k = -1; this.lastTau = tau; this.pt = tau;
-    try { this.aud.currentTime = M.audioStart + tau; } catch {}
     if (this.playing) this.clock0 = performance.now() - tau * 1000; }
-  resume() { if (!this.paused) return; this.paused = false; this.aud.play().catch(() => {}); this.v[this.cur].play().catch(() => {}); this.clock0 = performance.now() - (this.pt || 0) * 1000; this.playing = true; }
+  resume() { if (!this.paused) return; this.paused = false; this.v[this.cur].play().catch(() => {}); this.clock0 = performance.now() - (this.pt || 0) * 1000; this.playing = true; }
   async restart(M) { this.stop(); this.paused = false; if (M) this.M = M; this.wraps = 0; await this.start(); }
-  stop() { this.playing = false; this.v.forEach(v => v.pause()); this.aud.pause(); }
-  dispose() { this.stop(); this.v.forEach(v => { v.removeAttribute('src'); v.load(); }); this.aud.removeAttribute('src'); URL.revokeObjectURL(this.url); }
+  stop() { this.playing = false; this.v.forEach(v => v.pause()); }
+  dispose() { this.stop(); this.v.forEach(v => { v.removeAttribute('src'); v.load(); }); URL.revokeObjectURL(this.url); }
 }

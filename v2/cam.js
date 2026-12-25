@@ -13,7 +13,7 @@ const seg = (id, val, set) => { for (const b of $(id).children) { b.classList.to
 seg('face', facing, x => { facing = x; ls.set('face', x); }); seg('qual', qual, x => { qual = +x; ls.set('qual', x); });
 function status(txt, kind) { $('stt').textContent = txt; $('st').className = 'pill ' + (kind || 'wait'); }
 function msg(t) { const m = $('msg'); if (!t) { m.hidden = true; return; } m.textContent = t; m.hidden = false; }
-if (!room) { $('go').disabled = true; $('hint').textContent = 'Falta el código de la fiesta: escanea el QR que sale en la app (Fuente → Cámaras de amigos).'; }
+if (!room) { $('go').disabled = true; $('hint').textContent = 'Falta el código de la fiesta: escanea el QR que sale en la app (IN → Cámaras de amigos).'; }
 
 const SIZES = { 480: [854, 480, 1.0e6], 720: [1280, 720, 2.5e6], 1080: [1920, 1080, 5e6] };
 async function openCam() {

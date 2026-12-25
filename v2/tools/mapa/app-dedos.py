@@ -16,16 +16,16 @@ with sync_playwright() as p:
     import math; g.click('#mapbb >> text=A mano'); C=(r[0]+r[2]*.78,r[1]+r[3]*.5); T('touchStart',[(C[0]+50,C[1])])
     for k in range(1,60): T('touchMove',[(C[0]+50*math.cos(k/59*6.283),C[1]+50*math.sin(k/59*6.283))]); g.wait_for_timeout(6)
     T('touchEnd',[]); g.wait_for_timeout(400); print('tras el trazo',g.evaluate("T.mapa.prueba.zonas().map(z=>z.pts.length)")); g.click('#mapbb >> text=Listo'); g.wait_for_timeout(700); g.screenshot(path='/tmp/mapa/r1.png')
-    # mantener y soltar; luego dos dedos: mover, girar y agrandar a la vez
-    i=g.evaluate("T.mapa.prueba.zonas().findIndex(z=>z.pts.length===4)"); a=P(i); m=[sum(v[k] for v in a)/4 for k in (0,1)]; T('touchStart',[tuple(m)]); g.wait_for_timeout(1250); T('touchEnd',[]); g.wait_for_timeout(300); print('suelta tras mantener',g.evaluate("T.mapa.prueba.edi()"),'zona',i)
+    # tocar para elegir; luego dos dedos: mover, girar y agrandar a la vez
+    i=g.evaluate("T.mapa.prueba.zonas().findIndex(z=>z.pts.length===4)"); a=P(i); m=[sum(v[k] for v in a)/4 for k in (0,1)]; T('touchStart',[tuple(m)]); g.wait_for_timeout(60); T('touchEnd',[]); g.wait_for_timeout(300); print('elegida al tocar',g.evaluate("T.mapa.prueba.edi()"),'zona',i)
     A0=P(i); arrastra([(m[0]-30,m[1]),(m[0]+30,m[1])],[(m[0]-30,m[1]-18),(m[0]+48,m[1]+22)],10); g.wait_for_timeout(300); A1=P(i); ar=lambda Q:abs(sum(Q[k][0]*Q[(k+1)%4][1]-Q[(k+1)%4][0]*Q[k][1] for k in range(4)))/2; an=lambda Q:math.degrees(math.atan2(Q[1][1]-Q[0][1],Q[1][0]-Q[0][0])); print('dos dedos: tamaño ×%.2f, giro %.1f°'%(math.sqrt(ar(A1)/ar(A0)),an(A1)-an(A0))); g.screenshot(path='/tmp/mapa/r2.png')
     # esquina con el dedo, despacio: se mueve menos que el dedo
     E=P(i)[2]; T('touchStart',[tuple(E)]); g.wait_for_timeout(1200)
     for k in range(1,21): T('touchMove',[(E[0]+k,E[1])]); g.wait_for_timeout(60)
     T('touchEnd',[]); E2=P(i)[2]; print('esquina suelta despacio: dedo 20 px, esquina %.1f px'%(E2[0]-E[0]))
-    g.click('#mapbb >> text=Deshacer'); g.wait_for_timeout(200); print('deshacer',round(P(i)[2][0]-E[0],1)); g.evaluate("document.querySelector('#mapbb button.on').click()"); g.wait_for_timeout(300)
-    # quitar manteniendo la casilla, y recuperar
-    n=g.evaluate("T.mapa.prueba.zonas().length"); bx=g.evaluate("(()=>{const e=document.querySelector('#mapzs button');e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()"); T('touchStart',[tuple(bx)]); g.wait_for_timeout(1300); T('touchEnd',[]); g.wait_for_timeout(300); n1=g.evaluate("T.mapa.prueba.zonas().length"); g.evaluate("document.getElementById('lundob').click()"); g.wait_for_timeout(300); print('zonas',n,'→ quitada',n1,'→ deshecha',g.evaluate("T.mapa.prueba.zonas().length"))
+    g.evaluate("[...document.querySelectorAll('#p-map button')].find(b=>b.textContent==='Deshacer').click()"); g.wait_for_timeout(200); print('deshacer',round(P(i)[2][0]-E[0],1));  g.wait_for_timeout(300)
+    # quitar con el botón, y recuperar
+    n=g.evaluate("T.mapa.prueba.zonas().length"); g.evaluate("T.mapa.prueba.elige(T.mapa.prueba.zonas()[0].g)"); g.wait_for_timeout(200); g.evaluate("[...document.querySelectorAll('#p-map button')].find(b=>b.textContent==='Quitar').click()"); g.wait_for_timeout(300); n1=g.evaluate("T.mapa.prueba.zonas().length"); g.evaluate("document.getElementById('lundob').click()"); g.wait_for_timeout(300); print('zonas',n,'→ quitada',n1,'→ deshecha',g.evaluate("T.mapa.prueba.zonas().length"))
     # proyecto
     g.evaluate("(async()=>{const s=await T.captureState();await T.projects.put({id:'pm',created:1,updated:1,name:'Pared',state:JSON.parse(JSON.stringify(s.st)),media:[],summary:'',thumb:null})})()"); g.wait_for_timeout(400); z=g.evaluate("JSON.stringify(T.mapa.prueba.zonas())"); g.evaluate("T.mapa.pon({zonas:[]})"); g.wait_for_timeout(300); v=g.evaluate("T.mapa.prueba.zonas().length"); g.evaluate("(async()=>{await T.openProject('pm')})()"); g.wait_for_timeout(2500); print('proyecto: vacío',v,'→ abierto',g.evaluate("T.mapa.prueba.zonas().length"),'igual',z==g.evaluate("JSON.stringify(T.mapa.prueba.zonas())"))
     # recarga: siguen ahí

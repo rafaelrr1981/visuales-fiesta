@@ -1810,7 +1810,6 @@ export const RIDE_PARAMS = [
   { g: RDG.p, k: 'rdWarm', l: 'Luz del vídeo', min: 0, max: 1, d: 0.6 },
   { g: RDG.p, k: 'rdRim', l: 'Contorno de fuego', min: 0, max: 2, d: 0.7 },
   { g: RDG.v, k: 'rdFill', l: 'Llenar la pantalla', min: 0, max: 1, d: 0 },
-  { g: RDG.v, k: 'rdSound', l: 'Sonido del vídeo', min: 0, max: 1, d: 1, step: 1 },
   { g: RDG.l, k: 'hdLAz', l: 'Luz: lado', min: -180, max: 180, d: -35 },
   { g: RDG.l, k: 'hdLEl', l: 'Luz: altura', min: -60, max: 85, d: 25 },
   { g: RDG.l, k: 'hdLight', l: 'Intensidad', min: 0, max: 2.5, d: 1 },

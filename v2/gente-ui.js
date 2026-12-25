@@ -1,4 +1,4 @@
-// GENTE BAILANDO · lo que se elige en la pestaña Fuente: la escena, la luz, el fondo, la cámara, las manos y quién sale. Vale igual para la capa principal y para las demás.
+// GENTE BAILANDO · lo que se elige en la pestaña IN: la escena, la luz, el fondo, la cámara, las manos y quién sale. Vale igual para la capa principal y para las demás.
 import { Gente, ESCENAS, LUCES, OPCG } from './gente.js';
 export function montaGente({ store, toast }) { const D = { ...OPCG }, pon = v => { for (const k in D) if (Number.isFinite(v?.[k])) Gente.op[k] = Math.max(0, Math.round(v[k])); }, guarda = () => store.set('genteOp', { ...Gente.op }); pon(store.get('genteOp', null));
   const css = c => 'rgb(' + c.map(v => Math.round(255 * Math.min(1, v))).join() + ')', bot = (t, on, f) => { const b = document.createElement('button'); b.type = 'button'; b.className = on ? 'on' : ''; b.textContent = t; b.onclick = f; return b; };

@@ -43,7 +43,7 @@ El usuario ha comprado la **RF-Nano**. Después comprará tiras LED (se le recom
   nueva, y al quitar el cuarto esa fila desaparece (el «＋» vuelve al entrar otra vez en la pestaña). Mantener más de 1 s quita el foco (con «Deshacer»). El número del foco (`id` 1-4) no cambia al quitar otro. El «＋» solo vale si el
   dedo bajó en él: si no, al soltar tras borrar se creaba otro. Quitó «Fuego» y «Líneas» de «Qué lee»: quedan los visuales y un vídeo propio.
 - *Recuadros en directo*: `#dmxedit` está encima de los visuales solo con la pestaña DMX abierta (`capa()`, una vez por fotograma). Un dedo coge el más pequeño que haya debajo; dos dedos, en cualquier sitio, mueven, agrandan y giran el
-  elegido. En una tira fina los tiradores se separan para que el centro sirva para moverla. En vertical el panel tapa los visuales: la pestañita `#dmxasa` o un toque fuera de los recuadros lo apartan y lo traen (`body.dmxap`).
+  elegido. En una tira fina los tiradores se separan para que el centro sirva para moverla. En vertical el panel tapa los visuales: la × o un toque fuera de los recuadros lo pliegan (siguen vivos hasta «Listo») y lo traen (`body.dmxap`).
   Un recuadro con fuente propia enseña dentro el trozo que lee.
 - *El parpadeo lo hace la placa*, no la app: a 60 fotogramas no se puede pasar de 30 Hz. La app manda frecuencia, ciclo y canales (orden P). En el simulador salen 20, 100, 150 y 300 Hz exactos por la radio.
 - *Radio*: 540 paquetes por segundo (como la mesa) o 660 en «Rápido». La placa apaga los focos a los 2,5 s sin datos y calla a los 3 s, para que la mesa pueda recuperar el mando.

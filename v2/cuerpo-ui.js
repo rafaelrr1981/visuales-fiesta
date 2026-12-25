@@ -1,4 +1,4 @@
-// CUERPO 3D como fuente · lo que se elige en la pestaña Fuente: estilo, colores, suelo, qué cámara copia y cuánta fluidez. Vale para la capa principal y para las demás.
+// CUERPO 3D como fuente · lo que se elige en la pestaña IN: estilo, colores, suelo, qué cámara copia y cuánta fluidez. Vale para la capa principal y para las demás.
 import { DeCuerpo } from './fuentes.js';
 import { CU_PARAMS } from './presets.js';
 const FILAS = [['Estilo', 'cuEstilo'], ['Colores', 'cuPal'], ['Suelo', 'cuSuelo'], ['Encuadre', 'cuEnc'], ['Seguir las manos', 'cuManos'], ['Seguir la cara', 'cuCara'], ['Detector del cuerpo', 'cuModelo'], ['Detalle de la malla', 'cuMalla'], ['Resolución', 'cuRes'], ['Bordes suaves', 'cuAA']];
