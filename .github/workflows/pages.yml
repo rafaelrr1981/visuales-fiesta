@@ -18,6 +18,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      # una descarga que se queda parada no puede dejar la publicación colgada (pasó el 25-dic-2026): 30 s sin avanzar = se corta y se reintenta
+      - name: Descargas con límite
+        run: printf 'connect-timeout = 20\nspeed-limit = 20000\nspeed-time = 30\nmax-time = 420\nretry-all-errors\n' > ~/.curlrc
+      # el cuerpo de Google no cambia: se baja una vez y se guarda
+      - uses: actions/cache@v4
+        with:
+          path: /tmp/gnmb/gnm_body.npz
+          key: gnm-body-262c7a3ff1a3
       - name: Preparar el modelo de profundidad
         run: |
           pip install onnx numpy
@@ -95,13 +103,15 @@ jobs:
           cp "$GITHUB_WORKSPACE/v2/tools/palpito/vda/LICENCIA.txt" "$GITHUB_WORKSPACE/_site/video/lib/vda/"
           echo "Con la IA de Pálpito, la web ocupa $(du -sm "$GITHUB_WORKSPACE/_site" | cut -f1) MB de 1000"
       - name: Cuerpo 3D, el GNM Body de Google
+        timeout-minutes: 10
+        continue-on-error: true
         run: |
           # GNM Body v4 (Google, Apache 2.0) de su repositorio oficial de Hugging Face. construye.py lo reduce para el móvil (no va en git: se puede
           # volver a crear) y compara.mjs mide nuestras cuentas (v2/cuerpo.js) contra las de Google (gnm/shape de google/gnm) con el modelo de verdad.
           # Si algo falla, la app se publica igual, sin el cuerpo (el preset lo dice).
           set +e; ok=1; pip install -q etils jaxtyping scipy typing_extensions pillow
           mkdir -p /tmp/gnmb && cd /tmp/gnmb
-          R=https://huggingface.co/google/gnm-v4/resolve/main; curl -fsSL --retry 5 -o gnm_body.npz $R/v4_0/gnm_body.npz || curl -fsSL --retry 5 -o gnm_body.npz $R/gnm_body.npz || ok=0   # cada versión menor en su carpeta (v4_0), como en gnm_data_loader.py
+          R=https://huggingface.co/google/gnm-v4/resolve/main; [ -s gnm_body.npz ] || curl -fsSL --retry 5 -o gnm_body.npz $R/v4_0/gnm_body.npz || curl -fsSL --retry 5 -o gnm_body.npz $R/gnm_body.npz || ok=0   # cada versión menor en su carpeta (v4_0), como en gnm_data_loader.py
           if [ $ok = 1 ]; then echo '262c7a3ff1a3b28926b3b251324a58c465eace7a8d1950c9da28f41db3556353  gnm_body.npz' | sha256sum -c - || echo "::warning::GNM Body ha cambiado en Hugging Face (otra huella): se convierte igual y lo comprueba compara.mjs"; ls -la gnm_body.npz; fi
           if [ $ok = 1 ]; then git clone -q --depth 1 https://github.com/google/gnm repo || ok=0; fi
           if [ $ok = 1 ]; then T="$GITHUB_WORKSPACE/v2/tools/cuerpo"
