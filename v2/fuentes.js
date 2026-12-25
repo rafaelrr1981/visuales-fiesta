@@ -7,6 +7,7 @@ import { Palpito } from './palpito.js';
 import { Gente } from './gente.js';
 import { CuerpoFX } from './cuerpofx.js';
 import { CU_PARAMS } from './presets.js';
+import { aLienzo, sueltaLienzo } from './lienzo.js';
 // de cercanía (1 = lo más cerca) a distancia en metros, que es lo que esperan los efectos
 const FS_LEJOS = `#version 300 es
 precision highp float; uniform sampler2D T; uniform vec2 res; out vec4 o; void main(){ o = vec4(1. / (texture(T, gl_FragCoord.xy / res).r * .9 + .1), 0., 0., 1.); }`;
@@ -37,9 +38,9 @@ class DeCuerpo { constructor(gl) { this.gl = gl; this.fx = new CuerpoFX(gl, null
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); return this[k] = x; }
   pinta(t, P, W, H) { const gl = this.gl; this.cam(); const as = Math.max(0.4, Math.min(2.5, W / Math.max(1, H))), h = Math.min(720, Math.max(240, Math.round(H))) & ~1, w = Math.round(h * as) & ~1, I = this.dest('I', w, h, gl.RGBA8);
     const v = this.v, Q = { ...CU_DEF, ...DeCuerpo.op, lv: P.lv, srcEl: v && v.readyState >= 2 ? v : null, mirror: this.facing === 'user', gYaw: 0, gPit: 0, view: 'cuer' };
-    this.fx.draw(Q, w, h, t, I); if (!this.fx.listo) return null; const D = this.dest('D', 224, 224, gl.RGBA16F, true); return { t: I.t, w, h, d: this.fx.distancia(D) ? D.t : null, el: null }; }
+    this.fx.draw(Q, w, h, t, I); if (!this.fx.listo) return null; const D = this.dest('D', 224, 224, gl.RGBA16F, true); return { t: I.t, w, h, d: this.fx.distancia(D) ? D.t : null, el: performance.now() - (Gente.pide || -1e4) < 1500 ? aLienzo(gl, this.c2 ||= {}, I.fb, w, h, t) : null }; }
   get estado() { return this.fx.estado || this.fx.info || ''; }
-  cierra() { this.suelta(); this.fx.cierra(); } }
+  cierra() { this.suelta(); sueltaLienzo(this.gl, this.c2); this.c2 = null; this.fx.cierra(); } }
 export { DeCuerpo };
 const CLASES = { palpito: DePalpito, gente: Gente, cuerpo: DeCuerpo };
 export const esFuente = k => !!CLASES[k];

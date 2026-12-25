@@ -31,6 +31,8 @@ import { PP_NOM, muestra } from './palpito.js';
 import { montaPalpito } from './palpito-ui.js';
 import { Fuentes, esFuente } from './fuentes.js';
 import { montaGente } from './gente-ui.js';
+import { montaGenteTab } from './gente-tab.js';
+import { campo, TONOS } from './quien.js';
 import { montaCuerpo } from './cuerpo-ui.js';
 import { Gente } from './gente.js';
 import { AP_MUES } from './apariciones.js';
@@ -381,7 +383,7 @@ function renderDrop() {
 }
 // los subtipos de una familia: seis a la vez en pantalla (2 × 3 de pie, 3 × 2 tumbado)
 function renderSub() {
-  const box = $('pdrop'), G = dropGroups(), ids = G.get(dropSub), list = all(); if (!ids) { dropSub = null; renderDrop(); return; } const grid = dropGrid(); let onEl = null; box.innerHTML = ''; box.classList.add('sub'); box.classList.toggle('adding', dropMode === 'add'); grid.setAttribute('aria-label', dropSub);
+  const box = $('pdrop'), G = dropGroups(), ids = G.get(dropSub) || gtab?.ids(dropSub), list = all(); if (!ids) { dropSub = null; renderDrop(); return; } const grid = dropGrid(); let onEl = null; box.innerHTML = ''; box.classList.add('sub'); box.classList.toggle('adding', dropMode === 'add'); grid.setAttribute('aria-label', dropSub);
   const sec = SUBSEC[dropSub], S = new Map(); for (const i of ids) { const k = sec ? sec(list[i]) : ''; if (!S.has(k)) S.set(k, []); S.get(k).push(i); }
   for (const [k, L] of S) { if (k && S.size > 1) { const h = document.createElement('h4'); h.className = 'pdsec'; h.textContent = k; grid.appendChild(h); }
     for (const i of L) { const p = list[i], b = dropCard(p, shortName(p)), on = p.name === cur.name || (!!cur.grupo && p.grupo === cur.grupo); b.dataset.i = i; b.setAttribute('aria-selected', on); if (on) { b.classList.add('on'); onEl ||= b; } if (isFav(p.name)) b.classList.add('isfav'); dropHold(b, i); grid.appendChild(b); } }
@@ -1420,7 +1422,7 @@ function dirAplica(P) { const o = dir.d.o, B = dirBandas(P);
   P.dir = o; P.dirDens = o.dens; if (!P.mesa && !P.mesa2) P.black = Math.min(0.9, (P.black || 0) + o.negro); const D = DIR_DENS[P.view]; if (D && P[D[0]] != null) P[D[0]] *= D[1] + (1 - D[1]) * Math.min(1, o.dens); }
 const dirCompat = p => { const v = p.view || 'cloud'; if (v.startsWith('ar-') || v === 'long' || v === 'mc' || p.hdFx === 'coche' || isCreate(p) || dir.malos.has(p.name)) return false; if (p.skGame) return false;
   if (v === 'head') return hayCabeza(); if (v === 'p3d') { const E = P3_ENGINES[Math.round(p.p3Engine || 0)] || P3_ENGINES[0]; return !Renderer.p3Fail[E.id] && (E.id === 'three' || (RM && RM.p3dKind === E.id)); }
-  if (v === 'palp' && Math.round(p.ppSrc || 0) === 1) return hasSource; return v === 'skel' || v === 'manos' ? hasSource : SOLOS.has(v) || hasSource; };
+  if (v === 'palp' && Math.round(p.ppSrc || 0) === 1) return hasSource; return v === 'skel' || v === 'manos' ? hasSource || !!escSrc : SOLOS.has(v) || hasSource || !!escSrc; };
 function dirLista() { const A = all().map((p, i) => ({ p, i, nombre: p.name, fam: famOf(p), vista: p.view || 'cloud', e: ENERGIA[p.name] ?? 0.55, fav: isFav(p.name) })).filter(x => dirCompat(x.p)), F = A.filter(x => x.fav), q = dir.cfg.cual;
   if (q === 'fam') { const f = famOf(cur), L = A.filter(x => x.fam === f); if (L.length > 1) return L; } return (q === 'fav' && F.length > 1) || (q === 'auto' && F.length >= 5) ? F : A; }
 const dirLibre = () => dir.cfg.cambia && cur.view !== 'long' && cur.view !== 'mc' && !layers.some(L => L.kind === 'fx' || L.kind === 'video' || L.kind === 'mask') && activeL && activeL.kind === 'main' && !activeL.removed && !inAR && $('sheet').classList.contains('closed') && document.getElementById('start')?.hidden !== false && performance.now() - dir.toque > 25000;
@@ -1616,14 +1618,14 @@ function showSec(sec, boot) {
   document.querySelectorAll('.secs button[data-sec], .smenu button').forEach(x => { x.classList.toggle('on', x.dataset.sec === sec); x.setAttribute('aria-selected', x.dataset.sec === sec); });
   const ids = paneIds(sec); document.querySelectorAll('#sheet .pane').forEach(p => p.classList.toggle('on', ids.includes(p.id)));
   if (sec === 'proy') renderProjects();
-  if (sec === 'md' && !boot) md?.pinta();
+  if (sec === 'md' && !boot) { md?.pinta(); gtab?.pinta(); }
   if (sec === 'dmx' && !boot) dmx?.pinta();
   if (sec === 'src' && !boot) renderSrc2();   // al arrancar se pinta al final del módulo: necesita las capas, que se crean más abajo
   if (sec === 'pre' || sec === 'aj') { buildMods(); lastFamPane = sec + famPane() + (cur.view === 'rings' ? '+r' : '') + (pfxHere() ? '+p' : ''); if (cur.view === 'synth' && sec === 'pre') setTimeout(() => { try { drawPad(); } catch {} }, 60); }
   sheetBody.scrollTop = secScroll[sec] || 0;
 }
 // al cambiar de preset (desde arriba o con gestos) el módulo Efecto enseña el efecto nuevo
-function syncFxPane() { if (curSec === 'md') { md?.pinta(); return; } if (curSec === 'src') { try { renderSrc2(); } catch {} return; } if (curSec !== 'pre' && curSec !== 'aj') return; const id = curSec + famPane() + (cur.view === 'rings' ? '+r' : '') + (pfxHere() ? '+p' : ''); if (id === lastFamPane) return; lastFamPane = id; closeDD();
+function syncFxPane() { if (curSec === 'md') { md?.pinta(); gtab?.pinta(); return; } if (curSec === 'src') { try { renderSrc2(); } catch {} return; } if (curSec !== 'pre' && curSec !== 'aj') return; const id = curSec + famPane() + (cur.view === 'rings' ? '+r' : '') + (pfxHere() ? '+p' : ''); if (id === lastFamPane) return; lastFamPane = id; closeDD();
   const ids = paneIds(curSec); document.querySelectorAll('#sheet .pane').forEach(p => p.classList.toggle('on', ids.includes(p.id))); sheetBody.scrollTop = 0;
   if (cur.view === 'synth') setTimeout(() => { try { drawPad(); } catch {} }, 60); }
 document.querySelectorAll('.secs button[data-sec], .smenu button').forEach(b => b.onclick = () => showSec(b.dataset.sec));
@@ -1641,7 +1643,7 @@ function ayMarca(raiz) { for (const n of raiz.querySelectorAll('.note')) if (!n.
 for (const id of AY_ID) $(id)?.classList.add('ay'); for (const id of AY_INI) { const e = $(id); if (e) { ayIni[id] = e.innerHTML; e.textContent = ''; } }
 ayMarca($('sheet')); ayMarca($('rcbox')); new MutationObserver(L => { for (const m of L) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches('.note')) ayMarca(n.parentElement || sheetBody); else if (n.querySelector?.('.note')) ayMarca(n); } }).observe(sheetBody, { childList: true, subtree: true });
 function ayuda() { const w = $('ayw'), b = $('aywb'); b.innerHTML = ''; const T = (t, L) => { if (!L.length) return; const h = document.createElement('h4'); h.textContent = t; b.append(h, ...L); }, P = html => { const p = document.createElement('p'); p.innerHTML = html; return p; };
-  const grupos = new Map(), pon = (t, html) => { if (!grupos.has(t)) grupos.set(t, []); if (!grupos.get(t).includes(html)) grupos.get(t).push(html); }, nombre = { src: 'Fuente', pre: famUI(cur), aj: 'Ajustes', md: 'Motion Detect', dmx: 'DMX', proy: 'Proyectos', mando: 'Mando a distancia', audio: 'Audio', salida: 'Salida (proyector)', app: 'App' }[curSec] || '';
+  const grupos = new Map(), pon = (t, html) => { if (!grupos.has(t)) grupos.set(t, []); if (!grupos.get(t).includes(html)) grupos.get(t).push(html); }, nombre = { src: 'Fuente', pre: famUI(cur), aj: 'Ajustes', md: 'Gente', dmx: 'DMX', proy: 'Proyectos', mando: 'Mando a distancia', audio: 'Audio', salida: 'Salida (proyector)', app: 'App' }[curSec] || '';
   for (const id of paneIds(curSec)) { const p = $(id); if (!p) continue; for (const n of p.querySelectorAll('.ay')) { if (n.id === 'gestlist' || !n.innerHTML.trim()) continue; const o = n.closest('[hidden]'); if (o && p.contains(o)) continue; const g = n.closest('.lr:not(.help)'); pon(g ? g.querySelector('.lrh span').textContent : nombre, n.innerHTML); }
     for (const k in ayIni) { const e = $(k); if (e && p.contains(e)) pon(nombre, ayIni[k]); } }
   if (curSec === 'src') for (const n of $('rcbox').querySelectorAll('.ay')) pon('Cámaras de amigos', n.innerHTML);
@@ -1706,10 +1708,11 @@ let gestOn = store.get('gestos3', true);   // clave nueva (22-dic-2026): vuelve 
 const gs = { slot: null, base: 0, seekT: 0 };
 const vidMode = () => lm.player && lm.M && (cur.view === 'long' || lm.src) ? 'montage' : srcKind === 'file' && !image && video.src && !lm.src ? 'file' : null;
 // DMX: la pestaña y las luces (dmx-ui.js, dmx.js, dmx-lee.js y dmx-salida.js)
+var gtab = null;
 var dmx = montaDMX({ $, store, toast, canvas, gl, kv, sec: mkSec, visible: () => curSec === 'dmx' && !$('sheet').classList.contains('closed'), deshaz: (m, f) => ltUndo(m, f),
   dope: () => { const o = dir.oi; return { on: dir.on && !!audio.src, estado: o.estado, t: o.t, desde: o.desde, u: o.u, fase: o.fase, pulso: o.pulso, bpm: o.bpm }; }, sonido: () => { if (!window.__lv) return audio.sources; const [low, mid, high, kick] = window.__lv(performance.now() / 1000); return { low, mid, high, kick }; }, paleta: () => cur.palette });
 // Motion Detect: la pestaña y el motor (motion-ui.js y motion.js)
-var md = montaMotion({ $, store, slug, toast, cur: () => cur, dirty, info: k => ALLP[k], mandos: () => modTargets(), curSpec: () => curSpec(), hay: () => hasSource || !!escSrc, src: () => (typeof mcui !== 'undefined' && mcui && mcui.srcMD()) || (escSrc ? (Gente.pide = performance.now(), FU?.el || null) : null) || (hasSource ? (image || video) : null), camara: () => startCamera(camFacing || 'environment'), dope: () => dirPulsa(),
+var md = montaMotion({ $, sec: mkSec, pide: () => typeof layers !== 'undefined' && !!layers && layers.some(L => L.pp && L.visible !== false && !L.removed && (L.kind === 'main' ? escSrc : L.ctx?.input?.type) !== 'gente'), store, slug, toast, cur: () => cur, dirty, info: k => ALLP[k], mandos: () => modTargets(), curSpec: () => curSpec(), hay: () => hasSource || !!escSrc, src: () => (typeof mcui !== 'undefined' && mcui && mcui.srcMD()) || (escSrc ? (Gente.pide = performance.now(), FU?.el || null) : null) || (hasSource ? (image || video) : null), camara: () => startCamera(camFacing || 'environment'), dope: () => dirPulsa(),
   presets: () => all().filter(isMd).map(p => p.name), elige: n => selectPreset(all().findIndex(p => p.name === n)), salta: d => { const f = famOf(cur), L = all(), n = L.length; let i = curIdx; do i = (i + d + n) % n; while (famOf(L[i]) !== f && i !== curIdx); selectPreset(i); },
   vistas: () => { const w = p => p && (p.view === 'escu' && (Math.round(p.euFig || 0) === 1 || p.euManos > 0.01) ? 'apar' : p.view); return typeof layers === 'undefined' || !layers ? [w(cur)] : [w(cur), ...layers.filter(L => L.visible !== false && !L.removed).map(L => L.kind === 'main' ? w(mainCur()) : L.ctx && w(L.ctx.cur))]; }, visible: () => curSec === 'md' && !$('sheet').classList.contains('closed'), aviso: (a, b) => ghud(a || 'Gesto', b || '') });
 const GEN_G = new Set(['gYaw', 'gPit', 'contrast', 'saturation', 'bloom', 'kaleido', 'barreV', 'black', 'hue', 'crLo']);   // valen en cualquier familia
@@ -1945,7 +1948,7 @@ function layerSrcTex(F, W, H) {
   if (s === 'below') { const below = layers.slice(i + 1).filter(x => !x.removed); return below.length ? RA.composite([...below].reverse(), W, H).t : null; }
   const T = layers.find(x => x.id === s); if (!T || T === F) { F.ctx.input.src = 'below'; return null; }
   if ((T.kind === 'fx' || T.kind === 'main') && !T.outTex) return null;
-  return RA.composite([{ kind: T.kind, outTex: T.outTex, tex: T.tex, w: T.w, h: T.h, fit: T.fit, xf: T.xf, maskTex: T.maskTex, maskFollow: T.maskFollow, visible: true, opacity: 1, mode: 0 }], W, H).t;
+  return RA.composite([{ kind: T.kind, outTex: T.outTex, tex: T.tex, w: T.w, h: T.h, fit: T.fit, xf: T.xf, maskTex: T.maskTex, maskFollow: T.maskFollow, ppTex: T.ppTex, ppA: T.ppA, visible: true, opacity: 1, mode: 0 }], W, H).t;
 }
 function addLayerFromFile(f, quiet) {
   const url = URL.createObjectURL(f); const isImg = f.type.startsWith('image/');
@@ -2155,31 +2158,44 @@ function drawMask(ctx, M, w, h, k) {
 }
 let mkTmp = null, mkTrazo = null;
 // ---------- máscara de personas (personas.js): se pinta en cada fotograma, a unas 15 veces por segundo ----------
-const personas = new Personas(); let segT = 0, segCv = null;
+const personas = new Personas(true); let segT = 0, segI = 0, segR = null, segCv = null;
 function segSrcEl(L, d = 0) { if (!L || d > 6) return null;
-  if (L.kind === 'main') return hasSource ? (image || video) : null;
+  if (L.kind === 'main') { if (escSrc) { Gente.pide = performance.now(); return FU?.f?.[escSrc] ? FU.el || null : null; } return hasSource ? (image || video) : null; }
   if (L.kind === 'video') return L.img ? (L.el.complete ? L.el : null) : (L.el.readyState >= 2 ? L.el : null);
-  if (L.kind === 'fx') return L.ctx.input.type === 'layer' ? segSrcEl(childOf(L), d + 1) : inputEl(L.ctx);
+  if (L.kind === 'fx') { if (esFuente(L.ctx.input.type)) { Gente.pide = performance.now(); return FU?.el || null; } return L.ctx.input.type === 'layer' ? segSrcEl(childOf(L), d + 1) : inputEl(L.ctx); }
   return null; }
 function segFrame(now) {
   const ms = layers.filter(M => M.kind === 'mask' && M.type === 'people' && M.visible); if (!ms.length) return;
   if (personas.state === 'off') { personas.start().then(() => { if (mkEd && mkEd.type === 'people') drawMkEdit(); }); return; }
-  if (personas.state !== 'ready' || now - segT < 66) return; segT = now;
-  for (const M of ms) { const L = maskTarget(M), el = segSrcEl(L); if (!L || !el) continue;
-    let r = null; try { r = personas.run(el); } catch (e) { console.warn('Personas', e); }
-    if (r) pintaPersonas(L, M, r, el); }
+  if (personas.state !== 'ready') return;
+  // lo que contestó el otro hilo se pinta aquí, dentro del fotograma
+  if (segR) { const { P, r, el } = segR; segR = null; for (const [L, M] of P) if (layers.includes(L) && layers.includes(M)) pintaPersonas(L, M, r, el); }
+  const G = new Map(); for (const M of ms) { const L = maskTarget(M), el = segSrcEl(L); if (L && el) { if (!G.has(el)) G.set(el, []); G.get(el).push([L, M]); } }
+  if (!G.size || now - segT < 40) return; segT = now; const K = [...G.keys()], el = K[segI++ % K.length], P = G.get(el); personas.mira(el, r => { segR = { P, r, el }; });
 }
+// «Un color por persona»: qué zona de la pantalla es de quién, en una imagen pequeña que se rehace cuando el detector ve algo nuevo (vale para cualquier capa, con máscara o sin ella)
+const bailan = L => (L.kind === 'main' ? escSrc : L.ctx?.input?.type) === 'gente' && FU?.f?.gente?.VP ? FU.f.gente : null;   // los bailarines: se sabe dónde está cada uno
+function tinteFrame(W, H, dt) { for (const L of layers) { if (!L.pp) { if (L.ppTex) { gl.deleteTexture(L.ppTex); L.ppTex = null; L.ppA = 0; } continue; } if (!md) continue; const M = md.M, bai = bailan(L), asp = W / H, w = asp > 1 ? 96 : 54, h = asp > 1 ? 54 : 96, now = performance.now(), mem = L.ppM || (L.ppM = new Map()); if (bai) { if (now - (L.ppT || 0) < 45) continue; L.ppT = now; L.ppN = -1; mem.clear(); for (const b of bai.cuerpos()) mem.set(b.id, { ...b, at: now }); } else if (L.ppN !== M.cuN) { L.ppN = M.cuN; for (const b of M.cuerpos) mem.set(b.id, { k: b.k, col: b.col, at: now }); } for (const [id, m] of mem) if (now - m.at > 1200) mem.delete(id);   // quien se pierde un instante conserva su sitio: si no, el color parpadea
+    const hay = mem.size > 0; L.ppA = Math.min(1, Math.max(0, (L.ppA || 0) + (hay ? dt * 4 : -dt * 1.5)));
+    const k = [bai ? now : M.cuN, mem.size, w, h, asp.toFixed(2)].join(); if (!hay || L.ppK === k && L.ppTex) continue; L.ppK = k; const a = bai ? bai.w / bai.h : (M.vw || 1) / (M.vh || 1), fw = a > asp ? a / asp : 1, fh = a > asp ? 1 : asp / a, esp = L.kind !== 'video' && !!curOf(L)?.mirror && !(L.kind === 'main' ? escSrc : esFuente(L.ctx.input.type));
+    const G = [...mem.values()].map(b => ({ rgb: TONOS[b.col % TONOS.length], z: b.z || 0, r: b.z ? 0.06 * Math.abs(b.k[34] - b.k[49]) : 0, p: Array.from({ length: 17 }, (_, i) => { const x = esp ? 1 - b.k[i * 3] : b.k[i * 3]; return [(1 - fw) / 2 + x * fw, (1 - fh) / 2 + b.k[i * 3 + 1] * fh, b.k[i * 3 + 2]]; }) })), n = w * h * 4; const o = campo(G, asp, w, h, L.ppO?.length === n ? L.ppO : (L.ppO = new Uint8ClampedArray(n)));
+    if (L.ppB?.length !== n || L.ppA < 0.1) L.ppB = Uint8ClampedArray.from(o); else for (let i = 0; i < n; i++) L.ppB[i] += (o[i] - L.ppB[i]) * (bai ? 0.8 : 0.55);
+    if (!L.ppTex) { L.ppTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, L.ppTex); for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, v); }
+    gl.bindTexture(gl.TEXTURE_2D, L.ppTex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(L.ppB.buffer)); } }
+// con «Lo demás: la imagen», debajo de la capa recortada se ve la cámara (o el vídeo, o los bailarines) sin efecto
+function conResto(ls) { const ms = layers.filter(M => M.kind === 'mask' && M.type === 'people' && M.visible && M.resto); if (!ms.length) return ls; const out = ls.slice();
+  for (const M of ms) { const L = maskTarget(M), i = L ? out.findIndex(x => x.id === L.id) : -1, Rl = L && (L.kind === 'main' ? RM || R : L.ctx?.R); if (i < 0 || !Rl?.vw || !L.maskTex) continue; out.splice(i + 1, 0, { id: 'resto' + L.id, kind: 'video', tex: Rl.vidRaw, w: Rl.vw, h: Rl.vh, fit: 'cover', espejo: !!curOf(L).mirror && !(L.kind === 'main' ? escSrc : esFuente(L.ctx.input.type)), xf: L.xf, visible: L.visible, opacity: 1, mode: 0 }); } return out; }
 function pintaPersonas(L, M, r, el) {
   const set = new Set(PARTES[personas.multi ? M.part || 'all' : 'all']), id = new ImageData(r.w, r.h), d = id.data;
-  for (let i = 0; i < r.a.length; i++) { const v = set.has(r.a[i]) ? 255 : 0; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
+  const si = M.invert ? 0 : 255, no = 255 - si; for (let i = 0; i < r.a.length; i++) { const v = set.has(r.a[i]) ? si : no; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
   segCv ||= document.createElement('canvas'); if (segCv.width !== r.w || segCv.height !== r.h) { segCv.width = r.w; segCv.height = r.h; } segCv.getContext('2d').putImageData(id, 0, 0);
   const cw = canvas.clientWidth || innerWidth, ch = canvas.clientHeight || innerHeight, k = Math.min(1, 640 / Math.max(cw, ch)), w = Math.max(2, Math.round(cw * k)), h = Math.max(2, Math.round(ch * k));
   L.maskCv ||= document.createElement('canvas'); const cv = L.maskCv; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } const x = cv.getContext('2d');
-  x.save(); x.fillStyle = '#000'; x.fillRect(0, 0, w, h);
+  x.save(); x.fillStyle = M.invert ? '#fff' : '#000'; x.fillRect(0, 0, w, h);
   // la gente cae donde la pinta la capa: la imagen de la cámara llena la pantalla (o se encaja entera en los vídeos con «Ajustar»)
   const a = r.w / r.h, c = w / h, cont = L.kind === 'video' && L.fit === 'contain'; let dw = w, dh = h;
   if (cont ? a > c : a < c) dh = w / a; else dw = h * a;
-  if ((L.kind === 'main' || L.kind === 'fx') && curOf(L).mirror) { x.translate(w, 0); x.scale(-1, 1); }
+  if ((L.kind === 'main' || L.kind === 'fx') && curOf(L).mirror && !(L.kind === 'main' ? escSrc : esFuente(L.ctx.input.type))) { x.translate(w, 0); x.scale(-1, 1); }
   if (M.feather > 0) x.filter = `blur(${M.feather * k * 0.8}px)`; x.imageSmoothingEnabled = true; x.drawImage(segCv, (w - dw) / 2, (h - dh) / 2, dw, dh); x.restore();
   if (!L.maskTex) { L.maskTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, L.maskTex);
     for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, v); }
@@ -2310,10 +2326,10 @@ async function captureState() {
     layers: [] }, LS = layers.filter(L => !L.mcP);   // las cámaras de Multicámara van en st.mc
   if (mcui.anfitrion()) st.mc = mcui.guarda(); { const q = dmx.estado(); if (q) st.dmx = q; }
   for (const L of LS) {
-    if (L.kind === 'main') st.layers.push({ kind: 'main', mode: L.mode, opacity: L.opacity, visible: L.visible, xf: L.xf, removed: !!L.removed });
+    if (L.kind === 'main') st.layers.push({ kind: 'main', mode: L.mode, opacity: L.opacity, visible: L.visible, xf: L.xf, removed: !!L.removed, pp: !!L.pp });
     else if (L.kind === 'video') st.layers.push({ kind: 'video', name: L.name, mode: L.mode, opacity: L.opacity, visible: L.visible, fit: L.fit, sound: L.sound, xf: L.xf, media: await put(L.file) });
-    else if (L.kind === 'mask') st.layers.push({ kind: 'mask', type: L.type || 'nodes', nodes: L.nodes, closed: L.closed, invert: L.invert, width: L.width, feather: L.feather, visible: L.visible, strokes: L.strokes || [], follow: !!L.follow, part: L.part || 'all' });
-    else if (L.kind === 'fx') { const fc = clone(curOf(L)); delete fc.dirty; st.layers.push({ kind: 'fx', mode: L.mode, opacity: L.opacity, visible: L.visible, xf: L.xf, cur: fc, input: { type: L.ctx.input.type, media: L.ctx.input.file ? await put(L.ctx.input.file) : null, src: L.ctx.input.type === 'layer' ? (L.ctx.input.src === 'below' ? 'below' : LS.findIndex(x => x.id === L.ctx.input.src)) : undefined } }); }
+    else if (L.kind === 'mask') st.layers.push({ kind: 'mask', type: L.type || 'nodes', nodes: L.nodes, closed: L.closed, invert: L.invert, width: L.width, feather: L.feather, visible: L.visible, strokes: L.strokes || [], follow: !!L.follow, part: L.part || 'all', resto: L.resto ? 1 : 0 });
+    else if (L.kind === 'fx') { const fc = clone(curOf(L)); delete fc.dirty; st.layers.push({ kind: 'fx', mode: L.mode, opacity: L.opacity, visible: L.visible, xf: L.xf, pp: !!L.pp, cur: fc, input: { type: L.ctx.input.type, media: L.ctx.input.file ? await put(L.ctx.input.file) : null, src: L.ctx.input.type === 'layer' ? (L.ctx.input.src === 'below' ? 'below' : LS.findIndex(x => x.id === L.ctx.input.src)) : undefined } }); }
   }
   if (lm.file && lm.A) st.long = { media: await put(lm.file), thumbs: await put(await bitmapBlob(lm.A.thumbs), 'tira.webp'), A: { ...lm.A, thumbs: null }, seed: lm.seed, order: lm.order, sync: lm.sync, src: lm.src };
   if (headAct) st.head = await headProy(put); if (escSrc) { st.esc = escSrc; } if (escSrc === 'gente' || layers.some(L => L.ctx?.input?.type === 'gente')) st.gente = GEN.estado(); if (escSrc === 'cuerpo' || layers.some(L => L.ctx?.input?.type === 'cuerpo')) st.cuerpo = CUF.estado();
@@ -2346,11 +2362,11 @@ async function openProject(id) {
     mcui.vacia(); if (st.mc) store.set('mc', st.mc); if (st.dmx) dmx.pon(st.dmx);
     layers.forEach(L => L.kind === 'video' && disposeLayer(L)); layers.forEach(disposeFx); layers = []; const nuevas = [];
     for (const d of st.layers || []) { const n0 = layers.length;
-      if (d.kind === 'main') layers.push(activeL = { id: 'main', kind: 'main', name: 'Efecto principal', mode: d.mode, opacity: d.opacity, visible: d.visible, xf: d.xf, removed: !!d.removed, ctx: {} });
+      if (d.kind === 'main') layers.push(activeL = { id: 'main', kind: 'main', name: 'Efecto principal', mode: d.mode, opacity: d.opacity, visible: d.visible, xf: d.xf, removed: !!d.removed, pp: !!d.pp, ctx: {} });
       else if (d.kind === 'fx') { const f = d.input && d.input.media ? await media.get(d.input.media) : null; const L = await makeFxLayer(d.input.type, f, all().findIndex(p => p.name === d.cur.name), { ...clone(DEFAULTS), ...d.cur });
-        Object.assign(L, { mode: d.mode, opacity: d.opacity, visible: d.visible, xf: d.xf }); layers.push(L); }
+        Object.assign(L, { mode: d.mode, opacity: d.opacity, visible: d.visible, xf: d.xf, pp: !!d.pp }); layers.push(L); }
       else if (d.kind === 'video') { const f = await media.get(d.media); if (!f) continue; const L = addLayerFromFile(f, true); Object.assign(L, { name: d.name, mode: d.mode, opacity: d.opacity, visible: d.visible, fit: d.fit, sound: d.sound, xf: d.xf }); if (!L.img) { L.el.muted = !d.sound; } layers.push(L); }
-      else if (d.kind === 'mask') layers.push({ id: 'M' + (++maskSeq), kind: 'mask', name: 'Máscara', type: d.type || 'nodes', visible: d.visible, nodes: d.nodes || [], closed: d.closed, invert: d.invert, width: d.width, feather: d.feather, strokes: d.strokes || [], follow: !!d.follow, part: d.part || 'all' });
+      else if (d.kind === 'mask') layers.push({ id: 'M' + (++maskSeq), kind: 'mask', name: 'Máscara', type: d.type || 'nodes', resto: d.resto ? 1 : 0, visible: d.visible, nodes: d.nodes || [], closed: d.closed, invert: d.invert, width: d.width, feather: d.feather, strokes: d.strokes || [], follow: !!d.follow, part: d.part || 'all' });
       nuevas.push(layers.length > n0 ? layers.at(-1) : null);
     }
     st.layers?.forEach((d, k) => { const L = nuevas[k]; if (L && d.kind === 'fx' && d.input && d.input.type === 'layer') L.ctx.input.src = typeof d.input.src === 'number' ? nuevas[d.input.src]?.id || 'below' : 'below'; });
@@ -2559,6 +2575,7 @@ function frame(now) {
   const P0 = tickParams(dt);
   if (!R) return;
   try { segFrame(now); } catch (e) { if (!window.__segErr) { window.__segErr = 1; console.warn('Máscara de personas', e); } }
+  try { tinteFrame(canvas.width || 1, canvas.height || 1, dt); } catch (e) { if (!window.__ppErr) { window.__ppErr = 1; console.warn('Color por persona', e); } }
   // Mundos y Circuito siempre a la resolución nativa de la pantalla (píxeles y trazos nítidos); el resto, hasta 3× con la calidad elegida
   const dpr = cur.view === 'world' ? (devicePixelRatio || 1) : cur.view === 'circ' ? Math.min(devicePixelRatio || 1, 3) : ligero() && cur.p2Modo === 4 ? Math.min(devicePixelRatio || 1, 3) * (autoQ ? qAuto : 1) : Math.min(devicePixelRatio || 1, 2) * quality * (autoQ ? qAuto : 1);
   document.body.classList.toggle('pixelart', cur.view === 'world');
@@ -2597,11 +2614,11 @@ function frame(now) {
     }
   }
   const hasLayers = layers.some(L => L.kind === 'video'), fxL = layers.filter(L => L.kind === 'fx');
-  const mainLive = hasSource || headOn || lmOn || SOLOS.has(mc.view);
+  const mainLive = hasSource || !!escSrc || headOn || lmOn || SOLOS.has(mc.view);
   if (!fxL.length) {
     if (mL) mL.outTex = null;
     if (!mainLive && !hasLayers) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
-    else { uploadLayers(); uploadB(); RA.draw(Pm, W, H, tv, layers); dirPinta(W, H, now); grabThumb(); grabProjThumb(); }
+    else { uploadLayers(); uploadB(); RA.draw(Pm, W, H, tv, conResto(layers)); dirPinta(W, H, now); grabThumb(); grabProjThumb(); }
   } else {
     // Visuales 2: varias capas de efecto, cada una con su preset, su entrada y su motor; luego se mezclan como las capas de siempre
     uploadLayers(); uploadB();
@@ -2614,7 +2631,7 @@ function frame(now) {
     if (LT.sel && !LT.hielo && LT.sel.outTex && LT.sel.kind !== 'video' && layers.filter(L => L.visible && !L.removed && L.kind !== 'mask').length > 1) LT.hielo = { L: LT.sel, t: RA.congela(LT.sel.outTex, W, H) };
     // una capa sangrada con «Sin fondo» sustituye a la que procesa (si no, se verían las dos); bajar su opacidad va devolviendo la original
     let pila = layers; for (const F of fxL) if (F.visible && F.mode === 14 && F.ctx.input.type === 'layer' && F.ctx.input.src !== 'below') { const id = F.ctx.input.src; pila = pila.map(x => x.id === id && x.visible ? { ...x, opacity: x.opacity * (1 - F.opacity) } : x); }
-    RA.present(pila, W, H, tv); grabProjThumb();
+    RA.present(conResto(pila), W, H, tv); grabProjThumb();
   }
   try { pfxFrame(W, H, P0.lv); } catch (e) { if (!window.__pfxErr) { window.__pfxErr = 1; console.warn('Pixel FX', e); } }
   if (dmx) try { dmx.paso(dt, W, H, now); } catch (e) { if (!window.__dmxErr) { window.__dmxErr = 1; console.warn('DMX', e); } }
@@ -3032,13 +3049,14 @@ if (new URLSearchParams(location.search).has('test')) window.__pfx = { cfg: () =
 // ---------- ＋ arriba en el centro: entrada del preset en el que estás ----------
 // Foto fija, vídeo o cámara frontal, y se aplica a la capa que se está viendo y editando. Es el único sitio para adjuntar fotos
 // y vídeos.
-const SRC_OPTS = [['cam-back', 'Cámara trasera'], ['cam-front', 'Cámara frontal'], ['remote', 'Cámaras de amigos'], ['multi', 'Multicámara'], ['photo', 'Foto fija'], ['video', 'Vídeo'], ['long', 'Long Movie'], ['head', 'Cabeza 3D'], ['palpito', 'Pálpito'], ['gente', 'Gente bailando'], ['cuerpo', 'Cuerpo 3D']];
+const SRC_OPTS = [['cam-back', 'Cámara trasera'], ['cam-front', 'Cámara frontal'], ['remote', 'Cámaras de amigos'], ['multi', 'Multicámara'], ['photo', 'Foto fija'], ['video', 'Vídeo'], ['long', 'Long Movie'], ['head', 'Cabeza 3D'], ['gente', 'Gente bailando']];   // bailarines, Cuerpo 3D y Pálpito van juntos: se eligen en la pestaña Gente
 function srcOpts(L) { return [...SRC_OPTS, ...(L && L.kind === 'fx' ? [['layer', 'Otra capa']] : [])]; }
 // pestaña Fuente de la hoja: las mismas entradas que el «+», para la capa que se edita
 function renderSrc2() { const box = $('p-src2'); if (!box) return; const L = srcTarget(), now = inputOf(L); if (HDLM.parentElement === box) HDLM.remove(); box.innerHTML = '';
   const t = document.createElement('p'); t.className = 'srct'; t.textContent = 'Entrada de «' + layerTitle(L) + '»'; const g = document.createElement('div'); g.className = 'srcg';
-  for (const [k, n] of srcOpts(L)) { const b = document.createElement('button'); b.type = 'button'; b.className = k === now ? 'on' : ''; b.innerHTML = icoSVG(k) + '<span></span>'; b.querySelector('span').textContent = n; b.onclick = () => srcPick(k); g.appendChild(b); }
-  box.append(t, g); if (headSrc && cur.view !== 'head') box.appendChild(HDLM); try { markHdLM(); } catch {} if (now === 'palpito') try { box.append(PPU.fuente()); } catch {} if (now === 'gente') try { box.append(GEN.fuente()); } catch {} if (now === 'cuerpo') try { box.append(CUF.fuente()); } catch {} }
+  for (const [k, n] of srcOpts(L)) { const b = document.createElement('button'); b.type = 'button'; b.className = k === now || k === 'gente' && esFuente(now) ? 'on' : ''; b.innerHTML = icoSVG(k) + '<span></span>'; b.querySelector('span').textContent = n; b.onclick = () => { if (k !== 'gente') { srcPick(k); return; } if (!esFuente(now)) srcPick(genteVar()); showSec('md'); }; g.appendChild(b); }
+  box.append(t, g); if (headSrc && cur.view !== 'head') box.appendChild(HDLM); try { markHdLM(); } catch {} }
+const genteVar = () => { const v = store.get('genteVar', 'gente'); return esFuente(v) ? v : 'gente'; };
 function srcTarget() { return activeL && (activeL.kind === 'main' || activeL.kind === 'fx') ? activeL : layers.find(L => L.kind === 'main'); }
 function srcPick(type) {
   unremoveMain(); const L = srcTarget(), name = curOf(L).name.replace(/^[^·]+ · /, '');
@@ -3059,6 +3077,13 @@ function srcPick(type) {
   const f = $('nvfile'); f.accept = type === 'video' ? 'video/*' : 'image/*'; f.value = '';
   f.onchange = () => { const x = f.files[0]; if (x) done(x); }; f.click();
 }
+// pestaña «Gente»: quién sale, dónde se ve el efecto y los presets hechos para personas (gente-tab.js)
+gtab = montaGenteTab({ $, store, sec: mkSec, ico: icoSVG, all, thumb: dropCard, short: shortName, capa: srcTarget, titulo: layerTitle, cur: () => cur, partes: PARTE_NOM, personas, gente: L => bailan(L)?.cuerpos().length ?? md.M.cuerpos.length,
+  fuente: () => inputOf(srcTarget()), elige: k => { if (esFuente(k)) store.set('genteVar', k); srcPick(k); }, camara: () => camFacing === 'user' ? 'cam-front' : 'cam-back', hayImagen: () => hasSource || !!escSrc, panel: k => k === 'gente' ? GEN.fuente() : k === 'cuerpo' ? CUF.fuente() : k === 'palpito' ? PPU.fuente() : null,
+  mascara: L => { const M = maskOf(L); return M && M.type === 'people' ? M : null; }, pon: L => { const old = maskOf(L); if (old) { quitaMk(old, L); } const M = { id: 'M' + (++maskSeq), kind: 'mask', name: 'Máscara', type: 'people', visible: true, nodes: [], closed: false, invert: false, width: 24, feather: 6, strokes: [], follow: true, part: 'all', resto: 0 }; layers.splice(layers.indexOf(L), 0, M); updateMasks(); renderLayers(); dirty(); return M; }, quita: (M, L) => { quitaMk(M, L); updateMasks(); renderLayers(); dirty(); }, sucia: () => dirty(),
+  abre: g => { dropMode = null; dropSub = g; renderSub(); dropVe(); $('pdrop').querySelector('.pdgrid')?.addEventListener('click', () => setTimeout(() => { if (!hasSource && !escSrc) startCamera(camFacing || 'environment').catch(() => {}); }, 60)); } });
+function quitaMk(M, L) { layers = layers.filter(x => x !== M); if (L?.maskTex) { gl.deleteTexture(L.maskTex); L.maskTex = null; L.maskFollow = false; } }
+if (curSec === 'md') gtab.pinta();
 var bakeShot = null;   // quien quiera una foto de lo que se ve deja aquí una función (la usa la IA)
 
 // ---------- volver a la app al instante: gráficos, cámara, micrófono y la sesión ----------
@@ -3072,7 +3097,7 @@ function rebuildGL() {
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
       L.dirty = true; }
     if (L.kind === 'fx' && L.ctx && L.ctx.R) L.ctx.R = mk(L.ctx.R);
-    L.maskTex = null; L.outTex = null;
+    L.maskTex = null; L.outTex = null; L.ppTex = null; L.ppK = ''; L.ppM = L.ppO = L.ppB = null; L.ppN = -1;
   }
   R = activeL && activeL.kind === 'fx' && activeL.ctx && activeL.ctx.R ? activeL.ctx.R : RM;
   if (Renderer._pfx) Renderer._pfx.resetGL(); pfxS.key = '';
@@ -3151,7 +3176,7 @@ markIa();
 
 // ---------- mando a distancia (mando.js): otro teléfono o tableta controla la app ----------
 const haySemilla = () => { const p = $(famPane()); return p && [...p.querySelectorAll('[data-semilla]')].find(b => !b.hidden) || null; };
-var mando = montaMando({ $, dmx, store, toast, RC, mcui, audio, canvas, updateAudioLabel, all, corto: shortName, famUI, thumbOf, isFav, dropGroups, famCara, notaReciente, addPresetLayer, selectPreset, curOf, curSpec, gval, syncParam: k => { syncParam(k); try { syncKnobs(); } catch {} dirty(); }, info: k => ALLP[k], mandos: () => snapList().filter(q => q.k[0] !== '@'),
+var mando = montaMando({ $, dmx, gtab: () => gtab, store, toast, RC, mcui, audio, canvas, updateAudioLabel, all, corto: shortName, famUI, thumbOf, isFav, dropGroups, famCara, notaReciente, addPresetLayer, selectPreset, curOf, curSpec, gval, syncParam: k => { syncParam(k); try { syncKnobs(); } catch {} dirty(); }, info: k => ALLP[k], mandos: () => snapList().filter(q => q.k[0] !== '@'),
   cur: () => cur, layers: () => layers, activa: () => activeL, titulo: L => layerTitle(L), activateLayer: (L, q) => { activateLayer(L, q); renderLayers(); }, removeLayer, renderLayers, syncLayerOp: L => { try { syncLayerOp(L); renderLPanel(); } catch {} }, dir, dirPulsa, dopeFuerza: v => { dir.cfg.fuerza = v; $('dirfz').value = v; $('dirfz').oninput(); }, dopeCambia: v => { if (!!dir.cfg.cambia !== v) $('dircam').click(); },
   tocando: v => { mandoToca = v; }, top: () => snapTop(), capaSel: () => LT.sel ? LT.tool : '', capaTool: k => ltTool(k), semilla: () => haySemilla()?.click(), haySemilla: () => !!haySemilla(), menus: on => document.body.classList.toggle('hidden', !on), favorito: n => { const i = all().findIndex(p => p.name === n); if (i < 0) return; if (n === cur.name) { toggleFav(); return; } favs = isFav(n) ? favs.filter(x => x !== n) : [n, ...favs]; store.set('favs', favs); },
   lv: () => [...audio.levels, audio.kick], recientes: () => recientes, favs: () => favs, nUser: () => userPresets.map(p => p.name).join('|').length + userPresets.length, caras: () => wItems.filter(i => i.type === 'char' && i.sub === 'person'), quitaCara: id => removeWorldItem(id), cara: async (cv, nombre) => { for (let i = 0; wBusy && i < 60; i++) await new Promise(r => setTimeout(r, 500)); return addWorldItem('char', cv, { quieto: true, persona: true, nombre }); } });

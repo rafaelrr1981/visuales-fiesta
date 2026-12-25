@@ -5,6 +5,7 @@
 // Las señales salen suavizadas (One Euro), de 0 a 1, y con su «presencia»: si se pierde una mano, su efecto se apaga solo, sin saltos.
 import { Detector, Euro } from './skel.js';
 import { DetectorHilo } from './mp-hilo.js';
+import { Quien, TONOS } from './quien.js';
 
 export const MOTORES = [
   { id: 'mp', l: 'MediaPipe', d: 'Google · 33 puntos, silueta y manos. El más completo para el móvil y para 1-4 personas.' },
@@ -46,7 +47,7 @@ export function leeMano(L, asp = 1) { // asp: ancho/alto de la imagen, para medi
   return { x: cx, y: cy, ab, e, pin, gi, palma, g, dedos: e.filter(v => v > 0.6).length }; }
 
 export class Motion {
-  constructor() { this.det = typeof Worker === 'function' && typeof createImageBitmap === 'function' ? new DetectorHilo() : new Detector(); this.motor = 'mp'; this.wk = null; this.cuerpos = []; this.manos = []; this.mask = null; this.maskN = 0; this.S = {}; this.pres = { A: 0, B: 0, D: 0, C: 0, M: 0 }; for (const s of SENALES) this.S[s.k] = 0;
+  constructor() { this.det = typeof Worker === 'function' && typeof createImageBitmap === 'function' ? new DetectorHilo() : new Detector(); this.quien = new Quien(); this.motor = 'mp'; this.wk = null; this.cuerpos = []; this.manos = []; this.mask = null; this.maskN = 0; this.S = {}; this.pres = { A: 0, B: 0, D: 0, C: 0, M: 0 }; for (const s of SENALES) this.S[s.k] = 0;
     this.eu = { A: null, B: null, C: null }; this.H = { A: null, B: null }; this.ev = []; this.gh = {}; this.gt = {}; this.fr = 0; this.tb = 0; this.th = 0; this.ms = { body: 0, hand: 0 }; this.fps = 0; this.mov = 0; this.cv = document.createElement('canvas'); this.tile = document.createElement('canvas'); this.lt = 0; this.hist = []; }
   // ---------- motores ----------
   usa(id) { if (id === this.motor) return; this.motor = id; this.cuerpos = []; if (this.wk) { this.wk.terminate(); this.wk = null; } }
@@ -77,18 +78,17 @@ export class Motion {
     // MediaPipe hace el cuerpo si es el motor elegido (o mientras el otro carga) y siempre que haga falta la silueta; cuerpo y manos se turnan
     const cuerpo = o.cuerpo !== false && (!wk || sil), manos = o.manos !== false && D.hands, toca = cuerpo && (!manos || (sil ? this.fr % 3 !== 2 : this.fr % 2 === 0));
     if (toca) { const k = Math.min(1, 480 / Math.max(this.vw, this.vh)), c = this.cv, w = Math.round(this.vw * k), h = Math.round(this.vh * k); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } c.getContext('2d').drawImage(src, 0, 0, w, h);
-      D.cuerpo(c, r => { if (!wk) this.ponCuerpos(r.P.map(L => { const a = new Float32Array(51); COCO.forEach((j, i) => { a[i * 3] = L[j].x; a[i * 3 + 1] = L[j].y; a[i * 3 + 2] = L[j].visibility ?? 1; }); return a; }));
+      D.cuerpo(c, r => { if (!wk) this.ponCuerpos(r.P.map(L => { const a = new Float32Array(51); COCO.forEach((j, i) => { a[i * 3] = L[j].x; a[i * 3 + 1] = L[j].y; a[i * 3 + 2] = L[j].visibility ?? 1; }); return a; }), r.ap);
         if (r.segs) { this.junta(r.segs); for (const m of r.segs) try { m.close(); } catch {} } else if (r.mask) { this.mask = r.mask.d; this.mw = r.mask.w; this.mh = r.mask.h; this.maskN++; } else if (this.mask && sil) { this.mask.fill(0); this.maskN++; } if (!wk) this.ms.body = r.ms; }); }
     else if (manos) this.miraManos(src, o, now); }
   // la silueta de todos, junta, en 0..255
   junta(ms) { if (!ms.length) { if (this.mask) { this.mask.fill(0); this.maskN++; } return; } const W = ms[0].width, H = ms[0].height; if (!this.mask || this.mw !== W || this.mh !== H) { this.mask = new Uint8Array(W * H); this.mw = W; this.mh = H; }
     const M = this.mask; ms.forEach((m, j) => { const f = m.getAsFloat32Array(); if (!j) for (let i = 0; i < M.length; i++) M[i] = f[i] * 255; else for (let i = 0; i < M.length; i++) { const v = f[i] * 255; if (v > M[i]) M[i] = v; } }); this.maskN++; }
-  // cada persona conserva su número de un fotograma a otro (la más cercana a donde estaba)
-  ponCuerpos(K) { const now = performance.now(), old = this.cuerpos; if (K.length) this.tb = now; else { if (now - this.tb > (this.olvido || 500)) this.cuerpos = []; return; }
-    const cen = k => { let x = 0, y = 0, n = 0; for (const i of [5, 6, 11, 12]) if (k[i * 3 + 2] > 0.15) { x += k[i * 3]; y += k[i * 3 + 1]; n++; } return n ? [x / n, y / n] : [k[0], k[1]]; }, libres = new Set(old), out = [];
-    for (const k of K) { const c = cen(k); let b = null, bd = 0.22; for (const o of libres) { const d = Math.hypot(o.c[0] - c[0], o.c[1] - c[1]); if (d < bd) { bd = d; b = o; } } if (b) libres.delete(b); const dt = b ? Math.max(0.01, (now - b.at) / 1000) : 0.03;
-      const o = { id: b ? b.id : (this.nid = (this.nid || 0) + 1), eu: b ? b.eu : new Euro(51, 1.6, 0.9), at: now, c, k: null, ant: b ? b.k : null, dt }; o.k = Float32Array.from(o.eu.f(k, dt, this.o ? this.o.suave ?? 0.45 : 0.45)); for (let i = 2; i < 51; i += 3) o.k[i] = k[i];
-      o.alto = Math.abs((k[33 * 1 + 1] + k[37]) / 2 - (k[16] + k[19]) / 2) || 0.2; out.push(o); }
+  // cada persona conserva su número y su color (quien.js), aunque se cruce con otra o se tape un momento
+  ponCuerpos(K, ap) { const now = performance.now(), old = this.cuerpos; if (K.length) this.tb = now; else { if (now - this.tb > (this.olvido || 500)) this.cuerpos = []; return; }
+    const cen = k => { let x = 0, y = 0, n = 0; for (const i of [5, 6, 11, 12]) if (k[i * 3 + 2] > 0.15) { x += k[i * 3]; y += k[i * 3 + 1]; n++; } return n ? [x / n, y / n] : [k[0], k[1]]; }, alto = k => Math.abs((k[34] + k[37]) / 2 - (k[16] + k[19]) / 2) || 0.2, R = this.quien.asigna(K.map((k, i) => ({ c: cen(k), alto: alto(k), ap: ap?.[i] || null })), now);
+    const out = K.map((k, i) => { const f = R[i], b = old.find(o => o.id === f.id) || null, dt = b ? Math.max(0.01, (now - b.at) / 1000) : 0.03, o = { id: f.id, col: f.col, eu: b ? b.eu : new Euro(51, 1.6, 0.9), at: now, c: f.c, k: null, ant: b ? b.k : null, dt };
+      o.k = Float32Array.from(o.eu.f(k, dt, this.o ? this.o.suave ?? 0.45 : 0.45)); for (let i = 2; i < 51; i += 3) o.k[i] = k[i]; o.alto = alto(k); return o; }); this.cuN = (this.cuN || 0) + 1;
     this.cuerpos = out;
     // cuánto se mueve la gente: la velocidad de sus puntos, medida en alturas de torso
     let m = 0, n = 0; for (const o of out) if (o.ant) for (const i of [0, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]) if (o.k[i * 3 + 2] > 0.3) { m += Math.hypot(o.k[i * 3] - o.ant[i * 3], o.k[i * 3 + 1] - o.ant[i * 3 + 1]) / o.dt / Math.max(0.12, o.alto); n++; } this.mvR = n ? m / n : 0; }
@@ -149,6 +149,6 @@ export class Acciones { constructor() { this.t = {}; this.hecho = {}; }
 const HUESOS = [[5, 6], [5, 7], [7, 9], [6, 8], [8, 10], [5, 11], [6, 12], [11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [0, 5], [0, 6]], DEDOS = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [5, 9, 10, 11, 12], [9, 13, 14, 15, 16], [13, 17, 18, 19, 20], [0, 17]];
 export function pintaVista(cv, src, M, mir) { const W = cv.width, H = cv.height, x = cv.getContext('2d'), a = M.vw && M.vh ? M.vw / M.vh : 16 / 9; x.fillStyle = '#04070c'; x.fillRect(0, 0, W, H); const s = Math.min(W / a, H), dw = s * a, dh = s, ox = (W - dw) / 2, oy = (H - dh) / 2; x.save(); if (mir) { x.translate(W, 0); x.scale(-1, 1); }
   if (src && M.has) { x.globalAlpha = 0.55; try { x.drawImage(src, ox, oy, dw, dh); } catch {} x.globalAlpha = 1; } const P = (u, v) => [ox + u * dw, oy + v * dh]; x.lineCap = 'round';
-  M.cuerpos.forEach((b, i) => { x.strokeStyle = ['#00f0ff', '#ffd23f', '#ff4f8b', '#7dff6a', '#b18cff', '#ff9a3d'][i % 6]; x.lineWidth = 2; for (const [p, q] of HUESOS) if (b.k[p * 3 + 2] > 0.3 && b.k[q * 3 + 2] > 0.3) { x.beginPath(); x.moveTo(...P(b.k[p * 3], b.k[p * 3 + 1])); x.lineTo(...P(b.k[q * 3], b.k[q * 3 + 1])); x.stroke(); } });
+  M.cuerpos.forEach(b => { x.strokeStyle = 'rgb(' + TONOS[b.col % TONOS.length].map(v => Math.round(v * 255)).join() + ')'; x.lineWidth = 2; for (const [p, q] of HUESOS) if (b.k[p * 3 + 2] > 0.3 && b.k[q * 3 + 2] > 0.3) { x.beginPath(); x.moveTo(...P(b.k[p * 3], b.k[p * 3 + 1])); x.lineTo(...P(b.k[q * 3], b.k[q * 3 + 1])); x.stroke(); } });
   for (const h of M.manos) { x.strokeStyle = '#fff'; x.lineWidth = 1.5; for (const d of DEDOS) { x.beginPath(); d.forEach((j, i) => i ? x.lineTo(...P(h.l[j].x, h.l[j].y)) : x.moveTo(...P(h.l[j].x, h.l[j].y))); x.stroke(); } x.fillStyle = '#ffd23f'; for (const j of [4, 8, 12, 16, 20]) { const p = P(h.l[j].x, h.l[j].y); x.fillRect(p[0] - 2, p[1] - 2, 4, 4); } }
   x.restore(); x.font = '11px ui-monospace, monospace'; x.fillStyle = '#ffd23f'; x.textBaseline = 'top'; const G = Object.fromEntries(GESTOS.map(g => [g.k, g.l])); M.manos.forEach((h, i) => { if (h.gs) x.fillText(G[h.gs] || '', 6, 5 + i * 14); }); if (M.arrE) x.fillText(G.brazos, 6, H - 16); }
