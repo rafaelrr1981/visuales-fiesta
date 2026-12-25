@@ -53,13 +53,14 @@ jobs:
           # pesos baja el propio navegador la primera vez (ver v2/motion-worker.js)
           mkdir -p /tmp/pose && cd /tmp/pose && npm pack @tensorflow/tfjs@4.22.0 @vladmandic/human-models@3.0.4 onnxruntime-web@1.31.1 --silent
           mkdir tf hm ort p && tar xzf tensorflow-tfjs-4.22.0.tgz -C tf && tar xzf vladmandic-human-models-3.0.4.tgz -C hm && tar xzf onnxruntime-web-1.31.1.tgz -C ort
-          cp tf/package/dist/tf.es2017.min.js hm/package/models/movenet-multipose.json hm/package/models/movenet-multipose.bin ort/package/dist/ort.webgpu.min.js ort/package/dist/ort-wasm-simd-threaded.asyncify.mjs ort/package/dist/ort-wasm-simd-threaded.asyncify.wasm p/
+          cp tf/package/dist/tf.es2017.min.js hm/package/models/movenet-multipose.json hm/package/models/movenet-multipose.bin ort/package/dist/ort.webgpu.min.js ort/package/dist/ort.webgpu.min.mjs ort/package/dist/ort-wasm-simd-threaded.asyncify.mjs ort/package/dist/ort-wasm-simd-threaded.asyncify.wasm p/
           printf '%s\n' \
             '19828492d4a69c2e08915916c70f4d22c421c3b59152dfa5601834fc54f54118  p/movenet-multipose.bin' \
             '3c76e18669efc50148b28d0be97db491dc055cb2be292d248ec129031c5aa5de  p/movenet-multipose.json' \
             '59cf781530e1a16df2a291d78798e3ec1152467edaec402d6f9599d85047c302  p/ort-wasm-simd-threaded.asyncify.mjs' \
             'ca319e9539cd0f1e291cf56074760121eaf39650f5dbf84b6e52c07f4b2944ec  p/ort-wasm-simd-threaded.asyncify.wasm' \
             '03f4423bd12fdbf5eb4ffcf6c1a3c471c760e10c2a1533f1ca64f5a7619c7731  p/ort.webgpu.min.js' \
+            '329cd956772397a1aedd668e911195d39afefb182f6fc14aafa4f08ac8d8f379  p/ort.webgpu.min.mjs' \
             'a1f9e32fd9b373cf394905050cf0c8c66238b34925846c065db00d2a34d1c040  p/tf.es2017.min.js' | sha256sum -c -
           for d in "$GITHUB_WORKSPACE/_site/lib/pose" "$GITHUB_WORKSPACE/_site/v2/lib/pose"; do mkdir -p "$d" && cp p/* "$d/"; done
           cd /tmp/mpt
@@ -76,6 +77,14 @@ jobs:
           # GitHub Pages admite 1 GB por web: avisa con margen
           MB=$(du -sm _site | cut -f1); echo "La web ocupa $MB MB de 1000"; du -sm _site/* | sort -rn | head -8
           if [ "$MB" -gt 700 ]; then echo "::warning::La web ocupa $MB MB; el tope de GitHub Pages es 1 GB"; fi
+      - name: Mapping, la IA de los contornos
+        run: |
+          # MobileSAM (Apache 2.0) en ONNX, tal como lo publica Intel en el paquete de npm @geti-ui/smart-tools (Apache 2.0). 45 MB que se guardan una sola vez en la
+          # web (v2/lib/mapa: la raíz también los busca ahí) y no van en git. Si falla, la app se publica igual: se puede escanear, ajustar y dibujar, sin detectar objetos
+          set +e; mkdir -p /tmp/mapa && cd /tmp/mapa && npm pack @geti-ui/smart-tools@1.7.1 --silent && tar xzf geti-ui-smart-tools-1.7.1.tgz package/dist/esm/mobile_sam.encoder.onnx package/dist/esm/sam_vit_h_4b8939.decoder.onnx && cd package/dist/esm && printf '%s\n' \
+            '37326714456ecfae9dada1c9ca4aaf314e7190da7b2e0f18763666c3b8db6ed8  mobile_sam.encoder.onnx' \
+            '4f76a687fe128badbce801c68f0f1775da829f46f80b5357cbf134dae8ae1b68  sam_vit_h_4b8939.decoder.onnx' | sha256sum -c - && mkdir -p "$GITHUB_WORKSPACE/_site/v2/lib/mapa" && cp mobile_sam.encoder.onnx sam_vit_h_4b8939.decoder.onnx "$GITHUB_WORKSPACE/_site/v2/lib/mapa/" || echo "::warning::Mapping: no se ha podido preparar la IA de los contornos"
+          ls -la "$GITHUB_WORKSPACE/_site/v2/lib/mapa"; echo "Con la IA del mapping, la web ocupa $(du -sm "$GITHUB_WORKSPACE/_site" | cut -f1) MB de 1000"; exit 0
       - name: Pálpito, la IA de profundidad para vídeo
         run: |
           # Video Depth Anything Small (ByteDance, Apache 2.0), en la conversión pública de DisplayXR. exporta.py la adapta a la gráfica de un móvil; no va en git porque se puede volver a crear

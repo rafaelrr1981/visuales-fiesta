@@ -32,6 +32,7 @@ import { montaPalpito } from './palpito-ui.js';
 import { Fuentes, esFuente } from './fuentes.js';
 import { montaGente } from './gente-ui.js';
 import { montaGenteTab } from './gente-tab.js';
+import { montaMapa } from './mapa-ui.js';
 import { campo, TONOS } from './quien.js';
 import { montaCuerpo } from './cuerpo-ui.js';
 import { Gente } from './gente.js';
@@ -326,8 +327,8 @@ function grabThumb() {
   if (!thumbWant || performance.now() < thumbWant || !hasSource || inAR) return; thumbWant = 0;
   if (cur.factory && !(cur.view || '').startsWith('ar-')) return;
   try { const c = document.createElement('canvas'); c.width = 192; c.height = 144; const x = c.getContext('2d');
-    const a = canvas.width / canvas.height, sw = a > 4 / 3 ? canvas.height * 4 / 3 : canvas.width, sh = sw * 3 / 4;
-    x.drawImage(canvas, (canvas.width - sw) / 2, (canvas.height - sh) / 2, sw, sh, 0, 0, 192, 144);
+    const [w, h] = escena2D, a = w / h, sw = a > 4 / 3 ? h * 4 / 3 : w, sh = sw * 3 / 4;
+    x.drawImage(canvas, (w - sw) / 2, canvas.height - h + (h - sh) / 2, sw, sh, 0, 0, 192, 144);
     liveThumbs[cur.name] = c.toDataURL('image/jpeg', 0.7); store.set('thumbs', liveThumbs); } catch {}
 }
 function dirty() { cur.dirty = true; presetName(); moshNota(); }
@@ -360,7 +361,8 @@ const famCara = (g, ids) => { const L = all(), de = n => ids.find(i => L[i].name
 // apartados dentro de las familias grandes
 const SUBSEC = { 'Pálpito': p => Math.round(p.ppSrc || 0) ? 'Con la cámara, en vivo' : 'Con vídeo procesado', 'Pixel 2': p => ['Arena', 'Ficha', 'Taller', 'Cebra', 'Mosaico'][Math.round(p.p2Modo || 0)], 'Cara 3D': p => !p.hdFx ? 'La cabeza' : /^ln/.test(p.hdFx) ? 'Líneas' : p.hdFx === 'mesh' ? 'Red de colores' : 'Efectos', 'Fiesta': p => /Esqueletos/.test(p.name) ? 'Esqueletos' : 'Juegos', 'Mesa': p => p.view === 'rings' ? 'Anillos' : 'Con tu imagen', 'Partículas 3D': p => ['three.js', 'Babylon', 'PlayCanvas', 'WebGPU', 'OGL'][Math.round(p.p3Engine || 0)] };
 const shortName = p => p.name.replace(/^(Nube|Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas|Vector 3D|Partículas3|Manos|Rayos X|Motion Detect|Nuevos|Pixel 2|Materia|Esculturas|IA|Anémonas|Trazos|Multicámara|Apariciones|Foto 3D|Filamentos|Cuerpo 3D|Lugares) · /, '') + (p.factory ? '' : ' ★');
-let recientes = store.get('recientes', []), dropMode = null;
+let recientes = store.get('recientes', []), dropMode = null, dropPara = null;   // dropPara: el preset que se elija no es para la capa, sino para quien lo pidió ({ t: título, f(i) })
+let escena2D = [2, 2];   // tamaño de la escena dentro del lienzo (con el mapping, el lienzo puede ser más grande)
 function notaReciente(name) { const q = all().find(p => p.name === name); if (q) { famUlt[famUI(q)] = name; store.set('famUlt', famUlt); } recientes = [name, ...recientes.filter(n => n !== name)].slice(0, 12); store.set('recientes', recientes); }
 function dropGroups() { const list = all(), G = new Map();
   const rc = recientes.map(n => list.findIndex(p => p.name === n)).filter(i => i >= 0); if (rc.length) G.set('Recientes', rc);
@@ -378,8 +380,8 @@ function renderDrop() {
   const box = $('pdrop'), G = dropGroups(), list = all(), yo = famUI(cur), grid = dropGrid(); let onEl = null; box.innerHTML = ''; box.classList.remove('sub'); box.classList.toggle('adding', dropMode === 'add'); grid.setAttribute('aria-label', 'Familias de presets');
   for (const [g, ids] of G) { const esp = g === 'Recientes' || g === 'Favoritos', i = esp ? ids[0] : famCara(g, ids), b = dropCard(list[i], g, ids.length); if (esp) b.classList.add('esp');
     if (!esp && g === yo && dropMode !== 'add') { b.classList.add('on'); b.setAttribute('aria-selected', true); onEl = b; }
-    if (esp || g === yo && dropMode !== 'add') { b.onclick = () => { dropSub = g; renderSub(); }; } else dropHold(b, i); grid.appendChild(b); }
-  box.append(...dropCab(dropMode === 'add' ? 'Capa nueva encima: elige' : ''), grid); if (onEl) requestAnimationFrame(() => { grid.scrollTop = Math.max(0, onEl.offsetTop - grid.clientHeight / 2 + onEl.offsetHeight / 2); });
+    if (esp || g === yo && dropMode !== 'add') { b.onclick = () => { dropSub = g; renderSub(); }; } else if (dropPara && ids.length > 1) b.onclick = () => { dropSub = g; renderSub(); }; else dropHold(b, i); grid.appendChild(b); }
+  box.append(...dropCab(dropPara ? dropPara.t : dropMode === 'add' ? 'Capa nueva encima: elige' : ''), grid); if (onEl) requestAnimationFrame(() => { grid.scrollTop = Math.max(0, onEl.offsetTop - grid.clientHeight / 2 + onEl.offsetHeight / 2); });
 }
 // los subtipos de una familia: seis a la vez en pantalla (2 × 3 de pie, 3 × 2 tumbado)
 function renderSub() {
@@ -387,17 +389,17 @@ function renderSub() {
   const sec = SUBSEC[dropSub], S = new Map(); for (const i of ids) { const k = sec ? sec(list[i]) : ''; if (!S.has(k)) S.set(k, []); S.get(k).push(i); }
   for (const [k, L] of S) { if (k && S.size > 1) { const h = document.createElement('h4'); h.className = 'pdsec'; h.textContent = k; grid.appendChild(h); }
     for (const i of L) { const p = list[i], b = dropCard(p, shortName(p)), on = p.name === cur.name || (!!cur.grupo && p.grupo === cur.grupo); b.dataset.i = i; b.setAttribute('aria-selected', on); if (on) { b.classList.add('on'); onEl ||= b; } if (isFav(p.name)) b.classList.add('isfav'); dropHold(b, i); grid.appendChild(b); } }
-  box.append(...dropCab(''), grid); if (onEl) requestAnimationFrame(() => { grid.scrollTop = Math.max(0, onEl.offsetTop - grid.clientHeight / 2 + onEl.offsetHeight / 2); });
+  box.append(...dropCab(dropPara ? dropPara.t : ''), grid); if (onEl) requestAnimationFrame(() => { grid.scrollTop = Math.max(0, onEl.offsetTop - grid.clientHeight / 2 + onEl.offsetHeight / 2); });
 }
 function swatch(p) { const x = document.createElement('i'); x.style.background = `linear-gradient(135deg,${(p.palette || ['#222', '#444']).join(',')})`; return x; }
 // un toque: este preset en la capa que se edita; mantener 0,55 s: capa nueva encima con este preset
 function dropHold(b, i) { let t = 0, x0 = 0, y0 = 0, held = false;
   b.addEventListener('pointerdown', e => { held = false; x0 = e.clientX; y0 = e.clientY; clearTimeout(t); b.classList.add('press');
-    t = setTimeout(() => { held = true; b.classList.remove('press'); try { navigator.vibrate?.(15); } catch {} closeDrop(); notaReciente(all()[i].name); addPresetLayer(i); }, 550); });
+    t = setTimeout(() => { held = true; b.classList.remove('press'); try { navigator.vibrate?.(15); } catch {} const f = dropPara?.f; closeDrop(); notaReciente(all()[i].name); if (f) f(i); else addPresetLayer(i); }, 550); });
   b.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 10) { clearTimeout(t); b.classList.remove('press'); } });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { clearTimeout(t); b.classList.remove('press'); });
   b.addEventListener('contextmenu', e => e.preventDefault());
-  b.onclick = () => { if (held) { held = false; return; } const add = dropMode === 'add', ya = b.classList.contains('on') && dropSub; closeDrop(); notaReciente(all()[i].name); if (add) { addPresetLayer(i); return; } if (ya) return; const L = activeL;
+  b.onclick = () => { if (held) { held = false; return; } const add = dropMode === 'add', ya = b.classList.contains('on') && dropSub, f = dropPara?.f; closeDrop(); notaReciente(all()[i].name); if (f) { f(i); return; } if (add) { addPresetLayer(i); return; } if (ya) return; const L = activeL;
     if (L && L.removed) unremoveMain(); selectPreset(i); }; }
 function addPresetLayer(i) {
   const top = layers.find(x => !x.removed && x.kind !== 'mask'), q = all()[i];
@@ -406,7 +408,7 @@ function addPresetLayer(i) {
   makeFxLayer('layer', top ? top.id : 'below', i).then(L => { L.mode = 0; layers.unshift(L); if (top) setLayerSrc(L, top.id, true); activateLayer(L, true); renderLayers(); askLayerSrc(L); })
     .catch(e => toast('No se pudo crear la capa: ' + (e.message || e)));
 }
-function closeDrop() { $('pdrop').hidden = true; dropMode = null; dropSub = null; for (const id of ['pbtn', 'pidx']) $(id).setAttribute('aria-expanded', 'false'); }
+function closeDrop() { $('pdrop').hidden = true; dropMode = null; dropSub = null; dropPara = null; for (const id of ['pbtn', 'pidx']) $(id).setAttribute('aria-expanded', 'false'); }
 const dropVe = () => { $('pdrop').hidden = false; for (const id of ['pbtn', 'pidx']) $(id).setAttribute('aria-expanded', (id === 'pbtn') === !!dropSub); };
 function openSub(g = famUI(cur)) { if ((dropGroups().get(g) || []).length < 2) { openDrop(); return; } dropMode = null; dropSub = g; renderSub(); dropVe(); }
 function openDrop(mode) { dropMode = mode || null; dropSub = null; renderDrop(); dropVe(); }
@@ -1610,16 +1612,18 @@ const MODS = { mando: ['p-mando'], proy: ['p-projects'], audio: ['p-audio'], sal
 const famPane = () => 'p-' + (FXTAB[famOf(cur)] || 'cloud');
 let curSec = null, lastFamPane = null; const secScroll = {};
 function paneIds(sec) { if (sec === 'fx') return [...paneIds('pre'), ...paneIds('aj')];   // todo lo del efecto (Preset y Ajustes)
-  return sec === 'pre' ? [famPane(), 'p-music'] : sec === 'aj' ? ['p-mosh', ...(cur.view === 'rings' ? ['p-rings'] : []), 'p-params', ...(pfxHere() ? ['p-pfx'] : [])] : sec === 'src' ? ['p-src2', 'p-source'] : sec === 'md' ? ['p-md'] : sec === 'dmx' ? ['p-dmx'] : MODS[sec] || []; }
+  return sec === 'pre' ? [famPane(), 'p-music'] : sec === 'aj' ? ['p-mosh', ...(cur.view === 'rings' ? ['p-rings'] : []), 'p-params', ...(pfxHere() ? ['p-pfx'] : [])] : sec === 'src' ? ['p-src2', 'p-source'] : sec === 'md' ? ['p-md'] : sec === 'dmx' ? ['p-dmx'] : sec === 'map' ? ['p-map'] : MODS[sec] || []; }
 function showSec(sec, boot) {
   if (curSec) secScroll[curSec] = sheetBody.scrollTop;
-  if (!['src', 'pre', 'aj', 'md', 'dmx', ...Object.keys(MODS)].includes(sec)) sec = 'aj';
+  if (!['src', 'pre', 'aj', 'md', 'dmx', 'map', ...Object.keys(MODS)].includes(sec)) sec = 'aj';
+  if (sec !== 'pre' && sec !== 'aj' && !boot) dejaZona();   // al salir de los ajustes del preset de una zona del mapping, manda otra vez la capa de siempre
   curSec = sec; store.set('lrSec', sec); closeDD(); $('smenulist').hidden = true; $('smenu').classList.toggle('on', !!MODS[sec]);
   document.querySelectorAll('.secs button[data-sec], .smenu button').forEach(x => { x.classList.toggle('on', x.dataset.sec === sec); x.setAttribute('aria-selected', x.dataset.sec === sec); });
   const ids = paneIds(sec); document.querySelectorAll('#sheet .pane').forEach(p => p.classList.toggle('on', ids.includes(p.id)));
   if (sec === 'proy') renderProjects();
   if (sec === 'md' && !boot) { md?.pinta(); gtab?.pinta(); }
   if (sec === 'dmx' && !boot) dmx?.pinta();
+  if (sec === 'map' && !boot) mapa?.pinta();
   if (sec === 'src' && !boot) renderSrc2();   // al arrancar se pinta al final del módulo: necesita las capas, que se crean más abajo
   if (sec === 'pre' || sec === 'aj') { buildMods(); lastFamPane = sec + famPane() + (cur.view === 'rings' ? '+r' : '') + (pfxHere() ? '+p' : ''); if (cur.view === 'synth' && sec === 'pre') setTimeout(() => { try { drawPad(); } catch {} }, 60); }
   sheetBody.scrollTop = secScroll[sec] || 0;
@@ -1643,7 +1647,7 @@ function ayMarca(raiz) { for (const n of raiz.querySelectorAll('.note')) if (!n.
 for (const id of AY_ID) $(id)?.classList.add('ay'); for (const id of AY_INI) { const e = $(id); if (e) { ayIni[id] = e.innerHTML; e.textContent = ''; } }
 ayMarca($('sheet')); ayMarca($('rcbox')); new MutationObserver(L => { for (const m of L) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches('.note')) ayMarca(n.parentElement || sheetBody); else if (n.querySelector?.('.note')) ayMarca(n); } }).observe(sheetBody, { childList: true, subtree: true });
 function ayuda() { const w = $('ayw'), b = $('aywb'); b.innerHTML = ''; const T = (t, L) => { if (!L.length) return; const h = document.createElement('h4'); h.textContent = t; b.append(h, ...L); }, P = html => { const p = document.createElement('p'); p.innerHTML = html; return p; };
-  const grupos = new Map(), pon = (t, html) => { if (!grupos.has(t)) grupos.set(t, []); if (!grupos.get(t).includes(html)) grupos.get(t).push(html); }, nombre = { src: 'Fuente', pre: famUI(cur), aj: 'Ajustes', md: 'Gente', dmx: 'DMX', proy: 'Proyectos', mando: 'Mando a distancia', audio: 'Audio', salida: 'Salida (proyector)', app: 'App' }[curSec] || '';
+  const grupos = new Map(), pon = (t, html) => { if (!grupos.has(t)) grupos.set(t, []); if (!grupos.get(t).includes(html)) grupos.get(t).push(html); }, nombre = { src: 'Fuente', pre: famUI(cur), aj: 'Ajustes', md: 'Gente', dmx: 'DMX', map: 'Mapping', proy: 'Proyectos', mando: 'Mando a distancia', audio: 'Audio', salida: 'Salida (proyector)', app: 'App' }[curSec] || '';
   for (const id of paneIds(curSec)) { const p = $(id); if (!p) continue; for (const n of p.querySelectorAll('.ay')) { if (n.id === 'gestlist' || !n.innerHTML.trim()) continue; const o = n.closest('[hidden]'); if (o && p.contains(o)) continue; const g = n.closest('.lr:not(.help)'); pon(g ? g.querySelector('.lrh span').textContent : nombre, n.innerHTML); }
     for (const k in ayIni) { const e = $(k); if (e && p.contains(e)) pon(nombre, ayIni[k]); } }
   if (curSec === 'src') for (const n of $('rcbox').querySelectorAll('.ay')) pon('Cámaras de amigos', n.innerHTML);
@@ -1655,7 +1659,8 @@ $('ayb').onclick = e => { e.stopPropagation(); $('ayw').hidden ? ayuda() : $('ay
 addEventListener('pointerdown', e => { const w = $('ayw'); if (!w.hidden && !w.contains(e.target) && !e.target.closest('#ayb')) w.hidden = true; }, true);
 function syncPanel() { document.body.classList.toggle('panel', !$('sheet').classList.contains('closed')); }
 $('menu').onclick = () => { $('sheet').classList.toggle('closed'); syncPanel(); };
-$('close').onclick = () => { $('sheet').classList.add('closed'); syncPanel(); };
+$('close').onclick = () => { $('sheet').classList.add('closed'); syncPanel(); dejaZona(); };
+function dejaZona() { if (typeof layers !== 'undefined' && layers && activeL?.mcP === 'mapa') activateLayer(layers.find(L => L.kind === 'main'), true); }
 new MutationObserver(syncPanel).observe($('sheet'), { attributes: true, attributeFilter: ['class'] });
 for (const [id, key, def] of [['atk', 'attack', 0.6], ['rel', 'release', 0.6], ['gate', 'gate', 0.05]]) {
   audio[key] = store.get(key, def); $(id).value = audio[key]; $(id + 'v').textContent = (+audio[key]).toFixed(2);
@@ -1688,6 +1693,7 @@ $('projnote').innerHTML = LF ? 'Conecta el proyector por USB-C → HDMI (si el t
   : 'En Android el navegador solo puede duplicar la pantalla por HDMI. Para mandar los visuales al proyector y quedarte con los controles en el teléfono (como la galería o el reproductor de vídeo), instala la app <a href="' + APK + '">Lea-Far Visuals para Android (.apk)</a>: es esta misma web, siempre actualizada.';
 $('fs').onclick = async () => {
   if (proj.on) { proj.stop(); return; }
+  if (!LF && screen.isExtended) { proj.start(); return; }   // ordenador con el proyector como segunda pantalla: los visuales allí y los controles aquí
   if (LF) { if (proj.available) proj.start(); else { try { LF.immersive(!LF.isImmersive()); } catch {} toast('No hay proyector conectado: conéctalo por USB-C → HDMI y vuelve a pulsar ⛶'); } return; }
   try { if (document.fullscreenElement) await document.exitFullscreen(); else { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); try { await screen.orientation.lock?.('landscape'); } catch {} } }
   catch { toast('Pantalla completa no disponible aquí'); }
@@ -2034,12 +2040,12 @@ function lpThumb(L) { const fxk = L.kind === 'main' || L.kind === 'fx';
 function lpOpen(on) { const p = $('lpanel'); if (!p) return; on = on ?? p.hidden; p.hidden = !on; $('laybtn').setAttribute('aria-expanded', on);
   if (on) { $('sheet').classList.add('closed'); syncPanel(); closeDrop(); renderLPanel(); } }
 function renderLPanel() {
-  const box = $('lplist'); const n = layers.filter(L => !L.removed && L.kind !== 'mask').length, c = $('laycount');
+  const box = $('lplist'); const n = layers.filter(L => !L.removed && L.kind !== 'mask' && L.mcP !== 'mapa').length, c = $('laycount');
   if (c) { c.hidden = n < 2; c.textContent = n; }
   if (!box || $('lpanel').hidden) return;
   box.innerHTML = '';
   for (const L of layers) {
-    if (L.removed || L.kind === 'mask') continue;
+    if (L.removed || L.kind === 'mask' || L.mcP === 'mapa') continue;   // los presets de las zonas se llevan en la pestaña Mapping
     const fxk = L.kind === 'main' || L.kind === 'fx', M = maskOf(L); let depth = 0; for (let p = parentOf(L); p && depth < 8; p = parentOf(p)) depth++;
     const row = document.createElement('div'); row.className = 'lprow' + (L === activeL ? ' act' : '') + (L.visible ? '' : ' off') + (depth ? ' child' : ''); row.dataset.id = L.id;
     if (depth) row.style.paddingLeft = (6 + depth * 18) + 'px';
@@ -2314,8 +2320,8 @@ function markSave() { const d = !!curProject && sceneSig() !== savedSig; for (co
 setInterval(markSave, 1500); setInterval(() => FU?.barre(), 2000);
 // foto de la escena para la galería de proyectos
 function grabProjThumb() { if (!projThumbWant) return; const done = projThumbWant; projThumbWant = null;
-  try { const c = document.createElement('canvas'); c.width = 320; c.height = 240; const x = c.getContext('2d'), a = canvas.width / canvas.height, sw = a > 4 / 3 ? canvas.height * 4 / 3 : canvas.width, sh = sw * 3 / 4;
-    x.drawImage(canvas, (canvas.width - sw) / 2, (canvas.height - sh) / 2, sw, sh, 0, 0, 320, 240); c.toBlob(b => done(b), 'image/webp', 0.8); } catch { done(null); } }
+  try { const c = document.createElement('canvas'); c.width = 320; c.height = 240; const x = c.getContext('2d'), [w, h] = escena2D, a = w / h, sw = a > 4 / 3 ? h * 4 / 3 : w, sh = sw * 3 / 4;
+    x.drawImage(canvas, (w - sw) / 2, canvas.height - h + (h - sh) / 2, sw, sh, 0, 0, 320, 240); c.toBlob(b => done(b), 'image/webp', 0.8); } catch { done(null); } }
 const sceneThumb = () => new Promise(res => { projThumbWant = res; setTimeout(() => { if (projThumbWant === res) { projThumbWant = null; res(null); } }, 1500); });
 async function captureState() {
   const ids = new Set(), put = async (b, name) => { const f = asFile(b, name); if (!f) return null; const id = await media.put(f); ids.add(id); return id; };
@@ -2332,6 +2338,7 @@ async function captureState() {
     else if (L.kind === 'fx') { const fc = clone(curOf(L)); delete fc.dirty; st.layers.push({ kind: 'fx', mode: L.mode, opacity: L.opacity, visible: L.visible, xf: L.xf, pp: !!L.pp, cur: fc, input: { type: L.ctx.input.type, media: L.ctx.input.file ? await put(L.ctx.input.file) : null, src: L.ctx.input.type === 'layer' ? (L.ctx.input.src === 'below' ? 'below' : LS.findIndex(x => x.id === L.ctx.input.src)) : undefined } }); }
   }
   if (lm.file && lm.A) st.long = { media: await put(lm.file), thumbs: await put(await bitmapBlob(lm.A.thumbs), 'tira.webp'), A: { ...lm.A, thumbs: null }, seed: lm.seed, order: lm.order, sync: lm.sync, src: lm.src };
+  { const m = mapa?.estado(); if (m) st.mapa = m; }
   if (headAct) st.head = await headProy(put); if (escSrc) { st.esc = escSrc; } if (escSrc === 'gente' || layers.some(L => L.ctx?.input?.type === 'gente')) st.gente = GEN.estado(); if (escSrc === 'cuerpo' || layers.some(L => L.ctx?.input?.type === 'cuerpo')) st.cuerpo = CUF.estado();
   const parts = [st.source.kind === 'camera' ? (/front|frontal|user/i.test(st.source.label) ? 'cámara frontal' : 'cámara') : st.source.kind === 'file' ? (srcFile.type.startsWith('image/') ? 'foto' : 'vídeo') : null,
     (n => n ? n + (n === 1 ? ' capa' : ' capas') : null)(layers.filter(L => L.kind === 'video').length), layers.some(L => L.kind === 'mask') ? 'máscaras' : null, st.long ? 'Long Movie' : null, st.head ? 'Cara 3D' : null].filter(Boolean);
@@ -2360,7 +2367,7 @@ async function openProject(id) {
     const i = all().findIndex(p => p.name === st.cur.name); if (i >= 0) curIdx = i; cur = { ...clone(DEFAULTS), ...clone(st.cur) }; refreshUI();
     // 2) capas y máscaras
     mcui.vacia(); if (st.mc) store.set('mc', st.mc); if (st.dmx) dmx.pon(st.dmx);
-    layers.forEach(L => L.kind === 'video' && disposeLayer(L)); layers.forEach(disposeFx); layers = []; const nuevas = [];
+    layers.forEach(L => L.kind === 'video' && disposeLayer(L)); const zonasL = layers.filter(L => L.mcP === 'mapa'); layers.forEach(L => L.mcP !== 'mapa' && disposeFx(L)); layers = []; const nuevas = [];
     for (const d of st.layers || []) { const n0 = layers.length;
       if (d.kind === 'main') layers.push(activeL = { id: 'main', kind: 'main', name: 'Efecto principal', mode: d.mode, opacity: d.opacity, visible: d.visible, xf: d.xf, removed: !!d.removed, pp: !!d.pp, ctx: {} });
       else if (d.kind === 'fx') { const f = d.input && d.input.media ? await media.get(d.input.media) : null; const L = await makeFxLayer(d.input.type, f, all().findIndex(p => p.name === d.cur.name), { ...clone(DEFAULTS), ...d.cur });
@@ -2371,6 +2378,7 @@ async function openProject(id) {
     }
     st.layers?.forEach((d, k) => { const L = nuevas[k]; if (L && d.kind === 'fx' && d.input && d.input.type === 'layer') L.ctx.input.src = typeof d.input.src === 'number' ? nuevas[d.input.src]?.id || 'below' : 'below'; });
     if (!layers.some(L => L.kind === 'main')) layers.push(activeL = { id: 'main', kind: 'main', name: 'Efecto principal', mode: 0, opacity: 1, visible: true, ctx: {} });
+    layers.push(...zonasL); if (st.mapa) mapa.pon(st.mapa);   // un proyecto sin zonas no toca las que hay: son de la pared, no de la escena
     renderLayers();
     // 3) Cara 3D
     if (st.head) await headDeProy(st.head, k => media.get(k));
@@ -2580,9 +2588,12 @@ function frame(now) {
   const dpr = cur.view === 'world' ? (devicePixelRatio || 1) : cur.view === 'circ' ? Math.min(devicePixelRatio || 1, 3) : ligero() && cur.p2Modo === 4 ? Math.min(devicePixelRatio || 1, 3) * (autoQ ? qAuto : 1) : Math.min(devicePixelRatio || 1, 2) * quality * (autoQ ? qAuto : 1);
   document.body.classList.toggle('pixelart', cur.view === 'world');
   // proyectando: la imagen se dibuja al tamaño y forma del proyector (el teléfono enseña una vista previa)
-  const pz = proj.on ? proj.size() : null, pk = pz ? (cur.view === 'world' || cur.view === 'circ' ? 1 : Math.min(1, quality * 1.3 * (autoQ ? qAuto : 1))) : 0;
+  const mapOn = !!mapa?.activo(); if (mapOn !== document.body.classList.contains('mapf')) { document.body.classList.toggle('mapf', mapOn); } const sal = mapOn ? salidaMapa() : null; if (mapOn && !proj.on) document.body.style.setProperty('--pa', (sal.w / sal.h).toFixed(4));
+  if (mapa?.escanea()) { if (canvas.width !== sal.w || canvas.height !== sal.h) { canvas.width = sal.w; canvas.height = sal.h; } if (mapa.rayas(sal.w, sal.h, performance.now())) { if (proj.on) proj.afterDraw(); mapa.capa(now); return; } }   // el escáner del mapping: la salida entera son sus rayas
+  const pz = proj.on ? proj.size() : sal, pk = pz ? (cur.view === 'world' || cur.view === 'circ' ? 1 : Math.min(1, quality * 1.3 * (autoQ ? qAuto : 1))) : 0;
   const W = pz ? Math.round(pz.w * pk) : Math.max(2, Math.round(canvas.clientWidth * dpr)), H = pz ? Math.round(pz.h * pk) : Math.max(2, Math.round(canvas.clientHeight * dpr));
-  if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+  const CW = sal ? Math.max(W, sal.w) : W, CH = sal ? Math.max(H, sal.h) : H;   // con mapping el lienzo va siempre a la resolución del proyector: los bordes de las zonas tienen que salir nítidos aunque la escena se dibuje más pequeña
+  if (canvas.width !== CW || canvas.height !== CH) { canvas.width = CW; canvas.height = CH; } escena2D = [W, H];
   const P = P0; P.fit = FIT; P.useDetail = cur.model === 'detail' && detail.state === 'ready';
   { const fb = focusBand(); P.focusBand = Array.isArray(fb) ? fb : null; if (fb === 'all') { P.near = 0; P.far = 0; P.cut = 0; } else if (P.focusBand) P.cut = Math.max(P.cut || 0, 0.015); }   // en ∞: toda la escena, sin recortes de fondo
   if (cur.model === 'detail' && detail.state === 'off') wantDetail();
@@ -2613,7 +2624,7 @@ function frame(now) {
       if (w && h) { RA.uploadVideo(el, w, h); if (Pm.useDetail) runDetail(el, w, h); RA.updateDepth(Pm); depthN++; if (image) newFrame = true; }
     }
   }
-  const hasLayers = layers.some(L => L.kind === 'video'), fxL = layers.filter(L => L.kind === 'fx');
+  const hasLayers = layers.some(L => L.kind === 'video'), fxL = layers.filter(L => L.kind === 'fx' && L.mcP !== 'mapa');
   const mainLive = hasSource || !!escSrc || headOn || lmOn || SOLOS.has(mc.view);
   if (!fxL.length) {
     if (mL) mL.outTex = null;
@@ -2634,7 +2645,9 @@ function frame(now) {
     RA.present(conResto(pila), W, H, tv); grabProjThumb();
   }
   try { pfxFrame(W, H, P0.lv); } catch (e) { if (!window.__pfxErr) { window.__pfxErr = 1; console.warn('Pixel FX', e); } }
-  if (dmx) try { dmx.paso(dt, W, H, now); } catch (e) { if (!window.__dmxErr) { window.__dmxErr = 1; console.warn('DMX', e); } }
+  if (mapOn) try { mapaFrame(W, H, CW, CH, tv, dt, P0.lv, P); } catch (e) { if (!window.__mapErr) { window.__mapErr = 1; console.warn('Mapping', e); } }
+  try { mapa?.capa(now); } catch (e) { if (!window.__mapErr) { window.__mapErr = 1; console.warn('Mapping', e); } }
+  if (dmx) try { dmx.paso(dt, CW, CH, now); } catch (e) { if (!window.__dmxErr) { window.__dmxErr = 1; console.warn('DMX', e); } }
   if (proj.on) proj.afterDraw();
   if (bakeShot) { const f = bakeShot; bakeShot = null; canvas.toBlob(f, 'image/png'); }
   cpuAcc += performance.now() - c0; perfAcc += dt; perfN++;
@@ -2904,6 +2917,24 @@ var mcui = montaMC({ $, store, toast, RC, audio, all, thumbOf, swatch, corto: sh
   encima: H => layers.find(F => childOf(F) === H) || null, pega: (L, H) => { L.mode = 0; layers.splice(layers.indexOf(H), 0, L); setLayerSrc(L, H.id, true); }, cierraPanel: () => { $('sheet').classList.add('closed'); syncPanel(); closeDrop(); $('lpanel').hidden = true; },
   hayCamara: () => srcKind === 'camera' && camStream ? (camFacing === 'user' ? 'cam-front' : 'cam-back') : null, arrancada: () => !$('start'), mic: async () => { await audio.useMic(); updateAudioLabel(); }, oido: () => audio.src ? dir.oi : null, muestra: (t, n) => (RM || R).sampleGrid(t, canvas.width, canvas.height, n), tam: () => [canvas.width, canvas.height], icono: g => icoSVG(FAM_ICO[g] || 'fOtro'),
   familias: () => { const G = dropGroups(), O = new Map(); for (const [g, L] of G) { const q = L.filter(i => camaraDe(all()[i])); if (q.length) O.set(g, q); } return O; } });
+// ---------- Visuales 2 · Mapping: la pestaña y sus zonas (mapa-ui.js, mapa.js) ----------
+function salidaMapa() { if (proj.on) return proj.size(); const a = mapa?.asp() || 16 / 9, w = Math.min(1920, Math.max(640, Math.round(Math.min(innerWidth, innerHeight * a) * (devicePixelRatio || 1)))); return { w, h: Math.round(w / a) }; }
+// la escena se guarda, se dibujan los presets propios de las zonas y se reparte todo
+function mapaFrame(W, H, CW, CH, tv, dt, lv, P) { const es = mapa.M.copia(W, H); for (const L of layers) { if (!mapa.usa(L) || !L.ctx.R) continue; const Pz = L === activeL ? P : frameP(paramsFor(L.ctx.cur, dt)), Rl = L.ctx.R; let nada = false; Pz.srcEl = null;
+    if (L.ctx.input.type === 'escena') { if (escSrc) { Pz.mirror = false; if (fuentes().pon(Rl, escSrc, tv, Pz, W, H)) { Pz.srcEl = FU.el; Rl.updateDepth(Pz); } else nada = !SOLOS.has(Pz.view); } else { const el = hasSource ? image || video : null, w = el && (el.videoWidth || el.naturalWidth || el.width), h = el && (el.videoHeight || el.naturalHeight || el.height); if (w && h && (el.readyState == null || el.readyState >= 2)) { Rl.uploadVideo(el, w, h); Pz.srcEl = el; } else { Pz.mirror = false; Rl.uploadTex(es, W, H); } Rl.updateDepth(Pz); } }
+    L.outTex = (nada ? Rl.clearLayer(W, H) : Rl.drawLayer(Pz, W, H, tv)).t; }
+  mapa.dibuja(W, H, CW, CH, tv, lv); }
+var mapa = montaMapa({ $, store, toast, canvas, gl, kv, sec: mkSec, visible: () => curSec === 'map' && !$('sheet').classList.contains('closed'), deshaz: (m, f) => ltUndo(m, f), salida: salidaMapa, zoom: () => proj.on || !document.fullscreenElement,
+  proyecta: v => { if (v) proj.on ? proj.stop() : proj.start(); return { on: proj.on, puede: LF ? proj.available : !/Android|iPhone|iPad/i.test(navigator.userAgent) }; },
+  capas: () => layers, curDe: L => L ? curOf(L) : null, cur: () => mainCur(), all, nuevo: p => ({ ...clone(DEFAULTS), ...clone(p) }), mete: L => { layers.push(L); renderLayers(); }, saca: L => { if (activeL === L) activateLayer(layers.find(x => x.kind === 'main'), true); layers = layers.filter(x => x !== L); disposeFx(L); },
+  capa: async (cu, i) => { const L = await makeFxLayer('nada', null, i, cu); if (!SOLOS.has(cu.view) || camaraDe(cu) || cu.view === 'manos') L.ctx.input = { type: 'escena' }; L.name = cu.name; return L; },
+  cambia: (L, i) => { const p = all()[i], c = { ...clone(DEFAULTS), ...clone(p) }; if (activeL === L) activateLayer(layers.find(x => x.kind === 'main'), true); L.ctx.cur = c; L.ctx.curIdx = i; L.name = p.name; L.ctx.input = { type: !SOLOS.has(p.view) || camaraDe(p) || p.view === 'manos' ? 'escena' : 'nada' }; },
+  ajusta: L => { activateLayer(L, true); showSec('pre'); toast('Ajustas el preset de la zona. Al volver a Mapping manda otra vez la escena'); }, elige: (t, f) => { openDrop('add'); dropPara = { t, f }; renderDrop(); }, mini: c => c ? thumbOf(c) : '', muestra: swatch, nombre: c => c ? shortName(c) : '',
+  color: () => { const L = (mainCur().palette || []).filter(c => /^#[0-9a-f]{6}$/i.test(c)).map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255)); if (!L.length) return null; const v = c => (Math.max(...c) - Math.min(...c)) * 0.8 + Math.max(...c) * 0.5, m = L.sort((a, b) => v(b) - v(a))[0], k = Math.max(...m, 0.01); return m.map(x => x / k); },
+  // la cámara para escanear: la que esté puesta o la trasera, con toda la resolución que dé
+  camara: async () => { if (!(srcKind === 'camera' && camStream)) await startCamera('environment'); const t = camStream?.getVideoTracks()[0]; if (!t) throw new Error('no hay cámara'); try { await t.applyConstraints({ width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } }); } catch {} for (let i = 0; i < 40 && video.readyState < 2; i++) await new Promise(r => setTimeout(r, 100)); return video; },
+  // luz y enfoque quietos mientras duran las rayas; después, como estaban
+  fija: async on => { const t = camStream?.getVideoTracks()[0]; if (!t) return; const c = t.getCapabilities?.() || {}, a = {}; for (const k of ['exposureMode', 'focusMode', 'whiteBalanceMode']) if (c[k]?.includes(on ? 'manual' : 'continuous')) a[k] = on ? 'manual' : 'continuous'; try { if (Object.keys(a).length) await t.applyConstraints({ advanced: [a] }); } catch {} if (!on) try { await t.applyConstraints({ width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }); applyExpo(); } catch {} } });
 $('irvideo').onclick = () => { const u = new URL(/\/v2\/[^/]*$/.test(location.pathname) ? '../video/' : './video/', location.href); u.search = u.hash = ''; if (!open(u.href, '_blank')) location.href = u.href; };
 $('mcabre').onclick = () => { if (cur.view !== 'mc') selectPreset(all().findIndex(isMc)); mcui.abre(); };
 if (new URLSearchParams(location.search).has('test') || new URLSearchParams(location.search).has('sig')) window.__mc = mcui;
@@ -3176,7 +3207,7 @@ markIa();
 
 // ---------- mando a distancia (mando.js): otro teléfono o tableta controla la app ----------
 const haySemilla = () => { const p = $(famPane()); return p && [...p.querySelectorAll('[data-semilla]')].find(b => !b.hidden) || null; };
-var mando = montaMando({ $, dmx, gtab: () => gtab, store, toast, RC, mcui, audio, canvas, updateAudioLabel, all, corto: shortName, famUI, thumbOf, isFav, dropGroups, famCara, notaReciente, addPresetLayer, selectPreset, curOf, curSpec, gval, syncParam: k => { syncParam(k); try { syncKnobs(); } catch {} dirty(); }, info: k => ALLP[k], mandos: () => snapList().filter(q => q.k[0] !== '@'),
+var mando = montaMando({ $, dmx, gtab: () => gtab, mapa: () => mapa, store, toast, RC, mcui, audio, canvas, updateAudioLabel, all, corto: shortName, famUI, thumbOf, isFav, dropGroups, famCara, notaReciente, addPresetLayer, selectPreset, curOf, curSpec, gval, syncParam: k => { syncParam(k); try { syncKnobs(); } catch {} dirty(); }, info: k => ALLP[k], mandos: () => snapList().filter(q => q.k[0] !== '@'),
   cur: () => cur, layers: () => layers, activa: () => activeL, titulo: L => layerTitle(L), activateLayer: (L, q) => { activateLayer(L, q); renderLayers(); }, removeLayer, renderLayers, syncLayerOp: L => { try { syncLayerOp(L); renderLPanel(); } catch {} }, dir, dirPulsa, dopeFuerza: v => { dir.cfg.fuerza = v; $('dirfz').value = v; $('dirfz').oninput(); }, dopeCambia: v => { if (!!dir.cfg.cambia !== v) $('dircam').click(); },
   tocando: v => { mandoToca = v; }, top: () => snapTop(), capaSel: () => LT.sel ? LT.tool : '', capaTool: k => ltTool(k), semilla: () => haySemilla()?.click(), haySemilla: () => !!haySemilla(), menus: on => document.body.classList.toggle('hidden', !on), favorito: n => { const i = all().findIndex(p => p.name === n); if (i < 0) return; if (n === cur.name) { toggleFav(); return; } favs = isFav(n) ? favs.filter(x => x !== n) : [n, ...favs]; store.set('favs', favs); },
   lv: () => [...audio.levels, audio.kick], recientes: () => recientes, favs: () => favs, nUser: () => userPresets.map(p => p.name).join('|').length + userPresets.length, caras: () => wItems.filter(i => i.type === 'char' && i.sub === 'person'), quitaCara: id => removeWorldItem(id), cara: async (cv, nombre) => { for (let i = 0; wBusy && i < 60; i++) await new Promise(r => setTimeout(r, 500)); return addWorldItem('char', cv, { quieto: true, persona: true, nombre }); } });

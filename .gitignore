@@ -11,3 +11,4 @@ v2/lib/pixelfx/records/
 video/lib/vda/
 v2/lib/body/cuerpo.bin.gz
 __pycache__/
+v2/lib/mapa/*.onnx

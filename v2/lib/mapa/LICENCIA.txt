@@ -1,0 +1,8 @@
+Mapping: la IA que recorta los objetos de la pared
+
+MobileSAM (Chaoning Zhang y otros, «Faster Segment Anything», 2023, github.com/ChaoningZhang/MobileSAM), licencia Apache 2.0.
+Su decodificador es el de Segment Anything (Meta AI, github.com/facebookresearch/segment-anything), licencia Apache 2.0.
+Archivos ONNX: los publica Intel en el paquete de npm @geti-ui/smart-tools 1.7.1 (licencia Apache 2.0). No están modificados.
+El despliegue los baja de npm y comprueba su huella (.github/workflows/pages.yml); no van en git.
+
+Texto de la licencia: https://www.apache.org/licenses/LICENSE-2.0

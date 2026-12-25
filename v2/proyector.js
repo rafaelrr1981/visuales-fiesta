@@ -34,13 +34,24 @@ export class Projector {
   // tamaño de la imagen que sale: el del proyector, apaisado y como mucho 1920×1080
   size() { const d = this.disp || { w: 1920, h: 1080 }; let w = Math.max(d.w, d.h), h = Math.min(d.w, d.h); const k = Math.min(1, 1920 / w, 1080 / h); return { w: Math.round(w * k), h: Math.round(h * k) }; }
   start() {
+    if (!LF) return this.ventana();
     const d = this.displays()[0]; if (!d) { this.ui.toast('No hay ningún proyector conectado por cable'); return false; }
     this.disp = d; this.on = true; this.live = false; this.mode = 'webrtc'; this.ui.state(true, this);
     try { LF.present(true, d.id); } catch { this.stop(); return false; }
     clearTimeout(this.wd); this.wd = setTimeout(() => { if (this.on && !this.live) this.fallback(); }, 9000);
     return true;
   }
+  // en el ordenador: los visuales van a una ventana en la otra pantalla (el proyector) y los controles se quedan aquí. El lienzo pasa directo de una ventana a la otra
+  ventana() {
+    const v = window.open('salida.html?ventana', 'leafar-salida', 'popup,width=960,height=540'); if (!v) { this.ui.toast('El navegador ha bloqueado la ventana del proyector: permite las ventanas emergentes de esta página'); return false; }
+    this.v = v; this.disp = { w: 1920, h: 1080 }; this.on = true; this.live = false; this.mode = 'ventana'; this.ui.state(true, this);
+    const mide = () => { try { const s = v.screen, k = v.devicePixelRatio || 1; if (s?.width) { this.disp = { w: Math.round(s.width * k), h: Math.round(s.height * k) }; this.ui.state(true, this); } } catch {} };
+    window.__lfVentana = w => { if (w !== this.v) return; this.stream?.getTracks().forEach(t => t.stop()); this.stream = this.canvas.captureStream(60); w.__pon(this.stream); this.live = true; mide(); };
+    (async () => { try { if (window.getScreenDetails) { const D = await getScreenDetails(), s = D.screens.find(s => s !== D.currentScreen); if (s && !v.closed) { v.moveTo(s.availLeft, s.availTop); v.resizeTo(s.availWidth, s.availHeight); setTimeout(mide, 400); } } } catch {} })();
+    clearInterval(this.vt); this.vt = setInterval(() => { if (this.on && this.mode === 'ventana' && v.closed) this.stop(); }, 700); return true;
+  }
   stop() {
+    if (this.mode === 'ventana') { clearInterval(this.vt); try { this.v?.close(); } catch {} this.v = null; this.stream?.getTracks().forEach(t => t.stop()); this.stream = null; }
     this.on = false; this.live = false; clearTimeout(this.wd); this.closePc(); this.jp = null; this.mode = '';
     try { LF.frameMode(false); } catch {} try { LF.present(false, 0); } catch {}
     this.ui.state(false, this);

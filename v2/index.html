@@ -39,6 +39,10 @@ body.inar .arhint,body.inar-msg .arhint{display:block}
 body.inar #gl{visibility:hidden}
 #rec.live{background:#ff2e4d;border-color:#ff2e4d;color:#fff}
 /* proyectando (app Android): el lienzo tiene la forma del proyector y el teléfono lo enseña como vista previa */
+html body.mapf:not(.proj) #gl{inset:auto;top:50%;left:50%;width:min(100vw,calc(100dvh * var(--pa,1.7778)));height:auto;aspect-ratio:var(--pa,1.7778)}
+html body.mapf.mapv:not(.fsc) #gl{width:min(94vw,calc(94dvh * var(--pa,1.7778)))}
+@media(min-width:700px){html body.mapf.mapv.panel:not(.fsc) #gl{left:calc((100vw - var(--pw)) / 2);width:min(calc((100vw - var(--pw)) * .95),calc(80dvh * var(--pa,1.7778)))}}
+html body.mapf #gl{transform:translate(-50%,-50%) translate(var(--mx,0px),var(--my,0px)) scale(var(--ms,1))!important}
 html body.proj #gl{inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);width:min(100vw,calc(58dvh * var(--pa,1.7778)));height:auto;aspect-ratio:var(--pa,1.7778);box-shadow:0 0 0 1px #2a2f3a}
 #fs.on{background:#d7ff3a;border-color:#d7ff3a;color:#000}
 #projbadge{display:none;white-space:nowrap;position:fixed;left:50%;transform:translateX(-50%);top:calc(50% + min(100vw / var(--pa,1.7778), 58dvh) / 2 + 6px);padding:3px 10px;border-radius:12px;background:#0d1016;color:#d7ff3a;font:600 12px system-ui,sans-serif;letter-spacing:.04em;z-index:5;pointer-events:none}
@@ -602,7 +606,7 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
 .sheet select{font:20px var(--tx)}
 </style>
 <style id="dmxcss">
-.sheet .head .secs button[data-sec]{padding:0 1px;letter-spacing:0;font-size:8px}
+.sheet .head .secs{display:grid!important;grid-template-columns:40px repeat(3,minmax(0,1fr));gap:4px!important}.sheet .head .secs #smenu{grid-row:span 2;height:auto!important}.sheet .head .secs button[data-sec]{padding:0 2px;letter-spacing:.03em;font-size:9px;height:28px;min-height:28px}
 /* DMX: escenario, focos, recuadros sobre los visuales y conexión */
 #dmxfocos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:6px;margin:2px 0 10px}
 .sheet .body>.pane button.dmxf{position:relative;display:grid;gap:4px;width:100%;min-width:0;height:auto;margin:0;padding:4px;background:#000;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden}
@@ -615,6 +619,16 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
 .dmxg{display:flex;gap:6px;margin:6px 0}.sheet .body>.pane .dmxg button{flex:1;min-width:0;height:36px;padding:0;background:var(--g)}.sheet .body>.pane .dmxg button.on{outline:2px solid #fff;outline-offset:3px;background:var(--g)}
 #dmxmon{display:block;width:100%;height:70px}
 #dmxedit{position:fixed;inset:0;z-index:4;touch-action:none}#dmxedit[hidden],#dmxasa[hidden]{display:none}#dmxsvg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;outline:0;cursor:grab}#dmxsvg.mueve{cursor:grabbing}#dmxfus canvas{position:absolute;background:#000}
+#mapedit{position:fixed;inset:0;z-index:4;touch-action:none}#mapedit[hidden],#mapasa[hidden],.mapbar[hidden]{display:none}#mapsvg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;outline:0;cursor:crosshair;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.maparo{fill:none;stroke:#ff2e6a;stroke-width:5;stroke-dasharray:1;stroke-dashoffset:1;animation:maparo .85s linear .15s forwards}@keyframes maparo{to{stroke-dashoffset:0}}.maplate{fill:none;stroke:#00f0ff;stroke-width:3;animation:maplate .8s ease-out infinite}@keyframes maplate{from{r:6;opacity:1}to{r:34;opacity:0}}
+.mapbar{position:fixed;z-index:9;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:min(94vw,640px);padding:8px 10px;background:#000e;box-shadow:var(--pxb);text-align:center}.mapbar p{margin:0 0 6px;font:18px/1.1 var(--tx);color:var(--ink)}.mapbar p b{font-weight:400}.mapbar>div{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}.mapbar button{min-height:36px;height:36px;padding:0 10px;font:700 8px/1 var(--px);text-transform:uppercase}.mapbar button.on{background:var(--acc);color:#000}.mapbar .mapav{height:8px;margin-bottom:8px;background:#0b2a33}.mapav i{display:block;width:100%;height:8px;background:var(--acc);transform:scaleX(0);transform-origin:0 50%}
+@media(min-width:700px){body.panel .mapbar{left:calc((100vw - var(--pw)) / 2);max-width:calc(100vw - var(--pw) - 24px)}}
+#mapcor{display:none}body.escan .ui,body.escan .hud,body.escan .top,body.escan #mapedit,body.escan #projbadge,body.escan #fps{visibility:hidden!important}body.escan:not(.proj) #mapes{display:none}body.escan:not(.proj) #mapcor{display:block;position:fixed;inset:0;width:100%;height:100%;z-index:50;opacity:0;cursor:none}body.escan,body.escan #gl{background:#000}body.mapv #projbadge{display:none!important}
+#p-map .srct{margin:12px 2px 6px;font:700 9px/1.3 var(--px);text-transform:uppercase;letter-spacing:.05em;color:var(--acc)}#p-map .srcg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#p-map .srcg button{display:flex;align-items:center;gap:8px;height:44px;min-height:44px;padding:0 10px;text-align:left;font:700 9px/1.2 var(--px);text-transform:uppercase}#p-map .srcg button svg{flex:0 0 auto;width:24px;height:20px}#p-map .srcg button.on{background:var(--acc);color:#000}
+.mapmini{display:block;width:100%;margin:8px 0 2px;background:#000;box-shadow:var(--pxb)}#p-map .note.mal{color:#ffb627}
+#mapzs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:2px 0 8px}.sheet .body>.pane button.mapz{position:relative;display:grid;gap:2px;width:100%;min-width:0;height:auto;margin:0;padding:4px;background:#000;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden}.mapz canvas{display:block;width:100%;pointer-events:none}.mapz span{font:bold 12px/1.1 sans-serif;letter-spacing:0;text-transform:none;text-shadow:none;color:#7fb8c4;text-align:center}.sheet .body>.pane button.mapz.on{background:#000;outline:2px solid var(--acc);outline-offset:-2px}.mapz.on span{color:var(--acc)}.mapz::after{content:"";position:absolute;inset:0;background:#ff2e6a;opacity:.55;transform:scaleY(0);transform-origin:50% 100%;pointer-events:none}.mapz.borra::after{transform:none;transition:transform .85s linear .2s}.mapvacio{grid-column:1/-1;margin:6px 2px;font:19px/1.2 var(--tx);color:var(--dim)}
+.mappre{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}.sheet .body>.pane .mappre button{display:grid;width:100%;min-width:0;height:auto;min-height:62px;margin:0;padding:0;overflow:hidden;background:#000}.mappre img,.mappre i{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}.mappre span{padding:5px 3px;font:700 7px/1.2 var(--px);color:var(--ink);text-transform:uppercase;overflow:hidden}.sheet .body>.pane .mappre button.on{outline:2px solid var(--acc);outline-offset:-2px;background:#000}.sheet .body>.pane .mappre button.mas{place-items:center;font:400 40px/1 system-ui,sans-serif!important;color:var(--acc)}
+#mapasa{position:fixed;z-index:6;top:50%;right:var(--pw);width:34px;min-width:0;height:76px;min-height:0;margin-top:-38px;padding:0;background:#000d;color:var(--acc);font:400 30px/1 system-ui,sans-serif;transition:right .22s}body.dmxap #mapasa{right:0}
 #dmxasa{position:fixed;z-index:6;top:50%;right:var(--pw);width:34px;min-width:0;height:76px;min-height:0;margin-top:-38px;padding:0;background:#000d;color:var(--acc);font:400 30px/1 system-ui,sans-serif;transition:right .22s}
 body.dmxap #dmxasa{right:0}body.dmxap .sheet{transform:translateX(calc(100% + 10px));transition:transform .22s;pointer-events:none}body.dmxap .top{right:max(10px,env(safe-area-inset-right))}
 .dmxn{font:700 15px var(--px);fill:#fff;stroke:#000;stroke-width:4;paint-order:stroke;text-anchor:middle}.dmxn.on{fill:#00f0ff}
@@ -704,7 +718,7 @@ body.dmxap #dmxasa{right:0}body.dmxap .sheet{transform:translateX(calc(100% + 10
 
 <div class="sheet ui closed" id="sheet">
   <div class="head">
-    <div class="secs" role="tablist" aria-label="Secciones"><button id="smenu" class="ib" type="button" aria-label="Menú: proyectos, audio, salida y app" aria-haspopup="menu" aria-expanded="false">☰</button><button data-sec="src" type="button">Fuente</button><button data-sec="pre" type="button">Preset</button><button data-sec="aj" type="button">Ajustes</button><button data-sec="md" type="button">Gente</button><button data-sec="dmx" type="button">DMX</button></div>
+    <div class="secs" role="tablist" aria-label="Secciones"><button id="smenu" class="ib" type="button" aria-label="Menú: proyectos, audio, salida y app" aria-haspopup="menu" aria-expanded="false">☰</button><button data-sec="src" type="button">Fuente</button><button data-sec="pre" type="button">Preset</button><button data-sec="aj" type="button">Ajustes</button><button data-sec="md" type="button">Gente</button><button data-sec="dmx" type="button">DMX</button><button data-sec="map" type="button">Mapping</button></div>
     <div class="smenu" id="smenulist" role="menu" hidden><button data-sec="proy" role="menuitem" type="button">Proyectos</button><button data-sec="mando" role="menuitem" type="button">Mando a distancia</button><button data-sec="audio" role="menuitem" type="button">Audio</button><button data-sec="salida" role="menuitem" type="button">Salida (proyector)</button><button data-sec="app" role="menuitem" type="button">App: gestos, profundidad, rendimiento</button></div>
     <span class="hgap"></span>
     <button class="favbtn" id="fav2" aria-label="Añadir a favoritos" aria-pressed="false"></button><button class="savebtn" id="save2" aria-label="Guardar proyecto"></button>
@@ -1143,6 +1157,7 @@ body.dmxap #dmxasa{right:0}body.dmxap .sheet{transform:translateX(calc(100% + 10
       </div>
     </section>
     <section class="pane" id="p-dmx"></section>
+    <section class="pane" id="p-map"></section>
     <section class="pane" id="p-rx">
       <p class="note" id="rxstatus"></p>
       <div id="rxknobs"></div>
@@ -1283,6 +1298,12 @@ body.dmxap #dmxasa{right:0}body.dmxap .sheet{transform:translateX(calc(100% + 10
     <div id="err"></div>
   </div>
 </div>
+<input type="file" id="mapfoto" accept="image/*" hidden><input type="file" id="mapvid" accept="video/*" hidden>
+<div id="mapedit" hidden><svg id="mapsvg" tabindex="0" aria-label="Zonas sobre los visuales: mantén pulsado un objeto para moverlo, girarlo o agrandarlo, y una esquina para deformarlo; con el teclado, las flechas"></svg></div>
+<button id="mapasa" type="button" hidden></button>
+<div id="mapbar" class="mapbar" hidden><p id="mapbt" role="status"></p><div id="mapbb"></div></div>
+<div id="mapes" class="mapbar" hidden role="status"><p><b></b></p><div class="mapav"><i></i></div><div><button id="mapesx" type="button">Cancelar</button></div></div>
+<button id="mapcor" type="button" aria-label="Cancelar el escaneo"></button>
 <input type="file" id="dmxvid" accept="video/*" hidden>
 <div id="dmxedit" hidden>
   <div id="dmxfus" aria-hidden="true"></div>

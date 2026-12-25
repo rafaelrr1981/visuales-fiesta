@@ -40,6 +40,9 @@ window.__lfSig = async s => {
 };
 if (!window.RTCPeerConnection) send({ t: 'fail', why: 'sin WebRTC' });
 send({ t: 'ready' });
+// en el ordenador esta página es una ventana que se lleva al proyector: recibe el lienzo directamente de la app. Un toque (o doble clic) la pone a pantalla completa
+if (!out && window.opener) { st.textContent = 'Lleva esta ventana al proyector y haz clic: se pone a pantalla completa'; window.__pon = s => { v.srcObject = s; v.play().catch(() => {}); if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(() => { st.parentElement.style.display = 'none'; }); else msg.style.display = 'none'; };
+  addEventListener('click', () => { document.fullscreenElement ? 0 : document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); }); try { opener.__lfVentana?.(window); } catch {} }
 </script>
 </body>
 </html>

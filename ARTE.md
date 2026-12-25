@@ -29,9 +29,9 @@ tipo TouchDesigner, estudios de percepción) y cómo se aplica aquí. Las fuente
 - Cinemática con causa: perspectiva, inercia, velocidad propia de cada partícula. Nada de ruido igual para todas.
 - La tecnología no es el tema [10]. Si un truco no sirve a la idea, fuera.
 
-## 4. Seguridad
-- Nada de más de tres destellos por segundo a pantalla completa, y menos en rojo saturado: puede provocar crisis epilépticas [11].
-  Los estrobos, a mano y cortos; los bombos, con ola o zoom en vez de fogonazo.
+## 4. Destellos
+- Sin límite de destellos por segundo: lo decidió el usuario el 25-dic-2026, para un entorno que él controla. No lo vuelvas a poner.
+  Dato para quien lo use ante público general: por encima de tres por segundo a pantalla completa pueden provocar crisis epilépticas [11].
 
 ## 5. Por dónde va
 - El directo generado en tiempo real sustituye al clip cerrado, y responde a la música y al movimiento del público [12].
