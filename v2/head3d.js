@@ -394,7 +394,10 @@ export class Head3D {
     // sin foto sale una persona inventada, en cuanto carga el modelo (cabeza.js). Todas las capas comparten la misma cabeza (CAB)
     if (!CAB.act) generica(window.__cabSem || 12); }
   // la cabeza que hay puesta (CAB): la malla y la textura se suben cuando cambia; cada fotograma, solo los puntos que se mueven
-  toma() { if (this.cv === CAB.ver) return; this.cv = CAB.ver;
+  toma() { if (this.cv !== CAB.ver) this.R.mem.con('head', () => this.sube()); }
+  // lo que la app le ha dado y no puede perderse si se suelta la memoria (memoria.js): la foto plana de los efectos y por dónde iba girando
+  recuerda() { return { fxUsePhoto: this.fxUsePhoto, fxPhotoRel: this.fxPhotoRel, ang: this.ang }; }
+  sube() { this.cv = CAB.ver;
     const c = CAB.act; if (!c || !c.sale) return; if (this.ct !== c.tex || this.cc !== c.pelo.color) { this.upTex(this.TF, c.textura()); this.ct = c.tex; this.cc = c.pelo.color; } this.hasF = true; this.setMesh(c.sale.mesh); this.vida = c.vida; this.vv = c.vida.ver; this.generic = !!c.inventada; this.ojo3 = ojos3d(c) ? 1 : 0; }
   vive(P) { this.toma(); const v = this.vida, m = this.m; if (!v || !m.gnm) return; v.tick({ vida: P.hdVida, gesto: P.hdGesto, asiente: P.hdAsiente, aire: P.hdAire, lv: P.lv, giro: this.giro || 0, copia: CAB.copia }); if (this.vv === v.ver) return; this.vv = v.ver; const gl = this.gl, a = m.npes * 3; [m.pos, m.nrm].forEach((d, k) => { gl.bindBuffer(gl.ARRAY_BUFFER, this.bufs[k]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d, 0, m.nk * 3); if (!k) gl.bufferSubData(gl.ARRAY_BUFFER, a * 4, d, a, d.length - a); }); }
   tex() { const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([200, 170, 150, 255]));
@@ -550,7 +553,8 @@ export class Head3D {
     gl.bindVertexArray(this.qv); this.R.quad(this.pK, outT, W, H); gl.bindVertexArray(null);
   }
   // como fuente para todos los efectos: pinta en la textura de vídeo (fila 0 = arriba) y deja la distancia exacta
-  renderSource(P, t, W, H) {
+  renderSource(P, t, W, H) { this.R.mem.con('head', () => this.comoFuente(P, t, W, H)); }
+  comoFuente(P, t, W, H) {
     const R = this.R, lv = P.lv || [0, 0, 0, 0], dt = this.step(P, t), w = 720, h = Math.max(360, Math.min(1600, Math.round(720 * H / W)));
     if (R._vidOwner !== 'head' && this.src) { this.gl.deleteFramebuffer(this.src.fb); this.gl.deleteRenderbuffer(this.src.d); this.src = null; }
     R._vidOwner = 'head';

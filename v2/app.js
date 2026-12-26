@@ -627,7 +627,7 @@ const kv = { db: null, open() { return this.db ||= new Promise((res, rej) => { c
 let escSrc = store.get('escSrc', '') || '', FU = null; if (!esFuente(escSrc)) escSrc = ''; const fuentes = () => FU ||= new Fuentes(gl), setEsc = v => { escSrc = v || ''; store.set('escSrc', escSrc); };
 let headFailed = false, headSrc = false, headAct = null, headLib = [], headBusy = false;
 const hayCabeza = () => !!headAct;
-function headR() { if (!R) return null; if (!R.head) R.head = new Head3D(gl, R); return R.head; }
+function headR() { return R ? R.ensureHead() : null; }
 function headStatus(t) { $('hdstatus').textContent = t; }
 const headGuarda = () => { kv.set('hdLib', headLib); kv.set('hdAct', headAct ? headAct.id : null); };
 function markHead() {
@@ -645,7 +645,7 @@ for (const [id, k] of [['cablar', 'largo'], ['cabvol', 'vol'], ['cabcan', 'cant'
 // galería: tocar una la pone; la ✕ de la que está puesta la borra
 function headGaleria() { const box = $('cabgal'); box.innerHTML = ''; for (const f of headLib) { const b = document.createElement('button'), n = document.createElement('span'); b.type = 'button'; b.className = 'cabt' + (headAct && headAct.id === f.id ? ' on' : ''); if (f.mini) b.style.backgroundImage = `url(${f.mini})`; n.textContent = f.nombre || 'Cabeza'; b.append(n); b.onclick = () => ponFicha(f); if (headAct && headAct.id === f.id) { const x = document.createElement('u'); x.textContent = '✕'; x.title = 'Borrar esta cabeza'; x.onclick = async e => { e.stopPropagation(); if (await ask({ title: '¿Borrar «' + (f.nombre || 'Cabeza') + '»?', ok: 'Borrar', cancel: 'No' })) quitaFicha(f); }; b.append(x); } box.append(b); } }
 function quitaFicha(f) { headLib = headLib.filter(x => x.id !== f.id); headAct = null; headGuarda(); if (headLib.length) ponFicha(headLib[0]); else { CAB.act = null; generica(12)?.then(c => { if (!headAct && c) { CAB.pon(c); markHead(); } }); headR(); } headGaleria(); markHead(); }
-function headMini(f) { try { const h = headR(); if (!h || !f) return; f.mini = miniCabeza(h); headGuarda(); headGaleria(); } catch (e) { console.warn('Miniatura', e); } }
+function headMini(f) { try { const h = headR(); if (!h || !f) return; f.mini = R.mem.con('head', () => miniCabeza(h)); headGuarda(); headGaleria(); } catch (e) { console.warn('Miniatura', e); } }
 function headAlta(f) { f.id = 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1e3); headLib = [f, ...headLib].slice(0, 30); return f; }
 const irACara = () => { if (cur.view !== 'head') { const i = all().findIndex(isHead); if (i >= 0) selectPreset(i); } };
 // pone una cabeza de la galería. auto = al abrir la app o un proyecto: en silencio
@@ -1431,7 +1431,7 @@ function dirAplica(P) { const o = dir.d.o, B = dirBandas(P);
   if (!dir.on && Math.abs(o.luz - 1) + Math.abs(o.zoom - 1) + o.negro + o.tunel < 0.01) return;
   P.dir = o; P.dirDens = o.dens; if (!P.mesa && !P.mesa2) P.black = Math.min(0.9, (P.black || 0) + o.negro); const D = DIR_DENS[P.view]; if (D && P[D[0]] != null) P[D[0]] *= D[1] + (1 - D[1]) * Math.min(1, o.dens); }
 const dirCompat = p => { const v = p.view || 'cloud'; if (v.startsWith('ar-') || v === 'long' || v === 'mc' || p.hdFx === 'coche' || isCreate(p) || dir.malos.has(p.name)) return false; if (p.skGame) return false;
-  if (v === 'head') return hayCabeza(); if (v === 'p3d') { const E = P3_ENGINES[Math.round(p.p3Engine || 0)] || P3_ENGINES[0]; return !Renderer.p3Fail[E.id] && (E.id === 'three' || (RM && RM.p3dKind === E.id)); }
+  if (v === 'head') return hayCabeza(); if (v === 'p3d') { const E = P3_ENGINES[Math.round(p.p3Engine || 0)] || P3_ENGINES[0]; return !Renderer.p3Fail[E.id] && (E.id === 'three' || Renderer.p3Va.has(E.id)); }
   if (v === 'palp' && Math.round(p.ppSrc || 0) === 1) return hasSource; return v === 'skel' || v === 'manos' ? hasSource || !!escSrc : SOLOS.has(v) || hasSource || !!escSrc; };
 function dirLista() { const A = all().map((p, i) => ({ p, i, nombre: p.name, fam: famOf(p), vista: p.view || 'cloud', e: ENERGIA[p.name] ?? 0.55, fav: isFav(p.name) })).filter(x => dirCompat(x.p)), F = A.filter(x => x.fav), q = dir.cfg.cual;
   if (q === 'fam') { const f = famOf(cur), L = A.filter(x => x.fam === f); if (L.length > 1) return L; } return (q === 'fav' && F.length > 1) || (q === 'auto' && F.length >= 5) ? F : A; }
@@ -1441,7 +1441,7 @@ for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, e => { if (!e.
 const dirGrupo = v => SOLOS.has(v) || ['circ', 'mosaic', 'cflow', 'strata', 'grow', 'phys', 'flower', 'vec', 'body', 'face'].includes(v) ? v : 'nube';
 function dirElige(tipo) { const L = dirLista().filter(x => x.nombre !== cur.name), x = dir.d.elige(L, tipo, Math.random, cur.view); dir.sig = x && { ...x, tipo, n: 0, lista: dirGrupo(x.vista) === dirGrupo(cur.view || 'cloud') }; dir.prep = performance.now(); return dir.sig; }
 function dirPrepara() { const S = dir.sig, t = performance.now(); if (!S || S.lista || !RM || t - dir.prep < (S.n < 2 ? 260 : 500)) return; dir.prep = t; const W = canvas.width, H = canvas.height, P = { ...clone(DEFAULTS), ...clone(S.p), fit: FIT, lv: [0.5, 0.4, 0.4, 0], p3T, srcEl: hasSource ? (image || video) : null, focusBand: null }; if (P.view === 'spectro' || P.view === 'part3') P.spec = audio.bandsN(SX_NB, 0.016);
-  try { RM.ensureOut(W, H); RM.drawScene(P, W, H, performance.now() / 1000 + dir.reloj); S.n++; const l = RM.brillo(W, H); if (l > 0.006) S.lista = true; else if (S.n > 14) { dir.malos.add(S.nombre); dirElige(S.tipo); } } catch (e) { console.warn('Director: ' + S.nombre, e); dir.malos.add(S.nombre); dirElige(S.tipo); } }
+  try { RM.ensureOut(W, H); RM.cargando = 0; RM.drawScene(P, W, H, performance.now() / 1000 + dir.reloj); S.n++; const l = RM.cargando ? 0 : RM.brillo(W, H); if (l > 0.006) S.lista = true; else if (S.n > 14) { dir.malos.add(S.nombre); dirElige(S.tipo); } } catch (e) { console.warn('Director: ' + S.nombre, e); dir.malos.add(S.nombre); dirElige(S.tipo); } }
 // el oído va aparte del dibujo, a 50 veces por segundo: aunque un efecto pesado baje los fotogramas, no pierde el compás
 let dirT0 = performance.now(); setInterval(() => { const t = performance.now(), d = (t - dirT0) / 1000; dirT0 = t; if (!dir.on && !(typeof mcui !== 'undefined' && mcui && mcui.oye()) || !audio.ctx || audio.ctx.state !== 'running') return; const sp = audio.crudo(); if (sp) dir.oi.oye(sp, audio.ctx.sampleRate, d); }, 20);
 function dirFrame(dt) {
@@ -2608,7 +2608,7 @@ function frame(now) {
   // Multicámara: el realizador decide y se dibujan antes las cámaras con preset que hacen falta ahora
   let mcN = null; try { mcN = mcui && mcui.paso(dt, now, H => H === activeL ? P : H === mL ? Pm : { ...DEFAULTS, ...curOf(H), lv: P.lv }); } catch (e) { if (!window.__mcErr) { window.__mcErr = 1; console.warn('Multicámara', e); } }
   if (mcN) { for (const L of layers) if (L.mcP && L.ctx.R && mcN.has(L)) L.outTex = drawFx(L, L === activeL ? P : frameP(paramsFor(L.ctx.cur, dt)), W, H, tv * 1000, null).t; mcui.tras(); }
-  const headOn = headSrc && RA.head && RA.head.ready && mc.view !== 'head';
+  const headOn = headSrc && mc.view !== 'head' && !!(RA.head ? RA.head.ready : RA.dejo?.head);   // si su memoria se soltó mientras no hacía falta, vuelve a montarse abajo
   // Long Movie: el montaje (dos vídeos que se turnan) es la imagen de entrada (de la capa principal o de una capa de efecto)
   const lmWant = mc.view === 'long' || lm.src || fxUsesLong();
   if (lm.player && lm.player.playing && !lmWant && !lm.exporting) { lm.player.pause(); markLong(); }
@@ -2619,7 +2619,7 @@ function frame(now) {
     if (now - lm.tlT > 90 && document.querySelector('#p-long.on')) { lm.tlT = now; drawHead(); } }
   if (lmOn) { Pm.mirror = false; if (lmEl) { RA.uploadVideo(lmEl, lmEl.videoWidth, lmEl.videoHeight); RA.updateDepth(Pm); depthN++; } }
   else if (escSrc) { Pm.mirror = false; if (fuentes().pon(RA, escSrc, tv, Pm, W, H)) { Pm.srcEl = FU.el || Pm.srcEl; RA.updateDepth(Pm); depthN++; newFrame = true; } }
-  else if (headOn) { Pm.mirror = false; RA.head.renderSource(Pm, tv, W, H); RA.updateDepth(Pm); depthN++; newFrame = true; }
+  else if (headOn) { Pm.mirror = false; RA.ensureHead().renderSource(Pm, tv, W, H); RA.updateDepth(Pm); depthN++; newFrame = true; }
   else if (hasSource && !ligero()) {
     const el = image || video;
     const ok = image ? image.complete : video.readyState >= 2;
@@ -3130,7 +3130,7 @@ var bakeShot = null;   // quien quiera una foto de lo que se ve deja aquí una f
 // 1) gráficos perdidos (Android los libera al minimizar): se rehace el motor con el mismo preset, capas y fuentes
 function rebuildGL() {
   FU?.cierra(); FU = null; dmx?.olvida(); const old = RM, keep = ['skel', 'p3d', 'gameInput', 'lmPlayer', 'lmLoop', 'worldItems', 'redirect'];
-  const mk = o => { const r = new Renderer(gl, new DepthNet(gl, depthModel, depthW)); if (o) for (const k of keep) if (o[k] != null && (typeof o[k] === 'object' || k === 'lmLoop')) r[k] = o[k]; return r; };
+  const mk = o => { const r = new Renderer(gl, new DepthNet(gl, depthModel, depthW)); if (o) for (const k of keep) if (o[k] != null && (typeof o[k] === 'object' || k === 'lmLoop')) r[k] = o[k]; if (o?.mem) { o.mem.L.delete('p3d'); if (r.p3d) r.mem.con('p3d', () => {}); r.dejo = o.dejo; if (o.head) r.dejo = { ...r.dejo, head: o.head.recuerda() }; } return r; };   // las partículas siguen vivas (llevan su propia gráfica): pasan a la lista de memoria del motor nuevo
   rPool.length = 0; RM = mk(old); net = RM.net;
   for (const L of layers) {
     if (L.kind === 'video') { L.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, L.tex);

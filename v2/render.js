@@ -1,5 +1,5 @@
 // Render de la nube de puntos de profundidad + estelas + presentación.
-import { Memoria } from './memoria.js';
+import { Memoria, SUELTOS } from './memoria.js';
 import { Lee } from './lee.js';
 import { Mosh, moshOn } from './mosh.js';
 import { compile, makeTarget, FULLSCREEN_VS } from './depth.js';
@@ -345,12 +345,15 @@ export const P3_ENGINES = [
   { id: 'webgpu', label: 'WebGPU directo', mod: './p3dw.js', cls: 'P3DW' },
   { id: 'ogl', label: 'OGL', mod: './p3do.js', cls: 'P3DO' },
 ];
+// three.js no cierra su contexto de WebGL si el lienzo se lo damos nosotros, y su textura de vídeo se queda escuchando al vídeo
+function cierraP3D(m) { try { m.camTex?.dispose?.(); } catch {} try { m.dispose(); } catch {} const c = m.canvas; if (c && !m.gpu) setTimeout(() => { try { c.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); } catch {} }, 300); }
 export class Renderer {
   // Pixel FX: un único motor para toda la app (todas las capas comparten el mismo contexto WebGL)
+  static p3Va = new Set();   // motores 3D que ya han arrancado bien en este aparato
   static p3Fail = {};   // motores 3D que no arrancan en este aparato (y por qué)
   get pfx() { return Renderer._pfx || (Renderer._pfx = new PixelFX(this.gl)); }
   constructor(gl, net) {
-    this.gl = gl; this.net = net;
+    this.gl = gl; this.net = net; this.mem = new Memoria(this);
     this.pProx = compile(gl, FULLSCREEN_VS, FS_PROX); this.pBand = compile(gl, FULLSCREEN_VS, FS_BAND); this.pSmall = compile(gl, FULLSCREEN_VS, FS_SMALL);
     this.pUps = compile(gl, FULLSCREEN_VS, FS_UPS); this.pPts = compile(gl, VS_POINTS, FS_POINTS);
     this.pFade = compile(gl, FULLSCREEN_VS, FS_FADE); this.pRes = compile(gl, FULLSCREEN_VS, FS_RES);
@@ -568,7 +571,18 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
     if (P.view === 'fluid' || P.view === 'particles') this.sim.onFrame(P);
   }
 
-  ensureHead() { if (!this.head) this.head = new Head3D(this.gl, this); return this.head; }
+  // un motor nuevo, con lo que recordaba si su memoria se soltó antes (memoria.js)
+  nace(k, C) { return this.mem.con(k, () => Object.assign(new C(this.gl, this), this.dejo?.[SUELTOS[k]])); }
+  ensureHead() { return this.head ||= this.nace('head', Head3D); }
+  // al soltar un motor: lo que no es de esta gráfica se cierra aquí (Partículas 3D lleva la suya) y nadie se queda apuntando a sus texturas
+  alSoltar(k, m) {
+    if (k === 'p3d') { this.p3dTok = (this.p3dTok || 0) + 1; this.p3dKind = null; this.p3dT = 0; this.p3dDep = null; if (m && typeof m === 'object') cierraP3D(m); }
+    if (k === 'head' && m) { if (this.depthOverride && this.depthOverride === m.dep?.t) this.depthOverride = null; if (this._vidOwner === 'head') this._vidOwner = null; } }
+  // mientras un motor carga no se corta a negro: la última imagen se queda y se va apagando. En una capa recién puesta (sin imagen reciente), negro
+  aguarda(out, W, H, negro) { const gl = this.gl, n = performance.now(); this.cargando = n; gl.bindVertexArray(null); gl.bindFramebuffer(gl.FRAMEBUFFER, out.fb); gl.viewport(0, 0, W, H);
+    if (negro || out !== this.outT || n - (this.vivo || 0) > 400) { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
+    if (n - (this.agT || 0) > 400) this.agT = n - 33; if (n - this.agT < 30) return;   // a saltos de 33 ms: con 8 bits, apagar muy poco cada vez no apaga nada
+    const k = Math.exp(-(n - this.agT) / 700); this.agT = n; gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ZERO, gl.CONSTANT_COLOR, gl.ZERO, gl.ONE); gl.blendColor(k, k, k, 1); gl.useProgram(this.pFade.p); this.bind(0, this.video, this.pFade.u.S); gl.uniform1f(this.pFade.u.decay, 0); this.quad(this.pFade, out, W, H); gl.disable(gl.BLEND); gl.blendColor(0, 0, 0, 0); }
   coverFit(W, H) { const vAsp = this.vw / this.vh, cAsp = W / H; let fw = 1, fh = 1; if (vAsp > cAsp) fw = vAsp / cAsp; else fh = cAsp / vAsp; return [(1 - fw) / 2, (1 - fh) / 2, fw, fh]; }
   draw(P, W, H, t, layers) { if (this.part3 && P.view !== 'part3') this.part3.sleep(t);
     const gl = this.gl;
@@ -596,14 +610,16 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
     if (this.imgDone) this.copyTo(src, P.mesa2 ? this.mesa2.target(W, H) : aT, W, H); else this.post(P, W, H, t, src, P.mesa2 ? this.mesa2.target(W, H) : aT);
     if (P.mesa2) this.mesa2.run(P, W, H, t, aT);
     if (P.mesa) this.analog.run(P, W, H, t);
+    this.vivo = performance.now();
   }
   // Visuales 2 · Partículas 3D: el motor elegido (three.js, Babylon.js…) dibuja en su propio lienzo y aquí se copia a la
   // textura del efecto, así capas, posprocesado, proyector y grabación siguen igual con cualquier motor.
   // Cada motor es un módulo aparte que se descarga solo al elegirlo y tiene la misma interfaz: create(), frame(), probe(), dispose()
-  drawP3D(P, W, H, t, out = this.outT, dep = null) {
+  drawP3D(...a) { this.mem.con('p3d', () => this.pintaP3D(...a)); }   // también la llama Long Movie
+  pintaP3D(P, W, H, t, out = this.outT, dep = null) {
     const gl = this.gl;
     let want = P3_ENGINES[Math.round(P.p3Engine || 0)] || P3_ENGINES[0]; if (Renderer.p3Fail[want.id]) want = P3_ENGINES[0];
-    if (this.p3dKind !== want.id) { if (this.p3d && typeof this.p3d === 'object') this.p3d.dispose(); this.p3d = null; this.p3dKind = want.id; this.p3dT = 0; }
+    if (this.p3dKind !== want.id) { if (this.p3d && typeof this.p3d === 'object') cierraP3D(this.p3d); this.p3d = null; this.p3dKind = want.id; this.p3dT = 0; }
     if (!this.p3d) { this.p3d = 'cargando'; this.p3dErr = null; const tok = this.p3dTok = (this.p3dTok || 0) + 1, eng = want;
       // three.js: primero WebGPU; si este navegador no deja copiar su lienzo a la app, se repite con WebGL2 (siempre se puede copiar).
       // Los demás motores van con WebGPU; si no hay o no se puede copiar, se vuelve a three.js y se avisa en el panel
@@ -612,11 +628,11 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
           // three.js vuelve a WebGL2; los otros motores siguen en WebGPU pero entregan la imagen leída de la GPU (un fotograma de retraso)
           p = eng.id === 'three' ? await C.create({ webgl: true }) : eng.id === 'ogl' ? null : await C.create({ readback: true });
           if (!p) throw new Error('no se puede copiar su imagen'); }
-        if (tok !== this.p3dTok) { p.dispose(); return; }
-        p.engineLabel = eng.label; this.p3d = p; }).catch(e => { if (tok !== this.p3dTok) return; console.warn('Partículas 3D · ' + eng.label, e);
+        if (tok !== this.p3dTok) { cierraP3D(p); return; }
+        p.engineLabel = eng.label; this.p3d = p; Renderer.p3Va.add(eng.id); }).catch(e => { if (tok !== this.p3dTok) return; console.warn('Partículas 3D · ' + eng.label, e);
         if (eng.id !== 'three') { Renderer.p3Fail[eng.id] = (e && e.message) || String(e); this.p3d = null; this.p3dKind = null; } else { this.p3d = 'error'; this.p3dErr = e; } }); }
+    if (typeof this.p3d !== 'object') { this.aguarda(out, W, H, this.p3d === 'error'); return; }
     gl.bindFramebuffer(gl.FRAMEBUFFER, out.fb);
-    if (typeof this.p3d !== 'object') { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
     const dt = this.p3dT ? Math.max(0, Math.min(0.1, t - this.p3dT)) : 1 / 60; this.p3dT = t; this.p3dN = (this.p3dN || 0) + 1;
     const cv = this.p3d.frame(P, W, H, t, dt, { touch: P.p3T, srcEl: P.srcEl, depth: () => dep ? dep : (this.p3dN % 2 && this.p3dDep) ? this.p3dDep : (this.p3dDep = this.readProx()) });
     if (!cv) return;   // todavía sin imagen (lectura de la GPU en curso): se queda la anterior
@@ -628,8 +644,8 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
   drawSkel(P, W, H, t) {
     const gl = this.gl;
     if (!this.skel) { this.skel = 'cargando'; import('./skel.js').then(m => { this.skel = new m.SkelFX(); }).catch(e => { this.skel = 'error'; this.skelErr = e; console.warn('Esqueletos', e); }); }
+    if (typeof this.skel !== 'object') { this.aguarda(this.outT, W, H, this.skel === 'error'); return; }
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb);
-    if (typeof this.skel !== 'object') { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
     const now = performance.now(), dt = this.skT ? Math.min(0.1, (now - this.skT) / 1000) : 1 / 60; this.skT = now;
     const cv = this.skel.frame(P, W, H, t, dt, P.srcEl);
     gl.bindTexture(gl.TEXTURE_2D, this.outT.t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
@@ -660,7 +676,8 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
     catch (e) { console.warn(e); } finally { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.deleteTexture(t); }
     return px[0] > 200 && px[1] < 60; }
   // profundidad de la cámara en pequeño (96×96, 8 bits) para las partículas que salen de la imagen
-  readProx(n = 96) {
+  readProx(n = 96) { return this.mem.sin(() => this.leeProx(n)); }
+  leeProx(n) {
     const gl = this.gl; if (!this.pCopyR) this.pCopyR = compile(gl, FULLSCREEN_VS, FS_COPYR);
     if (!this.pxS) { this.pxS = makeTarget(gl, n, n, 'RGBA8', gl.LINEAR); this.pxBuf = new Uint8Array(n * n * 4); }
     gl.useProgram(this.pCopyR.p); gl.disable(gl.BLEND); this.bind(0, this.prox[this.pi].t, this.pCopyR.u.S); gl.uniform2f(this.pCopyR.u.res, n, n);
@@ -685,12 +702,12 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
   drawScene(P, W, H, t) { const v = P.view || 'cloud', gl = this.gl, M = this.malos ||= new Map(), m = M.get(v), now = performance.now(); if (v !== this.vAnt) { this.vAnt = v; if (m && now - m.t > 1500) M.delete(v); }
     const negro = () => { gl.bindVertexArray(null); gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, null); for (const c of [gl.RASTERIZER_DISCARD, gl.BLEND, gl.DEPTH_TEST, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST]) gl.disable(c); gl.colorMask(true, true, true, true); gl.depthMask(true); gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); };
     const q = M.get(v); if (q && q.n > 2 && now - q.t < 20000) { negro(); return; }
-    try { (this.mem ||= new Memoria(this)).con(v, () => this.escena(P, W, H, t)); if (q) M.delete(v); }
+    try { this.mem.con(v, () => this.escena(P, W, H, t)); if (q) M.delete(v); }
     catch (e) { if (gl.isContextLost()) return; const n = (q ? Math.min(q.n, 3) : 0) + 1; M.set(v, { n, t: now }); console.warn('Efecto ' + v, e); try { negro(); } catch {} if (n === 3) try { Renderer.fallo?.(v, e); } catch {} } }
   escena(P, W, H, t) {
     const gl = this.gl;
     if (P.view && P.view.startsWith('ar-')) P = { ...P, view: 'camera' };
-    if (P.view === 'head') { if (!this.head) this.head = new Head3D(gl, this); this.head.draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'head') { this.ensureHead().draw(P, W, H, t, this.outT); return; }
     if (P.view === 'p3d') { this.drawP3D(P, W, H, t); return; }
     if (P.view === 'skel') { this.drawSkel(P, W, H, t); return; }
     if (P.view === 'rings') { if (!this.rings) this.rings = new Anillos(this.gl, this); this.rings.draw(P, W, H, t, this.outT); return; }
@@ -712,18 +729,18 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
     if (P.view === 'foto') { (this.f3d ||= new Foto3D(this.gl, this)).draw(P, W, H, t, this.outT); return; }
     if (P.view === 'rx') { if (!this.rx) this.rx = new RayosX(this.gl, this); this.rx.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'techo') { if (!this.techo) this.techo = new Techotree(this.gl, this); this.techo.draw(P, W, H, t, this.outT); return; }
-    if (P.view === 'v3d') { if (!this.v3d) this.v3d = new Vector3D(this.gl, this); this.v3d.draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'v3d') { (this.v3d ||= this.nace('v3d', Vector3D)).draw(P, W, H, t, this.outT); return; }
     if (P.view === 'dio') { if (!this.dio) this.dio = new Diorama(this.gl, this); this.dio.places = this.places || Renderer.places || []; this.dio.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'long') { if (!this.long) this.long = new LongMovie(gl, this); this.long.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'grow') { if (!this.grow) this.grow = new Growth(gl, this); this.grow.draw(P, W, H, t, this.outT); return; }
-    if (P.view === 'face') { if (!this.face) this.face = new FaceScan(gl, this); this.face.draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'face') { (this.face ||= this.nace('face', FaceScan)).draw(P, W, H, t, this.outT); return; }
     if (P.view === 'phys') { if (!this.phys) this.phys = new Physics(gl, this); this.phys.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'mosaic') { if (!this.mosaic) this.mosaic = new Mosaic(gl, this); this.mosaic.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'spectro') { if (!this.spectro) this.spectro = new Spectrum(gl, this); this.spectro.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'synth') { if (!this.synth) this.synth = new VideoSynth(gl, this); this.synth.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'cflow') { if (!this.cflow) this.cflow = new ColorFlow(gl, this); this.cflow.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'strata') { if (!this.strata) this.strata = new Strata(gl, this); this.strata.draw(P, W, H, t, this.outT); return; }
-    if (P.view === 'flor') { if (!this.flower) this.flower = new Flower(gl, this); this.flower.draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'flor') { (this.flower ||= this.nace('flor', Flower)).draw(P, W, H, t, this.outT); return; }
     if (P.view === 'body') { if (!this.body) this.body = new BodyFX(gl, this); this.body.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'world') { if (!this.world) this.world = new World(gl, this); this.world.items = this.worldItems || this.world.items; this.world.input = this.gameInput; this.world.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'circ') { if (!this.circ) this.circ = new Circuit(gl, this); this.circ.draw(P, W, H, t, this.outT); return; }

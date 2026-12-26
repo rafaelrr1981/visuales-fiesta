@@ -117,11 +117,14 @@ export class FaceScan {
     this.pC = compile(gl, FULLSCREEN_VS, FS_CAP); this.pW = compile(gl, VS_WALL, FS_WALL); this.pP = compile(gl, FULLSCREEN_VS, FS_POST);
     this.CW = 360; this.CH = 480; this.MAX = 120; this.frames = 0; this.cap = null; this.live = true; this.lt = 0; this.kick = 0; this.kickG = 0; this.orb = 0;
     this.crop = [0, 0, 1, 1]; this.loopT = 0; this.onDone = null;
-    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
-    gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, this.CW, this.CH, this.MAX, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v);
-    this.arr = t; this.fb = gl.createFramebuffer(); this.vao = gl.createVertexArray();
+    this.fb = gl.createFramebuffer(); this.vao = gl.createVertexArray(); this.capas = 0;
   }
+  // un clip capturado es del usuario: mientras lo haya, no se suelta la memoria (memoria.js)
+  get ocupado() { return !this.live; }
+  // en directo basta una imagen; un clip ocupa las que dure. Antes se reservaban siempre las 120 (83 MB)
+  aloja(n) { if (this.capas === n) return; const gl = this.gl; if (this.arr) gl.deleteTexture(this.arr); this.capas = n; const t = this.arr = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
+    gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, this.CW, this.CH, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v); }
   // captura: n fotogramas a fps, recortando el rectángulo crop (coordenadas normalizadas del vídeo, origen arriba a la izquierda)
   capture(crop, seconds, still, fps = 20) {
     const n = still ? 1 : Math.max(2, Math.min(this.MAX, Math.round(seconds * fps)));
@@ -171,6 +174,7 @@ export class FaceScan {
     const lv = P.lv || [0, 0, 0, 0], edge = lv[3] > 0.5 && this.kick <= 0.5; this.kick = lv[3];
     if (edge && (P.faKick ?? 1) > 0) this.kickG = (P.faKick ?? 1); this.kickG = Math.max(0, this.kickG - dt * 4);
     // 1) captura en curso, o imagen en vivo en la capa 0
+    this.aloja(this.cap ? this.cap.n : this.live ? 1 : this.capas);
     if (this.cap) { const c = this.cap; if (c.t0 == null) c.t0 = t;
       // en tiempo real: si la pantalla va lenta, el mismo fotograma ocupa varias capas y el clip dura lo pedido
       const due = Math.min(c.n, Math.floor((t - c.t0) * c.fps) + 1);

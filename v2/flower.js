@@ -139,6 +139,7 @@ export class Flower {
     this.mut = null; this.off = {}; this.cur = null;
   }
   // mutación: nuevos valores aleatorios a los que se llega suavemente en 2 s
+  recuerda() { return { off: this.off, yaw: this.yaw, phR: this.phR, phA: this.phA }; }
   mutate() { if (!this.cur) return; const to = {}; for (const [k, [a, b]] of Object.entries(MUT)) to[k] = a + Math.random() * (b - a);
     to.fRays = Math.round(to.fRays); this.mut = { from: { ...this.cur }, to, t0: this.lt, dur: 2 }; }
   ensurePos(NU, NV) {

@@ -25,5 +25,18 @@ No incluye la red buena de profundidad (Depth Anything V2 Small), que en el móv
 
 Los demás, por debajo de 30 MB.
 
-**Qué se suelta solo:** los motores de `SUELTOS` (`memoria.js`), a los 40 s sin usarse; los detectores de personas (`mp-hilo.js`), a los 90 s. Cara 3D, Rostro 3D, Flor, Vector 3D y Partículas 3D **no** se sueltan.
-**Una noche simulada** (`noche.py`, 149 cambios de preset al azar en 7 minutos): JavaScript de 56 a 75 MB y ahí se queda, gráfica como mucho 314 MB y 195 al parar, de 3 a 6 hilos, sin errores.
+**Qué se suelta solo (desde v115):** los motores de `SUELTOS` (`memoria.js`), a los 40 s sin usarse, y Partículas 3D a los 90 (arranca más despacio); los detectores de personas (`mp-hilo.js`), a los 90 s. Medido con `suelta.py` (MB de gráfica: antes de abrirlo → usándolo → al soltarlo):
+
+| Motor | Antes | Usándolo | Suelto | Al volver |
+|---|---|---|---|---|
+| Cara 3D | 53 | 108 | 53 | al momento |
+| Rostro 3D | 53 | 62 (antes 141: reservaba las 120 imágenes del bucle aunque no hubiera clip) | 53 | al momento |
+| Flor | 53 | 82 | 53 | al momento |
+| Vector 3D | 53 | 91, y 84 más de su Worker | 53 | al momento (se guarda la última figura) |
+| Partículas 3D | 53 | 135 | 53 | vuelve a arrancar |
+
+- La cabeza en sí (malla, pelo y textura, 30-45 MB de JavaScript) se queda: la comparten Cara 3D, Esculturas y Vector 3D y rehacerla tarda.
+- No se suelta nunca: lo que se está usando (también en otra capa o como fuente) ni un clip grabado en Rostro 3D, que es del usuario.
+- Mientras un motor arranca, la imagen anterior se va apagando (`Renderer.aguarda`) y Dope! espera a que esté listo.
+- Vector 3D con la cabeza: llegó a pasar de 1 GB al meterle el pelo entero. Entra solo la piel, hasta el cuello.
+**Una noche simulada** (`noche.py`): JavaScript de 56 a 72 MB y ahí se queda, sin errores. Gráfica: 260 MB como mucho y 126 al parar (en v114, 314 y 195).

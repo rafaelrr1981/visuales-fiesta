@@ -7,6 +7,7 @@ import { compile, FULLSCREEN_VS } from './depth.js';
 import { buildVec, STRIDE } from './vec3dgeo.js';
 import { MODELS, MODEL_LIST } from './vec3dmodels.js';
 import { Pulso, VIAJA } from './luces.js';
+import { CAB, generica } from './cabeza.js';
 
 export const V3_STYLES = ['Láminas', 'Teselas', 'Puntos y púas'];
 export const V3_DIRS = ['Horizontal', 'Vertical', 'Diagonal', 'Cada cara distinta', 'Mixta diagonal'];
@@ -168,11 +169,12 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; vec4 c = texture(S, uv);
   vec3 bg = mix(bg1, bg0, smoothstep(0.0, 0.85, length((uv - vec2(0.5, 0.0)) * vec2(0.8, 1.0)))) * bgK; o = vec4(c.rgb + bg * (1.0 - c.a), 1.0); }`;
 
 const mul = (a, b) => { const r = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; r[i * 4 + j] = s; } return r; };
-let worker = null, wSeq = 0; const wWait = new Map();
+// el Worker solo trabaja al cambiar de modelo o de corte y se quedaba con unos 100 MB: a los 15 s sin encargos se cierra y se abre otro cuando haga falta
+let wFin = 0, ULT = null; const claves = new WeakMap(); let worker = null, wSeq = 0; const wWait = new Map();
 function askWorker(msg, transfer = []) { // si el navegador no deja crear el Worker, se calcula aquí mismo
   if (worker === null) { try { worker = new Worker(new URL('./vec3dworker.js', import.meta.url), { type: 'module' }); worker.onmessage = e => { const w = wWait.get(e.data.id); wWait.delete(e.data.id); if (w) e.data.err ? w[1](new Error(e.data.err)) : w[0](e.data.g); }; worker.onerror = () => { worker = false; for (const w of wWait.values()) w[1](new Error('Worker')); wWait.clear(); }; } catch { worker = false; } }
   if (!worker) return Promise.resolve().then(() => buildVec(msg.name ? MODELS[msg.name]() : msg.mesh, msg.opt));
-  return new Promise((ok, ko) => { const id = ++wSeq; wWait.set(id, [ok, ko]); worker.postMessage({ ...msg, id }, transfer); }).catch(e => { if (e.message === 'Worker') return buildVec(msg.name ? MODELS[msg.name]() : msg.mesh, msg.opt); throw e; }); }
+  clearTimeout(wFin); return new Promise((ok, ko) => { const id = ++wSeq; wWait.set(id, [ok, ko]); worker.postMessage({ ...msg, id }, transfer); }).finally(() => { clearTimeout(wFin); wFin = setTimeout(() => { if (worker && !wWait.size) { worker.terminate(); worker = null; } }, 15000); }).catch(e => { if (e.message === 'Worker') return buildVec(msg.name ? MODELS[msg.name]() : msg.mesh, msg.opt); throw e; }); }
 
 // modelos que pone el usuario: los comparten todas las capas
 export const V3 = { photo: null, glb: null, status: '', busy: false, onStatus: null, photoFrom: null, depthFn: null };
@@ -183,25 +185,30 @@ export async function v3SetGLB(blob) { const { parseGLB } = await import('./glb.
   // ¿caras planas (casas, edificios) o superficie suave? Se mira si los vecinos comparten la normal
   const T = g.idx.length / 3, flat = T < 6000; V3.glb = { mesh: { pos: g.pos, nrm: g.nrm, uv: g.uv, idx: g.idx, col: g.col, flat }, tex, key: 'g' + (++wSeq), tris: T }; return V3.glb; }
 
-// la cabeza de Cara 3D trae hombros: aquí se queda en el cuello (en coordenadas de cara, 1 = de la frente a la barbilla)
-const cutC = new WeakMap(); function neckCut(m) { let r = cutC.get(m); if (r) return r; const o = [], P = m.pos, q = 1.12; for (let t = 0; t < m.idx.length; t += 3) { let ok = true; for (let k = 0; k < 3; k++) { const i = m.idx[t + k] * 3; if (P[i + 1] < -q + P[i + 2] * 0.22 || (P[i + 1] < -0.78 && Math.abs(P[i]) > 0.52)) ok = false; } if (ok) o.push(m.idx[t], m.idx[t + 1], m.idx[t + 2]); } r = new Uint32Array(o.length > m.idx.length * 0.3 ? o : m.idx); cutC.set(m, r); return r; }
+// de la cabeza de Cara 3D, solo la piel y hasta el cuello (1 = de la frente a la barbilla): con el pelo eran miles de hebras, que aquí se comían más de 1 GB de memoria al calcular los cortes
+const pieles = new WeakMap(); function soloPiel(m, n) { let r = pieles.get(m); if (r) return r; const P = m.pos, o = []; for (let t = 0; t < n; t += 3) { let ok = true; for (let k = 0; k < 3; k++) { const i = m.idx[t + k] * 3; if (P[i + 1] < -1.12 + P[i + 2] * 0.22 || (P[i + 1] < -0.78 && Math.abs(P[i]) > 0.52)) ok = false; } if (ok) o.push(m.idx[t], m.idx[t + 1], m.idx[t + 2]); } r = { pos: P.subarray(0, m.nk * 3), nrm: m.nrm.subarray(0, m.nk * 3), uv: m.uvF.subarray(0, m.nk * 2), idx: new Uint32Array(o), flat: false }; pieles.set(m, r); return r; }
 export class Vector3D {
   constructor(gl, R) { this.gl = gl; this.R = R; this.p = compile(gl, VS, FS); this.pB = compile(gl, VS_B, FS_B); this.pO = compile(gl, FULLSCREEN_VS, FS_OUT); this.qv = gl.createVertexArray();
     this.ang = 0; this.orb = 0; this.lt = 0; this.geo = null; this.key = ''; this.tex = this.mkTex(gl.LINEAR_MIPMAP_LINEAR); this.rp = this.mkTex(gl.LINEAR, gl.REPEAT); this.sp = this.mkTex(gl.NEAREST); this.pal = ''; this.buildT = 0; this.reveal = 1;
     this.smp = Math.min(4, gl.getParameter(gl.MAX_SAMPLES)); }
   mkTex(f, wr) { const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255])); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, f], [gl.TEXTURE_MAG_FILTER, f === gl.NEAREST ? f : gl.LINEAR], [gl.TEXTURE_WRAP_S, wr || gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; }
   // de dónde sale el modelo: lo que se pida o, en Auto, la foto de la capa, la cabeza que hayas creado o el modelo del preset
-  source(P) { let s = P.v3Src || 'auto'; const H = this.R.head && this.R.head.ready ? this.R.head : null, el = P.srcEl, isImg = el && el.tagName === 'IMG';
-    if (s === 'auto') { if (isImg) s = 'foto'; else if (H && !H.generic) s = 'cabeza'; else s = P.v3Model || 'casa'; }
+  // la cabeza se toma de CAB (malla), sin montar entero el motor de Cara 3D
+  source(P) { let s = P.v3Src || 'auto'; const C = CAB.act, m = C?.sale?.mesh || null, H = m && !C.inventada && (this.R.head || this.R.dejo?.head), el = P.srcEl, isImg = el && el.tagName === 'IMG';
+    if (s === 'auto') { if (isImg) s = 'foto'; else if (H) s = 'cabeza'; else s = P.v3Model || 'casa'; }
     if (s === 'foto') { if (isImg && V3.photoFrom !== el && !V3.busy && (P.v3Src || 'auto') === 'auto') v3SetPhoto(el); if (V3.photo) return { key: V3.photo.key, mesh: V3.photo.mesh, tex: V3.photo.tex, photo: true }; if (V3.busy) return null; s = P.v3Model || 'casa'; }
     if (s === 'glb') { if (V3.glb) return { key: V3.glb.key, mesh: V3.glb.mesh, tex: V3.glb.tex }; s = P.v3Model || 'casa'; }
-    if (s === 'cabeza') { const h = H || (this.R.ensureHead && this.R.ensureHead()); if (!h || !h.m) return null; const m = h.m; if (!h._v3) h._v3 = new WeakMap(); if (!h._v3.has(m)) h._v3.set(m, 'h' + (++wSeq)); return { key: h._v3.get(m), mesh: { pos: m.pos, nrm: m.nrm, uv: m.uvF, idx: h.base ? neckCut(m) : m.idx, flat: false }, tex: h.hasF && h.base ? h.base.tex : null, head: true, soft: h.generic }; }
+    if (s === 'cabeza') { if (!m) { if (!C) generica(window.__cabSem || 12); return null; } if (!claves.has(m)) claves.set(m, 'h' + (++wSeq)); return { key: claves.get(m), mesh: soloPiel(m, C.M.idx.length), tex: null, head: true }; }
     return { key: s, name: s }; }
   ensure(P) { const S = this.source(P); if (!S) return; const st = Math.round(P.v3Style || 0), i = v => Math.round(v * 100) / 100;
     const opt = { style: st, rows: Math.round(P.v3Rows ?? 64), dir: Math.round(P.v3Dir || 0), warp: i(P.v3Warp || 0), aspect: i(P.v3Asp ?? 1.9), spikes: Math.round(P.v3Spk ?? 0), spikeR: i(P.v3SpkR ?? 0.13), zone: i(P.v3SpkZ ?? 0.5), seed: 1 };
     const key = S.key + JSON.stringify(opt); if (key === this.key || this.pending === key) return; const now = performance.now(); if (key !== this.want) { this.want = key; this.wantT = now; } if (this.geo && now - this.wantT < 130 || this.loading) return;   // mientras se mueve un mando no se recalcula en cada paso
+    if (ULT && ULT.key === key) { this.pon(ULT.g, S, key, st); this.reveal = 1; return; }   // el último sigue a mano: al volver sale en el acto
     this.pending = key; this.loading = true; const mesh = S.mesh ? { pos: Float32Array.from(S.mesh.pos), nrm: S.mesh.nrm ? Float32Array.from(S.mesh.nrm) : null, uv: S.mesh.uv ? Float32Array.from(S.mesh.uv) : null, idx: Uint32Array.from(S.mesh.idx), col: S.mesh.col ? Float32Array.from(S.mesh.col) : null, flat: S.mesh.flat } : null;
-    askWorker({ name: S.name, mesh, key: S.key, opt }).then(g => { this.upload(g); if (this.srcKey !== S.key) { this.srcKey = S.key; this.upTex(S.tex); this.reveal = 0; } this.key = key; this.kind = S; this.st = st; }).catch(e => { console.warn('Vector 3D', e); this.key = key; }).finally(() => { this.loading = false; this.pending = null; }); }
+    askWorker({ name: S.name, mesh, key: S.key, opt }).then(g => { let n = g.inst.byteLength || 0; for (const k in g.base) n += g.base[k]?.byteLength || 0; ULT = n < 16e6 ? { key, g } : null; if (this.fin) return; this.R.mem.con('v3d', () => this.pon(g, S, key, st)); }).catch(e => { console.warn('Vector 3D', e); this.key = key; }).finally(() => { this.loading = false; this.pending = null; }); }
+  pon(g, S, key, st) { this.upload(g); if (this.srcKey !== S.key) { this.srcKey = S.key; this.upTex(S.tex); this.reveal = 0; } this.key = key; this.kind = S; this.st = st; }
+  recuerda() { return { ang: this.ang, orb: this.orb }; }
+  cierra() { this.fin = true; }
   upTex(cv) { const gl = this.gl; this.hasTex = !!cv; if (!cv) return; gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.generateMipmap(gl.TEXTURE_2D); }
   upload(g) { const gl = this.gl; if (!this.vao) { this.vao = gl.createVertexArray(); this.ib = gl.createBuffer(); this.bvao = gl.createVertexArray(); this.bb = [0, 1, 2, 3, 4].map(() => gl.createBuffer()); this.bi = gl.createBuffer(); }
     gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.ib); gl.bufferData(gl.ARRAY_BUFFER, g.inst, gl.STATIC_DRAW); for (let k = 0; k < 8; k++) { gl.enableVertexAttribArray(k); if (k < 4) gl.vertexAttribPointer(k, 4, gl.FLOAT, false, STRIDE, k * 16); else gl.vertexAttribPointer(k, 4, k < 7 ? gl.BYTE : gl.UNSIGNED_BYTE, true, STRIDE, 64 + (k - 4) * 4); gl.vertexAttribDivisor(k, 1); }
@@ -226,7 +233,7 @@ export class Vector3D {
     const la = (P.v3LAz ?? -35) * D, le = (P.v3LEl ?? 35) * D, l = [Math.sin(la) * Math.cos(le), Math.sin(le), Math.cos(la) * Math.cos(le)], L = [0, 1, 2].map(c => r[c] * l[0] + u[c] * l[1] + f[c] * l[2]); return { M, VP: mul(Pm, V), eye, L, dist, n, fa }; }
   draw(P, W, H, t, outT) {
     const gl = this.gl, dr = Math.min(0.4, Math.max(0, t - (this.lt || t))), dt = Math.min(0.1, dr); this.lt = t; this.ensure(P); this.palette(P.v3Pal || 'Neón');
-    if (!this.geo) { gl.bindFramebuffer(gl.FRAMEBUFFER, outT.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
+    if (!this.geo) { this.R.aguarda(outT, W, H); return; }
     const G = this.geo, C = this.camera(P, W, H, dt, t), tg = this.targets(W, H), st = this.st, see = P.v3See || 0, solid = see < 0.02; this.reveal = Math.min(1, this.reveal + dr * 0.9);
     // «Construcción»: 1 = quieto y completo; por debajo, se desmonta. Con ciclo, se monta y desmonta solo
     let bld = Math.max(0, Math.min(1, P.v3Build ?? 1)); if (this.reveal < 1) bld = Math.min(bld, this.reveal); if ((P.v3Cycle || 0) > 0.01) { const c = (t * 0.08 * P.v3Cycle * 4) % 1; bld = Math.min(bld, c < 0.35 ? c / 0.35 : c > 0.88 ? 1 - (c - 0.88) / 0.12 : 1); }
