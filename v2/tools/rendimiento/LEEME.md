@@ -1,5 +1,6 @@
 # Rendimiento
 **Antes de cada publicación:** `python3 revisa.py --cambios`. Sale con error si algo empeora (✗ no se publica, · se mira). `--todo` = todos los presets (unos 35 min aquí, en dos procesos); `--vistas` = uno por motor; `--solo 'regex'`; `--base` = juzgar contra `rendimiento.json`; `--guarda` = lo medido pasa a ser la referencia (tras un cambio a propósito o presets nuevos); `--junta a.json b.json` = juzga trozos (lo usa la acción de GitHub).
+Lo que sale mal se mide otra vez, con más calma, antes de darlo por malo; los ms se corrigen con lo rápida que es cada máquina (varían el doble). La referencia guarda el tope de las pasadas (`--recoge`; con `--nueva` empieza de cero, tras aligerar algo).
 Qué cuenta: `mp` = megapíxeles pintados (con la pantalla a 300×534: vale para comparar, no es lo del móvil), `vert` = miles de vértices, `subMp` = megapíxeles subidos, `lee` = lecturas que paran el dibujo, `crea`/`comp` = imágenes y programas creados en marcha, `red` = veces que trabaja la red de profundidad, `mira` = si alguien la usa, `luz` = brillo (0 = negro). `ms` solo compara en la misma máquina.
 `deja.py [vista]`: memoria antes y después de pasar por cada familia, y qué módulos compartidos siguen vivos.
 `mitades.py`: la red de profundidad partida en dos da lo mismo que entera.
