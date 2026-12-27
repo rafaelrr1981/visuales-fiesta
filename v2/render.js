@@ -40,6 +40,7 @@ import { Palpito } from './palpito.js';
 import { IaFX } from './ia.js';
 import { Anemonas } from './anemonas.js';
 import { Cordillera } from './cordillera.js';
+import { Recinto } from './recinto.js';
 import { Trazos } from './trazos.js';
 import { Techotree } from './techotree.js';
 import { Manos } from './manos.js';
@@ -48,7 +49,7 @@ import { Pulso, BARRE_GL, VIAJA } from './luces.js';
 import { FS_FX, VS_LINES, FS_LINES, VS_VOX, FS_VOX, FS_SCAN, makeGlyphAtlas } from './fx.js';
 // efectos que se dibujan solos, sin cámara ni vídeo: la única lista (aquí, en el bucle de app.js y en el director)
 const SIN_HONDO = new Set(['aura', 'esfera', 'manos', 'rx']);
-export const SOLOS = new Set(['head', 'world', 'spectro', 'synth', 'p3d', 'dio', 'rings', 'v3d', 'fil', 'techo', 'manos', 'part3', 'aura', 'esfera', 'foto', 'apar', 'mc', 'nuev', 'pix2', 'palp', 'mate', 'escu', 'iag', 'anem', 'trazo', 'cuer', 'cord']);
+export const SOLOS = new Set(['head', 'world', 'spectro', 'synth', 'p3d', 'dio', 'rings', 'v3d', 'fil', 'techo', 'manos', 'part3', 'aura', 'esfera', 'foto', 'apar', 'mc', 'nuev', 'pix2', 'palp', 'mate', 'escu', 'iag', 'anem', 'trazo', 'cuer', 'cord', 'reci']);
 const FS_POST = `#version 300 es
 precision highp float;
 uniform sampler2D O; uniform sampler2D V; uniform vec2 res; uniform float t; uniform vec4 fit; uniform float mirror, bgReal;
@@ -717,6 +718,7 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
     if (P.view === 'fil') { if (!this.fil) this.fil = new Filamentos(this.gl, this); this.fil.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'aura' || P.view === 'esfera') { const k = '_' + P.view; (this[k] ||= new (P.view === 'aura' ? Aura : Esfera)(this.gl, this)).draw(P, W, H, t, this.outT); return; }
     if (P.view === 'trazo') { (this.trz ||= new Trazos(this.gl)).draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'reci') { (this.reci ||= this.nace('reci', Recinto)).draw(P, W, H, t, this.outT); return; }
     if (P.view === 'cord') { (this.cord ||= this.nace('cord', Cordillera)).draw(P, W, H, t, this.outT); return; }
     if (P.view === 'anem') { (this.ane ||= new Anemonas(this.gl)).draw(P, W, H, t, this.outT); return; }
     if (P.view === 'iag') { P.hayIm = !!this.grid; (this.iag ||= new IaFX(this.gl, this)).draw(P, W, H, t, this.outT); return; }

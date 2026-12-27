@@ -23,7 +23,7 @@ No incluye la red buena de profundidad (Depth Anything V2 Small), que en el móv
 | Anémonas | 48 | 48 | 0 |
 | Mesa | 33 | 33 | 0 |
 
-Los demás, por debajo de 30 MB (Cordillera, 19).
+Los demás, por debajo de 30 MB (Cordillera, 19; Recinto, 10).
 
 **Qué se suelta solo (desde v115):** los motores de `SUELTOS` (`memoria.js`), a los 40 s sin usarse, y Partículas 3D a los 90 (arranca más despacio); los detectores de personas (`mp-hilo.js`), a los 90 s. Medido con `suelta.py` (MB de gráfica: antes de abrirlo → usándolo → al soltarlo):
 
