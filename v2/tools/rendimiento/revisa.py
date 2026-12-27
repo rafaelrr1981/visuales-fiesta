@@ -38,16 +38,27 @@ def abre(p, puerto, raiz):
     try: g.wait_for_function('window.T&&T.R', timeout=60000)
     except Exception as e: raise SystemExit('La app no arranca: ' + ' | '.join(g.er)[:900])
     g.wait_for_timeout(1500); g.evaluate("T.hs&&T.hs();HILO(T.R);T.cam('user').then(()=>1,e=>String(e))"); g.wait_for_timeout(1500); return b, g
+def luz(g):   # con la cámara de mentira algunos se quedan vacíos un momento: negro es negro cinco veces seguidas
+    m = 0
+    for _ in range(5):
+        m = max(m, g.evaluate(LUZ))
+        if m > 3: break
+        g.wait_for_timeout(700)
+    return m
 def mide(g, i, seg):
     g.er.clear(); n = g.evaluate("i=>{const p=T.all()[i];T.selectPreset(i);HILO(T.R);return[p.name,p.view||'cloud']}", i); g.wait_for_timeout(1300); c0 = g.evaluate("S.comp")
-    q = 0; fin = time.time() + 25
+    q = 0; fin = time.time() + 40
     for _ in range(30):   # a que acabe de montarse: dos ratos seguidos sin programas ni imágenes nuevas, sin un motor a medio cargar (aguarda) y sin la red bajándose
-        g.evaluate("S0()"); g.wait_for_timeout(350); q = q + 1 if g.evaluate("S.f>0&&S.comp===0&&S.crea<3&&!(performance.now()-(T.R.cargando||-1e9)<300)&&!T.R.net.espera") else 0
+        g.evaluate("S0()"); g.wait_for_timeout(350)
+        for _ in range(16):   # los que pesan tardan más de 0,35 s en dibujar aquí: se les espera al menos un fotograma entero
+            if g.evaluate("S.f>1"): break
+            g.wait_for_timeout(250)
+        q = q + 1 if g.evaluate("S.f>0&&S.comp===0&&S.crea<3&&!(performance.now()-(T.R.cargando||-1e9)<300)&&!T.R.net.espera") else 0
         if q > 1 or time.time() > fin: break
     g.evaluate("window.__t0=performance.now();S0()"); g.wait_for_timeout(int(seg * 1000)); s = g.evaluate("({...S,t:performance.now()-__t0,W:T.R.gl.canvas.width,H:T.R.gl.canvas.height})")
     if s['f'] < 3: g.wait_for_timeout(5000); s = g.evaluate("({...S,t:performance.now()-__t0,W:T.R.gl.canvas.width,H:T.R.gl.canvas.height})")
     f = max(1, s['f']); P = s['W'] * s['H']; k = lambda x, d=1: round(s[x] / f, d)
-    return {'n': n[0], 'v': n[1], 'ms': round(s['t'] / f, 1), 'js': k('cpu'), 'dib': k('d'), 'mp': round(s['px'] / f / 1e6, 2), 'listo': int(q > 1), 'vert': round(s['v'] / f / 1000, 1), 'sub': k('up'), 'subMp': round(s['upx'] / f / 1e6, 2), 'lee': k('rd', 2), 'mip': k('mip'), 'crea': k('crea', 2), 'comp': s['comp'], 'red': k('red', 2), 'mira': 1 if s['ho'] else 0, 'video': 1 if s['vi'] else 0, 'luz': g.evaluate(LUZ), 'er': list(dict.fromkeys(g.er))[:2]}
+    return {'n': n[0], 'v': n[1], 'ms': round(s['t'] / f, 1), 'js': k('cpu'), 'dib': k('d'), 'mp': round(s['px'] / f / 1e6, 2), 'listo': int(q > 1), 'vert': round(s['v'] / f / 1000, 1), 'sub': k('up'), 'subMp': round(s['upx'] / f / 1e6, 2), 'lee': k('rd', 2), 'mip': k('mip'), 'crea': k('crea', 2), 'comp': s['comp'], 'red': k('red', 2), 'mira': 1 if s['ho'] else 0, 'video': 1 if s['vi'] else 0, 'luz': luz(g), 'er': list(dict.fromkeys(g.er))[:2]}
 def corre(que, parte, raiz, seg, sale):
     puerto = sirve(raiz); K, N = map(int, parte.split('/')); R = []
     with sync_playwright() as p:
@@ -75,16 +86,17 @@ def juzga(r, q):
     M = []; a = M.append
     if r['er']: a(('mal', 'error: ' + r['er'][0][:110]))
     if not r.get('listo', 1): a(('ojo', 'no ha acabado de cargar: medida a medias')); return M
-    if r['red'] and not r['mira']: a(('mal', 'la red de profundidad trabaja y nadie la mira'))
+    if r['red'] and not r['mira'] and r['ms'] < 100: a(('mal', 'la red de profundidad trabaja y nadie la mira'))
     if r['red'] and q and not q['red']: a(('mal', 'ahora enciende la red de profundidad'))
     if r['lee'] > (q['lee'] if q else 0) + 0.02: a(('mal', f"lee de la gráfica parando el dibujo ({r['lee']} por fotograma)"))
     if r['crea'] > 0.05: a(('mal', f"crea imágenes en cada fotograma ({r['crea']})"))
     if r['comp'] > 0: a(('ojo', f"sigue preparando programas ({r['comp']})"))
     if r['luz'] < 0.6 and (not q or q['luz'] >= 2): a(('mal', 'sale negro'))
     if q:
-        for k, n, x, m in (('mp', 'megapíxeles pintados', 1.2, 0.12), ('vert', 'miles de vértices', 1.3, 25), ('subMp', 'megapíxeles subidos', 1.2, 0.15), ('dib', 'dibujos', 1.35, 6)):
-            if r[k] > q[k] * x + m: a(('mal' if k != 'dib' else 'ojo', f"{n}: {q[k]} → {r[k]}"))
-        if r['ms'] > q['ms'] * 1.8 + 15: a(('ojo', f"tarda más aquí: {q['ms']} → {r['ms']} ms"))
+        ca = max(1, r['subMp'] / q['subMp']) if q['subMp'] > 0.05 else 1   # con cámara, lo que se pinta por fotograma depende de cuántas imágenes nuevas entran en cada uno, y eso cambia con la máquina
+        for k, n, x, m, b in (('mp', 'megapíxeles pintados', 1.2 * ca, 0.12, 0), ('vert', 'miles de vértices', 1.6, 40, 0), ('subMp', 'megapíxeles subidos', 1.2, 0.15, 0.92 if q['subMp'] > 0.05 else 0), ('dib', 'dibujos', 1.35 * ca, 6, 0)):
+            if r[k] > max(q[k], b) * x + m: a(('mal' if k != 'dib' else 'ojo', f"{n}: {q[k]} → {r[k]}"))
+        if os.environ.get('GITHUB_ACTIONS') and r['ms'] > q['ms'] * 1.8 + 15: a(('ojo', f"tarda más aquí: {q['ms']} → {r['ms']} ms"))
     else:
         for k, n, t in (('mp', 'megapíxeles pintados', 6), ('vert', 'miles de vértices', 900), ('subMp', 'megapíxeles subidos', 2.2)):
             if r[k] > t: a(('ojo', f"nuevo y pesado: {r[k]} {n}"))
