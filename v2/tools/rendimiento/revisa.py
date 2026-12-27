@@ -10,7 +10,7 @@ import sys, json, os, re, glob, time, argparse, subprocess, threading, http.serv
 try: from playwright.sync_api import sync_playwright
 except ImportError: sync_playwright = None   # --junta no lo necesita
 AQUI = os.path.dirname(os.path.abspath(__file__)); RAIZ = os.path.abspath(AQUI + '/../../..'); REF = AQUI + '/rendimiento.json'
-A = argparse.ArgumentParser(); A.add_argument('--todo', action='store_true'); A.add_argument('--vistas', action='store_true'); A.add_argument('--solo'); A.add_argument('--lista'); A.add_argument('--cambios', action='store_true'); A.add_argument('--parte', default='0/1'); A.add_argument('--sale', default='/tmp/revisa.json'); A.add_argument('--base', action='store_true'); A.add_argument('--guarda', action='store_true'); A.add_argument('--raiz', default=RAIZ); A.add_argument('--junta', nargs='*'); A.add_argument('--seg', type=float, default=1.8); O = A.parse_args()
+A = argparse.ArgumentParser(); A.add_argument('--todo', action='store_true'); A.add_argument('--vistas', action='store_true'); A.add_argument('--solo'); A.add_argument('--lista'); A.add_argument('--imprime', action='store_true'); A.add_argument('--recoge', action='store_true'); A.add_argument('--cambios', action='store_true'); A.add_argument('--parte', default='0/1'); A.add_argument('--sale', default='/tmp/revisa.json'); A.add_argument('--base', action='store_true'); A.add_argument('--guarda', action='store_true'); A.add_argument('--raiz', default=RAIZ); A.add_argument('--junta', nargs='*'); A.add_argument('--seg', type=float, default=1.8); O = A.parse_args()
 INI = r'''(()=>{try{localStorage.setItem('vf2.autoQ','false');localStorage.setItem('vf2.quality','0.7');localStorage.setItem('vf2.fpsCap','0')}catch{}
 self.__prueba=1;window.__lv=t=>[Math.exp(-(t*2%1)*4),.5+.5*Math.sin(t*2.2)*Math.sin(t*.7),Math.exp(-((t*2+.5)%1)*5),Math.exp(-(t*2%1)*6)];
 const cero=()=>({f:0,cpu:0,max:0,d:0,px:0,v:0,up:0,upx:0,rd:0,mip:0,crea:0,comp:0,red:0,ho:0,vi:0,tam:0});const S=window.S=cero();window.S0=()=>Object.assign(S,cero());
@@ -94,7 +94,7 @@ def cambiados():
     g = lambda *a: subprocess.run(['git', '-C', RAIZ, *a], capture_output=True, text=True).stdout.split()
     F = {os.path.basename(f)[:-3] for f in g('diff', '--name-only', 'origin/main') + g('ls-files', '-o', '--exclude-standard') if re.match(r'v2/[\w-]+\.js$', f)}; R = open(RAIZ + '/v2/render.js').read()
     de = {c.strip(): m[2] for m in re.finditer(r"import \{([^}]*)\} from '\./([\w-]+)\.js'", R) for c in m[1].split(',')}
-    V = {v for v, c in re.findall(r"P\.view === '(\w+)'\) \{[^\n]*?(?:new|nace\('\w+',) ?([A-Z]\w+)", R) if de.get(c) in F}; return F, V
+    V = {v for v, c in re.findall(r"P\.view === '(\w+)'\) \{[^\n]*?(?:new|nace\('\w+',) ?([A-Z]\w+)", R) if de.get(c) in F} | ({'p3d'} if any(f.startswith('p3d') for f in F) else set()); return F, V
 def resume(R):
     ref = lee_ref()['presets']; mal = ojo = 0; T = []
     for r in R:
@@ -102,9 +102,14 @@ def resume(R):
             mal += g == 'mal'; ojo += g == 'ojo'; T.append(('✗ ' if g == 'mal' else '· ') + r['n'] + ': ' + t)
     T.sort(key=lambda x: x[0] == '·'); red = [r for r in R if r.get('red')]; pes = sorted((r for r in R if 'mp' in r), key=lambda r: -(r['mp'] + r['vert'] / 400 + r['red'] * 5))[:12]
     print('\n'.join(T)); print(f"\n{len(R)} presets · {mal} fallos · {ojo} avisos · {len(red)} usan la red de profundidad"); print('Los que más trabajo dan a la gráfica: ' + ', '.join(f"{r['n']} ({r['mp']} Mpx, {r['vert']:.0f} mil vértices{', red' if r['red'] else ''})" for r in pes)); f = os.environ.get('GITHUB_STEP_SUMMARY')
+    if f:   # avisos que se leen desde fuera sin abrir el registro
+        for g, t in (('error', [x[2:] for x in T if x[0] == '✗']), ('notice', [f'{len(R)} presets, {mal} fallos, {ojo} avisos'])):
+            if t: print(f'::{g} title=Rendimiento::' + '%0A'.join(t[:60]))
     if f: open(f, 'a').write(f"## Rendimiento: {len(R)} presets, {mal} fallos, {ojo} avisos\n\n" + '\n'.join('- ' + t for t in T[:200]) + '\n')
     return mal
 if __name__ == '__main__':
+    if O.recoge:
+        P = json.loads(next(l for l in sys.stdin if 'Z REF {' in l).split('REF ', 1)[1]); json.dump({'fecha': time.strftime('%Y-%m-%d'), 'presets': P}, open(REF, 'w'), ensure_ascii=False, separators=(',', ':')); print('Guardada la referencia de', len(P), 'presets'); raise SystemExit(0)
     if O.junta: R = sum((json.load(open(f)) for f in O.junta), [])
     else:
         que = (lambda x: re.search(O.solo, x[0])) if O.solo else (lambda x, L=set(json.load(open(O.lista))): x[0] in L) if O.lista else (lambda x: True)
@@ -120,5 +125,7 @@ if __name__ == '__main__':
         for r in R:
             if not r.get('cae'): ref['presets'][r['n']] = {k: r[k] for k in CAMPOS}
         json.dump(ref, open(REF, 'w'), ensure_ascii=False, separators=(',', ':')); print('Guardada la referencia de', len(R), 'presets')
+    if O.imprime:   # la referencia, al registro: `gh api …/logs | python3 revisa.py --recoge` la guarda aquí (las máquinas de GitHub son las que comparan luego)
+        print('REF ' + json.dumps({r['n']: {k: r[k] for k in CAMPOS} for r in R if not r.get('cae') and r.get('listo', 1)}, ensure_ascii=False, separators=(',', ':')))
     if O.base or O.junta or O.cambios:
         if resume(R): raise SystemExit(1)

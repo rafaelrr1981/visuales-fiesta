@@ -13,7 +13,7 @@ export class Hondura {
   get lista() { return !!this.n; }
   // la pide: devuelve si ya se puede usar. Tras un fallo (sin conexión la primera vez) vuelve a probar a los 5 s
   pide() { this.uso = performance.now(); if (this.n) return true; if (!this.espera && !(performance.now() < this.otra)) this.espera = trae().then(({ m, w }) => { this.espera = null; if (this.gl.isContextLost() || performance.now() - this.uso > 5000) return; this.n = new DepthNet(this.gl, m, w); vivas.add(this); }).catch(e => { this.espera = null; this.otra = performance.now() + 5000; console.warn('Red de profundidad', e); }); return false; }
-  async lista2() { for (let i = 0; i < 100 && !this.pide(); i++) await new Promise(r => setTimeout(r, 100)); return this.n; }
+  async lista2() { for (let i = 0; i < 300 && !this.pide(); i++) await new Promise(r => setTimeout(r, 100)); return this.n; }
   // la imagen a 224×224: es la guía de color y no necesita la red (basta para las fuentes que ya saben su distancia)
   prep(src, crop, mirror) { const gl = this.gl; if (!this.g) this.g = { p: compile(gl, FULLSCREEN_VS, FS_INPUT), t: makeTarget(gl, 224, 224) }; const { p, t } = this.g; gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.viewport(0, 0, 224, 224); gl.useProgram(p.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src); gl.uniform1i(p.u.src, 0); gl.uniform4fv(p.u.crop, crop); gl.uniform1f(p.u.mirror, mirror); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindFramebuffer(gl.FRAMEBUFFER, null); this.deRed = false; }
   run(...a) { this.uso = performance.now(); this.deRed = true; return this.n.run(...a); }

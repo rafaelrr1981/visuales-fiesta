@@ -15,8 +15,11 @@ import { lensflare } from 'three/addons/tsl/display/LensflareNode.js';
 import { gaussianBlur } from 'three/addons/tsl/display/GaussianBlurNode.js';
 import { radialBlur } from 'three/addons/tsl/display/radialBlur.js';
 import { chromaticAberration } from 'three/addons/tsl/display/ChromaticAberrationNode.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { film } from 'three/addons/tsl/display/FilmNode.js';
 
+// la bolita: 42 vértices compartidos en vez de 240 sueltos (con 64 mil bolas, 15,8 millones de vértices por fotograma pasan a unos 2,7)
+const esfera = () => { const g = new THREE.IcosahedronGeometry(0.6, 1); g.deleteAttribute('uv'); return mergeVertices(g); };
 export const P3_MODES = ['Flujo', 'Lorenz', 'Aizawa', 'Thomas', 'Halvorsen', 'Galaxia', 'Formas', 'Fuegos', 'Túnel', 'Cuerpo'];
 export const P3_RENDERS = ['Puntos', 'Estelas', 'Cubos', 'Esferas'];
 export const P3_SHAPES = ['Esfera', 'Toro', 'Cubo', 'Hélice', 'Anillos'];
@@ -221,7 +224,7 @@ export class P3D {
       mat.positionNode = rotate(positionLocal, eul).mul(s).add(wpos);
       mat.normalNode = transformNormalToView(rotate(normalLocal, eul));
       mat.colorNode = base.mul(0.8); mat.emissiveNode = base.mul(U.bright.mul(0.18)).mul(U.fade);
-      geo = rkind === 2 ? new THREE.BoxGeometry(1, 1, 1) : new THREE.IcosahedronGeometry(0.6, 1);
+      geo = rkind === 2 ? new THREE.BoxGeometry(1, 1, 1) : esfera();
     }
     const mesh = this.mesh = new THREE.InstancedMesh(geo, mat, N3); mesh.frustumCulled = false; this.scene.add(mesh);
     this.renderer.compute(this.cInit); this.rkind = rkind;
