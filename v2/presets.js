@@ -1299,7 +1299,7 @@ export const FO_PARAMS = [
   { g: FOG.k, k: 'foChispa', l: 'Chispas con los agudos', min: 0, max: 3, d: 1 },
 ];
 // fuerza de cada banda en los presets que la llevan de serie: sale en la tarjeta de Graves, Medios y Agudos del bloque de audio
-export const BANDA_F = { palp: [['ppGrave', 'Empujan la ola'], ['ppMedio', 'Abren el halo'], ['ppAgudo', 'Sacan los rasgos']], nuev: [['nvGrave', 'Lo grande: abrir, crecer, saltar'], ['nvMedio', 'Lo que fluye'], ['nvAgudo', 'Chispas y detalle']], pix2: [['p2Grave', 'Escena, bandas y cadenas'], ['p2Medio', 'Goteo, cables e interferencias'], ['p2Agudo', 'Cabezas, engranajes y grano']], mate: [['mtGrave', 'Ondas que sueltan los granos'], ['mtMedio', 'Viento y líneas'], ['mtAgudo', 'Chispa']], escu: [['euGraves', 'Láminas, onda y urna'], ['euMedios', 'Luz rasante, aire y boca'], ['euAgudos', 'Brasas y destellos']], head: [['hdAsiente', 'Asiente con el golpe'], ['hdGesto', 'Canta: boca y cejas'], ['hdAire', 'Movimiento del pelo']], iag: [['iaGrave', 'Graves'], ['iaMedio', 'Medios'], ['iaAgudo', 'Agudos']], anem: [['anGrave', 'Abrirse, crecer y onda'], ['anMedio', 'Vaivén y corriente'], ['anAgudo', 'Chispas y bolas']], trazo: [['tzGrave', 'Piezas grandes'], ['tzMedio', 'Trazados finos y tramas'], ['tzAgudo', 'Piezas menudas']] };
+export const BANDA_F = { cord: [['coGrave', 'Hinchan sus bandas y empujan desde el fondo'], ['coMedio', 'Hacen vibrar sus bandas y correr el color'], ['coAgudo', 'Rizan sus bandas y encienden cuentas']], palp: [['ppGrave', 'Empujan la ola'], ['ppMedio', 'Abren el halo'], ['ppAgudo', 'Sacan los rasgos']], nuev: [['nvGrave', 'Lo grande: abrir, crecer, saltar'], ['nvMedio', 'Lo que fluye'], ['nvAgudo', 'Chispas y detalle']], pix2: [['p2Grave', 'Escena, bandas y cadenas'], ['p2Medio', 'Goteo, cables e interferencias'], ['p2Agudo', 'Cabezas, engranajes y grano']], mate: [['mtGrave', 'Ondas que sueltan los granos'], ['mtMedio', 'Viento y líneas'], ['mtAgudo', 'Chispa']], escu: [['euGraves', 'Láminas, onda y urna'], ['euMedios', 'Luz rasante, aire y boca'], ['euAgudos', 'Brasas y destellos']], head: [['hdAsiente', 'Asiente con el golpe'], ['hdGesto', 'Canta: boca y cejas'], ['hdAire', 'Movimiento del pelo']], iag: [['iaGrave', 'Graves'], ['iaMedio', 'Medios'], ['iaAgudo', 'Agudos']], anem: [['anGrave', 'Abrirse, crecer y onda'], ['anMedio', 'Vaivén y corriente'], ['anAgudo', 'Chispas y bolas']], trazo: [['tzGrave', 'Piezas grandes'], ['tzMedio', 'Trazados finos y tramas'], ['tzAgudo', 'Piezas menudas']] };
 // TRAZOS (trazos.js): señal vectorial con línea de barrido, cinco familias de formas y semillas
 const TZG = { a: 'Audio: qué mueve cada banda', c: 'Color', e: 'Composición', s: 'Señal' };
 export const TZ_PARAMS = [
@@ -1327,6 +1327,56 @@ export const TZ_PARAMS = [
   { g: TZG.s, k: 'tzEcoL', l: 'Largo del eco', min: 0, max: 1, d: 0.8 },
   { g: TZG.s, k: 'tzLin', l: 'Líneas de monitor', min: 0, max: 3, d: 1 },
   { g: TZG.s, k: 'tzHalo', l: 'Resplandor', min: 0, max: 2, d: 0 },
+];
+// CORDILLERA (cordillera.js): líneas como montañas que se mueven como el mar. Seis paisajes calcados de seis imágenes, oleaje y fluido
+const COG = { p: 'Paisaje', m: 'El mar', f: 'Corriente y remolinos', a: 'Audio: qué mueve cada banda', b: 'Bandas de color', l: 'Líneas', s: 'Sorpresas', c: 'Luz y color' };
+export const CO_PARAMS = [
+  { g: COG.c, k: 'coPal', l: 'Colores', min: 0, max: 7, d: 0, step: 1, opts: ['Mineral (el original)', 'Aurora', 'Lava', 'Abismo', 'Oro', 'Neón', 'Sangre', 'Ceniza'] },
+  { g: COG.p, k: 'coPais', l: 'Viaje por los seis paisajes', min: 0, max: 5, d: 0 },
+  { g: COG.p, k: 'coAuto', l: 'Cambia solo (compases)', min: 0, max: 64, d: 0, step: 1 },
+  { g: COG.p, k: 'coPaso', l: 'Duración del cambio (s)', min: 0.5, max: 20, d: 6 },
+  { g: COG.p, k: 'coRec', l: 'Se recompone (compases)', min: 0, max: 64, d: 16, step: 1 },
+  { g: COG.p, k: 'coSem', l: 'Montañas (0 = las tuyas)', min: 0, max: 999, d: 0, step: 1 },
+  { g: COG.p, k: 'coRel', l: 'Altura de las montañas', min: 0, max: 2.5, d: 1 },
+  { g: COG.p, k: 'coZoom', l: 'Zoom', min: 0.5, max: 4, d: 1 },
+  { g: COG.m, k: 'coMar', l: 'Oleaje', min: 0, max: 3, d: 1 },
+  { g: COG.m, k: 'coCresta', l: 'Crestas afiladas', min: 0, max: 1.5, d: 0.4 },
+  { g: COG.m, k: 'coViento', l: 'Viento: olas pequeñas', min: 0, max: 3, d: 0.5 },
+  { g: COG.m, k: 'coVel', l: 'Velocidad', min: 0, max: 4, d: 1 },
+  { g: COG.m, k: 'coDeriva', l: 'Deriva hacia un lado', min: 0, max: 5, d: 0 },
+  { g: COG.f, k: 'coFluido', l: 'Fuerza del fluido', min: 0, max: 3, d: 1 },
+  { g: COG.f, k: 'coRemol', l: 'Remolinos', min: 0, max: 4, d: 1 },
+  { g: COG.f, k: 'coCorre', l: 'Las bandas corren', min: 0, max: 4, d: 1 },
+  { g: COG.f, k: 'coVisco', l: 'Agua ↔ miel', min: 0, max: 1.5, d: 0.35 },
+  { g: COG.a, k: 'coGrave', l: 'Graves · hinchan y empujan', min: 0, max: 2, d: 1 },
+  { g: COG.a, k: 'coMedio', l: 'Medios · vibran y corren', min: 0, max: 2, d: 1 },
+  { g: COG.a, k: 'coAgudo', l: 'Agudos · rizan y chispean', min: 0, max: 2, d: 1 },
+  { g: COG.a, k: 'coGolpe', l: 'Golpe', min: 0, max: 2, d: 1 },
+  { g: COG.a, k: 'coDrop', l: 'Drop: se recoge y estalla', min: 0, max: 2, d: 1 },
+  { g: COG.b, k: 'coBrilla', l: 'Cuánto brillan al sonar', min: 0, max: 3, d: 0.75 },
+  { g: COG.b, k: 'coReposo', l: 'Luz en silencio', min: 0, max: 1.5, d: 0.8 },
+  { g: COG.b, k: 'coDesp', l: 'El color despierta con la música', min: 0, max: 1, d: 0.25 },
+  { g: COG.b, k: 'coEco', l: 'Eco por las líneas', min: 0, max: 2, d: 0.6 },
+  { g: COG.b, k: 'coFlujo', l: 'Los colores suben por las líneas', min: 0, max: 4, d: 1 },
+  { g: COG.b, k: 'coHincha', l: 'Hinchazón (graves)', min: 0, max: 3, d: 1 },
+  { g: COG.b, k: 'coCuerda', l: 'Vibración de cuerda (medios)', min: 0, max: 3, d: 1 },
+  { g: COG.b, k: 'coTemblor', l: 'Rizado fino (agudos)', min: 0, max: 3, d: 1 },
+  { g: COG.l, k: 'coN', l: 'Cantidad de líneas', min: 0.2, max: 1.6, d: 1 },
+  { g: COG.l, k: 'coGrosor', l: 'Grosor', min: 0.4, max: 4, d: 1 },
+  { g: COG.l, k: 'coHaz', l: 'Agrupar en haces', min: 0, max: 2, d: 0 },
+  { g: COG.s, k: 'coSono', l: 'La montaña es la canción', min: 0, max: 2, d: 0 },
+  { g: COG.s, k: 'coFalla', l: 'Falla: se parte al compás', min: 0, max: 2, d: 0 },
+  { g: COG.s, k: 'coEsca', l: 'Escalones de 8 bits', min: 0, max: 1, d: 0 },
+  { g: COG.s, k: 'coPersp', l: 'De lámina a terreno en 3D', min: 0, max: 1, d: 0 },
+  { g: COG.s, k: 'coCuentas', l: 'Cuentas de luz por las líneas', min: 0, max: 3, d: 0.6 },
+  { g: COG.c, k: 'coBri', l: 'Brillo', min: 0.3, max: 2.5, d: 1 },
+  { g: COG.c, k: 'coHalo', l: 'Resplandor', min: 0, max: 2, d: 0.18 },
+  { g: COG.c, k: 'coSol', l: 'Luz rasante', min: 0, max: 2, d: 0.35 },
+  { g: COG.c, k: 'coVida', l: 'Luces y sombras que pasan', min: 0, max: 1.5, d: 0.3 },
+  { g: COG.c, k: 'coSat', l: 'Intensidad del color', min: 0, max: 2, d: 1 },
+  { g: COG.c, k: 'coTono', l: 'Tono', min: -0.5, max: 0.5, d: 0 },
+  { g: COG.c, k: 'coNegro', l: 'Negro', min: 0, max: 1, d: 0 },
+  { g: COG.c, k: 'coVin', l: 'Esquinas oscuras', min: 0, max: 1.5, d: 0 },
 ];
 // ANÉMONAS (anemonas.js): fibras peinadas por un campo de flujo, con luz que corre por ellas
 const ANG = { a: 'Audio: qué mueve cada banda', f: 'Fibras', c: 'Campo', e: 'Elementos', l: 'Luz y color' };
@@ -1905,6 +1955,7 @@ for (const p of NV_PARAMS) BASE[p.k] = p.d; BASE.nvFx = 0;
 for (const p of P2_PARAMS) BASE[p.k] = p.d;
 for (const p of EU_PARAMS) BASE[p.k] = p.d;
 for (const p of IA_PARAMS) BASE[p.k] = p.d;
+for (const p of CO_PARAMS) BASE[p.k] = p.d; BASE.coTiro = 0; BASE.coVuelve = 0;   // los dos últimos son botones: cada número nuevo dispara
 for (const p of AN_PARAMS) BASE[p.k] = p.d;
 for (const p of TZ_PARAMS) BASE[p.k] = p.d;
 for (const p of MT_PARAMS) BASE[p.k] = p.d; BASE.mtId = '';
@@ -2376,6 +2427,10 @@ export const FACTORY = [
   // TRAZOS: el del vídeo 1000531916 y cuatro lenguajes más con la misma señal
   ...[['Circuito', {}], ['Catedral', { tzTrazado: 1, tzPal: 3, tzSeed: 12, tzRgb: 0.7 }], ['Herbario', { tzTrazado: 2, tzPal: 4, tzSeed: 31, tzEscalera: 0.7 }], ['Alhambra', { tzTrazado: 3, tzPal: 2, tzSeed: 5 }], ['Módulos', { tzTrazado: 4, tzPal: 1, tzSeed: 21, tzEsc: 1.15 }]
   ].map(([n, o]) => ({ name: 'Trazos · ' + n, ...BASE, view: 'trazo', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
+  // CORDILLERA: el viaje entero, los seis paisajes (calcados en vectorial de las imágenes 1000537226 a 231) y tres que nacen de sus mandos
+  ...[['Viaje', { coAuto: 16, coRec: 0 }], ['Cumbre', { coPais: 0 }], ['Estrato', { coPais: 1, coViento: 0.8, coFluido: 1.2 }], ['Marejada', { coPais: 2, coCresta: 0.5 }], ['Pizarra', { coPais: 3, coReposo: 0.9, coCorre: 1.6 }], ['Litoral', { coPais: 4 }], ['Velos', { coPais: 5, coFluido: 1.3, coRemol: 1.6 }],
+    ['Sonograma', { coPais: 4, coSono: 1.25, coRel: 0.45, coDesp: 0.7, coEco: 0.8, coHincha: 0.5, coRec: 0, coPal: 0, coReposo: 0.6 }], ['Falla', { coPais: 0, coFalla: 1, coEsca: 0.3, coViento: 0, coRec: 0, coHaz: 0.4 }], ['Terreno', { coPais: 2, coPersp: 0.75, coRel: 1.25, coSol: 0.9, coPal: 3, coRec: 0, coAuto: 24, coDeriva: 1 }]
+  ].map(([n, o]) => ({ name: 'Cordillera · ' + n, ...BASE, view: 'cord', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // ANÉMONAS: las cuatro primeras, de los vídeos 1000534464, 466, 463 y 465; las demás, propias
   ...[['Noche', { anCoral: 0.1 }], ['Estallido', { anPal: 3, anSeed: 2, anFocos: 1, anRaiz: 0.9, anHaz: 1, anCoral: 0.7, anLargo: 1.9, anPeine: 0, anVario: 0.25, anAnillo: 0, anRizo: 0.6, anCrespo: 0.25, anFuerza: 1.4, anGiro: 0.3, anMechon: 0.9 }], ['Ojo', { anPal: 1, anSeed: 5, anFocos: 2, anRaiz: 0.35, anCrespo: 1, anCoral: 0.4, anPeine: 1, anVario: 0.4, anAnillo: 0.3, anFuerza: 0.7, anLargo: 1.2 }],
     ['Arrecife', { anPal: 2, anSeed: 9, anFocos: 0, anRaiz: 0, anCuerpo: 1, anPoros: 1, anPerlas: 0.5, anLargo: 0.24, anAnillo: 0, anCrespo: 0.9, anNegro: 0, anCoral: 0, anRizo: 1.5, anCelda: 0.8, anBola: 1.1, anEsc: 0.8, anVario: 0.1, anGrueso: 0.75, anN: 1.7, anBase: 0.09, anBrillo: 0.35, anExp: 1.3, anMechon: 0.4 }],
