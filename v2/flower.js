@@ -191,7 +191,7 @@ export class Flower {
       const d2r = Math.PI / 180; gl.uniform3f(u.rot, cur.fRotX * d2r, cur.fRotY * d2r, cur.fRotZ * d2r); gl.uniform3f(u.tra, P.fTx || 0, P.fTy || 0, cur.fTz);
       gl.uniform1f(u.scl, cur.fScale * (1 + this.pulse * 0.04 * (P.fKick ?? 1))); gl.uniform1f(u.amount, Math.min(1.5, (P.fAmount ?? 1) * (1 + this.pulse * 0.05 * (P.fKick ?? 1))));
       gl.uniform1f(u.vAsp, R.vw / R.vh); gl.uniform1f(u.depthS, P.fDepth ?? 1.2); gl.uniform1f(u.cut, P.fCut ?? 0.4);
-      R.bind(0, R.grid ? R.grid.t : R.video, u.G);
+      R.bind(0, cam && R.grid ? R.grid.t : R._v, u.G);   // sin el modo «cuerpo» no se pide la distancia
       gl.bindFramebuffer(gl.FRAMEBUFFER, pos.fb); gl.viewport(0, 0, NU, NV); gl.bindVertexArray(this.vao); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     // ---- paso 2: render ----
     this.ensureMS(W, H);
@@ -210,7 +210,7 @@ export class Flower {
     const eye = [Math.sin(yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist];
     const view = lookAt(eye, [P.fTx || 0, P.fTy || 0, 0], [0, 1, 0]), proj = persp(42 * Math.PI / 180, W / H, 0.05 * ext, 40 * ext);
     const u = this.pMesh.u; gl.useProgram(this.pMesh.p);
-    R.bind(0, pos.t, u.PT); R.bind(1, R.video, u.V);
+    R.bind(0, pos.t, u.PT); R.bind(1, (P.fCamCol ?? 0) > 0 ? R.video : R._v, u.V);
     gl.uniform1i(u.NU, NU); gl.uniform1i(u.NV, NV); gl.uniform1i(u.wrap, cam ? 0 : 1);
     gl.uniformMatrix4fv(u.view, false, view); gl.uniformMatrix4fv(u.proj, false, proj); gl.uniform3fv(u.eye, eye);
     gl.uniform1f(u.viewH, H); gl.uniform1f(u.dist, dist); gl.uniform1f(u.expo, (P.fExpo ?? 1.2) * (1 + this.pulse * 0.12 * (P.fKick ?? 1))); gl.uniform1f(u.ph, this.pu.ph * 0.17); gl.uniform1f(u.luz, (P.fLuz ?? 1) * (1 + this.pulse)); gl.uniform1f(u.NUf, NU); gl.uniform1f(u.colorK, P.fCamCol ?? 0);

@@ -199,7 +199,7 @@ export class Analog {
       const src = this.hist[this.hi], dst = this.hist[1 - this.hi]; this.hi = 1 - this.hi;
       const u = this.pSig.u; gl.useProgram(this.pSig.p);
       R.bind(0, this.src.t, u.S); R.bind(1, src.t, u.F);
-      const hasG = R.grid ? 1 : 0; R.bind(2, hasG ? R.grid.t : this.src.t, u.G);
+      const hasG = P.keyOn !== false && R.grid ? 1 : 0; R.bind(2, hasG ? R.grid.t : this.src.t, u.G);
       gl.uniform2f(u.res, dst.w, dst.h); gl.uniform1f(u.t, t); gl.uniform1f(u.lines, P.lines || 288);
       gl.uniform1f(u.hasG, hasG); gl.uniform1f(u.keyCut, P.keyCut); gl.uniform1f(u.keyOn, P.keyOn === false ? 0 : 1);
       gl.uniform1f(u.useF, this.fresh ? 0 : 1); if (this.fresh) this.fresh--; gl.uniform1f(u.rollOff, rollOff); gl.uniform1f(u.rollBar, rolling ? 1 : 0); gl.uniform4fv(u.fit, R.coverFit(W, H));

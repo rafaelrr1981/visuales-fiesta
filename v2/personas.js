@@ -3,6 +3,7 @@
 // 5 otros). Si ese modelo no llega (sin red la primera vez), la silueta entera sale de las máscaras del detector de cuerpos
 // (pose_landmarker_lite, que la app ya trae): entonces no hay partes, solo la persona entera.
 import { tarea } from './mptareas.js';
+import { ocioso } from './memoria.js';
 const MPT = 'lib/mpt/', abs = p => new URL(p, location.href).href;
 const MPT_CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/';
 const SEG = 'selfie_multiclass_256x256.tflite', SEG_CDN = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/' + SEG;
@@ -14,9 +15,9 @@ const tmo = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => 
 
 // hilo: la red trabaja en marioneta-worker.js y el dibujo no espera por ella (mira()); sin él, o si no arranca, aquí mismo (run())
 export class Personas {
-  constructor(hilo = false) { this.hilo = hilo && typeof Worker === 'function'; this.ocupado = false; this.coste = 0; this.state = 'off'; this.err = ''; this.cv = document.createElement('canvas'); this.ts = 0; this.multi = false; }
+  constructor(hilo = false) { this.uso = 0; if (hilo) ocioso('recorte de personas', { hay: () => this.state === 'ready' && !!this.w, uso: () => this.uso, suelta: () => { this.w.terminate(); this.w = null; this.ocupado = false; this.cb = null; this.state = 'off'; } }); this.hilo = hilo && typeof Worker === 'function'; this.ocupado = false; this.coste = 0; this.state = 'off'; this.err = ''; this.cv = document.createElement('canvas'); this.ts = 0; this.multi = false; }
   async start() {
-    if (this.state === 'loading' || this.state === 'ready') return; this.state = 'loading'; this.err = '';
+    if (this.state === 'loading' || this.state === 'ready') return; this.uso = performance.now(); this.state = 'loading'; this.err = '';
     if (this.hilo) { try { await this.arrancaHilo(); return; } catch (e) { console.warn('Personas: sin hilo aparte', e); try { this.w?.terminate(); } catch {} this.w = null; this.hilo = false; } }
     try {
       let V = null, base = MPT_CDN;
@@ -38,7 +39,7 @@ export class Personas {
     w.onerror = e => { clearTimeout(t); no(new Error(e.message || 'no arranca')); }; w.onmessage = ({ data: d }) => { if (d.tipo === 'va') return; if (d.tipo === 'listo') { clearTimeout(t); this.multi = d.multi; this.state = 'ready'; si(); return; } if (d.tipo === 'error') { this.ocupado = false; if (this.state !== 'ready') { clearTimeout(t); no(new Error(d.msg)); } return; }
       if (d.tipo === 'visto') { this.ocupado = false; this.libre = performance.now() + Math.min(150, (d.ms || 0) * (self.__justo || 0)); this.coste = this.coste * 0.8 + d.ms * 0.2; const f = this.cb; this.cb = null; if (f && d.seg) f(d.seg); } }; w.postMessage({ tipo: 'arranca', seg: true, dlg }); }); }
   // pide la máscara de el y sigue; r llega a cb cuando está. Una cada vez
-  mira(el, cb) { if (this.state !== 'ready') return; if (!this.hilo) { let r = null; const t0 = performance.now(); if (t0 < (this.libre || 0)) return; try { r = this.run(el); } catch (e) { console.warn('Personas', e); } const d = performance.now() - t0; this.libre = d > 45 ? performance.now() + d * 2 : 0; if (r) cb(r); return; }
+  mira(el, cb) { this.uso = performance.now(); if (this.state !== 'ready') return; if (!this.hilo) { let r = null; const t0 = performance.now(); if (t0 < (this.libre || 0)) return; try { r = this.run(el); } catch (e) { console.warn('Personas', e); } const d = performance.now() - t0; this.libre = d > 45 ? performance.now() + d * 2 : 0; if (r) cb(r); return; }
     if (this.ocupado && performance.now() - this.tO < 4000 || performance.now() < (this.libre || 0)) return; const c = this.lienzo(el); if (!c) return; this.ocupado = true; this.tO = performance.now(); this.cb = cb; createImageBitmap(c).then(bm => this.w.postMessage({ tipo: 'mira', que: 'seg', bm, ts: performance.now() }, [bm])).catch(() => { this.ocupado = false; }); }
   lienzo(el) { const w0 = el.videoWidth || el.naturalWidth || el.width, h0 = el.videoHeight || el.naturalHeight || el.height; if (!w0 || !h0) return null;
     const k = 256 / Math.max(w0, h0), w = Math.max(8, Math.round(w0 * k)), h = Math.max(8, Math.round(h0 * k)), c = this.cv; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } c.getContext('2d').drawImage(el, 0, 0, w, h); return c; }

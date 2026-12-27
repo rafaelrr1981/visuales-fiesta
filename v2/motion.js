@@ -6,6 +6,7 @@
 import { Detector, Euro } from './skel.js';
 import { DetectorHilo } from './mp-hilo.js';
 import { Quien, TONOS } from './quien.js';
+import { ocioso } from './memoria.js';
 
 export const MOTORES = [
   { id: 'mp', l: 'MediaPipe', d: 'Google · 33 puntos, silueta y manos. El más completo para el móvil y para 1-4 personas.' },
@@ -47,7 +48,7 @@ export function leeMano(L, asp = 1) { // asp: ancho/alto de la imagen, para medi
   return { x: cx, y: cy, ab, e, pin, gi, palma, g, dedos: e.filter(v => v > 0.6).length }; }
 
 export class Motion {
-  constructor() { this.det = typeof Worker === 'function' && typeof createImageBitmap === 'function' ? new DetectorHilo() : new Detector(); this.quien = new Quien(); this.motor = 'mp'; this.wk = null; this.cuerpos = []; this.manos = []; this.mask = null; this.maskN = 0; this.S = {}; this.pres = { A: 0, B: 0, D: 0, C: 0, M: 0 }; for (const s of SENALES) this.S[s.k] = 0;
+  constructor() { ocioso('detector alternativo', { hay: () => !!this.wk, uso: () => this.lt, suelta: () => { this.wk.terminate(); this.wk = null; } }); this.det = typeof Worker === 'function' && typeof createImageBitmap === 'function' ? new DetectorHilo() : new Detector(); this.quien = new Quien(); this.motor = 'mp'; this.wk = null; this.cuerpos = []; this.manos = []; this.mask = null; this.maskN = 0; this.S = {}; this.pres = { A: 0, B: 0, D: 0, C: 0, M: 0 }; for (const s of SENALES) this.S[s.k] = 0;
     this.eu = { A: null, B: null, C: null }; this.H = { A: null, B: null }; this.ev = []; this.gh = {}; this.gt = {}; this.fr = 0; this.tb = 0; this.th = 0; this.ms = { body: 0, hand: 0 }; this.fps = 0; this.mov = 0; this.cv = document.createElement('canvas'); this.tile = document.createElement('canvas'); this.lt = 0; this.hist = []; }
   // ---------- motores ----------
   usa(id) { if (id === this.motor) return; this.motor = id; this.cuerpos = []; if (this.wk) { this.wk.terminate(); this.wk = null; } }

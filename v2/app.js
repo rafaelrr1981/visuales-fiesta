@@ -44,11 +44,13 @@ import { CU_MUES } from './cuerpofx.js';
 import { P2_PALS } from './pixel2.js';
 import { CLIMA, RAFAGAS } from './pfx.js';
 import { PFX_CATS } from './pfxcat.js';
-import { DepthNet } from './depth.js';
+import { Hondura } from './hondo.js';
 import { DetailDepth } from './detail.js';
 import { ARMode } from './ar.js';
 import { Personas, PARTES, PARTE_NOM } from './personas.js';
 import { Renderer, P3_ENGINES, SOLOS, fxOrden } from './render.js';
+import { Ritmo, Registro } from './ritmo.js';
+import { Nitidez } from './nitidez.js';
 import { Foto3D } from './foto3d.js';
 import { AudioEngine, SpectrumEditor, BAND_COLORS } from './audio.js';
 import { MOSH_PARAMS, MOD_INFO, PARAMS, TARGETS, SOURCES, PALETTES, FACTORY, VIEWS, DEFAULTS, MESA_PARAMS, VEC_PARAMS, MESA2_PARAMS, M2_OPTS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, CIRC_PARAMS, WORLD_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, SY_PALS, CREATE_PARAMS, P3D_PARAMS, DIO_PARAMS, SKEL_PARAMS, RING_PARAMS, MESH_PARAMS, TRIGGERS, EVO_KEYS, applyMods } from './presets.js';
@@ -101,7 +103,7 @@ const audio = new AudioEngine();
 audio.bands = store.get('bands', audio.bands); audio.sens = store.get('sens', 1);
 const isPhone = matchMedia('(pointer: coarse)').matches;
 let quality = store.get('quality', isPhone ? 0.7 : 1);
-let fpsCap = store.get('fpsCap', 60), autoQ = store.get('autoQ', true), qAuto = 1;
+let fpsCap = store.get('fpsCap', 60), autoQ = store.get('autoQ', true), qAuto = 1, nitidez = store.get('nitidez', true), nitP = null;
 
 // ---------- WebGL ----------
 const canvas = $('gl');
@@ -112,13 +114,10 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); glDead = 
   // si se acaba de arrancar el detector de esqueletos en la tarjeta gráfica, es él quien se ha llevado los gráficos: la próxima vez, procesador
   if (performance.now() - (globalThis.__mpGpuAt || -1e9) < 20000) try { localStorage.setItem('vf2.mpDlg', 'CPU'); localStorage.setItem('vf2.mpHilo', JSON.stringify({ dlg: 'CPU', t: Date.now() })); } catch {} });
 canvas.addEventListener('webglcontextrestored', () => { try { rebuildGL(); glDead = false; } catch (err) { console.warn('Gráficos', err); reloadResume(); } });
-let net, R, RM = null, depthModel = null, depthW = null;   // RM: motor de la capa principal; R: el de la capa que se edita
+let R, RM = null;   // RM: motor de la capa principal; R: el de la capa que se edita
 async function initGL() {
   if (!gl) throw new Error('Este navegador no tiene WebGL2.');
-  window.__ld?.set(62); const model = await (await fetch('model.json')).json(); window.__ld?.set(72);
-  const b64 = (await import('./weights.js')).default; const bin = atob(b64); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  const w = new Uint16Array(bytes.buffer);
-  window.__ld?.set(86); net = new DepthNet(gl, model, w); R = RM = new Renderer(gl, net); depthModel = model; depthW = w; window.__ld?.set(95);
+  window.__ld?.set(70); R = RM = new Renderer(gl, new Hondura(gl)); window.__ld?.set(95);
 }
 // un efecto que no se puede dibujar en esta gráfica: la app sigue, se dice cuál y por qué, y queda apuntado («fallo») para poder arreglarlo
 Renderer.fallo = (v, e) => { const n = cur.name, m = String(e && e.message || e).replace(/\s+/g, ' ').slice(0, 140); store.set('fallo', { v, n: cur.name, m: String(e && e.stack || e).slice(0, 1500), t: Date.now(), gpu: (() => { try { const x = gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; } catch { return ''; } })() }); toast('«' + n + '» no se puede dibujar en este aparato: ' + m); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), 9000); };
@@ -630,6 +629,8 @@ let escSrc = store.get('escSrc', '') || '', FU = null; if (!esFuente(escSrc)) es
 let headFailed = false, headSrc = false, headAct = null, headLib = [], headBusy = false;
 const hayCabeza = () => !!headAct;
 function headR() { return R ? R.ensureHead() : null; }
+// la cabeza se borra de la memoria al dejar de usarse: cuando un preset la vuelve a pedir, se carga la del usuario (o una inventada si no tiene)
+CAB.trae = () => { if (!headAct || headFailed) return false; headAuto(); return true; }; CAB.ocupada = () => headBusy || imitando();
 function headStatus(t) { $('hdstatus').textContent = t; }
 const headGuarda = () => { kv.set('hdLib', headLib); kv.set('hdAct', headAct ? headAct.id : null); };
 function markHead() {
@@ -653,7 +654,7 @@ const irACara = () => { if (cur.view !== 'head') { const i = all().findIndex(isH
 // pone una cabeza de la galería. auto = al abrir la app o un proyecto: en silencio
 async function ponFicha(f, auto) { if (headBusy) return; headBusy = true; await ready; headAct = f; headGaleria(); try { let c = null; const vieja = !!(f.pack && f.front && (f.vp || 1) < 2); headStatus((vieja ? 'Rehaciendo «' : 'Cargando «') + (f.nombre || 'Cabeza') + '»' + (vieja ? ' con la cara de su foto…' : '…'));
     // las hechas antes del 24-dic-2026 llevaban ojos inventados y la luz quitada: se rehacen solas con su foto (la anterior queda guardada en pack1)
-    c = f.pack && !vieja ? await Cabeza.abre(f.pack) : f.inv ? await Cabeza.inventa(f.inv) : f.front ? await creaCabeza(await deArchivos([f.front], { findFace: fullFace, dile: headStatus }), headStatus) : null; if (!c) throw new Error('Esa cabeza está vacía'); if ((!f.pack || vieja) && !f.inv) { if (vieja) { f.pack1 = f.pack; f.mini = null; } f.pack = await c.guarda(); f.vp = 2; } if (f.pelo) c.pelo = { ...c.pelo, ...f.pelo }; c.ficha = f.id; CAB.pon(c); headR().toma(); if (!f.mini) headMini(f); headStatus('Puesta: ' + (f.nombre || 'Cabeza') + '.');
+    c = f.pack && !vieja ? await Cabeza.abre(f.pack) : f.inv ? await Cabeza.inventa(f.inv) : f.front ? await creaCabeza(await deArchivos([f.front], { findFace: fullFace, dile: headStatus }), headStatus) : null; if (!c) throw new Error('Esa cabeza está vacía'); if ((!f.pack || vieja) && !f.inv) { if (vieja) { f.pack1 = f.pack; f.mini = null; } f.pack = await c.guarda(); f.vp = 2; } if (f.pelo) c.pelo = { ...c.pelo, ...f.pelo }; c.ficha = f.id; CAB.pon(c); if (!auto || cur.view === 'head' || headSrc) { headR().toma(); if (!f.mini) headMini(f); } headStatus('Puesta: ' + (f.nombre || 'Cabeza') + '.');
     headFailed = false; kv.set('hdMala', false); headGuarda(); if (!auto) irACara();
   } catch (e) { headFailed = true; kv.set('hdMala', true); headStatus(e.message || String(e)); if (!auto) toast(e.message || String(e)); else if (headSrc) setHeadSrc(false, true); console.warn(e); } headBusy = false; markHead(); }
 // hecho sin que el usuario lo pida: en silencio, nunca durante la portada y, si falla, no se repite cada vez
@@ -1355,7 +1356,7 @@ $('m2file').onchange = () => { const f = $('m2file').files[0]; if (!f) return; c
   cur.m2src = 0; cur.mesa2 = true; markM2(); dirty(); toast('Vídeo B cargado: ' + f.name); };
 function uploadB() {
   if (!cur.mesa2 || Math.round(cur.m2src || 0) !== 0 || !R || !R.mesa2) return;
-  if (vidBImg) { if (vidBImg.dirty && vidBImg.complete) { vidBImg.dirty = false; R.mesa2.uploadB(Object.assign(vidBImg, { readyState: 4 })); } }
+  if (vidBImg) { if (!R.mesa2.vbW) vidBImg.dirty = true; if (vidBImg.dirty && vidBImg.complete) { vidBImg.dirty = false; R.mesa2.uploadB(Object.assign(vidBImg, { readyState: 4 })); } }
   else if ($('vidB').src) R.mesa2.uploadB($('vidB'));
 }
 function buildMesa() {
@@ -1445,7 +1446,7 @@ for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, e => { if (!e.
 // prepara el siguiente: lo dibuja fuera de la vista para que sus programas estén compilados antes del golpe, y comprueba que se ve algo
 const dirGrupo = v => SOLOS.has(v) || ['circ', 'mosaic', 'cflow', 'strata', 'grow', 'phys', 'flower', 'vec', 'body', 'face'].includes(v) ? v : 'nube';
 function dirElige(tipo) { const L = dirLista().filter(x => x.nombre !== cur.name), x = dir.d.elige(L, tipo, Math.random, cur.view); dir.sig = x && { ...x, tipo, n: 0, lista: dirGrupo(x.vista) === dirGrupo(cur.view || 'cloud') }; dir.prep = performance.now(); return dir.sig; }
-function dirPrepara() { const S = dir.sig, t = performance.now(); if (!S || S.lista || !RM || t - dir.prep < (S.n < 2 ? 260 : 500)) return; dir.prep = t; const W = canvas.width, H = canvas.height, P = { ...clone(DEFAULTS), ...clone(S.p), fit: FIT, lv: [0.5, 0.4, 0.4, 0], p3T, srcEl: hasSource ? (image || video) : null, focusBand: null }; if (P.view === 'spectro' || P.view === 'part3') P.spec = audio.bandsN(SX_NB, 0.016);
+function dirPrepara() { const S = dir.sig, t = performance.now(); if (!S || S.lista || !RM || t - dir.prep < (S.n < 2 ? 260 : 500)) return; dir.prep = t; const [W, H] = escena2D, P = { ...clone(DEFAULTS), ...clone(S.p), fit: FIT, lv: [0.5, 0.4, 0.4, 0], p3T, srcEl: hasSource ? (image || video) : null, focusBand: null }; if (P.view === 'spectro' || P.view === 'part3') P.spec = audio.bandsN(SX_NB, 0.016);
   try { RM.ensureOut(W, H); RM.cargando = 0; RM.drawScene(P, W, H, performance.now() / 1000 + dir.reloj); S.n++; const l = RM.cargando ? 0 : RM.brillo(W, H); if (l > 0.006) S.lista = true; else if (S.n > 14) { dir.malos.add(S.nombre); dirElige(S.tipo); } } catch (e) { console.warn('Director: ' + S.nombre, e); dir.malos.add(S.nombre); dirElige(S.tipo); } }
 // el oído va aparte del dibujo, a 50 veces por segundo: aunque un efecto pesado baje los fotogramas, no pierde el compás
 let dirT0 = performance.now(); setInterval(() => { const t = performance.now(), d = (t - dirT0) / 1000; dirT0 = t; if (!dir.on && !(typeof mcui !== 'undefined' && mcui && mcui.oye()) || !audio.ctx || audio.ctx.state !== 'running') return; const sp = audio.crudo(); if (sp) dir.oi.oye(sp, audio.ctx.sampleRate, d); }, 20);
@@ -1690,7 +1691,12 @@ $('mirror').onchange = () => { cur.mirror = $('mirror').checked; dirty(); };
 let tvMode = store.get('tv', false); $('tv').checked = tvMode; $('tv').onchange = () => { tvMode = $('tv').checked; store.set('tv', tvMode); poke(); };
 $('hudchk').onchange = () => { document.querySelector('.hud').style.display = $('hudchk').checked ? '' : 'none'; };
 $('fpscap').value = String(fpsCap); $('fpscap').onchange = () => { fpsCap = +$('fpscap').value; store.set('fpsCap', fpsCap); };
-$('autoq').checked = autoQ; $('autoq').onchange = () => { autoQ = $('autoq').checked; qAuto = 1; store.set('autoQ', autoQ); };
+$('autoq').checked = autoQ; $('autoq').onchange = () => { autoQ = $('autoq').checked; qAuto = 1; self.__justo = 0; store.set('autoQ', autoQ); };
+$('nitchk').checked = nitidez; $('nitchk').onchange = () => { nitidez = $('nitchk').checked; store.set('nitidez', nitidez); };
+// lo que ha medido Registro en este aparato: los seis que peor van
+function pintaRend() { const L = registro.peores().filter(q => q.v === registro.ver && q.s >= 5).slice(0, 6), B = $('rendl'); B.textContent = ''; for (const q of L) { const k = q.fps / q.m, c = k < 0.75 ? 'mal' : k < 0.92 || q.ti > 6 ? 'reg' : ''; for (const [e, t] of [['b', q.k], ['i', Math.round(q.fps) + ' fps'], ['i', q.ti + ' %']]) { const x = document.createElement(e); x.textContent = t; x.className = c; B.append(x); } } }
+setInterval(() => { if ($('rendcopia').offsetParent) pintaRend(); }, 2500);
+$('rendcopia').onclick = async () => { const n = navigator, g = (() => { try { const x = gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; } catch { return ''; } })(); const t = registro.informe([n.userAgentData?.model || '', g, 'memoria ' + (n.deviceMemory || '?') + ' GB', 'núcleos ' + n.hardwareConcurrency, 'pantalla ' + innerWidth + '×' + innerHeight + ' ×' + devicePixelRatio, 'calidad ' + quality, 'nitidez ' + nitidez, 'límite ' + fpsCap, LF ? 'app Android ' + (LF.version?.() || '') : 'navegador'].join(' · ')); try { await n.clipboard.writeText(t); toast('Informe copiado: pégaselo a Claude'); } catch { toast('No se pudo copiar'); } };
 $('quality').value = quality; $('qualityv').textContent = Math.round(quality * 100) + '%';
 $('quality').oninput = () => { quality = +$('quality').value; $('qualityv').textContent = Math.round(quality * 100) + '%'; store.set('quality', quality); };
 // proyector por cable (app Android): ⛶ manda los visuales al proyector y el teléfono se queda con los controles
@@ -1837,7 +1843,7 @@ const gest = new Gestures(canvas, ev => {
   if (!gestOn) return;
   if (ev.type === 'start' && R && R.world && R.world.drag) { gs.slot = null; return; }   // arrastrando algo en un mundo
   if (ev.type === 'start') {
-    if ((g === 'v1' || g === 'h1') && dz.on) { gs.slot = null; dz.empieza(g === 'v1' ? 'v' : 'h', gest.b.cx, gest.b.cy); return; }   // menú de deslizar
+    if ((g === 'v1' || g === 'h1') && dz.on || g === 'h1' && dz.sigue()) { gs.slot = null; dz.empieza(g === 'v1' ? 'v' : 'h', gest.b.cx, gest.b.cy); return; }   // menú de deslizar
     const s = curSpec()[g]; gs.slot = s || null; if (!s) return;
     if ((g === 'v1' || g === 'h1') && cur.view === 'cflow' && cur.cfFinger) { gs.slot = null; return; }   // pintando con el dedo
     if (s.act === 'scrub') { const vm = vidMode(); gs.base = vm === 'montage' ? lm.player.lastTau : video.currentTime; scrub(0); return; }
@@ -1848,7 +1854,7 @@ const gest = new Gestures(canvas, ev => {
     if (s.k === 'fxScene' && cur.hdFx && R && R.head && R.head.fx) { cur.fxScene = R.head.fx.lastSP = R.head.fx.sc; }   // las escenas siguen desde la que se ve
     gs.base = gval(s.k); showParam(s.k); return;
   }
-  if (dz.S) { dz.mueve(ev.dx, ev.dy); if (ev.type === 'end') dz.acaba(); return; }
+  if (dz.S) { dz.mueve(ev.dx, ev.dy); if (ev.type === 'end') dz.acaba(ev.cancel); return; }
   const s = gs.slot; if (!s) return;
   if (s.act === 'scrub') { scrub(ev.d, ev.type === 'end'); return; }
   if (s.act === 'p3') { if (ev.type === 'end') { gs.slot = null; p3T.on = false; return; } p3T.x = gs.base.x + ev.d[0]; p3T.y = gs.base.y + ev.d[1]; return; }
@@ -1860,7 +1866,7 @@ const gest = new Gestures(canvas, ev => {
   gApply(s, g, ev.d);
   if (ev.type === 'end') { gs.slot = null; dirty(); }
 });
-gest.freeHold = () => gestOn && !!curSpec().xy1;   // el dedo libre del preset (mezclador, atraer partículas, girar la cámara) es «mantener y arrastrar»
+gest.freeHold = () => gestOn && !dz.on && !dz.sigue() && !!curSpec().xy1; gest.uno = () => dz.on ? 2 : dz.sigue() ? 1 : 0; gest.lado = () => dz.on && !dz.e.classList.contains('lis') || dz.sigue() ? 1.6 : 1;   // el dedo libre del preset (mezclador, atraer partículas, girar la cámara) es «mantener y arrastrar»
 
 // ---------- menú de deslizar (como Snapseed; deslizar.js, el mismo que usa el mando a distancia) ----------
 // Un toque en la imagen lo abre; dedo ↕ elige el ajuste, ↔ lo cambia y al levantar se cierra. Con el menú cerrado, un dedo ↕ y ↔ son los gestos directos
@@ -1909,7 +1915,7 @@ function mainCur() { const m = layers.find(L => L.kind === 'main'); return !m ||
 function curOf(L) { return L === activeL ? cur : (L.ctx && L.ctx.cur) || cur; }
 function inputOf(L) { return L.kind === 'main' ? mainInput : L.ctx.input.type; }
 function fxUsesLong() { return layers.some(L => L.kind === 'fx' && L.visible && (L.ctx.input.type === 'long' || curOf(L).view === 'long')); }
-function newRenderer() { return rPool.pop() || new Renderer(gl, new DepthNet(gl, depthModel, depthW)); }
+function newRenderer() { return rPool.pop() || new Renderer(gl, new Hondura(gl)); }
 function camShared(facing) { return srcKind === 'camera' && camStream && camFacing === facing ? video : srcKind === 'remote' && camStream && camFacing === facing && RC.own ? RC.own : null; }
 function inputEl(c) { const i = c.input;
   if (i.type === 'photo') return i.img && i.img.complete ? i.img : null;
@@ -1946,7 +1952,7 @@ async function makeFxLayer(type, file, presetI, saved) {
   await setFxInput(L, type, file);
   return L;
 }
-function disposeFx(L) { if (L.kind !== 'fx' || !L.ctx) return; releaseInput(L.ctx); if (L.ctx.R) { L.ctx.R.redirect = null; rPool.push(L.ctx.R); } L.ctx.R = null; }
+function disposeFx(L) { if (L.kind !== 'fx' || !L.ctx) return; releaseInput(L.ctx); if (L.ctx.R) { L.ctx.R.redirect = null; L.ctx.R.adelgaza(); if (rPool.length < 2) rPool.push(L.ctx.R); } L.ctx.R = null; }
 // el panel pasa a editar otra capa: guarda los ajustes de la que deja y carga los de la nueva
 function activateLayer(L, quiet) {
   if (!L || L === activeL || (L.kind !== 'main' && L.kind !== 'fx')) return;
@@ -1958,7 +1964,7 @@ function layerTitle(L) { return L.kind === 'video' ? L.name : (curOf(L).name || 
 // dibuja una capa de efecto en su propia textura con su entrada
 function drawFx(L, P, W, H, now, lmEl) {
   const c = L.ctx, Rl = c.R, i = c.input; if (!Rl) return { t: null };
-  const view = P.view; P.entra = i.type !== 'nada';
+  const view = P.view; P.entra = i.type !== 'nada'; Rl.toca(P);
   if (i.type === 'layer') { const t = layerSrcTex(L, W, H); if (t) { Rl.uploadTex(t, W, H); Rl.updateDepth(P); c.has = true; } P.srcEl = null; P.mirror = false; if (!c.has && !SOLOS.has(view)) return Rl.clearLayer(W, H); }
   else if (i.type === 'long') { P.mirror = false; if (lmEl) { Rl.uploadVideo(lmEl, lmEl.videoWidth, lmEl.videoHeight); Rl.updateDepth(P); } else if (view !== 'long') return Rl.clearLayer(W, H); }
   else if (esFuente(i.type)) { P.mirror = false; P.srcEl = null; if (fuentes().pon(Rl, i.type, now / 1000, P, W, H)) { P.srcEl = FU.el; Rl.updateDepth(P); c.has = true; } if (!c.has && !SOLOS.has(view)) return Rl.clearLayer(W, H); }
@@ -2027,7 +2033,7 @@ function setLayerSrc(F, src, quiet) {
 // fusión que se pone sola: si lo que pinta tiene mucho negro, Aclarar (deja ver lo de debajo); si llena la pantalla, Normal
 function autoBlend(L, tries = 0) { L.autoMode = true;
   setTimeout(() => { if (!L.autoMode || !layers.includes(L)) return; if (!L.outTex) { if (tries < 8) autoBlend(L, tries + 1); return; }
-    const n = 16, g = (RM || R).sampleGrid(L.outTex, canvas.width, canvas.height, n); if (!g) return; let k = 0;
+    const n = 16, g = (RM || R).sampleGrid(L.outTex, ...escena2D, n); if (!g) return; let k = 0;
     for (let j = 0; j < n * n; j++) if (0.2126 * g[j * 4] + 0.7152 * g[j * 4 + 1] + 0.0722 * g[j * 4 + 2] < 16) k++;
     L.mode = k / (n * n) > 0.35 ? 14 : 0; renderLayers(); }, 1200); }
 // pregunta qué procesa una capa: cualquiera de las de debajo, todo lo de debajo o nada (su propia cámara)
@@ -2580,9 +2586,11 @@ function paramsFor(c, dt) {
 }
 function frameP(Q) { Q.fit = FIT; Q.useDetail = false; const fb = focusBand(); Q.focusBand = Array.isArray(fb) ? fb : null;
   if (fb === 'all') { Q.near = 0; Q.far = 0; Q.cut = 0; } else if (Q.focusBand) Q.cut = Math.max(Q.cut || 0, 0.015); return Q; }
-let justoP = '', justoN = 0, perfT = 0, perfN = 0, perfAcc = 0, cpuAcc = 0;
+let perfT = 0, perfN = 0, perfAcc = 0, cpuAcc = 0, tFr = 0; const guardaR = { lee: (k, d) => store.get(k, d), pon: (k, v) => store.set(k, v) }, ritmo = new Ritmo(guardaR), registro = new Registro(guardaR); registro.ver = 'v118'; try { caches.keys().then(L => { const v = L.map(k => +(/^visuales2-app-v(\d+)$/.exec(k)?.[1] || 0)).sort((a, b) => b - a)[0]; if (v) registro.ver = 'v' + v; }, () => {}); } catch {}   // la versión publicada, para no mezclar medidas de antes y de después de un arreglo
+addEventListener('visibilitychange', () => { if (document.hidden) registro.cierra(); });
 // Pixel 2 y Pálpito con un vídeo procesado no miran la cámara: solo, sin otras capas, no hace falta subir la imagen ni calcular su profundidad
 const ligero = () => (cur.view === 'pix2' || cur.view === 'palp' && !Math.round(cur.ppSrc || 0)) && !(cur.bgReal > 0) && layers.length < 2;
+let pixart = false;
 function frame(now) {
   requestAnimationFrame(frame);
   if (glDead) { glWatch(now); return; }
@@ -2598,22 +2606,24 @@ function frame(now) {
   const P0 = tickParams(dt);
   if (!R) return;
   try { segFrame(now); } catch (e) { if (!window.__segErr) { window.__segErr = 1; console.warn('Máscara de personas', e); } }
-  try { tinteFrame(canvas.width || 1, canvas.height || 1, dt); } catch (e) { if (!window.__ppErr) { window.__ppErr = 1; console.warn('Color por persona', e); } }
+  try { tinteFrame(escena2D[0], escena2D[1], dt); } catch (e) { if (!window.__ppErr) { window.__ppErr = 1; console.warn('Color por persona', e); } }
   // Mundos y Circuito siempre a la resolución nativa de la pantalla (píxeles y trazos nítidos); el resto, hasta 3× con la calidad elegida
-  const dpr = cur.view === 'world' ? (devicePixelRatio || 1) : cur.view === 'circ' ? Math.min(devicePixelRatio || 1, 3) : ligero() && cur.p2Modo === 4 ? Math.min(devicePixelRatio || 1, 3) * (autoQ ? qAuto : 1) : Math.min(devicePixelRatio || 1, 2) * quality * (autoQ ? qAuto : 1);
-  document.body.classList.toggle('pixelart', cur.view === 'world');
+  const dpr = cur.view === 'world' ? (devicePixelRatio || 1) : cur.view === 'circ' ? Math.min(devicePixelRatio || 1, 3) * (autoQ ? qAuto : 1) : ligero() && cur.p2Modo === 4 ? Math.min(devicePixelRatio || 1, 3) * (autoQ ? qAuto : 1) : Math.min(devicePixelRatio || 1, 2) * quality * (autoQ ? qAuto : 1);
+  if (pixart !== (cur.view === 'world')) document.body.classList.toggle('pixelart', pixart = cur.view === 'world');
   // proyectando: la imagen se dibuja al tamaño y forma del proyector (el teléfono enseña una vista previa)
   const mapOn = !!mapa?.activo(); if (mapOn !== document.body.classList.contains('mapf')) { document.body.classList.toggle('mapf', mapOn); } const sal = mapOn ? salidaMapa() : null; if (mapOn && !proj.on) document.body.style.setProperty('--pa', (sal.w / sal.h).toFixed(4));
   if (mapa?.escanea()) { if (canvas.width !== sal.w || canvas.height !== sal.h) { canvas.width = sal.w; canvas.height = sal.h; } if (mapa.rayas(sal.w, sal.h, performance.now())) { if (proj.on) proj.afterDraw(); mapa.capa(now); return; } }   // el escáner del mapping: la salida entera son sus rayas
   const pz = proj.on ? proj.size() : sal, pk = pz ? (cur.view === 'world' || cur.view === 'circ' ? 1 : Math.min(1, quality * 1.3 * (autoQ ? qAuto : 1))) : 0;
   const W = pz ? Math.round(pz.w * pk) : Math.max(2, Math.round(canvas.clientWidth * dpr)), H = pz ? Math.round(pz.h * pk) : Math.max(2, Math.round(canvas.clientHeight * dpr));
-  const CW = sal ? Math.max(W, sal.w) : W, CH = sal ? Math.max(H, sal.h) : H;   // con mapping el lienzo va siempre a la resolución del proyector: los bordes de las zonas tienen que salir nítidos aunque la escena se dibuje más pequeña
+  // nitidez.js: sin proyector ni grabación, el lienzo es más grande que la escena (hasta el doble) y la última pasada la amplía; así el gobernador puede bajar la escena sin que se vea borrosa
+  const k0 = nitidez && !pz && !rec && !inAR && cur.view !== 'world' && !(cur.view === 'pix2') ? Math.min(devicePixelRatio || 1, Math.min(devicePixelRatio || 1, 2) * quality * 2) : 0, nit = k0 && canvas.clientWidth * k0 > W * 1.12;
+  const CW = sal ? Math.max(W, sal.w) : nit ? Math.round(canvas.clientWidth * k0) : W, CH = sal ? Math.max(H, sal.h) : nit ? Math.round(canvas.clientHeight * k0) : H;   // con mapping el lienzo va siempre a la resolución del proyector: los bordes de las zonas tienen que salir nítidos aunque la escena se dibuje más pequeña
   if (canvas.width !== CW || canvas.height !== CH) { canvas.width = CW; canvas.height = CH; } escena2D = [W, H];
   const P = P0; P.fit = FIT; P.useDetail = cur.model === 'detail' && detail.state === 'ready';
   { const fb = focusBand(); P.focusBand = Array.isArray(fb) ? fb : null; if (fb === 'all') { P.near = 0; P.far = 0; P.cut = 0; } else if (P.focusBand) P.cut = Math.max(P.cut || 0, 0.015); }   // en ∞: toda la escena, sin recortes de fondo
-  if (cur.model === 'detail' && detail.state === 'off') wantDetail();
+  if (cur.model === 'detail' && detail.state === 'off' && R.hon) wantDetail();
   const mL = layers.find(L => L.kind === 'main'), mc = mainCur(), Pm = mc === cur ? P : frameP(paramsFor(mc, dt)), RA = RM || R;
-  P.p3T = p3T; Pm.srcEl = hasSource ? (image || video) : null; Pm.entra = false; rcFrame(P);
+  const hon = RA.toca(Pm); P.p3T = p3T; Pm.srcEl = hasSource ? (image || video) : null; Pm.entra = false; rcFrame(P);
   // Multicámara: el realizador decide y se dibujan antes las cámaras con preset que hacen falta ahora
   let mcN = null; try { mcN = mcui && mcui.paso(dt, now, H => H === activeL ? P : H === mL ? Pm : { ...DEFAULTS, ...curOf(H), lv: P.lv }); } catch (e) { if (!window.__mcErr) { window.__mcErr = 1; console.warn('Multicámara', e); } }
   if (mcN) { for (const L of layers) if (L.mcP && L.ctx.R && mcN.has(L)) L.outTex = drawFx(L, L === activeL ? P : frameP(paramsFor(L.ctx.cur, dt)), W, H, tv * 1000, null).t; mcui.tras(); }
@@ -2636,7 +2646,7 @@ function frame(now) {
     if (ok && newFrame) {
       newFrame = false;
       const w = image ? image.naturalWidth : video.videoWidth, h = image ? image.naturalHeight : video.videoHeight;
-      if (w && h) { RA.uploadVideo(el, w, h); if (Pm.useDetail) runDetail(el, w, h); RA.updateDepth(Pm); depthN++; if (image) newFrame = true; }
+      if (w && h) { RA.uploadVideo(el, w, h); if (Pm.useDetail && hon) { detail.uso = now; runDetail(el, w, h); } RA.updateDepth(Pm); depthN++; if (image) newFrame = true; }
     }
   }
   const hasLayers = layers.some(L => L.kind === 'video'), fxL = layers.filter(L => L.kind === 'fx' && L.mcP !== 'mapa');
@@ -2661,19 +2671,14 @@ function frame(now) {
   }
   try { pfxFrame(W, H, P0.lv); } catch (e) { if (!window.__pfxErr) { window.__pfxErr = 1; console.warn('Pixel FX', e); } }
   if (mapOn) try { mapaFrame(W, H, CW, CH, tv, dt, P0.lv, P); } catch (e) { if (!window.__mapErr) { window.__mapErr = 1; console.warn('Mapping', e); } }
+  if (nit && !mapOn) try { (nitP ||= new Nitidez(gl)).pinta(W, H, CW, CH); } catch (e) { nitidez = false; console.warn('Nitidez', e); }
   try { mapa?.capa(now); } catch (e) { if (!window.__mapErr) { window.__mapErr = 1; console.warn('Mapping', e); } }
   if (dmx) try { dmx.paso(dt, CW, CH, now); } catch (e) { if (!window.__dmxErr) { window.__dmxErr = 1; console.warn('DMX', e); } }
   if (proj.on) proj.afterDraw();
   if (bakeShot) { const f = bakeShot; bakeShot = null; canvas.toBlob(f, 'image/png'); }
-  cpuAcc += performance.now() - c0; perfAcc += dt; perfN++;
-  if (now - perfT > 2000) { // calidad automática: baja o sube la resolución para mantener la fluidez
-    const fpsNow = perfN / perfAcc, target = Math.min(fpsCap || 60, 60);
-    if (autoQ && perfT) { if (fpsNow < target * 0.85) qAuto = Math.max(0.45, qAuto - 0.1); else if (fpsNow > target * 0.95) qAuto = Math.min(1, qAuto + 0.05); }
-    // si ni así llega, los motores aligeran lo suyo (menos pelo, detectores con descanso). Se queda hasta cambiar de preset: si no, iría y vendría
-    if (justoP !== cur.name) { justoP = cur.name; justoN = 0; self.__justo = 0; } else if (autoQ && perfT && fpsNow < target * 0.85) { if (++justoN % 2 === 0) self.__justo = Math.min(2, (self.__justo || 0) + 1); }
-    window.__perf = { fps: fpsNow, cpu: cpuAcc / perfN, q: qAuto, W, H, justo: self.__justo || 0 };
-    perfT = now; perfN = 0; perfAcc = 0; cpuAcc = 0;
-  }
+  const js = performance.now() - c0, dms = tFr ? now - tFr : 16; tFr = now; cpuAcc += js; perfAcc += dt; perfN++;
+  { const meta = Math.min(self.__lento || cap || 60, 60); if (autoQ && !self.__lento) { ritmo.preset(cur.name || '?', now); ritmo.paso(now, dms, meta); qAuto = ritmo.q; self.__justo = ritmo.justo; } registro.paso(cur.name || '?', dms, js, W, H, autoQ ? ritmo.n : 0, self.__justo || 0, meta); registro.marca(gl, now); }
+  if (now - perfT > 2000) { window.__perf = { fps: perfN / perfAcc, cpu: cpuAcc / perfN, q: qAuto, W, H, justo: self.__justo || 0 }; perfT = now; perfN = 0; perfAcc = 0; cpuAcc = 0; }
   fpsAcc += dt; fpsN++;
   if (mando) try { mando.paso(now); } catch (e) { if (!window.__maErr) { window.__maErr = 1; console.warn('Mando', e); } }
   if (now - fpsT > 1000) { $('fps').textContent = Math.round(fpsN / fpsAcc) + ' fps · ' + (P.useDetail ? 'detalle ' + (detailN / fpsAcc).toFixed(1) : 'rápido ' + Math.round(depthN / fpsAcc)) + '/s · ' + W + '×' + H + (window.__perf ? ' · CPU ' + window.__perf.cpu.toFixed(1) + ' ms' : ''); fpsAcc = 0; fpsN = 0; depthN = 0; detailN = 0; fpsT = now; }
@@ -2712,7 +2717,7 @@ const LTN = 48, ltCv = document.createElement('canvas'); ltCv.width = ltCv.heigh
 function ltGrid(L) {
   try {
     if (L.kind === 'video') { ltX.clearRect(0, 0, LTN, LTN); ltX.save(); ltX.translate(0, LTN); ltX.scale(1, -1); ltX.drawImage(L.el, 0, 0, LTN, LTN); ltX.restore(); return ltX.getImageData(0, 0, LTN, LTN).data; }
-    const RA = RM || R, tex = L.outTex || (L.kind === 'main' && RA.outT ? (RA.viewT || RA.outT).t : null); return tex ? RA.sampleGrid(tex, canvas.width, canvas.height, LTN) : null;
+    const RA = RM || R, tex = L.outTex || (L.kind === 'main' && RA.outT ? (RA.viewT || RA.outT).t : null); return tex ? RA.sampleGrid(tex, ...escena2D, LTN) : null;
   } catch (e) { return null; }
 }
 // ¿se ve esa capa en ese punto? Depende del modo de fusión: en los que aclaran, el negro no se ve; en los que oscurecen, el blanco
@@ -2770,7 +2775,7 @@ function ltCancelHold() { clearTimeout(LT.holdT); clearTimeout(LT.ringT); LT.can
 canvas.addEventListener('pointerdown', e => {
   if (e.ltSkip || (e.pointerType === 'mouse' && e.button !== 0)) return;
   if (!LT.sel) {   // sin capa elegida: el dedo es para el efecto, pero si se queda quieto 3 s elige la capa que hay debajo
-    LT.downs = (LT.downs || new Set()).add(e.pointerId); if (LT.downs.size > 1 || !ltActive()) { ltCancelHold(); return; }
+    LT.downs = (LT.downs || new Set()).add(e.pointerId); if (LT.downs.size > 1 || dz.on || !ltActive()) { ltCancelHold(); return; }
     const x = e.clientX, y = e.clientY, id = e.pointerId; LT.cand = { x, y, id };
     const ya = e.antes || 0;   // el mando a distancia avisa de cuánto lleva ya el dedo quieto
     LT.ringT = setTimeout(() => { if (!LT.cand) return; const g = $('lring'); g.style.left = x + 'px'; g.style.top = y + 'px'; g.hidden = false; }, Math.max(0, 600 - ya));
@@ -3002,7 +3007,7 @@ async function dioDepth(cv) {
   try { if (detail.state === 'off') await Promise.race([detail.load(() => dioStatus('Descargando el modelo de profundidad (una sola vez)…')), new Promise((_, ko) => setTimeout(() => ko(new Error('lento')), 90000))]);
     if (detail.state === 'ready') { while (detail.busy) await new Promise(r => setTimeout(r, 30)); detail.busy = true;
       try { const r = await detail.infer(cv, cv.width, cv.height, false); return { data: r.data, w: r.w, h: r.h }; } finally { detail.busy = false; } } } catch (e) { console.warn('Lugares: sin modo detalle', e.message); }
-  if (!R || !R.net) return null; const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+  if (!R || !await R.net.lista2()) return null; const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   try { R.net.run(t, [0, 0, 1, 1], 0); const m = R.net.read(), o = R.net.out, d = new Float32Array(m.length); for (let i = 0; i < m.length; i++) d[i] = 1 / Math.max(0.05, m[i]); return { data: d, w: o.w, h: o.h }; }
   finally { gl.deleteTexture(t); } }
@@ -3139,8 +3144,8 @@ var bakeShot = null;   // quien quiera una foto de lo que se ve deja aquí una f
 // 1) gráficos perdidos (Android los libera al minimizar): se rehace el motor con el mismo preset, capas y fuentes
 function rebuildGL() {
   FU?.cierra(); FU = null; dmx?.olvida(); const old = RM, keep = ['skel', 'p3d', 'gameInput', 'lmPlayer', 'lmLoop', 'worldItems', 'redirect'];
-  const mk = o => { const r = new Renderer(gl, new DepthNet(gl, depthModel, depthW)); if (o) for (const k of keep) if (o[k] != null && (typeof o[k] === 'object' || k === 'lmLoop')) r[k] = o[k]; if (o?.mem) { o.mem.L.delete('p3d'); if (r.p3d) r.mem.con('p3d', () => {}); r.dejo = o.dejo; if (o.head) r.dejo = { ...r.dejo, head: o.head.recuerda() }; } return r; };   // las partículas siguen vivas (llevan su propia gráfica): pasan a la lista de memoria del motor nuevo
-  rPool.length = 0; RM = mk(old); net = RM.net;
+  const mk = o => { const r = new Renderer(gl, new Hondura(gl)); if (o) for (const k of keep) if (o[k] != null && (typeof o[k] === 'object' || k === 'lmLoop')) r[k] = o[k]; if (o?.mem) { o.mem.L.delete('p3d'); if (r.p3d) r.mem.con('p3d', () => {}); r.dejo = o.dejo; if (o.head) r.dejo = { ...r.dejo, head: o.head.recuerda() }; } return r; };   // las partículas siguen vivas (llevan su propia gráfica): pasan a la lista de memoria del motor nuevo
+  Hondura.olvida(); rPool.length = 0; RM = mk(old);
   for (const L of layers) {
     if (L.kind === 'video') { L.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, L.tex);
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
@@ -3149,7 +3154,7 @@ function rebuildGL() {
     L.maskTex = null; L.outTex = null; L.ppTex = null; L.ppK = ''; L.ppM = L.ppO = L.ppB = null; L.ppN = -1;
   }
   R = activeL && activeL.kind === 'fx' && activeL.ctx && activeL.ctx.R ? activeL.ctx.R : RM;
-  if (Renderer._pfx) Renderer._pfx.resetGL(); pfxS.key = '';
+  nitP = null; registro.s = null; if (Renderer._pfx) Renderer._pfx.resetGL(); pfxS.key = '';
   CAB.ver++;
   newFrame = true; console.info('Gráficos recuperados');
 }

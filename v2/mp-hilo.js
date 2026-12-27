@@ -36,6 +36,6 @@ export class DetectorHilo {
   setMax(n) { if (this.state !== 'ready' || n === this.np) return; this.np = n; this.manda(); } setMasks(on) { if (this.state !== 'ready' || on === this.masks) return; this.masks = on; this.manda(); }
   restart(dlg = null) { try { this.w?.terminate(); } catch {} this.w = null; this.ocupado = false; this.cb = null; this.state = 'off'; this.force = dlg; pon(dlg === 'CPU' ? 'CPU' : null); }
 }
-// un detector sin usar guarda sus redes en la memoria del móvil: al minuto y medio se suelta. Si hace falta otra vez, arranca solo. El reloj empieza con el primer detector:
+// un detector sin usar guarda sus redes en la memoria del móvil: a los 6 s se suelta. Si hace falta otra vez, arranca solo. El reloj empieza con el primer detector:
 // suelto en el módulo, los guiones de node que lo importan (tools/cuerpo/marioneta-prueba.mjs) no acababan nunca y colgaban la publicación
-let reloj = 0; function barre() { reloj ||= setInterval(() => { const n = performance.now(); for (const w of todos) { const d = w.deref(); if (!d) todos.delete(w); else if (!document.hidden && d.state === 'ready' && n - d.uso > 90000) d.cierra(); } }, 10000); }
+let reloj = 0; function barre() { reloj ||= setInterval(() => { const n = performance.now(); for (const w of todos) { const d = w.deref(); if (!d) todos.delete(w); else if (!document.hidden && d.state === 'ready' && n - d.uso > 6000) d.cierra(); } }, 2000); }

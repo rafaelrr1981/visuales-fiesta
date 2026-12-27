@@ -174,7 +174,7 @@ let wFin = 0, ULT = null; const claves = new WeakMap(); let worker = null, wSeq 
 function askWorker(msg, transfer = []) { // si el navegador no deja crear el Worker, se calcula aquí mismo
   if (worker === null) { try { worker = new Worker(new URL('./vec3dworker.js', import.meta.url), { type: 'module' }); worker.onmessage = e => { const w = wWait.get(e.data.id); wWait.delete(e.data.id); if (w) e.data.err ? w[1](new Error(e.data.err)) : w[0](e.data.g); }; worker.onerror = () => { worker = false; for (const w of wWait.values()) w[1](new Error('Worker')); wWait.clear(); }; } catch { worker = false; } }
   if (!worker) return Promise.resolve().then(() => buildVec(msg.name ? MODELS[msg.name]() : msg.mesh, msg.opt));
-  clearTimeout(wFin); return new Promise((ok, ko) => { const id = ++wSeq; wWait.set(id, [ok, ko]); worker.postMessage({ ...msg, id }, transfer); }).finally(() => { clearTimeout(wFin); wFin = setTimeout(() => { if (worker && !wWait.size) { worker.terminate(); worker = null; } }, 15000); }).catch(e => { if (e.message === 'Worker') return buildVec(msg.name ? MODELS[msg.name]() : msg.mesh, msg.opt); throw e; }); }
+  clearTimeout(wFin); return new Promise((ok, ko) => { const id = ++wSeq; wWait.set(id, [ok, ko]); worker.postMessage({ ...msg, id }, transfer); }).finally(() => { clearTimeout(wFin); wFin = setTimeout(() => { if (worker && !wWait.size) { worker.terminate(); worker = null; } }, 4000); }).catch(e => { if (e.message === 'Worker') return buildVec(msg.name ? MODELS[msg.name]() : msg.mesh, msg.opt); throw e; }); }
 
 // modelos que pone el usuario: los comparten todas las capas
 export const V3 = { photo: null, glb: null, status: '', busy: false, onStatus: null, photoFrom: null, depthFn: null };
@@ -194,7 +194,7 @@ export class Vector3D {
   mkTex(f, wr) { const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255])); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, f], [gl.TEXTURE_MAG_FILTER, f === gl.NEAREST ? f : gl.LINEAR], [gl.TEXTURE_WRAP_S, wr || gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; }
   // de dónde sale el modelo: lo que se pida o, en Auto, la foto de la capa, la cabeza que hayas creado o el modelo del preset
   // la cabeza se toma de CAB (malla), sin montar entero el motor de Cara 3D
-  source(P) { let s = P.v3Src || 'auto'; const C = CAB.act, m = C?.sale?.mesh || null, H = m && !C.inventada && (this.R.head || this.R.dejo?.head), el = P.srcEl, isImg = el && el.tagName === 'IMG';
+  source(P) { let s = P.v3Src || 'auto'; const C = CAB.act, m = C?.sale?.mesh || null; if (C) CAB.uso = performance.now(); const H = m && !C.inventada && (this.R.head || this.R.dejo?.head), el = P.srcEl, isImg = el && el.tagName === 'IMG';
     if (s === 'auto') { if (isImg) s = 'foto'; else if (H) s = 'cabeza'; else s = P.v3Model || 'casa'; }
     if (s === 'foto') { if (isImg && V3.photoFrom !== el && !V3.busy && (P.v3Src || 'auto') === 'auto') v3SetPhoto(el); if (V3.photo) return { key: V3.photo.key, mesh: V3.photo.mesh, tex: V3.photo.tex, photo: true }; if (V3.busy) return null; s = P.v3Model || 'casa'; }
     if (s === 'glb') { if (V3.glb) return { key: V3.glb.key, mesh: V3.glb.mesh, tex: V3.glb.tex }; s = P.v3Model || 'casa'; }

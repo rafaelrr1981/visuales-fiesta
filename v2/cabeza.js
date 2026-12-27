@@ -9,9 +9,10 @@
 import { compile } from './depth.js';
 import { dado, lim, mez } from './trazo.js';
 import { analyzeHair } from './hair.js';
+import { ocioso } from './memoria.js';
 
 let gP = null;
-export function cargaGNM() { return gP ||= (async () => { const r = await fetch(new URL('./lib/head/gnm.bin.gz', import.meta.url)); if (!r.ok) throw new Error('No se pudo cargar el modelo de cabeza'); let b = await r.arrayBuffer(); const u = new Uint8Array(b); if (u[0] === 31 && u[1] === 139) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+export function cargaGNM() { CAB.uso = performance.now(); return gP ||= (async () => { const r = await fetch(new URL('./lib/head/gnm.bin.gz', import.meta.url)); if (!r.ok) throw new Error('No se pudo cargar el modelo de cabeza'); let b = await r.arrayBuffer(); const u = new Uint8Array(b); if (u[0] === 31 && u[1] === 139) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const nc = new Uint32Array(b, 0, 1)[0], C = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, nc))), T = { '<f4': Float32Array, '<u2': Uint16Array, '|u1': Uint8Array, '<i2': Int16Array, '|i1': Int8Array }, s = k => { const [o, t, n] = C.S[k]; return new T[t](b, 4 + nc + o, n); };
   const M = { nv: C.nv, v: s('v'), idx: Uint32Array.from(s('idx')), orig: s('orig'), uv: Float32Array.from(s('uv'), x => x / 50000), parte: s('parte'), pesos: s('pesos'), juntas: s('juntas'), pelo: s('pelo'), mpT: s('mpT'), mpB: s('mpB'), id: C.idS.map((e, k) => [s('id' + k), e]), ex: C.exS.map((e, k) => [s('xi' + k), s('xd' + k), e]), nom: C.ex, nid: C.nid, ojos: C.ojos }; M.en = Object.fromEntries(M.nom.map((n, i) => [n, i]));
   // vecinos de cada punto (para repartir el color) y la base reducida a los 468 puntos de la cara
@@ -217,7 +218,11 @@ const pausa = () => new Promise(r => setTimeout(r, 30));
 function pelazo(v) { const p = v.partes; if (!p) return null; const kx = p.w / v.cv.width, ky = p.h / v.cv.height, fh = Math.hypot(v.lm[10][0] - v.lm[152][0], v.lm[10][1] - v.lm[152][1]) * ky, c = document.createElement('canvas'); c.width = p.w; c.height = p.h; const g = c.getContext('2d'); g.drawImage(v.cv, 0, 0, p.w, p.h); const d = g.getImageData(0, 0, p.w, p.h).data, L = [], yb = v.lm[152][1] * ky, yt = v.lm[10][1] * ky; let bajo = 0, alto = 1e9; for (let y = 0; y < p.h; y++) { let n = 0; for (let x = 0; x < p.w; x++) if (p.a[y * p.w + x] === 1) { n++; const o = (y * p.w + x) * 4; L.push([d[o], d[o + 1], d[o + 2]]); } if (n > fh * 0.06) { bajo = y; alto = Math.min(alto, y); } } void kx; if (L.length < fh * fh * 0.03) return { estilo: 'calvo', color: null }; L.sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]); const m = L.slice(Math.floor(L.length * 0.35), Math.ceil(L.length * 0.65)), color = [0, 1, 2].map(k => m.reduce((s, x) => s + x[k], 0) / m.length), q = (bajo - yb) / fh, a = (yt - alto) / fh; return { color, estilo: q > 0.25 || bajo > p.h - 3 && q > -0.05 ? 'largo' : q > -0.15 ? 'media' : a > 0.42 ? 'tupe' : a < 0.12 ? 'rapado' : 'corto' }; }
 
 // la cabeza que hay puesta en toda la app: todas las capas usan la misma
-export const CAB = { act: null, ver: 0, copia: null, ojos3d: false, pon(c) { this.act = c; c.malla(); this.ver++; }, peina() { if (!this.act) return; this.act.malla(); this.ver++; } };
+export const CAB = { act: null, ver: 0, copia: null, ojos3d: false, uso: 0, trae: null, ocupada: () => false,
+  // quien la dibuja la pide así en cada fotograma: si se había borrado, vuelve (la del usuario si tiene; si no, una inventada)
+  usa() { this.uso = performance.now(); if (!this.act && !(this.uso < this.pedida)) { this.pedida = this.uso + 1500; if (!this.trae?.()) generica(globalThis.__cabSem || 12); } return this.act; }, pon(c) { this.act = c; c.malla(); this.ver++; }, peina() { if (!this.act) return; this.act.malla(); this.ver++; } };
 // ojos 3D (se mueven, parpadean, pestañas y brillos): siempre en las inventadas; en las hechas con foto solo si se pide (por defecto, los de la foto pintados encima, lisos)
 export const ojos3d = c => !!c && (CAB.ojos3d || !c.ojosFoto);
 let gen = null; export function generica(sem) { return gen ||= Cabeza.inventa(sem, true).then(c => { if (!CAB.act) CAB.pon(c); return c; }).catch(e => { gen = null; console.warn('Cabeza', e); }); }
+// el modelo (30-45 MB en JavaScript), la cabeza puesta y el banco donde se hornea la piel se borran cuando ya no los mira nadie
+ocioso('cabeza 3D', { hay: () => !!(gP || CAB.act || banco), uso: () => CAB.ocupada() ? performance.now() : CAB.uso, suelta: () => { CAB.act = null; gen = null; gP = null; if (banco) { banco.gl.getExtension('WEBGL_lose_context')?.loseContext(); banco = null; } } });

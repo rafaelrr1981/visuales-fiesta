@@ -111,7 +111,7 @@ export const HOLD = 550;   // ms con el dedo quieto para que moverlo gire en vez
 export const arranca = (d, ms) => d > 16 || d > 8 && ms > 110;
 export class Gestures {
   constructor(el, on) {
-    this.el = el; this.on = on; this.pts = new Map(); this.g = null; this.wait = false; this.enabled = true; this.free1 = () => false; this.freeHold = () => false;
+    this.el = el; this.on = on; this.pts = new Map(); this.g = null; this.wait = false; this.enabled = true; this.free1 = () => false; this.freeHold = () => false; this.uno = () => false; this.lado = () => 1;
     this.t0 = 0; this.maxN = 0; this.far = 0; this.held = false; this.holdT = 0;
     el.addEventListener('pointerdown', e => this.down(e));
     el.addEventListener('pointermove', e => this.move(e));
@@ -136,8 +136,10 @@ export class Gestures {
     try { this.el.setPointerCapture(e.pointerId); } catch {}
     // el primer dedo de verdad: si queda alguno anterior es que se perdió su final (cambio de aplicación, mando desconectado…) y taparía a todos los siguientes
     const now = performance.now(), falso = e.pointerId >= 9000; if (e.isPrimary && this.pts.size) { for (const [id, p] of this.pts) if (id >= 9000 === falso || now - p.v > 2500) this.pts.delete(id); if (!this.pts.size) { clearTimeout(this.holdT); this.finish(true); } }
+    // con el menú de deslizar abierto solo manda un dedo: la mano que sujeta el móvil (sobre todo tumbado) apoya los suyos en la pantalla y antes cortaba el ajuste o lo volvía un gesto de dos dedos
+    const solo = this.pts.size && this.uno(); if (solo === 2 || solo && [...this.pts.values()].every(p => now - p.t > 500)) { if (this.g) return; clearTimeout(this.holdT); this.pts.clear(); }
     if (!this.pts.size) { this.t0 = (e.timeStamp || now) - (e.antes || 0); this.maxN = 0; this.far = 0; this.wait = false; this.held = false; }
-    this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY, X: e.clientX, Y: e.clientY, v: now });
+    this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY, X: e.clientX, Y: e.clientY, v: now, t: now });
     this.maxN = Math.max(this.maxN, this.pts.size);
     if (this.g && this.pts.size > 1) this.finish();   // añadir un dedo cambia de gesto sin saltos
     this.rebase();
@@ -156,7 +158,7 @@ export class Gestures {
     const dx = s.cx - b.cx, dy = s.cy - b.cy, sc = s.d / b.d;
     if (!this.g) {
       let g = null;
-      if (s.n === 1 && arranca(Math.hypot(dx, dy), (e.timeStamp || performance.now()) - this.t0)) g = this.free1() || (this.held && this.freeHold()) ? 'xy1' : Math.abs(dy) > Math.abs(dx) ? 'v1' : 'h1';
+      if (s.n === 1 && arranca(Math.hypot(dx, dy), (e.timeStamp || performance.now()) - this.t0)) g = this.free1() || (this.held && this.freeHold()) ? 'xy1' : Math.abs(dy) > Math.abs(dx) * this.lado() ? 'v1' : 'h1';
       else if (s.n >= 2) { // cuánto se ha movido cada dedo, en píxeles, por desplazarse, abrirse o girar: gana el que destaca claramente sobre los otros dos
         const tr = Math.hypot(dx, dy), es = Math.abs(s.d - b.d), gi = Math.abs(this.rot) * b.d, [m, o] = [tr, es, gi].sort((x, y) => y - x); if (m < 13 || m < o * 1.6) return;
         if (m === es) g = s.n === 2 ? 'p2' : s.n === 3 ? 'p3' : null; else if (m === gi) g = s.n === 2 ? 'r2' : null; else g = Math.abs(dy) > Math.abs(dx) ? (s.n === 2 ? 'v2' : s.n === 3 ? 'v3' : null) : s.n === 2 ? 'h2' : null; }

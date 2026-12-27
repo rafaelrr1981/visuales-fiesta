@@ -5,7 +5,7 @@
 // con el esqueleto dentro) y Puntos. «Ecos» = copias con posturas de hace un momento. Suelo con sombra o espejo.
 // La piel se calcula en la gráfica: 88 juntas en una textura (3 texeles cada una) y los 4 pesos más fuertes de cada vértice.
 import { compile, FULLSCREEN_VS } from './depth.js';
-import { cargaCuerpo, Cuerpo, lim } from './cuerpo.js';
+import { cargaCuerpo, tocaCuerpo, Cuerpo, lim } from './cuerpo.js';
 import { Marioneta } from './marioneta.js';
 import { Pulso } from './luces.js';
 import { SUA } from './motionfx.js';
@@ -125,7 +125,7 @@ export class CuerpoFX {
     for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
     T.fr = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, T.fr); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, T.t, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return this.T = T; }
   identidad(P) { const sem = Math.round(P.cuSem ?? 1), rar = P.cuRaro ?? 0.8, k = sem + ':' + rar.toFixed(2); if (k === this.verI) return; this.verI = k; const M = this.M, g = gauss(azar(sem * 7919 + 13)), z = M.C.ids.map(() => lim(g(), -2.5, 2.5) * rar); if (sem === 0) z.fill(0); this.C.identidad(z); }
-  draw(P, W, Hh, t, out) { const gl = this.gl, dt = this.lt == null ? 1 / 60 : lim(t - this.lt, 0.001, 0.1); this.lt = t; const lv = P.lv || [0, 0, 0, 0];
+  draw(P, W, Hh, t, out) { tocaCuerpo(); const gl = this.gl, dt = this.lt == null ? 1 / 60 : lim(t - this.lt, 0.001, 0.1); this.lt = t; const lv = P.lv || [0, 0, 0, 0];
     gl.bindFramebuffer(gl.FRAMEBUFFER, out ? out.fb : null); gl.viewport(0, 0, W, Hh);
     if (!this.listo) { if (this.errT && performance.now() - this.errT > 8000) this.carga(); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }   // si no llegó, se reintenta
     const C = this.C, M = this.M, pal = CU_PAL[Math.round(P.cuPal || 0) % CU_PAL.length], est = Math.round(P.cuEstilo || 0), vel = P.cuLuzV ?? 1;

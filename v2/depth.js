@@ -6,7 +6,7 @@
 const VS = `#version 300 es
 void main(){ vec2 p = vec2(float((gl_VertexID<<1)&2), float(gl_VertexID&2)); gl_Position = vec4(p*2.0-1.0,0.0,1.0); }`;
 
-const FS_INPUT = `#version 300 es
+export const FS_INPUT = `#version 300 es
 precision highp float;
 uniform sampler2D src; uniform vec4 crop; uniform float mirror;
 out vec4 o;
@@ -125,10 +125,11 @@ export class DepthNet {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
-  run(srcTex, crop = [0, 0, 1, 1], mirror = 0) {
-    const gl = this.gl; const T = this.tex;
-    this.prep(srcTex, crop, mirror);
-    for (const L of this.model.layers) {
+  // parte: 0 = entera; 1 y 2 = cada mitad (mitad del trabajo, no de las capas)
+  run(srcTex, crop = [0, 0, 1, 1], mirror = 0, parte = 0) {
+    const gl = this.gl, T = this.tex, LL = this.model.layers; if (parte < 2) this.prep(srcTex, crop, mirror); else gl.disable(gl.BLEND);
+    if (parte && !this.corte) { const c = LL.map(L => { const o = T[L.y], [ci] = this.shape[L.x]; return o.w * o.h * (L.op === 'conv' ? L.k * L.k * (L.dw ? 1 : Math.ceil(ci / 4) * 4) + 4 : 1); }), t = c.reduce((a, b) => a + b, 0); let k = 0, a = 0; while (a < t / 2) a += c[k++]; this.corte = k; }
+    for (const L of parte === 1 ? LL.slice(0, this.corte) : parte === 2 ? LL.slice(this.corte) : LL) {
       const o = T[L.y]; gl.bindFramebuffer(gl.FRAMEBUFFER, o.fb); gl.viewport(0, 0, o.w, o.h);
       const [c, h, w] = this.shape[L.x];
       if (L.op === 'conv') {

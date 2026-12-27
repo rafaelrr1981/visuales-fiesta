@@ -141,7 +141,7 @@ export class Strata {
       gl.uniform1f(u.levels, lvls); gl.uniform1f(u.sharp, P.sSharp ?? 0.75); gl.uniform1f(u.crack, P.sCrack ?? 0.4); gl.uniform1f(u.crackW, P.sCrackW ?? 0.05);
       gl.uniform1f(u.warp, P.sWarp ?? 0.35); gl.uniform1f(u.block, P.sBlock ?? 0.5); gl.uniform1f(u.blockS, P.sBlockS ?? 0.18); gl.uniform1f(u.src, Math.round(P.sSrc || 0)); gl.uniform1f(u.camMix, P.sCamMix ?? 0.85);
       gl.uniform1f(u.vAsp, R.vw / R.vh); gl.uniform1f(u.mirror, P.mirror ? 1 : 0);
-      R.bind(0, R.video, u.V); R.bind(1, R.grid ? R.grid.t : R.video, u.G);
+      { const src = Math.round(P.sSrc || 0); R.bind(0, src > 1 ? R.video : R._v, u.V); R.bind(1, src === 1 && R.grid ? R.grid.t : R._v, u.G); }
       R.quad(this.pH, Hm, hw, hh); }
     // 2) raymarching
     const mw = Math.max(64, Math.round(W * q)), mh = Math.max(64, Math.round(H * q)), M = this.T('mt', mw, mh, gl.LINEAR);

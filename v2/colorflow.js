@@ -123,7 +123,7 @@ export class ColorFlow {
     // tela elástica (dos texturas alternas) + memoria del fotograma anterior de la cámara
     const ww = 160, wh = 160, A = this.T('wa', ww, wh, 'f'), B = this.T('wb', ww, wh, 'f'), prev = this.T('vp', 96, 72);
     const cam = P.cfCam || 0;
-    { const u = this.pW.u; gl.useProgram(this.pW.p); R.bind(0, A.t, u.S); R.bind(1, R.video, u.V); R.bind(2, prev.t, u.Vp);
+    { const u = this.pW.u; gl.useProgram(this.pW.p); R.bind(0, A.t, u.S); R.bind(1, cam > 0 ? R.video : R._v, u.V); R.bind(2, prev.t, u.Vp);
       gl.uniform2f(u.res, ww, wh); gl.uniform1f(u.damp, 1 - 0.004 - (1 - (P.cfRing ?? 0.7)) * 0.05); gl.uniform1f(u.speed, 0.22);
       gl.uniform1f(u.camAmt, cam * (this.fresh ? 0 : 1)); gl.uniform1f(u.mirror, P.mirror ? 1 : 0); gl.uniform4fv(u.fit, R.coverFit(W, H));
       gl.uniform4fv(u.touch, this.touch); R.quad(this.pW, B, ww, wh); this.wa = B; this.wb = A; this.touch = [0, 0, 0, 0]; }
@@ -149,8 +149,8 @@ export class ColorFlow {
     gl.uniform1f(u.bands, P.cfBands ?? 6); gl.uniform1f(u.flow, this.flow); gl.uniform1f(u.flowAng, (P.cfAngle || 0) * Math.PI / 180); gl.uniform1f(u.hard, P.cfHard ?? 0.7);
     gl.uniform1f(u.hueShift, (P.cfHue || 0) / 360 + this.drift); gl.uniform1f(u.byHeight, P.cfByH ?? 0.3); gl.uniform1f(u.darkB, P.cfDark ?? 0.6); gl.uniform1f(u.darkF, P.cfDarkF ?? 1);
     gl.uniform1f(u.sparkle, (P.cfSpark ?? 0.6) * (1 + this.mus[2] * (P.cfHigh ?? 1) * 2)); gl.uniform1f(u.sat, P.cfSat ?? 1); gl.uniform1f(u.bright, (P.cfBright ?? 1) * (1 + this.kv * 0.1 * kj + this.mus[0] * 0.1 * (P.cfBass ?? 1))); gl.uniform1f(u.wave2col, P.cfWaveCol ?? 0.5);
-    gl.uniform4fv(u.fit, R.coverFit(W, H)); gl.uniform1f(u.hasG, R.grid ? 1 : 0);
-    R.bind(0, this.wa.t, u.W); R.bind(1, R.grid ? R.grid.t : R.video, u.G);
+    gl.uniform4fv(u.fit, R.coverFit(W, H)); const G = (P.cfLift || 0) > 0 ? R.grid : null; gl.uniform1f(u.hasG, G ? 1 : 0);
+    R.bind(0, this.wa.t, u.W); R.bind(1, G ? G.t : R._v, u.G);
     gl.bindVertexArray(this.vao); gl.drawArrays(gl.POINTS, 0, NX * NY); gl.disable(gl.BLEND);
   }
 }

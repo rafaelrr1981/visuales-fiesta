@@ -1,0 +1,22 @@
+# Rendimiento (27-dic-2026, v118)
+
+El usuario: «la veo lenta otra vez, genera un sistema permanente para que tú compruebes internamente el rendimiento».
+
+## Qué la frenaba
+1. **La red de profundidad trabajaba en casi todos los presets**, la mirasen o no: 46 capas, unos 5 megapíxeles de cuentas de más por cada imagen de la cámara. Dependía de una lista (`SIN_HONDO`) y cada preset nuevo que no se apuntaba la encendía: Cordillera y Recinto, los dos últimos, la llevaban encendida. Ya no hay lista: se mira quién lee la distancia.
+2. **Memoria que se acumulaba** al pasear por los presets: hasta unos 190 MB de gráfica. Con la memoria justa, Android frena o cierra la página.
+3. **El gobernador no recordaba nada**: subía y bajaba la resolución cada 2 s, y cada cambio rehace las imágenes de todos los motores (un tirón).
+
+Tiempo por fotograma con cámara, aquí, sin gráfica (vale la proporción, no la cifra): Trazos 626 → 17 ms, IA 622 → 17, Recinto 612 → 43, Mosaico 656 → 65, Circuito 735 → 66, Cordillera 662 → 70, Física 740 → 80. Los que sí usan la distancia (Nube, Humo, Kinect, Cuerpo, Rostro, Long…) siguen pagándola, repartida en dos fotogramas para que no dé tirones.
+
+## Cómo se vigila
+- **Antes de publicar:** `tools/rendimiento/revisa.py --cambios`. Cuenta el trabajo, que no depende de la máquina: megapíxeles pintados, vértices, megapíxeles subidos, lecturas que paran el dibujo, imágenes y programas creados en marcha, y si la red trabaja sin que nadie la mire. Contra `rendimiento.json`.
+- **Al publicar:** la acción «Rendimiento» repasa todos los presets en seis máquinas, y además el menú de deslizar y la red partida.
+- **En el móvil:** `Registro` (`ritmo.js`) apunta de cada preset fotogramas, tirones, peor fotograma, procesador, espera de la gráfica y peldaño. ☰ → App → «Copiar informe».
+
+## Lo que ya había inventado otra gente
+- **Puesto: Snapdragon Game Super Resolution 1** (Qualcomm, BSD-3), pensado para la gráfica Adreno del S23 Ultra: una pasada que amplía siguiendo los bordes. Pasado a WebGL2 en `nitidez.js` (sin `textureGather`: doce `texelFetch`). Amplía hasta el doble. No se usa con proyector, mapping, grabando, en realidad aumentada ni en Pixel 2, que quiere los píxeles duros.
+- **Puesto: `fenceSync`** para saber cuánto tarda la gráfica sin pararla.
+- **Descartado: `EXT_disjoint_timer_query_webgl2`** (el contador de verdad): casi ningún Chrome de Android lo da. **Compute Pressure**: solo ordenador.
+- **Pendiente, solo dentro del APK:** `PowerManager.getThermalHeadroom` (saber que se va a calentar antes de que frene) y `Window.setSustainedPerformanceMode`. Una web no llega a ellos.
+- FSR 1 de AMD: dos pasadas y más caro en móvil para un resultado parecido. SGSR 2 y FSR 2 necesitan vectores de movimiento de cada efecto: no los tenemos.

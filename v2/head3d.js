@@ -392,9 +392,9 @@ export class Head3D {
     this.backCol = [0.12, 0.08, 0.06]; this.skin = [0.82, 0.66, 0.56];
     this.TF = this.tex(); this.setMesh(caraBase()); this.generic = true; this.cv = 0;
     // sin foto sale una persona inventada, en cuanto carga el modelo (cabeza.js). Todas las capas comparten la misma cabeza (CAB)
-    if (!CAB.act) generica(window.__cabSem || 12); }
+    CAB.usa(); }
   // la cabeza que hay puesta (CAB): la malla y la textura se suben cuando cambia; cada fotograma, solo los puntos que se mueven
-  toma() { if (this.cv !== CAB.ver) this.R.mem.con('head', () => this.sube()); }
+  toma() { CAB.usa(); if (this.cv !== CAB.ver) this.R.mem.con('head', () => this.sube()); }
   // lo que la app le ha dado y no puede perderse si se suelta la memoria (memoria.js): la foto plana de los efectos y por dónde iba girando
   recuerda() { return { fxUsePhoto: this.fxUsePhoto, fxPhotoRel: this.fxPhotoRel, ang: this.ang }; }
   sube() { this.cv = CAB.ver;

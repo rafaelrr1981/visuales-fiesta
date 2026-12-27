@@ -4,6 +4,7 @@
 // gnm_deformation_rig.py de Google; tools/cuerpo/compara.mjs las mide contra ellas en cada despliegue. Sin WebGL: también corre en node.
 // Unidades: metros. Ejes del modelo: y arriba; el lado izquierdo y el frente salen de los datos (izq, frente).
 export const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+import { ocioso } from './memoria.js';
 // ---- cuaterniones [x, y, z, w]
 export const qMul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
 export const qInv = a => [-a[0], -a[1], -a[2], a[3]];
@@ -40,9 +41,10 @@ export function parsea(ab) {
   M.hijos = Array.from({ length: M.nj }, () => []); for (let j = 1; j < M.nj; j++) M.hijos[M.par[j]].push(j);
   return M;
 }
-let pC = null;
+let pC = null; let usoC = 0; export const tocaCuerpo = () => { usoC = performance.now(); };
+ocioso('cuerpo 3D', { hay: () => !!pC, uso: () => usoC, suelta: () => { pC = null; } });
 export function cargaCuerpo(url = new URL('./lib/body/cuerpo.bin.gz', import.meta.url)) {
-  return pC ||= (async () => { const r = await fetch(url); if (!r.ok) throw new Error('Falta el cuerpo (lib/body/cuerpo.bin.gz): ' + r.status); let b = await r.arrayBuffer(); const u = new Uint8Array(b);
+  tocaCuerpo(); return pC ||= (async () => { const r = await fetch(url); if (!r.ok) throw new Error('Falta el cuerpo (lib/body/cuerpo.bin.gz): ' + r.status); let b = await r.arrayBuffer(); const u = new Uint8Array(b);
     if (u[0] === 31 && u[1] === 139) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     return parsea(b); })().catch(e => { pC = null; throw e; });
 }
