@@ -1,0 +1,22 @@
+# Mide cuánto cambia la imagen cada mando de cada preset (v2/tools/gestos/impacto.py), para el orden del menú de deslizar. Solo en ramas «medir-…» o a mano: no publica nada.
+name: Impacto de los mandos
+on:
+  push: { branches: ['medir-**'] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  mide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy: { fail-fast: false, matrix: { parte: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q playwright && playwright install --with-deps chromium >/dev/null
+      - name: El modelo de profundidad (no va en git, lo hace también el despliegue)
+        run: |
+          pip install -q onnx numpy && mkdir -p /tmp/m && cd /tmp/m && npm pack com.bonjour-lab.monoculardepth@1.0.8-preview --silent && tar xzf *.tgz
+          cd "$GITHUB_WORKSPACE" && python tools/build_weights.py /tmp/m/package/ONNX/fastdepth_7.onnx && ls -la model.json weights.js
+      - run: cd v2 && for f in model.json weights.js third_party; do [ -e $f ] || ln -s ../$f $f; done
+      - run: python3 v2/tools/gestos/impacto.py m.json --parte ${{ matrix.parte }}/20 --imprime
