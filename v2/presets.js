@@ -2717,7 +2717,7 @@ export const FACTORY = [
   ...[['Arcilla', {}], ['Malla neón', { cuEstilo: 1, cuPal: 1, cuSuelo: 2, cuRej: 0.6, cuHalo: 0.9 }], ['Cristal', { cuEstilo: 2, cuPal: 3, cuSuelo: 0, cuHalo: 1.1 }], ['Polvo de oro', { cuEstilo: 3, cuPal: 2, cuSuelo: 2, cuTamP: 1.3 }],
     ['Ecos de cristal', { cuEstilo: 2, cuPal: 1, cuEcos: 4, cuEcoT: 0.12, cuSuelo: 0, cuHalo: 1 }], ['Espejo de oro', { cuPal: 2, cuSuelo: 2, cuBrillo: 1.15 }], ['Brasa', { cuPal: 4, cuEcos: 2, cuEcoT: 0.22, cuLuz: 1.4 }],
     // Circuito: calco en vectorial del vídeo 1000538503 con nuestro cuerpo. Las otras dos, con la misma esencia, son nuestras (notas/automata.md)
-    ['Circuito', { cuEstilo: 4, cuPal: 5, cuQuien: 1, cuSuelo: 0, cuHalo: 0.5 }], ['Un solo hilo', { cuEstilo: 5, cuPal: 0, cuQuien: 1, cuSuelo: 0, cuHalo: 0.5 }], ['Láminas', { cuEstilo: 6, cuPal: 5, cuQuien: 1, cuSuelo: 0, cuHalo: 0.5 }]
+    ['Circuito', { cuEstilo: 4, cuSem: 7, cuPal: 5, cuQuien: 1, cuSuelo: 0, cuHalo: 0.5 }], ['Un solo hilo', { cuEstilo: 5, cuSem: 7, cuPal: 0, cuQuien: 1, cuSuelo: 0, cuHalo: 0.5 }], ['Láminas', { cuEstilo: 6, cuSem: 7, cuPal: 5, cuQuien: 1, cuSuelo: 0, cuHalo: 0.5 }]
   ].map(([n, o]) => ({ name: 'Cuerpo 3D · ' + n, ...BASE, view: 'cuer', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // APARICIONES: cinco vídeos de nubes de puntos medidos fotograma a fotograma (notas/apariciones.md)
   ...[['Talla', { apPal: 0, apSolido: 1, apN: 70, apTam: 1.25, apRaya: 1.1, apDesl: 0.85, apVuela: 1, apMarco: 1, apRej: 0, apNegro: 0, apFlash: 0, apBlur: 0, apSalto: 0.25, apPlanos: 0.25, apCorteN: 8, apPelo: 0.05, apCerco: 0, apGrano: 0, apEntre: 0.15, apRel: 1.5, apHalo: 0.5 }],
