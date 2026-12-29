@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><title>Cabina, banco</title><body style="margin:0;background:#000"><canvas id="c"></canvas><script type="module">
+import { Cabina } from '../../cabina.js'; const q = new URLSearchParams(location.search), W = +q.get('w') || 960, H = +q.get('h') || 540, c = document.getElementById('c'); c.width = W; c.height = H; const gl = c.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true }); let C = null, T = 0, ul = '';
+// va(P, segundos, fps): corre el tiempo y deja dibujado el último fotograma
+self.va = (P, s, fps = 20) => { const k = P.cbModo + '|' + (P.cbSem || 0); if (!C) C = new Cabina(gl, null); if (k !== ul) { ul = k; C.S = null; C.modo = -9; } const n = Math.max(1, Math.round(s * fps)); for (let i = 0; i < n; i++) { T += 1 / fps; const b = T * 140 / 60 % 1; C.draw({ lv: P.mudo ? [0, 0, 0, 0] : [.75 * Math.exp(-b * 4), .35 + .2 * Math.sin(T * .7), .3 * Math.exp(-(b * 4 % 1) * 5), b < .1 ? 1 : 0], ...P }, i === n - 1 ? W : W >> 2, i === n - 1 ? H : H >> 2, T, { fb: null }); } return gl.getError(); }; self.lista = 1;
+</script>

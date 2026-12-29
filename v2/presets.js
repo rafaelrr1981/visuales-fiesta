@@ -1299,7 +1299,7 @@ export const FO_PARAMS = [
   { g: FOG.k, k: 'foChispa', l: 'Chispas con los agudos', min: 0, max: 3, d: 1 },
 ];
 // fuerza de cada banda en los presets que la llevan de serie: sale en la tarjeta de Graves, Medios y Agudos del bloque de audio
-export const BANDA_F = { idol: [['ioGrave', 'Encienden las grecas anchas'], ['ioMedio', 'Encienden los signos y mueven el color'], ['ioAgudo', 'Chispean en el laberinto']], doble: [['dlGrave', 'Encienden la luz principal'], ['dlMedio', 'Mueven las rodajas del centro'], ['dlAgudo', 'Encienden el contraluz y los destellos']], reci: [['reGrave', 'Empujan los bloques'], ['reMedio', 'Alargan las piezas'], ['reAgudo', 'Saltan las menudas']], cord: [['coGrave', 'Hinchan sus bandas y empujan desde el fondo'], ['coMedio', 'Hacen vibrar sus bandas y correr el color'], ['coAgudo', 'Rizan sus bandas y encienden cuentas']], palp: [['ppGrave', 'Empujan la ola'], ['ppMedio', 'Abren el halo'], ['ppAgudo', 'Sacan los rasgos']], nuev: [['nvGrave', 'Lo grande: abrir, crecer, saltar'], ['nvMedio', 'Lo que fluye'], ['nvAgudo', 'Chispas y detalle']], pix2: [['p2Grave', 'Escena, bandas y cadenas'], ['p2Medio', 'Goteo, cables e interferencias'], ['p2Agudo', 'Cabezas, engranajes y grano']], mate: [['mtGrave', 'Ondas que sueltan los granos'], ['mtMedio', 'Viento y líneas'], ['mtAgudo', 'Chispa']], escu: [['euGraves', 'Láminas, onda y urna'], ['euMedios', 'Luz rasante, aire y boca'], ['euAgudos', 'Brasas y destellos']], head: [['hdAsiente', 'Asiente con el golpe'], ['hdGesto', 'Canta: boca y cejas'], ['hdAire', 'Movimiento del pelo']], iag: [['iaGrave', 'Graves'], ['iaMedio', 'Medios'], ['iaAgudo', 'Agudos']], anem: [['anGrave', 'Abrirse, crecer y onda'], ['anMedio', 'Vaivén y corriente'], ['anAgudo', 'Chispas y bolas']], trazo: [['tzGrave', 'Piezas grandes'], ['tzMedio', 'Trazados finos y tramas'], ['tzAgudo', 'Piezas menudas']] };
+export const BANDA_F = { cabi: [['cbGrave', 'Dan luz y cuerpo a lo macizo'], ['cbMedio', 'Encienden las líneas finas'], ['cbAgudo', 'Animan los trazos del horizonte']], idol: [['ioGrave', 'Encienden las grecas anchas'], ['ioMedio', 'Encienden los signos y mueven el color'], ['ioAgudo', 'Chispean en el laberinto']], doble: [['dlGrave', 'Encienden la luz principal'], ['dlMedio', 'Mueven las rodajas del centro'], ['dlAgudo', 'Encienden el contraluz y los destellos']], reci: [['reGrave', 'Empujan los bloques'], ['reMedio', 'Alargan las piezas'], ['reAgudo', 'Saltan las menudas']], cord: [['coGrave', 'Hinchan sus bandas y empujan desde el fondo'], ['coMedio', 'Hacen vibrar sus bandas y correr el color'], ['coAgudo', 'Rizan sus bandas y encienden cuentas']], palp: [['ppGrave', 'Empujan la ola'], ['ppMedio', 'Abren el halo'], ['ppAgudo', 'Sacan los rasgos']], nuev: [['nvGrave', 'Lo grande: abrir, crecer, saltar'], ['nvMedio', 'Lo que fluye'], ['nvAgudo', 'Chispas y detalle']], pix2: [['p2Grave', 'Escena, bandas y cadenas'], ['p2Medio', 'Goteo, cables e interferencias'], ['p2Agudo', 'Cabezas, engranajes y grano']], mate: [['mtGrave', 'Ondas que sueltan los granos'], ['mtMedio', 'Viento y líneas'], ['mtAgudo', 'Chispa']], escu: [['euGraves', 'Láminas, onda y urna'], ['euMedios', 'Luz rasante, aire y boca'], ['euAgudos', 'Brasas y destellos']], head: [['hdAsiente', 'Asiente con el golpe'], ['hdGesto', 'Canta: boca y cejas'], ['hdAire', 'Movimiento del pelo']], iag: [['iaGrave', 'Graves'], ['iaMedio', 'Medios'], ['iaAgudo', 'Agudos']], anem: [['anGrave', 'Abrirse, crecer y onda'], ['anMedio', 'Vaivén y corriente'], ['anAgudo', 'Chispas y bolas']], trazo: [['tzGrave', 'Piezas grandes'], ['tzMedio', 'Trazados finos y tramas'], ['tzAgudo', 'Piezas menudas']] };
 // TRAZOS (trazos.js): señal vectorial con línea de barrido, cinco familias de formas y semillas
 const TZG = { a: 'Audio: qué mueve cada banda', c: 'Color', e: 'Composición', s: 'Señal' };
 export const TZ_PARAMS = [
@@ -1327,6 +1327,47 @@ export const TZ_PARAMS = [
   { g: TZG.s, k: 'tzEcoL', l: 'Largo del eco', min: 0, max: 1, d: 0.8 },
   { g: TZG.s, k: 'tzLin', l: 'Líneas de monitor', min: 0, max: 3, d: 1 },
   { g: TZG.s, k: 'tzHalo', l: 'Resplandor', min: 0, max: 2, d: 0 },
+];
+// CABINA (cabina.js): fondos lentos para detrás de un DJ. Un horizonte, figuras que entran y salen en compases y como mucho dos colores
+const CBG = { r: 'Ritmo', t: 'Transiciones', e: 'Escena', h: 'Horizonte y reflejo', x: 'Lo propio de este mundo', l: 'Luz', a: 'Audio por bandas' };
+export const CB_PARAMS = [
+  { g: CBG.l, k: 'cbPal', l: 'Colores', min: 0, max: 7, d: 0, step: 1, opts: ['Rojo y hielo', 'Ámbar y noche', 'Magenta y cian', 'Cobre y verdín', 'Ácido y violeta', 'Ultravioleta', 'Rojo solo', 'Hueso solo'] },
+  { g: CBG.r, k: 'cbLento', l: 'Velocidad respecto al tempo', min: 0, max: 3, d: 1, step: 1, opts: ['A tempo', 'A la mitad', 'A un cuarto', 'A un octavo'] },
+  { g: CBG.t, k: 'cbTrans', l: 'Cómo entran y salen', min: 0, max: 4, d: 4, step: 1, opts: ['Fundido', 'Se dibuja', 'Se afina', 'Se enfoca', 'Mezcladas'] },
+  { g: CBG.r, k: 'cbBpm', l: 'Tempo (BPM)', min: 60, max: 170, d: 140, step: 1 },
+  { g: CBG.r, k: 'cbSigue', l: 'Sigue el tempo de la música', min: 0, max: 1, d: 1, step: 1 },
+  { g: CBG.r, k: 'cbVel', l: 'Velocidad fina', min: 0, max: 2, d: 1 },
+  { g: CBG.t, k: 'cbEnt', l: 'Fundido de entrada (compases)', min: 0.25, max: 12, d: 2 },
+  { g: CBG.t, k: 'cbDura', l: 'Cuánto se quedan (compases)', min: 0.25, max: 32, d: 5 },
+  { g: CBG.t, k: 'cbSal', l: 'Fundido de salida (compases)', min: 0.25, max: 12, d: 3 },
+  { g: CBG.t, k: 'cbAire', l: 'Descanso en negro (compases)', min: 0, max: 16, d: 1.5 },
+  { g: CBG.e, k: 'cbN', l: 'Cantidad de elementos', min: 0.2, max: 2.2, d: 1 },
+  { g: CBG.e, k: 'cbTam', l: 'Tamaño', min: 0.5, max: 2, d: 1 },
+  { g: CBG.e, k: 'cbLargo', l: 'Largo', min: 0.3, max: 2, d: 1 },
+  { g: CBG.e, k: 'cbGrueso', l: 'Grosor', min: 0.3, max: 3.5, d: 1 },
+  { g: CBG.e, k: 'cbGiro', l: 'Cuánto giran', min: 0, max: 2.5, d: 1 },
+  { g: CBG.e, k: 'cbFinas', l: 'Líneas finas', min: 0, max: 2.5, d: 1 },
+  { g: CBG.e, k: 'cbFant', l: 'Formas desenfocadas del fondo', min: 0, max: 2.5, d: 1 },
+  { g: CBG.e, k: 'cbDatos', l: 'Trazos sobre el horizonte', min: 0, max: 2.5, d: 1 },
+  { g: CBG.h, k: 'cbHor', l: 'Altura del horizonte', min: -0.4, max: 0.3, d: -0.1 },
+  { g: CBG.h, k: 'cbLinea', l: 'Línea del horizonte', min: 0, max: 2.5, d: 1 },
+  { g: CBG.h, k: 'cbRef', l: 'Reflejo', min: 0, max: 2, d: 0.8 },
+  { g: CBG.h, k: 'cbRetra', l: 'El reflejo llega tarde (compases)', min: 0, max: 4, d: 0.75 },
+  { g: CBG.h, k: 'cbOnda', l: 'Ondas del suelo', min: 0, max: 3, d: 1 },
+  { g: CBG.h, k: 'cbDesen', l: 'Desenfoque del reflejo', min: 0, max: 2, d: 1 },
+  { g: CBG.x, k: 'cbSube', l: 'Relieve de las columnas', min: 0, max: 2, d: 1 },
+  { g: CBG.x, k: 'cbCeldas', l: 'Columnas que se encienden', min: 0, max: 2.5, d: 1 },
+  { g: CBG.x, k: 'cbPaseo', l: 'Avance de la cámara', min: 0, max: 4, d: 1 },
+  { g: CBG.x, k: 'cbHaz', l: 'Haz del faro', min: 0, max: 2.5, d: 1 },
+  { g: CBG.x, k: 'cbVuelta', l: 'Vuelta del faro (compases)', min: 4, max: 64, d: 16, step: 1 },
+  { g: CBG.l, k: 'cbBri', l: 'Brillo', min: 0.2, max: 2.5, d: 1 },
+  { g: CBG.l, k: 'cbHalo', l: 'Resplandor', min: 0, max: 3, d: 1 },
+  { g: CBG.l, k: 'cbBruma', l: 'Bruma', min: 0, max: 4, d: 1 },
+  { g: CBG.l, k: 'cbGrano', l: 'Grano', min: 0, max: 2, d: 0.5 },
+  { g: CBG.a, k: 'cbGrave', l: 'Graves · luz de lo macizo', min: 0, max: 2, d: 0.8 },
+  { g: CBG.a, k: 'cbMedio', l: 'Medios · líneas finas', min: 0, max: 2, d: 0.8 },
+  { g: CBG.a, k: 'cbAgudo', l: 'Agudos · trazos menudos', min: 0, max: 2, d: 0.8 },
+  { g: CBG.a, k: 'cbGolpe', l: 'Golpe · línea del horizonte', min: 0, max: 2, d: 0.5 },
 ];
 // RECINTO (recinto.js): arquitectura cuadrada que se construye sola, sin fin hacia dentro y hacia fuera. Ocho composiciones calcadas en vectorial
 const REG = { v: 'Visor', c: 'Composición', d: 'Dimensión', f: 'Forma', p: 'Aparición', a: 'Audio por bandas', u: 'Agua', l: 'Luz y color' };
@@ -2160,6 +2201,7 @@ for (const p of EU_PARAMS) BASE[p.k] = p.d;
 for (const p of IA_PARAMS) BASE[p.k] = p.d;
 for (const p of RE_PARAMS) BASE[p.k] = p.d; BASE.reSem = 1; BASE.reTiro = 0; BASE.reVuelve = 0;   // reSem = qué recintos nacen dentro; los otros dos son botones
 for (const p of IO_PARAMS) BASE[p.k] = p.d; Object.assign(BASE, { ioId: '', ioSim: 1, ioSuelo: 1 });
+for (const p of CB_PARAMS) BASE[p.k] = p.d; BASE.cbModo = 0; BASE.cbSem = 0; BASE.cbA = ''; BASE.cbB = '';
 for (const p of CO_PARAMS) BASE[p.k] = p.d; BASE.coTiro = 0; BASE.coVuelve = 0;   // los dos últimos son botones: cada número nuevo dispara
 for (const p of AN_PARAMS) BASE[p.k] = p.d;
 for (const p of TZ_PARAMS) BASE[p.k] = p.d;
@@ -2680,6 +2722,8 @@ export const FACTORY = [
   ...[['Xochipilli', {}], ['Al compás', { ioCada: 2, ioAzar: 1, ioCris: 0.35, ioRitmo: 1.6, ioCorre: 1.1 }], ['Obsidiana', { ioPal: 1, ioCris: 1, ioLab: 0.6, ioVent: 1.5, ioFilo: 1.4, ioCada: 4 }], ['Piedra viva', { ioCris: -0.45, ioCalles: 1.4, ioCorre: 1.6, ioOnda: 1.6 }], ['Cempasúchil', { ioPal: 2, ioCris: 0.3, ioEsc: 1.4, ioHalo: 0.5 }], ['Códice', { ioPal: 4, ioCris: 0.6, ioEsc: 1.8, ioAncho: 1.5, ioLab: 0.35, ioSignos: 1.8 }]
   ].map(([n, o]) => ({ name: 'Ídolo · ' + n, ...BASE, view: 'idol', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // CORDILLERA: el viaje entero, los seis paisajes (calcados en vectorial de las imágenes 1000537226 a 231) y tres que nacen de sus mandos
+  // Cabina: del vídeo 1000538505 (Horizonte) y dos hermanos; el segundo, de hexágonos
+  ...[['Horizonte', {}], ['Basalto', { cbModo: 1 }], ['Faro', { cbModo: 2, cbPal: 3 }]].map(([n, o]) => ({ name: 'Cabina · ' + n, ...BASE, view: 'cabi', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   ...[['Viaje', { coAuto: 16, coRec: 0 }], ['Cumbre', { coPais: 0 }], ['Estrato', { coPais: 1, coViento: 0.8, coFluido: 1.2 }], ['Marejada', { coPais: 2, coCresta: 0.5 }], ['Pizarra', { coPais: 3, coReposo: 0.9, coCorre: 1.6 }], ['Litoral', { coPais: 4 }], ['Velos', { coPais: 5, coFluido: 1.3, coRemol: 1.6 }],
     ['Sonograma', { coPais: 4, coSono: 1.25, coRel: 0.45, coDesp: 0.7, coEco: 0.8, coHincha: 0.5, coRec: 0, coPal: 0, coReposo: 0.6 }], ['Falla', { coPais: 0, coFalla: 1, coEsca: 0.3, coViento: 0, coRec: 0, coHaz: 0.4 }], ['Terreno', { coPais: 2, coPersp: 0.75, coRel: 1.25, coSol: 0.9, coPal: 3, coRec: 0, coAuto: 24, coDeriva: 1 }]
   ].map(([n, o]) => ({ name: 'Cordillera · ' + n, ...BASE, view: 'cord', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
