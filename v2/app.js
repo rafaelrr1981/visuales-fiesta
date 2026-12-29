@@ -28,6 +28,7 @@ import { FM_AUD } from './facefx.js';
 import { AN_PALS } from './anemonas.js';
 import { CO_MUES } from './cordillera.js';
 import { IO_MUES, Idolo } from './idolo.js';
+import { RECIEN } from './recien.js';
 import { montaIdolo } from './idolo-ui.js';
 import { RE_MUES } from './recinto.js';
 import { DL_MUES } from './doble.js';
@@ -330,7 +331,6 @@ const isQ3 = p => p.view === 'part3';
 const isMn = p => p.view === 'manos', isRx = p => p.view === 'rx', isDl = p => p.view === 'doble', isMd = p => p.view === 'aura' || p.view === 'esfera', isFo = p => p.view === 'foto', isAp = p => p.view === 'apar', isAn = p => p.view === 'anem', isCo = p => p.view === 'cord', isIo = p => p.view === 'idol', isRe = p => p.view === 'reci', isIa = p => p.view === 'iag', isEu = p => p.view === 'escu', isMt = p => p.view === 'mate', isPp = p => p.view === 'palp', isP2 = p => p.view === 'pix2', isNv = p => p.view === 'nuev', isMc = p => p.view === 'mc', isTz = p => p.view === 'trazo', isCu = p => p.view === 'cuer';
 const isFil = p => p.view === 'fil' || p.view === 'techo', isTec = p => p.view === 'techo';
 const isMesa = p => !!p.mesa && !(p.view || '').startsWith('ar-') && !isVec(p);
-const FAMS = ['Ídolo', 'Doble', 'Recinto', 'Cordillera', 'Cuerpo 3D', 'Pálpito', 'Materia', 'Nuevos', 'Pixel 2', 'Esculturas', 'IA', 'Anémonas', 'Trazos', 'Multicámara', 'Motion Detect', 'Apariciones', 'Foto 3D', 'Nube 3D', 'Mesa', 'Mesa 2', 'Vectors', 'Cuerpo', 'Flor 3D', 'Estratos', 'Long Movie', 'Cara 3D', 'Crecer', 'Rostro 3D', 'Física', 'Mosaico LED', 'Flujo de color', 'Circuito', 'Create', 'Mundos', 'Espectro', 'Sintetizador', 'Partículas 3D', 'Vector 3D', 'Partículas3', 'Manos', 'Rayos X', 'Filamentos', 'Lugares'];
 function famOf(p) { return isIo(p) ? 'Ídolo' : isDl(p) ? 'Doble' : isRe(p) ? 'Recinto' : isCo(p) ? 'Cordillera' : isCu(p) ? 'Cuerpo 3D' : isNv(p) ? 'Nuevos' : isP2(p) ? 'Pixel 2' : isPp(p) ? 'Pálpito' : isMt(p) ? 'Materia' : isEu(p) ? 'Esculturas' : isIa(p) ? 'IA' : isAn(p) ? 'Anémonas' : isTz(p) ? 'Trazos' : isMc(p) ? 'Multicámara' : isAp(p) ? 'Apariciones' : isFo(p) ? 'Foto 3D' : isMd(p) ? 'Motion Detect' : isRx(p) ? 'Rayos X' : isQ3(p) ? 'Partículas3' : isMn(p) ? 'Manos' : isFil(p) ? 'Filamentos' : isV3(p) ? 'Vector 3D' : isDio(p) ? 'Lugares' : isP3D(p) ? 'Partículas 3D' : isSynth(p) ? 'Sintetizador' : isSpectro(p) ? 'Espectro' : isCreate(p) ? 'Create' : isWorld(p) ? 'Mundos' : isCirc(p) ? 'Circuito' : isLong(p) ? 'Long Movie' : isHead(p) ? 'Cara 3D' : isGrow(p) ? 'Crecer' : isFace(p) ? 'Rostro 3D' : isPhys(p) ? 'Física' : isMosaic(p) ? 'Mosaico LED' : isCflow(p) ? 'Flujo de color' : isStrata(p) ? 'Estratos' : isFlor(p) ? 'Flor 3D' : isBody(p) ? 'Cuerpo' : isM2(p) ? 'Mesa 2' : isVec(p) ? 'Vectors' : isMesa(p) ? 'Mesa' : 'Nube 3D'; }
 function thumbOf(p) { return liveThumbs[p.name] || (p.factory && !(p.view || '').startsWith('ar-') ? 'thumbs/' + slug(p.name) + '.webp' : ''); }
 // captura la miniatura de un preset tuyo (o AR) tras unos segundos en pantalla
@@ -359,11 +359,10 @@ function moshPon(k) { cur[k] = (cur[k] || 0) > 0.004 ? 0 : Math.max(0.15, moshUl
 // subtipo que usó (o la elegida en FAM_CARA). Al tocarla entra en ella; el nombre del preset (#pbtn), a su derecha, abre los subtipos de su familia.
 // Las dos ventanas ocupan toda la pantalla, sin título, solo con la ×. «Favoritos» y «Recientes» abren la suya. Mantener el dedo en cualquier
 // miniatura la añade como capa nueva encima.
-const FAM_ICO = { 'Ídolo': 'fIo', 'Doble': 'fDl', 'Recinto': 'fRe', 'Cordillera': 'fCo', 'Cuerpo 3D': 'fCu3', Recientes: 'fRecientes', Favoritos: 'fFavoritos', 'Nube 3D': 'fNube', Mesa: 'fMesa', 'Mesa 2': 'fMesa2', Vectors: 'fVectors', 'Motion Detect': 'fMotion', 'Foto 3D': 'fFoto', 'Apariciones': 'fApar', 'Multicámara': 'fMulti', 'Nuevos': 'fNv', 'Pixel 2': 'fP2', 'Esculturas': 'fEu', 'Pálpito': 'fPp', 'Materia': 'fMt', 'IA': 'fIa', 'Anémonas': 'fAn', 'Trazos': 'fTz', Cuerpo: 'fCuerpo', 'Flor 3D': 'fFlor',
+const FAM_ICO = { 'Ídolo': 'fIo', 'Doble': 'fDl', 'Recinto': 'fRe', 'Cordillera': 'fCo', 'Cuerpo 3D': 'fCu3', Recientes: 'fRecientes', 'Recién creados': 'fRecientes', Favoritos: 'fFavoritos', 'Nube 3D': 'fNube', Mesa: 'fMesa', 'Mesa 2': 'fMesa2', Vectors: 'fVectors', 'Motion Detect': 'fMotion', 'Foto 3D': 'fFoto', 'Apariciones': 'fApar', 'Multicámara': 'fMulti', 'Nuevos': 'fNv', 'Pixel 2': 'fP2', 'Esculturas': 'fEu', 'Pálpito': 'fPp', 'Materia': 'fMt', 'IA': 'fIa', 'Anémonas': 'fAn', 'Trazos': 'fTz', Cuerpo: 'fCuerpo', 'Flor 3D': 'fFlor',
   Estratos: 'fEstratos', 'Long Movie': 'long', 'Cara 3D': 'head', Fiesta: 'fFiesta', Crecer: 'fCrecer', 'Física': 'fFisica', 'Mosaico LED': 'fMosaico', 'Flujo de color': 'fFlujo',
   Circuito: 'fCircuito', Create: 'fCreate', Mundos: 'fMundos', Espectro: 'fEspectro', Sintetizador: 'fSinte', 'Partículas 3D': 'fP3D', 'Partículas3': 'fQ3', Filamentos: 'fFil', Lugares: 'fLugares' };
 // lo que se ve en el índice. famOf es la familia de dentro (panel, mandos, gestos); famUI, la categoría: «Rostro 3D» no existe como categoría, sus presets van en «Crecer» (lo pidió el usuario, 29-dic-2026)
-const FAMS_UI = FAMS.filter(f => f !== 'Rostro 3D').flatMap(f => f === 'Cara 3D' ? ['Cara 3D', 'Fiesta'] : [f]);
 function famUI(p) { return isSkel(p) ? 'Fiesta' : isFace(p) ? 'Crecer' : famOf(p); }
 // la cara de cada familia en el índice mientras no se haya usado ninguno de sus presets
 const FAM_CARA = ['Cuerpo 3D · Arcilla', 'Pálpito · Magenta', 'Nuevos · Estallido polar', 'Pixel 2 · Fábrica', 'Neón escaneado', 'Mesa · Relieve iridiscente', 'Long · Cebra térmica', 'Cara · Líneas · Arcoíris líquido', 'Cara · Esqueletos neón', 'Crecer · Neuronas', 'Física · Coral', 'Mosaico · Neón', 'Sinte · Barras de neón', 'Flujo · Ártico',
@@ -372,17 +371,18 @@ const FAM_CARA = ['Cuerpo 3D · Arcilla', 'Pálpito · Magenta', 'Nuevos · Esta
 let famUlt = store.get('famUlt', {}) || {}; if (famUlt.Materia) famUlt.Materia = nomHoy(famUlt.Materia);
 const famCara = (g, ids) => { const L = all(), de = n => ids.find(i => L[i].name === n); return de(famUlt[g]) ?? ids.find(i => FAM_CARA.includes(L[i].name)) ?? ids[0]; };
 // apartados dentro de las familias grandes
-const SUBSEC = { 'Doble': p => p.dlDen ? 'Dentro de la cara' : p.dlEsc > 13 ? 'De granos' : p.dlEsc > 7 ? 'Una idea' : p.dlEsc ? 'Se multiplica' : 'Tu cabeza', 'Pálpito': p => Math.round(p.ppSrc || 0) ? 'Con la cámara, en vivo' : 'Con vídeo procesado', 'Pixel 2': p => ['Arena', 'Ficha', 'Taller', 'Cebra', 'Mosaico'][Math.round(p.p2Modo || 0)], 'Cara 3D': p => !p.hdFx ? 'La cabeza' : /^ln/.test(p.hdFx) ? 'Líneas' : p.hdFx === 'mesh' ? 'Red de colores' : 'Efectos', 'Fiesta': p => /Esqueletos/.test(p.name) ? 'Esqueletos' : 'Juegos', 'Mesa': p => p.view === 'rings' ? 'Anillos' : 'Con tu imagen', 'Partículas 3D': p => ['three.js', 'Babylon', 'PlayCanvas', 'WebGPU', 'OGL'][Math.round(p.p3Engine || 0)] };
+const SUBSEC = { 'Doble': p => p.dlDen ? 'Dentro de la cara' : p.dlEsc > 14 ? 'Vigías' : p.dlEsc > 13 ? 'De granos' : p.dlEsc > 7 ? 'Una idea' : p.dlEsc ? 'Se multiplica' : p.dlCara ? 'Personajes' : 'Tu cabeza', 'Pálpito': p => Math.round(p.ppSrc || 0) ? 'Con la cámara, en vivo' : 'Con vídeo procesado', 'Pixel 2': p => ['Arena', 'Ficha', 'Taller', 'Cebra', 'Mosaico'][Math.round(p.p2Modo || 0)], 'Cara 3D': p => !p.hdFx ? 'La cabeza' : /^ln/.test(p.hdFx) ? 'Líneas' : p.hdFx === 'mesh' ? 'Red de colores' : 'Efectos', 'Fiesta': p => /Esqueletos/.test(p.name) ? 'Esqueletos' : 'Juegos', 'Mesa': p => p.view === 'rings' ? 'Anillos' : 'Con tu imagen', 'Partículas 3D': p => ['three.js', 'Babylon', 'PlayCanvas', 'WebGPU', 'OGL'][Math.round(p.p3Engine || 0)] };
 const shortName = p => p.name.replace(/^(Nube|Mesa|Vec|M2|Cuerpo|Flor|Estratos|Flujo|Mosaico|Física|Rostro|Crecer|Cara|Long|Espectro|Mundo|Circuito|Sinte|Create|Partículas|Vector 3D|Partículas3|Manos|Rayos X|Motion Detect|Nuevos|Pixel 2|Materia|Esculturas|IA|Doble|Recinto|Ídolo|Cordillera|Anémonas|Trazos|Multicámara|Apariciones|Foto 3D|Filamentos|Cuerpo 3D|Lugares) · /, '') + (p.factory ? '' : ' ★');
 let recientes = [...new Set(store.get('recientes', []).map(nomHoy))], dropMode = null, dropPara = null;   // dropPara: el preset que se elija no es para la capa, sino para quien lo pidió ({ t: título, f(i) })
 let escena2D = [2, 2];   // tamaño de la escena dentro del lienzo (con el mapping, el lienzo puede ser más grande)
 function notaReciente(name) { const q = all().find(p => p.name === name); if (q) { famUlt[famUI(q)] = name; store.set('famUlt', famUlt); } recientes = [name, ...recientes.filter(n => n !== name)].slice(0, 12); store.set('recientes', recientes); }
 function dropGroups() { const list = all(), G = new Map();
-  const rc = recientes.map(n => list.findIndex(p => p.name === n)).filter(i => i >= 0); if (rc.length) G.set('Recientes', rc);
-  const fv = list.map((p, i) => i).filter(i => isFav(list[i].name)); if (fv.length) G.set('Favoritos', fv);
+  // Favoritos siempre el primero, a su lado lo recién creado y después lo último usado (lo pidió el usuario, 29-dic-2026)
+  const fv = list.map((p, i) => i).filter(i => isFav(list[i].name)), de = L => L.map(n => list.findIndex(p => p.name === n)).filter(i => i >= 0), nu = de(RECIEN), rc = de(recientes); if (fv.length) G.set('Favoritos', fv); if (nu.length) G.set('Recién creados', nu); if (rc.length) G.set('Recientes', rc);
   const byF = {}; list.forEach((p, i) => { if (p.oculto) return; if (!(p.view || '').startsWith('ar-') || inAR) (byF[famUI(p)] ||= []).push(i); });
-  for (const f of FAMS_UI) if (byF[f]) G.set(f, byF[f]); for (const f in byF) if (!G.has(f)) G.set(f, byF[f]);
+  for (const f of Object.keys(byF).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base', numeric: true }))) G.set(f, byF[f]);   // las categorías, por orden alfabético
   return G; }
+const ESPE = new Set(['Favoritos', 'Recién creados', 'Recientes']);
 let dropSub = null;   // familia abierta en la ventana de subtipos (null = índice)
 function dropCab(txt) { const x = document.createElement('button'); x.type = 'button'; x.className = 'pdx'; x.textContent = '×'; x.setAttribute('aria-label', 'Cerrar'); x.onclick = closeDrop; if (!txt) return [x]; const t = document.createElement('p'); t.className = 'pdt'; t.textContent = txt; return [t, x]; }
 function dropCard(p, txt, n) { const b = document.createElement('button'); b.type = 'button'; b.className = 'pdc'; b.setAttribute('role', 'option'); const th = thumbOf(p);
@@ -391,9 +391,10 @@ function dropCard(p, txt, n) { const b = document.createElement('button'); b.typ
 function dropGrid() { const g = document.createElement('div'); g.className = 'pdgrid'; g.setAttribute('role', 'listbox'); return g; }
 function renderDrop() {
   const box = $('pdrop'), G = dropGroups(), list = all(), de = dropPara ? dropPara.p : dropMode === 'add' ? null : cur, yo = de && famUI(de), grid = dropGrid(); let onEl = null; box.innerHTML = ''; box.classList.remove('sub'); box.classList.toggle('adding', dropMode === 'add'); grid.setAttribute('aria-label', 'Familias de presets');
-  for (const [g, ids] of G) { const esp = g === 'Recientes' || g === 'Favoritos', i = esp ? ids[0] : famCara(g, ids), b = dropCard(list[i], g, ids.length); if (esp) b.classList.add('esp');
+  for (const [g, ids] of G) { const esp = ESPE.has(g), i = esp ? ids[0] : famCara(g, ids), b = dropCard(list[i], g, ids.length); if (esp) b.classList.add('esp');
     if (!esp && g === yo) { b.classList.add('on'); b.setAttribute('aria-selected', true); onEl = b; }
-    if (esp || g === yo) { b.onclick = () => { dropSub = g; renderSub(); }; } else if (dropPara && ids.length > 1) b.onclick = () => { dropSub = g; renderSub(); }; else dropHold(b, i); grid.appendChild(b); }
+    // tocar una categoría abre su selector de presets (lo pidió el usuario, 29-dic-2026: antes ponía uno directamente). Mantenerla pone el de la miniatura como capa nueva encima
+    dropHold(b, i, ids.length > 1 ? () => { dropSub = g; renderSub(); } : null); grid.appendChild(b); }
   box.append(...dropCab(dropPara ? dropPara.t : dropMode === 'add' ? 'Capa nueva encima: elige' : ''), grid); if (onEl) requestAnimationFrame(() => { grid.scrollTop = Math.max(0, onEl.offsetTop - grid.clientHeight / 2 + onEl.offsetHeight / 2); });
 }
 // los subtipos de una familia: seis a la vez en pantalla (2 × 3 de pie, 3 × 2 tumbado)
@@ -401,18 +402,18 @@ function renderSub() {
   const box = $('pdrop'), G = dropGroups(), ids = G.get(dropSub) || gtab?.ids(dropSub), list = all(), de = dropPara ? dropPara.p || {} : cur; if (!ids) { dropSub = null; renderDrop(); return; } const grid = dropGrid(); let onEl = null; box.innerHTML = ''; box.classList.add('sub'); box.classList.toggle('adding', dropMode === 'add'); grid.setAttribute('aria-label', dropSub);
   const sec = SUBSEC[dropSub], S = new Map(); for (const i of ids) { const k = sec ? sec(list[i]) : ''; if (!S.has(k)) S.set(k, []); S.get(k).push(i); }
   for (const [k, L] of S) { if (k && S.size > 1) { const h = document.createElement('h4'); h.className = 'pdsec'; h.textContent = k; grid.appendChild(h); }
-    for (const i of L) { const p = list[i], b = dropCard(p, shortName(p)), on = p.name === de.name || (!!de.grupo && p.grupo === de.grupo); b.dataset.i = i; b.setAttribute('aria-selected', on); if (on) { b.classList.add('on'); onEl ||= b; } if (isFav(p.name)) b.classList.add('isfav'); dropHold(b, i); grid.appendChild(b); } }
-  box.append(...dropCab(dropPara ? dropPara.t : ''), grid); if (onEl) requestAnimationFrame(() => { grid.scrollTop = Math.max(0, onEl.offsetTop - grid.clientHeight / 2 + onEl.offsetHeight / 2); });
+    for (const i of L) { const p = list[i], b = dropCard(p, ESPE.has(dropSub) && p.factory ? p.name : shortName(p)), on = p.name === de.name || (!!de.grupo && p.grupo === de.grupo); b.dataset.i = i; b.setAttribute('aria-selected', on); if (on) { b.classList.add('on'); onEl ||= b; } if (isFav(p.name)) b.classList.add('isfav'); dropHold(b, i); grid.appendChild(b); } }
+  const at = document.createElement('button'); at.type = 'button'; at.className = 'pdx pdb'; at.textContent = '‹'; at.setAttribute('aria-label', 'Volver al índice'); at.onclick = () => { dropSub = null; renderDrop(); }; box.append(...dropCab(dropPara ? dropPara.t : ''), at, grid); if (onEl) requestAnimationFrame(() => { grid.scrollTop = Math.max(0, onEl.offsetTop - grid.clientHeight / 2 + onEl.offsetHeight / 2); });
 }
 function swatch(p) { const x = document.createElement('i'); x.style.background = `linear-gradient(135deg,${(p.palette || ['#222', '#444']).join(',')})`; return x; }
 // un toque: este preset en la capa que se edita; mantener 0,55 s: capa nueva encima con este preset
-function dropHold(b, i) { let t = 0, x0 = 0, y0 = 0, held = false;
+function dropHold(b, i, toca) { let t = 0, x0 = 0, y0 = 0, held = false;
   b.addEventListener('pointerdown', e => { held = false; x0 = e.clientX; y0 = e.clientY; clearTimeout(t); b.classList.add('press');
     t = setTimeout(() => { held = true; b.classList.remove('press'); try { navigator.vibrate?.(15); } catch {} const f = dropPara?.f; closeDrop(); notaReciente(all()[i].name); if (f) Promise.resolve(f(i)).then(aPreset); else addPresetLayer(i); }, 550); });
   b.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 10) { clearTimeout(t); b.classList.remove('press'); } });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { clearTimeout(t); b.classList.remove('press'); });
   b.addEventListener('contextmenu', e => e.preventDefault());
-  b.onclick = () => { if (held) { held = false; return; } const add = dropMode === 'add', ya = b.classList.contains('on') && dropSub, f = dropPara?.f; closeDrop(); notaReciente(all()[i].name); if (f) { Promise.resolve(f(i)).then(aPreset); return; } if (add) { addPresetLayer(i); return; } if (ya) { aPreset(); return; } const L = activeL;
+  b.onclick = () => { if (held) { held = false; return; } if (toca) { toca(); return; } const add = dropMode === 'add', ya = b.classList.contains('on') && dropSub, f = dropPara?.f; closeDrop(); notaReciente(all()[i].name); if (f) { Promise.resolve(f(i)).then(aPreset); return; } if (add) { addPresetLayer(i); return; } if (ya) { aPreset(); return; } const L = activeL;
     if (L && L.removed) unremoveMain(); selectPreset(i); aPreset(); }; }
 // al elegir un preset, la hoja pasa sola a la pestaña Preset (lo pidió el usuario, 25-dic-2026). Solo cambia de pestaña: si está cerrada, sigue cerrada. Plegada (Mapping y DMX a pantalla completa) no hay
 // pestaña a la vista y cambiarla quitaría lo que se está editando

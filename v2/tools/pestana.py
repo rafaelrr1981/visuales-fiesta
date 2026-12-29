@@ -8,6 +8,7 @@ EST="(()=>[document.querySelector('.secs button.on,.smenu button.on')?.dataset.s
 def toca(g,boton,fam,sub=None,largo=False):
     g.evaluate("b=>document.getElementById(b).click()",boton); g.wait_for_timeout(250)
     if boton=='pidx': pon(g,fam,largo and not sub)
+    if boton=='pidx' and not sub and not largo and g.evaluate("!document.getElementById('pdrop').hidden"): g.evaluate("document.querySelector('#pdrop.sub .pdc:not(.on)').click()")   # la categoría abre su selector
     if sub: pon(g,sub,largo)
     g.wait_for_timeout(1300)
 def pon(g,t,largo): g.evaluate("([t,l])=>{const b=[...document.querySelectorAll('#pdrop .pdc')].find(b=>b.textContent.includes(t));if(!l)return b.click();b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:9,clientY:9}));setTimeout(()=>b.dispatchEvent(new PointerEvent('pointerup',{bubbles:true})),700)}",[t,largo]); g.wait_for_timeout(900 if largo else 250)

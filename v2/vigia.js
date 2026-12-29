@@ -18,7 +18,7 @@ const lin = h => hex(h).map(v => v ** 2.2), raiz = c => c.map(Math.sqrt);
 // tubos: [puntos (lado derecho; el otro es su reflejo), radio al nacer, radio al final, cuánto se mueve, materia (0 cromo a tiras · 1 tallo con cuentas · 2 liso)]. En metros, desde la articulación del cuello: ojos en (.031 .093 .094), barbilla en (0 -.02 .10)
 const V = (...a) => a;
 export const ESPECIES = [
-  { n: 'Vigía', forma: [0.092, 0.020, 1, 0.10], pal: ['#0f5a0a', '#3aa312', '#9cc489', '#1a72b8', '#7c93c4', '#c9c9c2', '#040507'], tubo: ['#5b48e0', '#0a0820'], tallo: ['#9fa526', '#8fb8ea'], ojo: ['#1f9e3c', '#2b34c8', '#04050c'], cuenta: '#3f9c8c', gafa: ['#12327e', '#5fd23a', '#2a62c0', '#0d4a14'], pin: ['#6268dc', '#3fa61a'], fondo: null, luz: ['#fff6ea', '#7d86ff'], contra: 0.9, expo: 1.05, halo: 0.20, gafas: 1, modo: 0,
+  { n: 'Vigía', forma: [0.092, 0.020, 1, 0.10], pal: ['#0f5a0a', '#3aa312', '#9cc489', '#1a72b8', '#7c93c4', '#c9c9c2', '#040507'], tubo: ['#5b48e0', '#0a0820'], tallo: ['#9fa526', '#8fb8ea'], ojo: ['#1f9e3c', '#2b34c8', '#04050c'], cuenta: '#3f9c8c', gafa: ['#12327e', '#5fd23a', '#2a62c0', '#0d4a14'], pin: ['#5d63d2', '#338f14'], fondo: null, luz: ['#fff6ea', '#7d86ff'], contra: 0.9, expo: 1.05, halo: 0.20, gafas: 1, modo: 0,
     tubos: [
       [[V(.066, .112, .012), V(.098, .134, .022), V(.134, .130, .040), V(.158, .108, .050)], .0105, .0075, .5, 0],
       [[V(.070, .052, -.004), V(.100, .040, .004), V(.128, .058, .006), V(.142, .096, .012), V(.138, .122, .018)], .0100, .0012, .8, 0],
