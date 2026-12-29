@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>Ídolo, avatares</title><body style="margin:0;background:#000"><canvas id="c"></canvas><script type="module">
+// banco de avatar.py. ?id=ava3 [&v=/camara.webm]: con vídeo, hace de cámara y se avanza al paso del detector
+import { Idolo, AVATARES } from '../../idolo.js'; import { DUR } from '../../idolo-planos.js';
+const q = new URLSearchParams(location.search), W = +q.get('w') || 360, H = +q.get('h') || 640, c = document.getElementById('c'); c.width = W; c.height = H; const gl = c.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true });
+try { const R = { vidN: 0, video: gl.createTexture() }, I = self.I = new Idolo(gl, R), f = AVATARES.find(a => a.id === q.get('id')), v = q.get('v') ? document.createElement('video') : null; let A = null;
+  const pinta = i => { gl.bindTexture(gl.TEXTURE_2D, R.video); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v); R.vidN++; };
+  if (v) { v.muted = true; v.src = q.get('v'); await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = no; }); pinta(); A = await I.ponAva(f); while (!A.paso(v, [0, 0, 0, 0], W, H)) { if (A.err) throw A.err; await new Promise(r => setTimeout(r, 50)); } }
+  else { A = await I.ponAva(f, { fijo: true }); await new Promise((ok, no) => { A.alListo = ok; A.arranca(false); setTimeout(() => no(A.err || new Error('no arranca')), 60000); }); for (let i = 0; i < 40; i++) await A.cuadro([.4, .5, .4, 0], .04); }
+  I.av = A; I.pon(A.m3);
+  // deja que la cámara avance n imágenes
+  self.anda = async n => { for (let i = 0; i < n; i++) { const e = A.n, t0 = performance.now(); v.currentTime = (v.currentTime + 0.12) % Math.max(0.2, v.duration - 0.2); await new Promise(r => { v.onseeked = r; }); pinta(); do { A.paso(v, [0, 0, 0, 0], W, H); await new Promise(r => setTimeout(r, 20)); } while ((A.h.ocupado || A.n === e) && performance.now() - t0 < 4000); } return [A.n, A.visto, A.caras, A.g]; };
+  self.foto = (i, u, o = {}, ms = 0) => { let t = 0; for (let k = 0; k < i; k++) t += DUR[k]; t += u * DUR[i]; if (A.m3) A.k = 1; I.rueda(o, W, H, t, i, u, null, ms); const e = gl.getError(); return new Promise(r => c.toBlob(b => { const f = new FileReader(); f.onload = () => r([f.result, e]); f.readAsDataURL(b); }, 'image/jpeg', 0.92)); }; self.listo = 1; } catch (e) { self.mal = String(e.stack || e); }
+</script>

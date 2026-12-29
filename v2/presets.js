@@ -1856,7 +1856,7 @@ export const MD_PARAMS = [
 ];
 // DOBLE (doble.js): tu cabeza en 3D (modelo GNM de Google) pegada a tu cara en directo; la música mueve la luz, y las rodajas se abren con el golpe
 const DDG = 'Dentro de la cara';
-const CARAS_N = ['La tuya', 'Maniquí 84', 'Apolo pastel', 'Ocaso', 'Polígono 86', 'Cables', 'Visera', 'Oni neón', 'Fibra', 'Chorlito', 'Tocho'];
+export const CARAS_N = ['La tuya', 'Maniquí 84', 'Apolo pastel', 'Ocaso', 'Polígono 86', 'Cables', 'Visera', 'Oni neón', 'Fibra', 'Chorlito', 'Tocho'];
 const DLG = { x: 'Cabezas', m: 'Materia', l: 'Luz', c: 'Rodajas', q: 'Quién eres', e: 'Ecos', i: 'Imagen', a: 'Música' };
 // CONTORNO (contorno.js): cómo acaba el borde de las cabezas y los cuerpos en 3D. Los mismos mandos en Doble, Cara 3D, Cuerpo 3D y Rostro 3D
 export const CN_PARAMS = [

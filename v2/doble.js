@@ -4,9 +4,9 @@
 // Idea (ARTE.md): la forma eres tú y no se toca; la música mueve la luz. Graves = luz principal, agudos = contraluz y destellos, golpe = una onda que nace en la nariz. Si se corta en rodajas, cada una es una
 // pieza con su muelle: el golpe sube de abajo arriba y las abre; por dentro hay luz.
 import { compile, FULLSCREEN_VS } from './depth.js';
-import { DetectorHilo } from './mp-hilo.js';
 import { Compas, lim, mez, dado, hex } from './trazo.js';
 import { ESC } from './molde.js';
+import { Hilo } from './doble-hilo.js';
 import { mm, expo, loga, tras } from './calca.js';
 import { Multitud, PIV, TOPE, OLAS } from './multitud.js';
 import { contornoOn } from './contorno.js';
@@ -196,11 +196,6 @@ const FSG = COMUN + `in vec3 vS, vN, vR; in float vCu; uniform float apaga; out 
 const FONDO = COMUN + `uniform sampler2D V; uniform vec4 fit, lab; uniform vec2 res; uniform float mir, luzC, satC, hay, bor, alf; uniform vec3 cR; out vec4 o; void main(){ vec2 u = gl_FragCoord.xy / res, q = (u - fit.xy) / fit.zw; q.y = 1. - q.y; if (mir < 0.) q.x = 1. - q.x; vec3 c = hay > .5 ? textureLod(V, clamp(q, 0., 1.), bor).rgb : vec3(0.); c = mix(vec3(dot(c, vec3(.3, .59, .11))), c, satC) * luzC; if (lab.w > 0.) { vec2 d = (u - lab.xy) * vec2(res.x / res.y, 1.); c *= 1. - .35 * exp(-dot(d, d) / (lab.z * lab.z)); } o = vec4(c, alf); }`;
 
 const m0 = T => T.replace('precision highp float;', '#define MAT 0\nprecision highp float;');   // para los programas que no pintan ninguna materia
-class Hilo extends DetectorHilo { constructor(n, yo) { super({ manos: false, sinCuerpo: true, cara: n, guion: './doble-worker.js', tope: 1280 }); this.yo = yo; }
-  oye(d) { if (d.tipo === 'molde') this.yo.llegaMolde(d.f); else if (d.tipo === 'visto') { if (d.n !== this.n) return; this.ocupado = false; this.fallos = 0; this.ms = d.ms; this.red = d.red; this.libre = performance.now() + Math.min(150, (d.ms || 0) * (self.__justo || 0)); this.vio(d.caras > 0); this.yo.llega(d); } else if (d.tipo === 'posado') this.yo.posado(d); else super.oye(d); }
-  // la imagen se manda con la hora de su copia en el anillo: el resultado vuelve atado a ella
-  manda1(src, ts, op) { if (this.state === 'ready' && this.face && !this.ocupado) this.envia(src, { ts, op }); } }
-
 const alt = (y, x, inc) => { const k = lim((y + 0.115) / 0.055); return y + inc * x * k * k * (3 - 2 * k); };
 const RES = 12, LAM = 6;   // bytes por punto; copias como mucho
 export class Doble {
