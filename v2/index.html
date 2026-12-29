@@ -875,6 +875,8 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
       <div class="btns" id="hdpals"></div>
       </div>
       <input id="fxstr" type="text" maxlength="40" autocomplete="off" placeholder="Texto en pantalla" style="width:100%;margin:6px 0 8px;padding:9px;background:#000;color:var(--ink);border:0;box-shadow:var(--pxb);font:18px var(--tx)">
+      <div class="btns" id="hdcns"></div>
+      <div id="hdcnknobs"></div>
       <div id="hdknobs"></div>
       <details id="cabmas"><summary>Más formas de poner una cabeza</summary>
       <p class="note">Foto plana: los efectos de vídeo usan una foto tal cual, con un relieve suave. Sirve para una estatua o una persona de cuerpo entero.</p>
@@ -903,6 +905,8 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
       <p class="note" style="margin:6px 0 4px">Bucle</p><div class="btns" id="faloop"><button data-v="0">Ida y vuelta</button><button data-v="1">Repetir</button></div>
       <p class="note" style="margin:6px 0 4px">Líneas</p><div class="btns" id="fadir"><button data-v="0">Horizontales</button><button data-v="1">Verticales</button><button id="fainv">Invertir relieve</button></div>
       <p class="note" style="margin:6px 0 4px">Color</p><div class="btns" id="fapals"></div>
+      <div class="btns" id="facns"></div>
+      <div id="facnknobs"></div>
       <div id="faknobs"></div>
       <p class="note">Cada renglón de la imagen se convierte en una línea que se levanta según su brillo (y, si quieres, según la profundidad) y cuelga una cortina hasta el suelo: así el rostro queda esculpido en un bloque de láminas. La detección del rostro usa MediaPipe (Apache 2.0) en el propio teléfono; «Ángulo cámara» calibra la distancia si la cifra no cuadra. Con «Solo persona» desaparece el fondo usando la profundidad; «Umbral fondo» lo hace con el brillo (útil con fotos sobre fondo oscuro).</p>
     </section>
@@ -1132,6 +1136,8 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
       <div class="btns" id="cuests"></div><div class="btns" id="cupals"></div><div class="btns" id="cusuelos"></div><div class="btns" id="cuencs"></div>
       <p class="note" id="custatus"></p>
       <div class="btns"><button type="button" data-semilla="cuSem">Otra persona</button></div>
+      <div class="btns" id="cucns"></div>
+      <div id="cucnknobs"></div>
       <div id="cuknobs"></div>
       <h3>Fluidez</h3>
       <div id="cufluidez"><div class="btns" id="cuhilos"></div><div class="btns" id="cumanoss"></div><div class="btns" id="cucaras"></div><div class="btns" id="cumodelos"></div><div class="btns" id="cumallas"></div><div class="btns" id="curess"></div><div class="btns" id="cuaas"></div></div>
@@ -1185,8 +1191,10 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
       <p class="note" id="dlstatus"></p>
       <div class="btns"><button class="primary" type="button" data-semilla="dlTiro">¡Drop!</button><button type="button" data-semilla="dlSem">Otra persona</button><button type="button" data-alterna="dlSola" data-t="Cabeza sin nadie">Cabeza sin nadie: sí</button><button type="button" id="dlyob" data-alterna="dlYo" data-t="La tuya, en medio">La tuya, en medio: sí</button></div>
       <div class="btns" id="dlescs"></div>
+      <div class="btns" id="dlcns"></div>
       <div class="btns" id="dlmats"></div>
       <div class="btns" id="dlpals"></div>
+      <div id="dlcnknobs"></div>
       <div id="dlknobs"></div>
       <p class="note">Tu cabeza en 3D, pegada a tu cara: gira, gesticula y mira contigo. Los dos primeros segundos aprende tu forma; mira de frente y mueve un poco la cabeza. Las arrugas, la barba y la tela salen de tu cámara. <b>Graves</b>: la luz principal. <b>Agudos</b>: el contraluz y los destellos. <b>Golpe</b>: una onda de luz que nace en la nariz; con rodajas, las abre de abajo arriba. <b>Drop</b>: sin graves todo se apaga y se cierra; cuando vuelven, estalla. <b>Escena</b>: maneras de multiplicar la cabeza; la energía de la canción decide cuánto se mueven, y algunas tiemblan o dan vueltas con el bombo. Si el móvil va justo, pierden detalle ellas antes que la imagen. <b>Otra persona</b>: la cabeza de alguien que no existe, con tus gestos. <b>Caricatura</b>: exagera lo que te distingue. <b>Pellizca</b> para agrandar la cabeza y <b>mantén y arrastra</b> para girarla. La imagen va unas centésimas por detrás a propósito, para que la cabeza no se despegue. Modelo: GNM Head, de Google (Apache 2.0). Detector: MediaPipe (Google, Apache 2.0), en el propio teléfono.</p>
     </section>

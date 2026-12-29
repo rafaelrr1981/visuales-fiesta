@@ -44,6 +44,7 @@ import { Cordillera } from './cordillera.js';
 import { Recinto } from './recinto.js';
 import { Trazos } from './trazos.js';
 import { Techotree } from './techotree.js';
+import { Contorno, contornoOn, mate } from './contorno.js';
 import { Manos } from './manos.js';
 import { Part3 } from './part3.js';
 import { Pulso, BARRE_GL, VIAJA } from './luces.js';
@@ -745,12 +746,12 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
   drawScene(P, W, H, t) { const v = P.view || 'cloud', gl = this.gl, M = this.malos ||= new Map(), m = M.get(v), now = performance.now(); if (v !== this.vAnt) { this.vAnt = v; if (m && now - m.t > 1500) M.delete(v); }
     const negro = () => { gl.bindVertexArray(null); gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, null); for (const c of [gl.RASTERIZER_DISCARD, gl.BLEND, gl.DEPTH_TEST, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST]) gl.disable(c); gl.colorMask(true, true, true, true); gl.depthMask(true); gl.bindFramebuffer(gl.FRAMEBUFFER, this.outT.fb); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); };
     const q = M.get(v); if (q && q.n > 2 && now - q.t < 20000) { negro(); return; }
-    try { this.mem.con(v, () => this.escena(P, W, H, t)); if (q) M.delete(v); }
+    try { const cn = contornoOn(P), c0 = this.cargando; this.sinMate = false; this.mem.con(v, () => this.escena(P, W, H, t)); if (cn && !this.sinMate && this.cargando === c0) this.mem.con('contorno', () => (this.cnt ||= new Contorno(gl)).pinta(P, W, H, t, this.outT)); if (q) M.delete(v); }   // el borde de cabezas y cuerpos (contorno.js)
     catch (e) { if (gl.isContextLost()) return; const n = (q ? Math.min(q.n, 3) : 0) + 1; M.set(v, { n, t: now }); console.warn('Efecto ' + v, e); try { negro(); } catch {} if (n === 3) try { Renderer.fallo?.(v, e); } catch {} } }
   escena(P, W, H, t) {
     const gl = this.gl;
     if (P.view && P.view.startsWith('ar-')) P = { ...P, view: 'camera' };
-    if (P.view === 'head') { this.ensureHead().draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'head') { const h = this.ensureHead(); h.draw(P, W, H, t, this.outT); if (contornoOn(P)) { const m = h.mate(P); if (m) mate(gl, m, W, H, this.outT); else this.sinMate = true; } return; }
     if (P.view === 'p3d') { this.drawP3D(P, W, H, t); return; }
     if (P.view === 'skel') { this.drawSkel(P, W, H, t); return; }
     if (P.view === 'rings') { if (!this.rings) this.rings = new Anillos(this.gl, this); this.rings.draw(P, W, H, t, this.outT); return; }
@@ -770,7 +771,7 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
     if (P.view === 'nuev') { (this.nuv ||= new Nuevos(this.gl)).draw(P, W, H, t, this.outT); return; }
     if (P.view === 'mc') { (this.mcfx ||= new MultiCamFX(this.gl)).draw(P, W, H, t, this.outT); return; }
     if (P.view === 'apar') { (this.apar ||= new Apariciones(this.gl, this)).draw(P, W, H, t, this.outT); return; }
-    if (P.view === 'cuer') { (this.cuer ||= new CuerpoFX(this.gl, this)).draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'cuer') { (this.cuer ||= new CuerpoFX(this.gl, this)).draw(P, W, H, t, this.outT); if (contornoOn(P) && !this.cuer.silueta(this.outT, W, H)) this.sinMate = true; return; }
     if (P.view === 'foto') { (this.f3d ||= new Foto3D(this.gl, this)).draw(P, W, H, t, this.outT); return; }
     if (P.view === 'doble') { (this.doble ||= this.nace('doble', Doble)).draw(P, W, H, t, this.outT); return; }
     if (P.view === 'rx') { if (!this.rx) this.rx = new RayosX(this.gl, this); this.rx.draw(P, W, H, t, this.outT); return; }
@@ -779,7 +780,7 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
     if (P.view === 'dio') { if (!this.dio) this.dio = new Diorama(this.gl, this); this.dio.places = this.places || Renderer.places || []; this.dio.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'long') { if (!this.long) this.long = new LongMovie(gl, this); this.long.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'grow') { if (!this.grow) this.grow = new Growth(gl, this); this.grow.draw(P, W, H, t, this.outT); return; }
-    if (P.view === 'face') { (this.face ||= this.nace('face', FaceScan)).draw(P, W, H, t, this.outT); return; }
+    if (P.view === 'face') { const f = (this.face ||= this.nace('face', FaceScan)); f.draw(P, W, H, t, this.outT); if (contornoOn(P)) mate(gl, f.target(W, H).t, W, H, this.outT); return; }
     if (P.view === 'phys') { if (!this.phys) this.phys = new Physics(gl, this); this.phys.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'mosaic') { if (!this.mosaic) this.mosaic = new Mosaic(gl, this); this.mosaic.draw(P, W, H, t, this.outT); return; }
     if (P.view === 'spectro') { if (!this.spectro) this.spectro = new Spectrum(gl, this); this.spectro.draw(P, W, H, t, this.outT); return; }

@@ -1,6 +1,7 @@
 // CARA 3D · el dibujo de la cabeza. La cabeza la hace cabeza.js (modelo GNM ajustado a tu cara o inventado); aquí se pinta girando con sus acabados
 // (foto, liso, degradado, iridiscente, bandas, escaneo, busto) y puede hacer de fuente para todos los efectos: va a la textura de vídeo y deja su profundidad exacta.
 // También están aquí los detectores de MediaPipe (468 puntos y silueta) que usan la cabeza, Vectores y la foto plana con relieve.
+import { contornoOn } from './contorno.js';
 import { Ride } from './coche.js';
 import { compile, FULLSCREEN_VS } from './depth.js';
 import { CANON_V, CANON_T } from './facemodel.js';
@@ -540,11 +541,11 @@ export class Head3D {
   // vista propia de la pestaña (con fondo)
   draw(P, W, H, t, outT) {
     // presets de efectos sacados de vídeos (facefx.js): cámara, escenas y acabado propios sobre esta cabeza o la foto fija
-    if (P.hdFx === 'coche') { if ((this.ride ||= new Ride(this.gl, this.R, this)).draw(P, W, H, t, outT)) return; P = { ...P, hdFx: '' }; }   // sin el vídeo: la cabeza sola
+    this.rideOn = false; if (P.hdFx === 'coche') { if ((this.ride ||= new Ride(this.gl, this.R, this)).draw(P, W, H, t, outT)) { this.rideOn = true; return; } P = { ...P, hdFx: '' }; }   // sin el vídeo: la cabeza sola
     if (P.hdFx) { const dt = this.step(P, t); (this.fx ||= new FaceFX(this.gl, this.R, this)).draw(P, W, H, t, dt, outT); return; }
     const lv = P.lv || [0, 0, 0, 0], dt = this.step(P, t), mt = this.matrices(P, W, H, t, dt, lv), bg = hexc(P.hdBg || '#000000');
     const V = this.rt('view', W, H, 'b');   // con búfer de profundidad propio
-    this.pinta(V, P, mt, t, 1, [...bg, 1]);
+    this.pinta(V, P, mt, t, 1, [...bg, contornoOn(P) ? 0 : 1]); this.mV = V;
     const gl = this.gl;
     if ((P.hdGlass || 0) > 0) { this.glass(P, mt, V, W, H, t, dt, lv, outT); return; }
     const u = this.pK.u; gl.useProgram(this.pK.p); this.R.bind(0, V.t, u.S); gl.uniform2f(u.res, W, H);
@@ -552,6 +553,8 @@ export class Head3D {
     if (nb) { gl.uniform4fv(u.box, this.boxes(nb, mt, W, H, t)); gl.uniform3f(u.boxC, 0.75, 0.98, 0.72); }
     gl.bindVertexArray(this.qv); this.R.quad(this.pK, outT, W, H); gl.bindVertexArray(null);
   }
+  // dónde está la cabeza (en el alfa), para deshacer su borde (contorno.js)
+  mate(P) { return P.hdFx === 'coche' && this.rideOn ? null : P.hdFx && P.hdFx !== 'coche' ? this.fx?.G?.t[0] : this.mV?.t; }
   // como fuente para todos los efectos: pinta en la textura de vídeo (fila 0 = arriba) y deja la distancia exacta
   renderSource(P, t, W, H) { this.R.mem.con('head', () => this.comoFuente(P, t, W, H)); }
   comoFuente(P, t, W, H) {
