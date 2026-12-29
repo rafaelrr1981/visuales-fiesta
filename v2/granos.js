@@ -3,6 +3,7 @@
 import { CABEZA } from './actos.js';
 import { Actos } from './actos2.js';
 import { H0 } from './cine.js';
+import { PIEL_GL, MAPA_GL as ATL } from './piel.js';
 import { lim, mez } from './trazo.js';
 import { tras } from './calca.js';
 const DONDE = new URL(/\/v2\//.test(import.meta.url) ? '../materia/' : './materia/', import.meta.url).href, K = 5.5, AN = 134, NG = 240000;   // K: metros → la medida de Materia (la cabeza, unas dos unidades)
@@ -11,9 +12,9 @@ const VS_P = CABEZA + `out vec4 fP, fN; void main(){ int i = gl_VertexID; fP = v
 const FS_P = `#version 300 es
 precision highp float; in vec4 fP, fN; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; void main(){ o0 = fP; o1 = fN; }`;
 // las casas: cada grano, entre los tres puntos de su triángulo. El color ya lleva la luz del estudio (así trabaja Materia)
-const FS_C = H0 + `uniform sampler2D I, P, N; uniform vec3 Lk, Lr, cB, cK, cR, cA, ojA, ojB; uniform vec4 lz; layout(location=0) out vec4 oH; layout(location=1) out vec4 oC; layout(location=2) out vec4 oN;
+const FS_C = H0 + ATL + PIEL_GL + `uniform sampler2D I, P, N, R0; uniform vec3 Lk, Lr, cB, cK, cR, cA, ojA, ojB; uniform vec4 lz; layout(location=0) out vec4 oH; layout(location=1) out vec4 oC; layout(location=2) out vec4 oN;
 ivec2 q(float i){ int k = int(i); return ivec2(k % ${AN}, k / ${AN}); } void main(){ ivec2 c = ivec2(gl_FragCoord.xy); vec4 a = texelFetch(I, c, 0); float u = floor(a.w) / 1024., v = fract(a.w); vec3 w = vec3(1. - u - v, u, v); vec4 p = texelFetch(P, q(a.x), 0) * w.x + texelFetch(P, q(a.y), 0) * w.y + texelFetch(P, q(a.z), 0) * w.z, n4 = texelFetch(N, q(a.x), 0) * w.x + texelFetch(N, q(a.y), 0) * w.y + texelFetch(N, q(a.z), 0) * w.z; vec3 n = normalize(n4.xyz); float r = h2(vec2(c) + .5), ao = p.w * p.w, parte = texelFetch(N, q(a.x), 0).w;
-  float nl = dot(n, Lk), nr = dot(n, Lr); vec3 b = cB * cB; if (parte > 1.5 && parte < 5.5) b *= .35; vec3 k = b * (cK * cK * lz.x * .80 * pow(smoothstep(-.18, 1., nl), 1.25) * mix(.25, 1., ao) + cR * cR * lz.y * .85 * pow(max(nr, 0.), 1.5) + vec3(.02, .024, .032) * ao); k *= .55 + .9 * h2(vec2(c) + 7.5); k = k / (1. + max(k.r, max(k.g, k.b)) * .35);
+  float nl = dot(n, Lk), nr = dot(n, Lr); vec3 b = cB * cB; if (parte > 1.5 && parte < 5.5) b *= .35; float pw = 0.; if (rostro > .001) { vec3 r0 = texelFetch(R0, q(a.x), 0).xyz * w.x + texelFetch(R0, q(a.y), 0).xyz * w.y + texelFetch(R0, q(a.z), 0).xyz * w.z; vec4 z = piel_(r0); pw = z.a; b = mix(b, z.rgb * 2.6, pw); } vec3 k = b * (cK * cK * lz.x * .80 * pow(smoothstep(-.18, 1., nl), 1.25) * mix(.25, 1., ao) + cR * cR * lz.y * .85 * pow(max(nr, 0.), 1.5) + vec3(.02, .024, .032) * ao); k *= mix(.55 + .9 * h2(vec2(c) + 7.5), .85 + .3 * h2(vec2(c) + 7.5), pw); k = k / (1. + max(k.r, max(k.g, k.b)) * .35);
   oH = vec4(p.xyz, r); oC = vec4(pow(clamp(k, 0., 1.), vec3(1. / 2.2)), .20 + .22 * h2(vec2(c) + 3.5)); oN = vec4(n * .5 + .5, 1.); }`;
 let mod = null;
 Actos.prototype.granos = function (out) { const gl = this.gl, C = this.C, o = this.o, { dt, W, H, f, q, P } = o, Co = o.C, [bg, bm, ba] = Co.b, D = this.D, cierra = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, out.fb); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); };
@@ -23,7 +24,7 @@ Actos.prototype.granos = function (out) { const gl = this.gl, C = this.C, o = th
     // ---- la piel de ahora, y con ella las casas
     const c = this.camara(S.pla ||= ['medio', 'frontal', 'contra', 'perfil', 'medio', 'cenital', 'general'], { corte: o.drop > 0.97 && !S.dr ? 'drop' : null }); S.dr = o.drop > 0.3;
     gl.disable(gl.DEPTH_TEST); C.pon(C.prog('grp', FS_P, VS_P), this.cab(q)); this.ata(q); gl.bindFramebuffer(gl.FRAMEBUFFER, S.fb); gl.viewport(0, 0, AN, AN); gl.drawArrays(gl.POINTS, 0, f.n);
-    C.pasa(C.prog('grc', FS_C), { fb: M.CF, w: M.an, h: M.al }, { I: S.I, P: S.P, N: S.N, Lk: this.Lw, Lr: S.Lr = this.giraL(c), cB: o.pal[0], cK: o.pal[1], cR: o.pal[2], cA: o.pal[3], lz: [o.lk, o.co, 1, o.dentro] });
+    C.pasa(C.prog('grc', FS_C), { fb: M.CF, w: M.an, h: M.al }, { I: S.I, P: S.P, N: S.N, R0: o.rostro ? S.R0 ||= this.reposo() : { t: D.nada }, PI: { t: o.piel }, rostro: o.rostro, Lk: this.Lw, Lr: S.Lr = this.giraL(c), cB: o.pal[0], cK: o.pal[1], cR: o.pal[2], cA: o.pal[3], lz: [o.lk, o.co, 1, o.dentro] });
     // ---- la música: cuánto se suelta. En la subida se aprieta; en el drop se deshace entera y vuelve
     const nm = Math.round(P.dlGra ?? 1), fu = P.dlSue ?? 0.45; let k = nm; if (nm > 6) { if (S.ca == null || Co.fuerte && Co.kn % 16 === 0 && Co.kn !== S.kn) { S.kn = Co.kn; let x; do x = (this.E > 0.5 ? [1, 5, 4, 2, 6] : [1, 2, 3, 0])[Math.random() * (this.E > 0.5 ? 5 : 4) | 0]; while (x === S.ca); S.ca = x; } k = S.ca; } const p = m.MATERIAS[k].p, Q = S.m; for (const n of ['sue', 'vie', 'rem', 'pes', 'ond', 'esp', 'tra', 'cot', 'amb', 'tam']) Q[n] = Q[n] == null ? p[n] : mez(Q[n], p[n], 1 - Math.exp(-dt * 3.4)); Q.dir = (Q.dir || p.dir).map((x, i) => mez(x, p.dir[i], 1 - Math.exp(-dt * 3.4)));
     S.su += (lim((0.10 + 0.55 * bg + 0.18 * bm) * fu * 2.7 * (1 - 0.85 * o.ten) + 1.0 * o.drop, 0, 1.12) - S.su) * (1 - Math.exp(-dt * (o.drop > 0.5 ? 12 : 3.2)));
@@ -34,6 +35,8 @@ Actos.prototype.granos = function (out) { const gl = this.gl, C = this.C, o = th
   } finally { gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, st[0]); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, st[1]); gl.pixelStorei(gl.UNPACK_ALIGNMENT, st[2]); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST); gl.depthFunc(gl.LEQUAL); gl.bindVertexArray(null); gl.activeTexture(gl.TEXTURE0); } };
 // el contraluz, en el mundo (luces() lo deja visto desde la cámara)
 Actos.prototype.giraL = function (c) { const R = tras(c.Vr), L = this.lu.Lr; return [0, 1, 2].map(i => R[i * 3] * L[0] + R[i * 3 + 1] * L[1] + R[i * 3 + 2] * L[2]); };
+// los puntos en reposo, para saber qué trozo de piel le toca a cada grano
+Actos.prototype.reposo = function () { const gl = this.gl, f = this.o.f, p = new Int16Array(f.b), B = new Float32Array(AN * AN * 4); for (let i = 0; i < f.n; i++) for (let k = 0; k < 3; k++) B[i * 4 + k] = p[i * 6 + k] / 32767 * 0.45; const t = this.C.tex(AN, AN, gl.RGBA32F, { lin: false }); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, AN, AN, gl.RGBA, gl.FLOAT, B); return { t }; };
 Actos.prototype.hazGranos = function (m) { const gl = this.gl, C = this.C, f = this.o.f, M = new m.Motor(gl), I = f.ix, p = new Int16Array(f.b), nt = I.length / 3;
   // el grano atado va pegado a su casa (la piel se mueve con el gesto) y el suelto se queda con el color que tenía
   M.p.sims = M.compila(`#version 300 es

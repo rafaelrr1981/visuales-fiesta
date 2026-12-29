@@ -1896,6 +1896,7 @@ export const DL_PARAMS = [
   { g: DDG, k: 'dlDenS', l: 'Se sale de la cabeza', min: 0, max: 2, d: 1 },
   { g: DDG, k: 'dlDenP', l: 'Foto de tu piel', min: 0, max: 1, d: 1 },
   { g: DLG.m, k: 'dlMat', l: 'Materia', min: 0, max: 4, d: 0, step: 1, opts: ['Arcilla', 'Cromo', 'Obsidiana', 'Anillos', 'Cera'] },
+  { g: DLG.m, k: 'dlFoto', l: 'Tu cara de verdad', min: 0, max: 1, d: 0, step: 1 },
   { g: DLG.l, k: 'dlPal', l: 'Colores', min: 0, max: 7, d: 0, step: 1, opts: ['Estudio', 'Sodio', 'Carmín', 'Luna', 'Ácido', 'Oro', 'Neón', 'Ceniza'] },
   { g: DLG.m, k: 'dlDet', l: 'Detalle de tu piel, barba y ropa', min: 0, max: 2.5, d: 1 },
   { g: DLG.m, k: 'dlTinta', l: 'Tinte de la cámara', min: 0, max: 1, d: 0.35 },
