@@ -19,6 +19,15 @@ El modelo ya estaba en Cara 3D, pero allí copia tus gestos; aquí **es tu cabez
 
 **Fallos encontrados de paso, ya arreglados.** (1) `DetectorHilo`: al cambiar cuánta gente se busca llegaba una respuesta atrasada y ya no volvía a detectar; ahora se tira la que no toca (`n`). (2) MediaPipe en el procesador reventaba con la silueta si el ancho de la imagen no es par: Motion Detect y la máscara de personas usan múltiplos de 4.
 
+**La multitud (`multitud.js`, 29-dic-2026; la pidió el usuario: «es muy importante»).** Desplegable «Escena»: sola, se divide, de lado a lado, espejo infinito, túnel, corro, muro y «la música elige».
+- Todas las cabezas son la misma malla repetida (instancias, atributos 6-9): sitio, tamaño, giro, estirón, paleta, luz y ola. Se agrupan por materia, malla, retraso y persona; con dos personas delante se reparten las copias.
+- *Qué hace la música*: la energía mueve el reloj de cada escena y decide en cuántas se divide; el golpe manda una ola de luz que las recorre y hace dar la vuelta a algunas; otras tiemblan; cada una escucha una banda. Tu gesto les llega con retraso (`dlOla`, cinco tiempos).
+- *Detalle*: cuatro mallas (33.788, 12.400, 4.600 y 1.699 triángulos) según el tamaño en pantalla. Las hace `tools/doble/mallas.mjs` con meshoptimizer (MIT) mirando también cómo se mueven boca y ojos. Juntar puntos por casillas, como antes, rompía orejas, ojos y busto. **Si la app no llega, `detalle()` baja de malla y después quita cabezas, en medio segundo: antes de que `Ritmo` toque la resolución** (lo pidió así).
+- Sin cámara detrás, tu cabeza va al centro de la escena; con cámara, sigue pegada a tu cara y las demás van alrededor.
+- Escena nueva = una función en `FORMA`, su nombre en `dlEsc` y su captura (`tools/doble/capturas.py dlescs`).
+
+**Sin detector** (primera vez sin internet) sale la cabeza inventada; antes, negro. Lo descubrió el repaso de GitHub, que no tiene MediaPipe.
+
 **Sin comprobar**: fotogramas por segundo y calor en el S23 y en el Intel Iris del portátil.
 
 **Siguiente paso posible**: usar los puntos corregidos en `ajusta()` (`cabeza.js`): las cabezas de Cara 3D hechas con una foto se parecerían más.

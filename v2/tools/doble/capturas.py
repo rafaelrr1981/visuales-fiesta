@@ -15,12 +15,13 @@ with sync_playwright() as p:
     g.goto('http://127.0.0.1:8780/v2/index.html'); g.wait_for_function('window.T&&T.R',timeout=60000); g.wait_for_timeout(1200)
     g.evaluate("""async()=>{T.hs();const s=document.createElement('style');s.textContent='.ui,.dz,#toast,#ghud,.camhud,.hud,#lundo,#projbadge{visibility:hidden!important;opacity:0!important}#gl{width:100vw!important}';document.head.append(s);
       const m=await import('./audio.js');let t=0;m.AudioEngine.prototype.update=function(dt){t+=dt;const b=t*124/60,f=b%1,h=(b*2)%1;this.levels=[.95*Math.exp(-f*3.2)+.08,.38+.3*Math.sin(t*1.7),.2+.6*Math.exp(-h*5),f<.1?1:0]}}""")
-    N=g.evaluate("T.all().map(p=>p.name)"); tr=[(n,None) for n in N if n.startswith('Doble · ')]+[('Doble · Arcilla',i) for i in range(5)]; MA=g.evaluate("[...document.querySelectorAll('#dlmats button')].map(x=>x.textContent.trim())")
+    N=g.evaluate("T.all().map(p=>p.name)"); ES=g.evaluate("[...document.querySelectorAll('#dlescs button')].map(x=>x.textContent.trim())"); ESP=['Arcilla','Se divide','De lado a lado','Espejo infinito','Túnel','Corro','Muro','Muro']; tr=[(n,None) for n in N if n.startswith('Doble · ')]+[('Doble · Arcilla',i) for i in range(5)]+[('Doble · '+ESP[i],'e%d'%i) for i in range(len(ES))]; MA=g.evaluate("[...document.querySelectorAll('#dlmats button')].map(x=>x.textContent.trim())")
     for n,m in tr:
-        k=slug(n) if m is None else 'dlmats-'+slug(MA[m])
+        es=isinstance(m,str); k='dlescs-'+slug(ES[int(m[1])]) if es else slug(n) if m is None else 'dlmats-'+slug(MA[m])
         if not que.search(k): continue
         f=FOTO.get(k,{}); g.evaluate("n=>T.selectPreset(T.all().findIndex(p=>p.name===n))",n)
-        if m is not None: g.evaluate("([m,P])=>Object.assign(T.cur,{dlMat:m,dlTam:1.25},P)",[m,{}])
-        g.evaluate("P=>Object.assign(T.cur,P)",f.get('P',{})); g.wait_for_timeout(int(1000*f.get('s',7)))
+        if es and m=='e7': g.evaluate("()=>Object.assign(T.cur,{dlEsc:4,dlMat:3,dlPal:6,dlVar:1,dlMul:30})")
+        elif m is not None and not es: g.evaluate("([m,P])=>Object.assign(T.cur,{dlMat:m,dlTam:1.25},P)",[m,{}])
+        g.evaluate("P=>Object.assign(T.cur,P)",f.get('P',{})); g.evaluate("()=>{const f=()=>{const m=T.R.doble&&T.R.doble.mu;if(m)m.fijo=0;else setTimeout(f,60)};f()}"); g.wait_for_timeout(int(1000*f.get('s',8 if es or 'dlEsc' in str(f) or k[6:] in ('se-divide','de-lado-a-lado','espejo-infinito','tunel','corro','muro') else 7)))
         im=Image.open(io.BytesIO(g.screenshot())).convert('RGB').resize((320,240),1); d=V+('thumbs/' if m is None else 'opts/')+k+'.webp'; im.save(d,quality=82,method=6); print(k,os.path.getsize(d),flush=True)
     print('errores',er[:4]); b.close()

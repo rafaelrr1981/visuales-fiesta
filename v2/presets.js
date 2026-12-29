@@ -1819,8 +1819,16 @@ export const MD_PARAMS = [
   { g: MDG.k, k: 'esSola', l: 'Se mueve sola si no hay manos', min: 0, max: 1, d: 1, step: 1, opts: ['No', 'Sí'] },
 ];
 // DOBLE (doble.js): tu cabeza en 3D (modelo GNM de Google) pegada a tu cara en directo; la música mueve la luz, y las rodajas se abren con el golpe
-const DLG = { m: 'Materia', l: 'Luz', c: 'Rodajas', q: 'Quién eres', e: 'Ecos', i: 'Imagen', a: 'Música' };
+const DLG = { x: 'Cabezas', m: 'Materia', l: 'Luz', c: 'Rodajas', q: 'Quién eres', e: 'Ecos', i: 'Imagen', a: 'Música' };
 export const DL_PARAMS = [
+  { g: DLG.x, k: 'dlEsc', l: 'Escena', min: 0, max: 7, d: 0, step: 1, opts: ['Sola', 'Se divide', 'De lado a lado', 'Espejo infinito', 'Túnel', 'Corro', 'Muro', 'La música elige'] },
+  { g: DLG.x, k: 'dlMul', l: 'Cuántas cabezas', min: 2, max: 60, d: 24, step: 1 },
+  { g: DLG.x, k: 'dlEscV', l: 'Velocidad de la escena', min: 0, max: 3, d: 1 },
+  { g: DLG.x, k: 'dlVar', l: 'Distintas (materia, color y forma)', min: 0, max: 1, d: 0.5 },
+  { g: DLG.x, k: 'dlTams', l: 'Tamaños distintos', min: 0, max: 1, d: 0.4 },
+  { g: DLG.x, k: 'dlTiem', l: 'Cuántas tiemblan', min: 0, max: 1, d: 0.25 },
+  { g: DLG.x, k: 'dlOla', l: 'Tu gesto les llega tarde (s)', min: 0, max: 0.4, d: 0.16 },
+  { g: DLG.x, k: 'dlYo', l: 'La tuya, en medio', min: 0, max: 1, d: 1, step: 1 },
   { g: DLG.m, k: 'dlMat', l: 'Materia', min: 0, max: 4, d: 0, step: 1, opts: ['Arcilla', 'Cromo', 'Obsidiana', 'Anillos', 'Cera'] },
   { g: DLG.l, k: 'dlPal', l: 'Colores', min: 0, max: 7, d: 0, step: 1, opts: ['Estudio', 'Sodio', 'Carmín', 'Luna', 'Ácido', 'Oro', 'Neón', 'Ceniza'] },
   { g: DLG.m, k: 'dlDet', l: 'Detalle de tu piel, barba y ropa', min: 0, max: 2.5, d: 1 },
@@ -2526,6 +2534,13 @@ export const FACTORY = [
     ['Cabezón', { dlTam: 1.7, dlCari: 2, dlGesto: 1.7, dlPal: 4, dlLate: 1.2, dlCam: 0.8, dlCaras: 3 }],
     ['Tótem', { dlRod: 5, dlSep: 0.55, dlAbre: 0.6, dlTuerce: 1.6, dlMat: 4, dlPal: 4, dlCam: 0, dlDentro: 1.4 }],
     ['Desfile', { dlMat: 3, dlPal: 3, dlOtra: 1, dlCada: 2, dlEco: 4, dlEcoX: 1.4, dlEcoT: 0.3, dlCam: 0, dlDet: 0, dlCaras: 1 }],
+    // la cabeza se multiplica (multitud.js)
+    ['Se divide', { dlEsc: 1, dlMul: 32, dlPal: 5, dlCam: 0, dlVar: 0.6 }],
+    ['De lado a lado', { dlEsc: 2, dlMul: 26, dlPal: 0, dlCam: 0, dlVar: 0.7, dlTams: 0.6 }],
+    ['Espejo infinito', { dlEsc: 3, dlMul: 54, dlMat: 2, dlPal: 2, dlCam: 0, dlContra: 1.4, dlOla: 0.2 }],
+    ['Túnel', { dlEsc: 4, dlMul: 40, dlMat: 3, dlPal: 3, dlCam: 0, dlVar: 0.25, dlDet: 0 }],
+    ['Corro', { dlEsc: 5, dlMul: 26, dlMat: 1, dlPal: 6, dlCam: 0, dlVar: 0.55 }],
+    ['Muro', { dlEsc: 6, dlMul: 36, dlPal: 1, dlCam: 0, dlVar: 0.45, dlTams: 0.25, dlYo: 0 }],
   ].map(([n, o]) => ({ name: 'Doble · ' + n, ...BASE, view: 'doble', bloom: 0.14, vignette: 0.06, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // RAYOS X: la lente del vídeo (pinza), la cara entera y la pantalla entera; y una versión fría
   ...[['Lente', {}],
