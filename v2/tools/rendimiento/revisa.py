@@ -90,6 +90,8 @@ def juzga(r, q):
     M = []; a = M.append
     if r['er']: a(('mal', 'error: ' + r['er'][0][:110]))
     if not r.get('listo', 1): a(('ojo', 'no ha acabado de cargar: medida a medias')); return M
+    if r['comp'] > 1 and (r['crea'] > 0.5 or r['lee'] > 0.02): a(('ojo', f"aún se estaba cargando ({r['comp']} programas): medida a medias")); return M   # máquina lenta: crear cosas y compilar a la vez es cargar, no un fallo
+    if q and not q['mp'] and not q['vert'] and not q['dib']: q = None   # la referencia se midió antes de que cargara: no vale para comparar
     if r['red'] and not r['mira'] and r['ms'] < 100: a(('mal', 'la red de profundidad trabaja y nadie la mira'))
     if r['red'] and q and not q['red']: a(('mal', 'ahora enciende la red de profundidad'))
     if r['lee'] > (q['lee'] if q else 0) + 0.02: a(('mal', f"lee de la gráfica parando el dibujo ({r['lee']} por fotograma)"))
