@@ -10,7 +10,7 @@ with sync_playwright() as p:
         b = p.chromium.launch(**({'executable_path': ch[0]} if ch else {}), args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']); x = b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, service_workers='block'); g = x.new_page(); er = []; g.on('pageerror', lambda e: er.append(str(e)[:200]))
         src = open(V.RAIZ + '/v2/app.js').read() + "\n;window.T={all,selectPreset,get cur(){return cur},get R(){return R},hs:hideStart,dz,ALLP,snapOrden,get layers(){return layers},LT};"
         g.route('**/*', lambda r: r.fulfill(body=src, content_type='text/javascript') if r.request.url.split('?')[0].endswith('/v2/app.js') else r.continue_() if '127.0.0.1' in r.request.url else r.abort()); g.add_init_script("try{localStorage.setItem('vf2.autoQ','false');localStorage.setItem('vf2.quality','0.4')}catch{}"); g.goto(f'http://127.0.0.1:{pu}/v2/index.html'); g.wait_for_function('window.T&&T.R', timeout=60000); g.wait_for_timeout(1200); g.evaluate('T.hs()')
-        c = x.new_cdp_session(g); t = lambda k, pts: c.send('Input.dispatchTouchEvent', {'type': k, 'touchPoints': [{'x': a, 'y': o, 'id': i} for i, a, o in pts]})
+        c = x.new_cdp_session(g); os.environ.get('LENTO') and c.send('Emulation.setCPUThrottlingRate', {'rate': float(os.environ['LENTO'])}); t = lambda k, pts: c.send('Input.dispatchTouchEvent', {'type': k, 'touchPoints': [{'x': a, 'y': o, 'id': i} for i, a, o in pts]})
         def toque(X, Y): t('touchStart', [(0, X, Y)]); g.wait_for_timeout(60); t('touchEnd', [])
         def arrastra(X, Y, dx, dy, n=14, otro=None, espera=0, corta=False, despues=None):
             f = [otro] if otro else []; 
@@ -43,17 +43,18 @@ with sync_playwright() as p:
         # el sitio y la vuelta (29-dic-2026): tras cambiar un valor, otro dedo ↕ vuelve a sacar la tira; y todo sale junto al dedo, también la velocidad y la cantidad con el menú cerrado
         ve = lambda que, ok, x='': (print('bien' if ok else 'MAL ', nom.ljust(10), que.ljust(34), x, flush=True), ok or MAL.append((nom, que)))
         caja = lambda: g.evaluate("(()=>{const o=document.querySelector('.dz .dzo').getBoundingClientRect(),n=document.querySelector('.dz .dzn'),s=n.querySelector('span').getBoundingClientRect(),b=n.querySelector('b').getBoundingClientRect();return{on:T.dz.e.classList.contains('on'),lis:T.dz.lis,x:o.x+15,y:o.y+15,n:n.innerText.trim(),izq:Math.min(s.left,b.left),der:Math.max(s.right,b.right),k:T.dz.L[T.dz.i]?.k}})()")
-        def medio(X, Y, dx, dy, n=10):   # como arrastra, pero mira a mitad del gesto
+        def medio(X, Y, dx, dy, n=10, quieto=0):   # como arrastra, pero mira a mitad del gesto
             t('touchStart', [(0, X, Y)]); g.wait_for_timeout(25)
             for i in range(1, n + 1): t('touchMove', [(0, X + dx * i / n, Y + dy * i / n)]); g.wait_for_timeout(18)
+            if quieto: g.wait_for_timeout(quieto); t('touchMove', [(0, X + dx * 1.1, Y + dy * 1.1)]); g.wait_for_timeout(60)   # un gesto largo: al soltar no puede saltar al centro
             z = caja(); t('touchEnd', []); g.wait_for_timeout(120); return z
         g.evaluate("T.selectPreset(T.all().findIndex(p=>p.name==='Recinto · Murallas'))"); g.wait_for_timeout(500)
         for px, py in ((.55, .5), (.12, .3), (.9, .75), (.3, .8), (.75, .25)):
-            X, Y = w * px, h * py; elige(); z = medio(X, Y, 60 if px < .5 else -60, 3); cerca = abs(z["x"] - X) < 90 and abs(z['y'] - Y) < 80; ve(f'↔ en {px},{py} sale junto al dedo', z['on'] and not z['lis'] and cerca and z['izq'] >= 0 and z['der'] <= w, z)
+            X, Y = w * px, h * py; g.evaluate("T.selectPreset(T.all().findIndex(p=>p.name==='Recinto · Murallas'))"); g.wait_for_timeout(400); elige(); z = medio(X, Y, 60 if px < .5 else -60, 3); cerca = abs(z["x"] - X) < 90 and abs(z['y'] - Y) < 80; ve(f'↔ en {px},{py} sale junto al dedo', z['on'] and not z['lis'] and cerca and z['izq'] >= 0 and z['der'] <= w, z)
             g.wait_for_timeout(1500); z = medio(X, Y, 3, -70 if py > .4 else 70); ve('  y luego ↕ vuelve la tira', z["lis"] and abs(z["x"] - X) < 90, z['n']); z2 = caja(); ve('  al levantar queda el círculo', z2['on'] and not z2['lis'])
         g.wait_for_timeout(6900); ve('a los 6 s se va', not caja()['on'])
         for que, dx, dy in (('menú cerrado, ↔ velocidad', 70, 2), ('menú cerrado, ↕ cantidad', 2, -70)):
-            g.evaluate("T.dz.cierra()"); g.wait_for_timeout(300); X, Y = w * .6, h * .55; z = medio(X, Y, dx, dy); ve(que + ': junto al dedo', z['on'] and abs(z["x"] - X) < 90 and abs(z['y'] - Y) < 80, z['n']); g.wait_for_timeout(1500); ve('  y se va solo', not caja()['on'])
+            g.evaluate("T.dz.cierra()"); g.wait_for_timeout(300); X, Y = w * .6, h * .55; z = medio(X, Y, dx, dy, quieto=1700); ve(que + ': junto al dedo', z['on'] and abs(z["x"] - X) < 90 and abs(z['y'] - Y) < 80, z['n']); z = caja(); ve('  al soltar no se mueve', not z['on'] or abs(z['x'] - X) < 90 and abs(z['y'] - Y) < 80, (z['x'], z['y'])); g.wait_for_timeout(1500); ve('  y se va solo', not caja()['on'])
         g.evaluate("T.dz.cierra()"); t('touchStart', [(0, w * .4, h * .5), (1, w * .6, h * .5)]); g.wait_for_timeout(30)
         for i in range(10): t('touchMove', [(0, w * .4, h * .5 - i * 9), (1, w * .6, h * .5 - i * 9)]); g.wait_for_timeout(18)
         z = caja(); t('touchEnd', []); ve('dos dedos ↕: junto a ellos', z['on'] and abs(z['x'] - w * .5) < 75 and abs(z['y'] - h * .5) < 80, z['n'])
