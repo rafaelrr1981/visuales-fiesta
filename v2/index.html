@@ -619,7 +619,9 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
 .muf{display:grid;grid-template-columns:56px 1fr;gap:4px 8px;align-items:center;margin:0 0 10px}.muf img{grid-row:1/3;width:56px;height:42px;object-fit:cover;background:#05090c}.muf b{grid-column:2;font:bold 13px/1.1 sans-serif;color:#d6f4fa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.muf .btns{grid-column:2;margin:0;gap:4px}.sheet .body>.pane .muf .btns button{flex:1;min-width:0;min-height:36px;padding:0 4px}
 /* la transición y lo demás que se elige con captura: ficha tumbada, para que quepa todo sin bajar */
 .sheet .body .dd.mudd>button.ddb{display:grid;grid-template-columns:112px 1fr;grid-template-rows:1fr 1fr;align-items:end;gap:0 12px;min-height:0;height:84px;padding:0}.dd.mudd .ddb img,.dd.mudd .ddb .optx{grid-row:1/3;width:112px;height:84px;aspect-ratio:auto;object-fit:cover;margin:0;align-self:stretch}.dd.mudd .ddb .ddl{align-self:end;padding:0 0 3px}.dd.mudd .ddb .ddv{align-self:start;padding:3px 0 0}
-#muavi{font:15px/1.25 var(--tx);color:#ffb627;margin:0 0 8px}
+#savemenu{left:auto;right:6px;top:44px}
+.sheet .body>.pane .mug button.muc.eli{outline:2px solid var(--acc);outline-offset:-2px}.muc.borra::before{content:"";position:absolute;z-index:1;inset:0;background:#ff2e6a;opacity:.55;transform-origin:50% 100%;animation:mullena .9s linear .2s both;pointer-events:none}@keyframes mullena{from{transform:scaleY(0)}to{transform:none}}
+#muavi,#piavi{font:15px/1.25 var(--tx);color:#ffb627;margin:0 0 8px}
 </style>
 <style id="dmxcss">
 /* seis pestañas en una línea: IN y DMX, solo lo que ocupa su texto; las demás se reparten el resto (lo pidió el usuario) */
@@ -736,9 +738,9 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
 <div class="sheet ui closed" id="sheet">
   <div class="head">
     <div class="secs" role="tablist" aria-label="Secciones"><button id="smenu" class="ib" type="button" aria-label="Menú: proyectos, audio, salida y app" aria-haspopup="menu" aria-expanded="false">☰</button><button data-sec="src" type="button" aria-label="Entrada">IN</button><button data-sec="pre" type="button">Preset</button><button data-sec="multi" type="button">Multi</button><button data-sec="md" type="button">Gente</button><button data-sec="dmx" type="button">DMX</button><button data-sec="map" type="button">Mapping</button></div>
-    <div class="smenu" id="smenulist" role="menu" hidden><button data-sec="proy" role="menuitem" type="button">Proyectos</button><button data-sec="aj" role="menuitem" type="button">Ajustes</button><button data-sec="mando" role="menuitem" type="button">Mando a distancia</button><button data-sec="audio" role="menuitem" type="button">Audio</button><button data-sec="salida" role="menuitem" type="button">Salida (proyector)</button><button data-sec="app" role="menuitem" type="button">App: gestos, profundidad, rendimiento</button></div>
+    <div class="smenu" id="smenulist" role="menu" hidden><button data-sec="proy" role="menuitem" type="button">Proyectos</button><button data-sec="aj" role="menuitem" type="button">Ajustes</button><button data-sec="mando" role="menuitem" type="button">Mando a distancia</button><button data-sec="pila" role="menuitem" type="button">Pila</button><button data-sec="audio" role="menuitem" type="button">Audio</button><button data-sec="salida" role="menuitem" type="button">Salida (proyector)</button><button data-sec="app" role="menuitem" type="button">App: gestos, profundidad, rendimiento</button></div>
     <span class="hgap"></span>
-    <button class="favbtn" id="fav2" aria-label="Añadir a favoritos" aria-pressed="false"></button><button class="savebtn" id="save2" aria-label="Guardar proyecto"></button>
+    <button class="favbtn" id="fav2" aria-label="Añadir a favoritos" aria-pressed="false"></button><button class="savebtn" id="save2" aria-label="Guardar" aria-haspopup="menu"></button><div class="smenu" id="savemenu" role="menu" hidden><button id="smguarda" role="menuitem" type="button">Guardar proyecto</button><button id="smpila" role="menuitem" type="button">Añadir a pila</button></div>
     <button id="lrfold" class="ib bare" data-ico="fold" aria-label="Plegar o desplegar todos los grupos"></button><button id="ayb" class="ib bare" type="button" aria-label="Ayuda">?</button><button id="close" class="ib bare" data-ico="close" aria-label="Cerrar panel"></button>
   </div>
   <div class="body">

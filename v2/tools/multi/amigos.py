@@ -4,7 +4,7 @@ import sys,os,glob; from playwright.sync_api import sync_playwright
 CH=glob.glob('/opt/pw-browsers/chromium-*/chrome-linux*/chrome')[0]; AQUI=os.path.dirname(os.path.abspath(__file__)); MAL=0
 def ve(n,ok,x=''):
     global MAL; MAL+=not ok; print('bien' if ok else 'MAL ',n,x)
-SRC=open(AQUI+'/../../app.js').read()+"\n;window.T={all,selectPreset,mando,multi,RC,layers:()=>layers,showSec,openPanelAt,captureState,openProject,projects,hideStart:typeof hideStart!=='undefined'?hideStart:null};"
+SRC=open(AQUI+'/../../app.js').read()+"\n;window.T={all,selectPreset,mando,multi,pila,RC,layers:()=>layers,showSec,openPanelAt,captureState,openProject,projects,hideStart:typeof hideStart!=='undefined'?hideStart:null};"
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=CH,args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-features=WebRtcHideLocalIpsWithMdns','--allow-loopback-in-peer-connection','--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--autoplay-policy=no-user-gesture-required'])
     def r(x):
@@ -29,6 +29,8 @@ with sync_playwright() as p:
     a.evaluate("T.multi.M.o.seg=2"); F[1].close(); a.wait_for_timeout(9000); s=set()
     for _ in range(20): s.add(act()); a.wait_for_timeout(600)
     ve('uno se va: siguen los otros dos',a.evaluate("T.multi.M.V.filter(c=>c.vivo).length")==2 and len(s)==2,s)
+    # la Pila desde el mando
+    a.evaluate("T.pila.anade().then(()=>{T.selectPreset(T.all().findIndex(p=>p.name.startsWith('Recinto')));return T.pila.anade()})"); a.wait_for_function('T.pila.L.length===2',timeout=20000); m.evaluate("[...document.querySelectorAll('button')].filter(b=>b.textContent.trim()==='Mandos').at(-1)?.click()"); m.wait_for_timeout(1500); bm=lambda t:m.evaluate("t=>{const b=[...document.querySelectorAll('#v-man button')].find(b=>b.textContent.trim().startsWith(t));b?.click();return !!b}",t); m.screenshot(path='/tmp/multi/am-mando2.png'); ve('la Pila en el mando',bm('Poner la pila')); a.wait_for_timeout(2500); ve('se pone desde el mando',a.evaluate('T.pila.M.o.on')); bm('Parar la pila'); a.wait_for_timeout(1200); ve('se para desde el mando',a.evaluate('!T.pila.M.o.on'))
     # proyecto: guardar y abrir
     st=a.evaluate("T.captureState().then(q=>q.st)"); ve('el proyecto guarda Multi',bool(st.get('multi')) and sum(1 for l in st['layers'] if l.get('input',{}).get('sel'))==3,st.get('multi'))
     print('errores',er[:5]); b.close(); print('fallos',MAL)

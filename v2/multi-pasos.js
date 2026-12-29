@@ -13,7 +13,7 @@ float lu(vec3 c){ return dot(c, vec3(.299, .587, .114)); }
 vec3 a(vec2 u, float l){ return textureLod(A, u, l).rgb; } vec3 b(vec2 u, float l){ return textureLod(B, u, l).rgb; }
 vec2 esp(vec2 u){ return 1. - abs(1. - mod(u, 2.)); }
 `;
-const P = [];
+const P = [`void main(){ vec2 u = gl_FragCoord.xy / res; o = vec4(a(.5 + (u - .5) / (1. + k), 0.), 1.); }`];   // 0 · la que se va, mientras la nueva se carga: se acerca despacio, para que no parezca parada
 // 1 · datamosh: el movimiento de la que entra arrastra los bloques de la que se va; cada bloque aguanta hasta que le llega su imagen clave
 P[1] = `void main(){ vec2 u = gl_FragCoord.xy / res; float B_ = max(8., 24. * PX); vec2 id = floor(gl_FragCoord.xy / B_), cu = (id + .5) * B_ / res; vec4 d = textureLod(D, cu, 0.), fino = textureLod(D, u, 0.); vec2 m = mix(d.xy, fino.xy, .35); float r = h2(id + sem * 91.) * .22 + .52 * vn(id * .16 + sem * 40.) + .26 * vn(id * .45 + sem * 7.), cl = step(r * .82 + .16 - d.z * .5, k * 1.12 - .06); vec3 x = a(esp(u - m), 0.); vec3 re = b(u, 0.) - textureLod(B, cu, 4.).rgb; x += re * .85 * smoothstep(.0, .35, k) * (1. - cl); x += (vec3(h2(id + 3.), h2(id + 5.), h2(id + 7.)) - .5) * .10 * min(1., length(m) * 14.); vec3 y = b(u, 0.); if (cl > .5 && r * .82 + .16 > k * 1.12 - .13) y = textureLod(B, (floor(gl_FragCoord.xy / (B_ * .25)) + .5) * B_ * .25 / res, 2.).rgb; o = vec4(max(mix(x, y, cl), 0.), 1.); }`;
 // 2 · derretido: la imagen se ablanda y cae a chorros, antes lo que más brilla; detrás ya está la otra
@@ -52,11 +52,13 @@ export class Pasos {
   de(t) { const gl = this.gl, f = this.fs ||= gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return f; }
   // la que se va: su último instante
   guarda(fb, W, H) { this.lados(W, H); this.copia(fb, this.A); this.hay = true; if (this.d) this.quita(...this.d, ...this.l); this.d = this.l = null; }
-  // la misma foto mientras la nueva se prepara: respira un poco para que no parezca parada
   une(p, o) { const gl = this.gl; gl.useProgram(p.p); let n = 0; for (const k in o) { const l = p.u[k], v = o[k]; if (l == null || v == null) continue; if (v.t !== undefined) { gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, v.t); gl.uniform1i(l, n++); } else if (typeof v === 'number') gl.uniform1f(l, v); else gl['uniform' + v.length + 'fv'](l, v); } }
+  aguanta(W, H, z) { const gl = this.gl; this.lados(W, H); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.colorMask(true, true, true, true); this.z = z; this.pasa(0, () => H_(0), { fb: null, w: W, h: H }, { A: this.A, res: [W, H], k: z }); gl.bindVertexArray(null); gl.activeTexture(gl.TEXTURE0); }
+  // el paso empieza desde donde se quedó el acercamiento
+  fija(W, H) { if (!this.z) return; this.lados(W, H); this.pasa(0, () => H_(0), this.O, { A: this.A, res: [W, H], k: this.z }); this.copia(this.O.fb, this.A); this.z = 0; const gl = this.gl; gl.bindVertexArray(null); gl.activeTexture(gl.TEXTURE0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
   pasa(k, fs, d, o) { const gl = this.gl; this.une(this.p[k] ||= compile(gl, FULLSCREEN_VS, fs()), o); gl.bindVertexArray(this.va); gl.bindFramebuffer(gl.FRAMEBUFFER, d.fb); gl.viewport(0, 0, d.w, d.h); gl.drawArrays(gl.TRIANGLES, 0, 3); }
   // fb: la que entra, ya dibujada. o: { tipo, k (0-1), lado, sem, t, dt, lv }. Devuelve la mezcla; sal = dónde dejarla (null = el lienzo)
-  pinta(fb, W, H, o, sal) { const gl = this.gl, lv = o.lv || [0, 0, 0, 0], T = P[o.tipo] ? o.tipo : 4; this.lados(W, H); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.colorMask(true, true, true, true); this.copia(fb, this.B); this.g = Math.max(this.g * Math.exp(-(o.dt || 0.016) * 6), lv[3] > 0.5 ? 1 : 0);
+  pinta(fb, W, H, o, sal) { const gl = this.gl, lv = o.lv || [0, 0, 0, 0], T = o.tipo && P[o.tipo] ? o.tipo : 4; this.lados(W, H); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.colorMask(true, true, true, true); this.copia(fb, this.B); this.g = Math.max(this.g * Math.exp(-(o.dt || 0.016) * 6), lv[3] > 0.5 ? 1 : 0);
     const U = { A: this.A, B: this.B, res: [W, H], k: lim(o.k), t: o.t % 1000, sem: o.sem ?? 0.5, lado: o.lado || 1, g: this.g };
     if (T === 1) { const w = 160, h = Math.max(8, Math.round(160 * H / W)); if (!this.d) { this.d = [0, 1].map(() => this.dest(w, h, gl.RGBA16F)); this.l = [0, 1].map(() => this.dest(w, h, gl.RGBA16F)); this.pasa('l', () => FS_L, this.l[1], { ...U, D: this.l[0], res: [w, h] }); } this.l.reverse(); this.pasa('l', () => FS_L, this.l[0], { ...U, D: this.l[1], res: [w, h] }); this.d.reverse(); this.pasa('d', () => FS_D, this.d[0], { ...U, D: this.d[1], L: this.l[0], res: [w, h], dt: Math.min(0.05, o.dt || 0.016) }); U.D = this.d[0]; }
     const d = sal === undefined ? this.O : { fb: sal, w: W, h: H }; this.pasa(T, () => H_(T), d, U);
