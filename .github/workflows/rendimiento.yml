@@ -11,8 +11,8 @@ permissions: { contents: read }
 jobs:
   mide:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy: { fail-fast: false, matrix: { parte: [0, 1, 2, 3, 4, 5] } }
+    timeout-minutes: 60
+    strategy: { fail-fast: false, matrix: { parte: [0, 1, 2, 3, 4, 5, 6, 7] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,7 +23,7 @@ jobs:
           pip install -q onnx numpy && mkdir -p /tmp/m && cd /tmp/m && npm pack com.bonjour-lab.monoculardepth@1.0.8-preview --silent && tar xzf *.tgz
           cd "$GITHUB_WORKSPACE" && python tools/build_weights.py /tmp/m/package/ONNX/fastdepth_7.onnx && ls -la model.json weights.js
       - run: cd v2 && for f in model.json weights.js third_party; do [ -e $f ] || ln -s ../$f $f; done
-      - run: python3 v2/tools/rendimiento/revisa.py --todo --parte ${{ matrix.parte }}/6 --sale parte-${{ matrix.parte }}.json
+      - run: python3 v2/tools/rendimiento/revisa.py --todo --parte ${{ matrix.parte }}/8 --sale parte-${{ matrix.parte }}.json
       - uses: actions/upload-artifact@v4
         with: { name: 'parte-${{ matrix.parte }}', path: 'parte-${{ matrix.parte }}.json' }
       - if: matrix.parte == 0
