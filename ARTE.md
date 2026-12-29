@@ -3,6 +3,15 @@
 Léelo antes de crear o cambiar un preset. Reúne lo que hace bueno el arte generativo y audiovisual en directo (artistas, herramientas
 tipo TouchDesigner, estudios de percepción) y cómo se aplica aquí. Las fuentes están al final; lo que no lleva fuente es criterio nuestro.
 
+## El listón (29-dic-2026)
+El usuario vio **Ídolo · Xochipilli** e **Ídolo · Obsidiana** sobre un busto sacado de un vídeo: «absolutamente increíbles», y pidió que esa sea la calidad y el acabado de todo lo que se haga en la app. Antes de dar algo por bueno, ponlo al lado de esos dos. Qué tienen:
+- **Un volumen de verdad:** la forma se entiende en negro y gris, antes de ningún color. Luz principal de lado, sombra propia que llega casi al negro y un filo de luz que separa del fondo.
+- **La materia responde a la forma:** el brillo y el color salen de cómo mira cada trozo a la cámara y de sus filos y surcos, no de una textura pegada encima. Al moverse, cambian.
+- **Detalle a tres distancias:** la silueta de lejos, los rizos a media, el grano de la piedra o las vetas del cristal de cerca. Nada es liso y nada es ruido.
+- **Fondo casi negro y vacío.** Un solo protagonista, con aire alrededor.
+- **Paleta corta con un color que manda** (piedra cálida con un irisado que se cuela; o solo azules eléctricos), y los blancos guardados para los filos.
+- **Lo digital nace de la forma:** las grecas y las vetas siguen el relieve y se encienden con la música; no tapan.
+
 ## 1. La idea manda
 - El efecto tiene que valer la pena **en silencio y en una foto fija**. Si lo único que dice es «reacciono al audio», no está terminado [1].
 - Un motivo reconocible por preset, y se protege: se quita lo que lo tapa, aunque sea vistoso [2].
