@@ -47,3 +47,5 @@ Medido con `suelta.py` (MB de gráfica: antes de abrirlo → usándolo → al so
 - Mientras un motor arranca, la imagen anterior se va apagando (`Renderer.aguarda`) y Dope! espera a que esté listo.
 - Vector 3D con la cabeza: llegó a pasar de 1 GB al meterle el pelo entero. Entra solo la piel, hasta el cuello.
 **Una noche simulada** (`noche.py`): JavaScript de 56 a 72 MB y ahí se queda, sin errores. Gráfica: 260 MB como mucho y 126 al parar (en v114, 314 y 195).
+
+**Doble con «Tu cara de verdad» (29-dic-2026, calculado, no medido):** unos 8 MB más por persona; en Porcelana, Velo, Látex, Tiempo, Cubista, Láser y Granos, hasta 49 MB más por el anillo de la cámara. Cubista y Granos con la casilla puesta son los que más llenan de Doble.

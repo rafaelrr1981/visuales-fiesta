@@ -31,3 +31,10 @@ El modelo ya estaba en Cara 3D, pero allí copia tus gestos; aquí **es tu cabez
 **Sin comprobar**: fotogramas por segundo y calor en el S23 y en el Intel Iris del portátil.
 
 **Siguiente paso posible**: usar los puntos corregidos en `ajusta()` (`cabeza.js`): las cabezas de Cara 3D hechas con una foto se parecerían más.
+
+**Tu cara de verdad (`piel.js`, mando `dlFoto`, 29-dic-2026).** El usuario vio su piel en «Dentro» («me ha gustado mucho») y pidió una casilla para los demás presets de Doble. En «Dentro» ya existía (`dlDenP`, en blanco y negro); aquí va en color y en todo: las cinco materias, la multitud y los siete actos.
+- Un mapa de 1024 por persona (el mismo desplegado de `dentro.js`: ángulo × altura en centímetros). Cada imagen nueva de la cámara pinta en él lo que se ve de frente, con la cabeza de ese mismo instante; lo que se ve de lado conserva lo último bueno, y al girar la cabeza se completa. Detrás y donde no se ha visto, sigue la materia.
+- A la foto se le quita la luz del sitio (la media de 7 cm alrededor, sujeta por la media de la cara para que el fondo no engañe en los bordes). La luz la pone el preset: por eso la mueve la música.
+- Se lee con `piel_(vR)` (`PIEL_GL`): vale en cualquier sombreador que sepa el punto en reposo. En los actos hay que importar `MAPA_GL` y no `ATL`: `Z0` ya es allí una sombra. En Látex solo asoma donde tu piel toca la goma; en Granos, cada grano es del color de su trozo de piel.
+- La casilla se queda puesta al pasar de un preset de Doble a otro. Cuesta unos 8 MB por persona, y en los actos, además, el anillo de imágenes de la cámara (hasta 49 MB), que sin ella no lo usan.
+- Prueba: `python3 v2/tools/doble/cara.py <cámara.mjpeg> <salida.jpg> [regex]` (cada preset sin y con). Hecho con la foto de dominio público de `skimage.data.astronaut()` movida. **Sin probar:** una cara que gire de verdad y el S23.
