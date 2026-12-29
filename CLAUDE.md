@@ -66,7 +66,7 @@ El usuario pidió integrar diez métodos (23-dic-2026). Se aplican solos: no hac
   (`v2/techotree.bin`) los generan los guiones de `v2/tools/techotree/` en este orden: trk, fib, beads, strokes, export, synth, bin.
 - **Flujo líquido y Mosh en 3D** (`v2/mosh.js`, `MOSH_PARAMS`: `lq*` y `mh*`): no son presets, son filtros para cualquiera. `Renderer.draw` los
   aplica a la imagen ya dibujada (`outT`) y deja el resultado en `viewT`, que es lo que usan capas y posprocesado; un motor nuevo los tiene gratis
-  si dibuja en `outT`. Panel `p-mosh` (dos botones arriba de Efecto y «Fijo», que los mantiene al cambiar de preset: `moshSigue`). El flujo óptico
+  si dibuja en `outT`. Panel `p-mosh` (dos botones arriba de Preset y «Fijo», que los mantiene al cambiar de preset: `moshSigue`). El flujo óptico
   es piramidal (4 escalas) y mejor que el de `sim.js`. La imagen nueva entra entera (frentes y pinceladas), nunca con transparencia: si no, barro.
 - **Dope!** = el director automático; en la interfaz se llama siempre así, «Dope!» (`v2/director.js` + bloque «director» de `v2/app.js`): `Oido` reconoce tempo y parte de la canción (calma, subida,
   hueco, estallido, pleno); `Director` lo convierte en luz, cantidad (`DIR_DENS`), velocidad (reloj `dir.reloj`, por eso los efectos
@@ -77,7 +77,7 @@ El usuario pidió integrar diez métodos (23-dic-2026). Se aplican solos: no hac
   Favoritos y Recientes. El nombre del preset (`#pbtn`) abre los subtipos de su familia (`renderSub`, apartados en `SUBSEC`). Las dos ventanas ocupan toda la pantalla, sin título, solo con la ×; los subtipos, de seis en
   seis. Mantener = capa nueva encima. El mando a distancia tiene el mismo índice. `all()` es una lista compartida: no la modifiques, usa `clone()`. Familia nueva = su preset en `FAM_CARA`.
   El icono de capas abre `#lpanel` por la derecha (`renderLPanel`), que sustituye a la hoja. La hoja (`#sheet`) tiene, además de Gente, DMX y Mapping, tres pestañas: IN
-  (`src`), Preset (`pre`, el panel de la familia y, al final, el audio por bandas y la cámara, `p-music`) y Ajustes (`aj`); su ☰ lleva Proyectos, Audio, Salida (proyector) y App.
+  (`src`), Preset (`pre`: Flujo líquido y Mosh, el panel de la familia y, al final, el audio por bandas y la cámara, `p-music`) y Multi (`multi`); su ☰ lleva Proyectos, Ajustes (`aj`), Mando a distancia, Audio, Salida (proyector) y App.
   La pestaña IN ofrece todas las entradas (`srcOpts`); la ventana de las cámaras de amigos (`#rcwin`) solo sale al elegir esa entrada. **Sin textos de ayuda en los paneles (lo pidió el usuario):** escribe las
   explicaciones como `<p class="note">` sin id, junto a lo que explican; se esconden solas (clase `ay`) y el botón «?» de la hoja las junta (`ayuda()`). Los rótulos cortos y los avisos de estado (con id) sí se ven.
 - **Código sin uso (24-dic-2026):** la lista de presets vive solo en el índice y los subtipos (`renderDrop`, `renderSub`); los paneles de la hoja ya no llevan fichas ni hay pantallas deslizantes. Panel de cada familia = `FXTAB` (`app.js`): familia nueva,
@@ -208,6 +208,8 @@ El usuario pidió integrar diez métodos (23-dic-2026). Se aplican solos: no hac
   importa `multicam.js` en node con un `document` de mentira y llama a `tick`. No metas todos los repartos y pasos en un solo sombreador: al compilarlo se comía la memoria.
 - **Motor vectorial** (`v2/trazo.js`): `Trazo` dibuja miles de piezas por fórmula de distancia en una sola llamada (`pon(F.x, …)`, `caja`, `circ`, `arco`, `lin`, `poli`; tramas `TR`, revelado `d0`-`d1`),
   `Compas` da bandas, golpe y pasos de semicorchea (con pulso propio si no hay música), y `lienzo`/`pasa` son texturas y pasadas. Úsalo para presets de formas.
+- **Multi** (pestaña `multi`; lo diseñó el usuario, 29-dic-2026; lee `v2/notas/multi.md`): las capas con la cámara de un amigo se turnan, siempre una por otra distinta. `multi.js` (decide, sin pantalla), `multi-pasos.js` (las ocho transiciones, comunes con la Pila), `multi-worker.js`
+  (ojos del director) y `multi-ui.js` (`montaMulti`). En `frame()`, con Multi puesto, solo se dibujan la cámara en el aire, la que entra y las capas fijas (`L.muF`). **Ajustes está ahora en ☰** y Flujo líquido y Mosh, arriba de Preset. En el mando, orden `mu`.
 - **Trazos** (`v2/trazos.js`, vista `trazo`, mandos `TZ_PARAMS`, prefijo `tz`): del vídeo 1000531916. Piezas grandes = graves, trazados finos = medios, menudas = agudos. Cinco trazados (`G`, `FINO`, `MENU`,
   una lista por trazado). `BANDA_F` (`presets.js`) dice qué mando de fuerza sale en cada tarjeta de audio; un preset que responda por bandas de serie debe tener ahí sus tres claves.
 - **Anémonas** (`v2/anemonas.js`, vista `anem`, mandos `AN_PARAMS`, prefijo `an`): fibras trazadas de nuevo en cada fotograma. `FS_CAMPO` pinta el mapa (A: dirección, racimo, poro; B: color, cuerpo,

@@ -10,6 +10,7 @@ import { LM_FX } from './longfx.js';
 import { V3, V3_STYLES, V3_DIRS, V3_SRCS, V3_PALS, V3_PAL_NAMES, v3SetPhoto, v3SetGLB } from './vec3d.js';
 import { V3_PARAMS, V3_LOOKS, FL_PARAMS, TT_PARAMS, MN_PARAMS, Q3_PARAMS, DL_PARAMS, CN_PARAMS, RX_PARAMS, MD_PARAMS, FO_PARAMS, AP_PARAMS, MC_PARAMS, TZ_PARAMS, AN_PARAMS, CO_PARAMS, RE_PARAMS, IA_PARAMS, EU_PARAMS, MT_PARAMS, MT_ANTES, PP_PARAMS, P2_PARAMS, NV_PARAMS, CU_PARAMS, BANDA_F } from './presets.js';
 import { montaMC } from './multicam-ui.js';
+import { montaMulti } from './multi-ui.js';
 import { montaMotion } from './motion-ui.js';
 import { montaDMX } from './dmx-ui.js';
 import { Q3_SYS, Q3_PALS, Q3_SYSPAL } from './part3.js';
@@ -1455,7 +1456,7 @@ function dirElige(tipo) { const L = dirLista().filter(x => x.nombre !== cur.name
 function dirPrepara() { const S = dir.sig, t = performance.now(); if (!S || S.lista || !RM || t - dir.prep < (S.n < 2 ? 260 : 500)) return; dir.prep = t; const [W, H] = escena2D, P = { ...clone(DEFAULTS), ...clone(S.p), fit: FIT, lv: [0.5, 0.4, 0.4, 0], p3T, srcEl: hasSource ? (image || video) : null, focusBand: null }; if (P.view === 'spectro' || P.view === 'part3') P.spec = audio.bandsN(SX_NB, 0.016);
   try { RM.ensureOut(W, H); RM.cargando = 0; RM.drawScene(P, W, H, performance.now() / 1000 + dir.reloj); S.n++; const l = RM.cargando ? 0 : RM.brillo(W, H); if (l > 0.006) S.lista = true; else if (S.n > 14) { dir.malos.add(S.nombre); dirElige(S.tipo); } } catch (e) { console.warn('Director: ' + S.nombre, e); dir.malos.add(S.nombre); dirElige(S.tipo); } }
 // el oído va aparte del dibujo, a 50 veces por segundo: aunque un efecto pesado baje los fotogramas, no pierde el compás
-let dirT0 = performance.now(); setInterval(() => { const t = performance.now(), d = (t - dirT0) / 1000; dirT0 = t; if (!dir.on && !(typeof mcui !== 'undefined' && mcui && mcui.oye()) || !audio.ctx || audio.ctx.state !== 'running') return; const sp = audio.crudo(); if (sp) dir.oi.oye(sp, audio.ctx.sampleRate, d); }, 20);
+let dirT0 = performance.now(); setInterval(() => { const t = performance.now(), d = (t - dirT0) / 1000; dirT0 = t; if (!dir.on && !(typeof mcui !== 'undefined' && mcui && mcui.oye()) && !(typeof multi !== 'undefined' && multi && multi.oye()) || !audio.ctx || audio.ctx.state !== 'running') return; const sp = audio.crudo(); if (sp) dir.oi.oye(sp, audio.ctx.sampleRate, d); }, 20);
 function dirFrame(dt) {
   const sp = audio.src; dir.d.paso(dir.oi, dt, dir.cfg.fuerza, dir.on && !!sp); dir.reloj += dt * (dir.d.o.vel - 1);
   if (dir.on && sp) { const oi = dir.oi, c = dir.cfg.compases, libre = dirLibre(), q = dir.d.toca(oi, c);
@@ -1570,7 +1571,7 @@ function closeDD(menos) { document.querySelectorAll('.dd.open').forEach(x => { i
 // Los colores (lo pidió el usuario): un desplegable pequeño con una línea de cuadraditos por paleta, sin capturas ni nombres.
 // Cada uno de los demás grupos de opciones es una ficha con la captura de la que está puesta; al tocarla se abre una ventana a pantalla completa con la captura de
 // todas. Las capturas están en v2/opts/<grupo>-<opción>.webp (tools/miniaturas/capturas.py); si falta alguna, sale su nombre (o su paleta) en grande.
-const opSrc = (id, x) => 'opts/' + id.replace(/^(dl|hd|cu|fa)cns$/, 'cns') + '-' + slug(x.dataset.p || x.textContent) + '.webp';
+const opSrc = (id, x) => 'opts/' + id.replace(/^(dl|hd|cu|fa)cns$/, 'cns').replace(/^(mu|pi)pasos$/, 'pasos') + '-' + slug(x.dataset.p || x.textContent) + '.webp';
 function opImg(id, x) { const cae = () => { const d = document.createElement('i'), w = swStrip(x); d.className = 'optx'; if (w.children.length) d.append(w); else d.textContent = (x.dataset.p || x.textContent).trim(); return d; }; const im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.onerror = () => im.replaceWith(cae()); im.src = opSrc(id, x); return im; }
 function openOpc(c, label) { const box = $('pdrop'), grid = dropGrid(); dropMode = null; dropSub = null; box.innerHTML = ''; box.classList.add('sub'); box.classList.remove('adding'); grid.setAttribute('aria-label', label); let onEl = null;
   for (const x of [...c.children].filter(x => !x.id && !x.hidden)) { const b = document.createElement('button'); b.type = 'button'; b.className = 'pdc'; b.setAttribute('role', 'option'); const on = x.classList.contains('on'), t = document.createElement('span'); t.textContent = (x.dataset.p || x.textContent).trim(); b.setAttribute('aria-selected', on); if (on) { b.classList.add('on'); onEl = b; }
@@ -1627,23 +1628,24 @@ lrify($('p-projects'), 'Proyectos'); lrify($('p-source'), 'Opciones', 'p-source'
   const sal = mkPane('p-salida'), ap = mkPane('p-app'), src = $('p-source');
   for (const s of [...src.querySelectorAll(':scope > .lr')]) { const k = s.dataset.key || ''; if (/Proyector/.test(k)) sal.appendChild(s); else if (!/\/Opciones$/.test(k)) ap.appendChild(s); }
   for (const s of [...sal.querySelectorAll('.lr'), ...ap.querySelectorAll(':scope > .lr')]) if (!s.classList.contains('open')) s.setOpen?.(true);
-  const s2 = document.createElement('section'); s2.className = 'pane'; s2.id = 'p-src2'; src.before(s2); }
+  mkPane('p-multi'); const s2 = document.createElement('section'); s2.className = 'pane'; s2.id = 'p-src2'; src.before(s2); }
 const MODS = { mando: ['p-mando'], proy: ['p-projects'], audio: ['p-audio'], salida: ['p-salida'], app: ['p-app'] };
 const famPane = () => 'p-' + (FXTAB[famOf(cur)] || 'cloud');
 let curSec = null, lastFamPane = null; const secScroll = {};
 function paneIds(sec) { if (sec === 'fx') return [...paneIds('pre'), ...paneIds('aj')];   // todo lo del efecto (Preset y Ajustes)
-  return sec === 'pre' ? [famPane(), 'p-music'] : sec === 'aj' ? ['p-mosh', ...(cur.view === 'rings' ? ['p-rings'] : []), 'p-params', ...(pfxHere() ? ['p-pfx'] : [])] : sec === 'src' ? ['p-src2', 'p-source'] : sec === 'md' ? ['p-md'] : sec === 'dmx' ? ['p-dmx'] : sec === 'map' ? ['p-map'] : MODS[sec] || []; }
+  return sec === 'pre' ? ['p-mosh', famPane(), 'p-music'] : sec === 'multi' ? ['p-multi'] : sec === 'aj' ? [...(cur.view === 'rings' ? ['p-rings'] : []), 'p-params', ...(pfxHere() ? ['p-pfx'] : [])] : sec === 'src' ? ['p-src2', 'p-source'] : sec === 'md' ? ['p-md'] : sec === 'dmx' ? ['p-dmx'] : sec === 'map' ? ['p-map'] : MODS[sec] || []; }
 function showSec(sec, boot) {
   if (curSec) secScroll[curSec] = sheetBody.scrollTop;
-  if (!['src', 'pre', 'aj', 'md', 'dmx', 'map', ...Object.keys(MODS)].includes(sec)) sec = 'aj';
+  if (!['src', 'pre', 'multi', 'aj', 'md', 'dmx', 'map', ...Object.keys(MODS)].includes(sec)) sec = 'pre';
   if (!boot) mapa?.alPanel(sec);   // con una zona del mapping elegida, Preset y Ajustes son los suyos; en las demás pestañas manda la escena
-  curSec = sec; store.set('lrSec', sec); closeDD(); $('smenulist').hidden = true; $('smenu').classList.toggle('on', !!MODS[sec]);
+  curSec = sec; store.set('lrSec', sec); closeDD(); $('smenulist').hidden = true; $('smenu').classList.toggle('on', !!MODS[sec] || sec === 'aj');
   document.querySelectorAll('.secs button[data-sec], .smenu button').forEach(x => { x.classList.toggle('on', x.dataset.sec === sec); x.setAttribute('aria-selected', x.dataset.sec === sec); });
   const ids = paneIds(sec); document.querySelectorAll('#sheet .pane').forEach(p => p.classList.toggle('on', ids.includes(p.id)));
   if (sec === 'proy') renderProjects();
   if (sec === 'md' && !boot) { md?.pinta(); gtab?.pinta(); }
   if (sec === 'dmx' && !boot) dmx?.pinta();
   if (sec === 'map' && !boot) mapa?.pinta();
+  if (sec === 'multi' && !boot) multi?.pinta();
   if (sec === 'src' && !boot) renderSrc2();   // al arrancar se pinta al final del módulo: necesita las capas, que se crean más abajo
   if (sec === 'pre' || sec === 'aj') { buildMods(); lastFamPane = sec + famPane() + (cur.view === 'rings' ? '+r' : '') + (pfxHere() ? '+p' : ''); if (cur.view === 'synth' && sec === 'pre') setTimeout(() => { try { drawPad(); } catch {} }, 60); }
   sheetBody.scrollTop = secScroll[sec] || 0;
@@ -1655,7 +1657,7 @@ function syncFxPane() { if (curSec === 'md') { md?.pinta(); gtab?.pinta(); retur
 document.querySelectorAll('.secs button[data-sec], .smenu button').forEach(b => b.onclick = () => showSec(b.dataset.sec));
 $('smenu').onclick = e => { e.stopPropagation(); const m = $('smenulist'); m.hidden = !m.hidden; $('smenu').setAttribute('aria-expanded', !m.hidden); };
 addEventListener('pointerdown', e => { if (!$('smenulist').hidden && !e.target.closest('#smenulist,#smenu')) $('smenulist').hidden = true; }, true);
-showSec(store.get('lrSec', 'aj'), true);
+showSec(store.get('lrSec', 'pre'), true);
 // plegar o desplegar todos los grupos del módulo abierto
 $('lrfold').onclick = () => { const L = [...document.querySelectorAll('#sheet .pane.on .lr:not([hidden])')]; if (!L.length) return;
   const any = L.some(x => x.classList.contains('open')); L.forEach(x => x.setOpen(!any)); closeDD(); if (any) sheetBody.scrollTop = 0; };
@@ -1667,7 +1669,7 @@ function ayMarca(raiz) { for (const n of raiz.querySelectorAll('.note')) if (!n.
 for (const id of AY_ID) $(id)?.classList.add('ay'); for (const id of AY_INI) { const e = $(id); if (e) { ayIni[id] = e.innerHTML; e.textContent = ''; } }
 ayMarca($('sheet')); ayMarca($('rcbox')); new MutationObserver(L => { for (const m of L) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches('.note')) ayMarca(n.parentElement || sheetBody); else if (n.querySelector?.('.note')) ayMarca(n); } }).observe(sheetBody, { childList: true, subtree: true });
 function ayuda() { const w = $('ayw'), b = $('aywb'); b.innerHTML = ''; const T = (t, L) => { if (!L.length) return; const h = document.createElement('h4'); h.textContent = t; b.append(h, ...L); }, P = html => { const p = document.createElement('p'); p.innerHTML = html; return p; };
-  const grupos = new Map(), pon = (t, html) => { if (!grupos.has(t)) grupos.set(t, []); if (!grupos.get(t).includes(html)) grupos.get(t).push(html); }, nombre = { src: 'IN', pre: famUI(cur), aj: 'Ajustes', md: 'Gente', dmx: 'DMX', map: 'Mapping', proy: 'Proyectos', mando: 'Mando a distancia', audio: 'Audio', salida: 'Salida (proyector)', app: 'App' }[curSec] || '';
+  const grupos = new Map(), pon = (t, html) => { if (!grupos.has(t)) grupos.set(t, []); if (!grupos.get(t).includes(html)) grupos.get(t).push(html); }, nombre = { src: 'IN', pre: famUI(cur), multi: 'Multi', aj: 'Ajustes', md: 'Gente', dmx: 'DMX', map: 'Mapping', proy: 'Proyectos', mando: 'Mando a distancia', audio: 'Audio', salida: 'Salida (proyector)', app: 'App' }[curSec] || '';
   for (const id of paneIds(curSec)) { const p = $(id); if (!p) continue; for (const n of p.querySelectorAll('.ay')) { if (n.id === 'gestlist' || !n.innerHTML.trim()) continue; const o = n.closest('[hidden]'); if (o && p.contains(o)) continue; const g = n.closest('.lr:not(.help)'); pon(g ? g.querySelector('.lrh span').textContent : nombre, n.innerHTML); }
     for (const k in ayIni) { const e = $(k); if (e && p.contains(e)) pon(nombre, ayIni[k]); } }
   if (curSec === 'src') for (const n of $('rcbox').querySelectorAll('.ay')) pon('Cámaras de amigos', n.innerHTML);
@@ -2343,8 +2345,8 @@ const asFile = (b, name) => b ? (b instanceof File ? b : new File([b], b.name ||
 // lo que define la escena (para saber si hay cambios sin guardar)
 function sceneSig() {
   try { const c = { ...mainCur() }; delete c.dirty;
-    return JSON.stringify([c, layers.map(L => L.kind === 'fx' ? [L.kind, curOf(L).name, L.mode, L.opacity, L.visible, L.ctx.input.type, L.xf] : L.kind === 'video' ? [L.kind, L.file && L.file.size, L.file && L.file.name, L.mode, L.opacity, L.visible, L.fit, L.xf] : L.kind === 'mask' ? [L.kind, L.nodes, L.closed, L.invert, L.width, L.feather, L.visible] : [L.kind, L.mode, L.opacity, L.visible, L.xf]),
-      srcKind, srcKind === 'camera' ? $('cams').value : srcFile && [srcFile.name, srcFile.size], lm.file && [lm.file.size, lm.seed, lm.order, lm.sync, lm.src], [headAct && headAct.id, headAct && headAct.rot, headAct && headAct.pelo, headSrc], escSrc]); } catch { return ''; }
+    return JSON.stringify([c, layers.map(L => L.kind === 'fx' ? [L.kind, curOf(L).name, L.mode, L.opacity, L.visible, L.ctx.input.type, L.xf, L.muNo, L.muF] : L.kind === 'video' ? [L.kind, L.file && L.file.size, L.file && L.file.name, L.mode, L.opacity, L.visible, L.fit, L.xf] : L.kind === 'mask' ? [L.kind, L.nodes, L.closed, L.invert, L.width, L.feather, L.visible] : [L.kind, L.mode, L.opacity, L.visible, L.xf]),
+      srcKind, srcKind === 'camera' ? $('cams').value : srcFile && [srcFile.name, srcFile.size], lm.file && [lm.file.size, lm.seed, lm.order, lm.sync, lm.src], [headAct && headAct.id, headAct && headAct.rot, headAct && headAct.pelo, headSrc], escSrc, multi?.estado()]); } catch { return ''; }
 }
 function markSave() { const d = !!curProject && sceneSig() !== savedSig; for (const id of ['save2']) { $(id).classList.toggle('dirty', d); $(id).title = curProject ? 'Guardar «' + curProject.name + '»' + (d ? ' (cambios sin guardar)' : '') : 'Guardar como proyecto'; }
   $('prcur').textContent = curProject ? 'Proyecto abierto: «' + curProject.name + '»' + (d ? ' · cambios sin guardar' : ' · guardado') : 'Ningún proyecto abierto: el disquete guarda la escena actual como proyecto nuevo.'; }
@@ -2363,13 +2365,13 @@ async function captureState() {
     layers: [] }, LS = layers.filter(L => !L.mcP);   // las cámaras de Multicámara van en st.mc
   if (mcui.anfitrion()) st.mc = mcui.guarda(); { const q = dmx.estado(); if (q) st.dmx = q; }
   for (const L of LS) {
-    if (L.kind === 'main') st.layers.push({ kind: 'main', mode: L.mode, opacity: L.opacity, visible: L.visible, xf: L.xf, removed: !!L.removed, pp: !!L.pp });
-    else if (L.kind === 'video') st.layers.push({ kind: 'video', name: L.name, mode: L.mode, opacity: L.opacity, visible: L.visible, fit: L.fit, xf: L.xf, media: await put(L.file) });
+    if (L.kind === 'main') st.layers.push({ kind: 'main', muF: L.muF || undefined, mode: L.mode, opacity: L.opacity, visible: L.visible, xf: L.xf, removed: !!L.removed, pp: !!L.pp });
+    else if (L.kind === 'video') st.layers.push({ kind: 'video', muF: L.muF || undefined, name: L.name, mode: L.mode, opacity: L.opacity, visible: L.visible, fit: L.fit, xf: L.xf, media: await put(L.file) });
     else if (L.kind === 'mask') st.layers.push({ kind: 'mask', type: L.type || 'nodes', nodes: L.nodes, closed: L.closed, invert: L.invert, width: L.width, feather: L.feather, visible: L.visible, strokes: L.strokes || [], follow: !!L.follow, part: L.part || 'all', resto: L.resto ? 1 : 0 });
-    else if (L.kind === 'fx') { const fc = MTU.fija(clone(curOf(L)), L.ctx.input.type !== 'nada'); delete fc.dirty; st.layers.push({ kind: 'fx', mode: L.mode, opacity: L.opacity, visible: L.visible, xf: L.xf, pp: !!L.pp, cur: fc, input: { type: L.ctx.input.type, media: L.ctx.input.file ? await put(L.ctx.input.file) : null, src: L.ctx.input.type === 'layer' ? (L.ctx.input.src === 'below' ? 'below' : LS.findIndex(x => x.id === L.ctx.input.src)) : undefined } }); }
+    else if (L.kind === 'fx') { const fc = MTU.fija(clone(curOf(L)), L.ctx.input.type !== 'nada'); delete fc.dirty; st.layers.push({ kind: 'fx', mode: L.mode, opacity: L.opacity, visible: L.visible, xf: L.xf, pp: !!L.pp, cur: fc, muNo: !!L.muNo, muF: L.muF || undefined, input: { type: L.ctx.input.type, sel: L.ctx.input.type === 'remote' ? L.ctx.input.sel : undefined, media: L.ctx.input.file ? await put(L.ctx.input.file) : null, src: L.ctx.input.type === 'layer' ? (L.ctx.input.src === 'below' ? 'below' : LS.findIndex(x => x.id === L.ctx.input.src)) : undefined } }); }
   }
   if (lm.file && lm.A) st.long = { media: await put(lm.file), thumbs: await put(await bitmapBlob(lm.A.thumbs), 'tira.webp'), A: { ...lm.A, thumbs: null }, seed: lm.seed, order: lm.order, sync: lm.sync, src: lm.src };
-  { const m = mapa?.estado(); if (m) st.mapa = m; }
+  { const m = mapa?.estado(); if (m) st.mapa = m; } { const m = multi?.estado(); if (m) st.multi = m; }
   if (headAct) st.head = await headProy(put); if (escSrc) { st.esc = escSrc; } if (escSrc === 'gente' || layers.some(L => L.ctx?.input?.type === 'gente')) st.gente = GEN.estado(); if (escSrc === 'cuerpo' || layers.some(L => L.ctx?.input?.type === 'cuerpo')) st.cuerpo = CUF.estado();
   const parts = [st.source.kind === 'camera' ? (/front|frontal|user/i.test(st.source.label) ? 'cámara frontal' : 'cámara') : st.source.kind === 'file' ? (srcFile.type.startsWith('image/') ? 'foto' : 'vídeo') : null,
     (n => n ? n + (n === 1 ? ' capa' : ' capas') : null)(layers.filter(L => L.kind === 'video').length), layers.some(L => L.kind === 'mask') ? 'máscaras' : null, st.long ? 'Long Movie' : null, st.head ? 'Cara 3D' : null].filter(Boolean);
@@ -2400,17 +2402,17 @@ async function openProject(id) {
     mcui.vacia(); if (st.mc) store.set('mc', st.mc); if (st.dmx) dmx.pon(st.dmx);
     layers.forEach(L => L.kind === 'video' && disposeLayer(L)); const zonasL = layers.filter(L => L.mcP === 'mapa'); layers.forEach(L => L.mcP !== 'mapa' && disposeFx(L)); layers = []; const nuevas = [];
     for (const d of st.layers || []) { const n0 = layers.length;
-      if (d.kind === 'main') layers.push(activeL = { id: 'main', kind: 'main', name: 'Efecto principal', mode: d.mode, opacity: d.opacity, visible: d.visible, xf: d.xf, removed: !!d.removed, pp: !!d.pp, ctx: {} });
-      else if (d.kind === 'fx') { const f = d.input && d.input.media ? await media.get(d.input.media) : null; const L = await makeFxLayer(d.input.type, f, all().findIndex(p => p.name === d.cur.name), { ...clone(DEFAULTS), ...d.cur });
-        Object.assign(L, { mode: d.mode, opacity: d.opacity, visible: d.visible, xf: d.xf, pp: !!d.pp }); layers.push(L); }
-      else if (d.kind === 'video') { const f = await media.get(d.media); if (!f) continue; const L = addLayerFromFile(f, true); Object.assign(L, { name: d.name, mode: d.mode, opacity: d.opacity, visible: d.visible, fit: d.fit, xf: d.xf }); layers.push(L); }
+      if (d.kind === 'main') layers.push(activeL = { id: 'main', kind: 'main', name: 'Efecto principal', mode: d.mode, opacity: d.opacity, visible: d.visible, xf: d.xf, removed: !!d.removed, pp: !!d.pp, muF: d.muF, ctx: {} });
+      else if (d.kind === 'fx') { const f = d.input && d.input.media ? await media.get(d.input.media) : d.input?.sel || null; const L = await makeFxLayer(d.input.type, f, all().findIndex(p => p.name === d.cur.name), { ...clone(DEFAULTS), ...d.cur });
+        Object.assign(L, { mode: d.mode, opacity: d.opacity, visible: d.visible, xf: d.xf, pp: !!d.pp, muNo: !!d.muNo, muF: d.muF }); layers.push(L); }
+      else if (d.kind === 'video') { const f = await media.get(d.media); if (!f) continue; const L = addLayerFromFile(f, true); Object.assign(L, { name: d.name, mode: d.mode, opacity: d.opacity, visible: d.visible, fit: d.fit, xf: d.xf, muF: d.muF }); layers.push(L); }
       else if (d.kind === 'mask') layers.push({ id: 'M' + (++maskSeq), kind: 'mask', name: 'Máscara', type: d.type || 'nodes', resto: d.resto ? 1 : 0, visible: d.visible, nodes: d.nodes || [], closed: d.closed, invert: d.invert, width: d.width, feather: d.feather, strokes: d.strokes || [], follow: !!d.follow, part: d.part || 'all' });
       nuevas.push(layers.length > n0 ? layers.at(-1) : null);
     }
     st.layers?.forEach((d, k) => { const L = nuevas[k]; if (L && d.kind === 'fx' && d.input && d.input.type === 'layer') L.ctx.input.src = typeof d.input.src === 'number' ? nuevas[d.input.src]?.id || 'below' : 'below'; });
     if (!layers.some(L => L.kind === 'main')) layers.push(activeL = { id: 'main', kind: 'main', name: 'Efecto principal', mode: 0, opacity: 1, visible: true, ctx: {} });
     layers.push(...zonasL); if (st.mapa) mapa.pon(st.mapa);   // un proyecto sin zonas no toca las que hay: son de la pared, no de la escena
-    renderLayers();
+    renderLayers(); multi?.pon(st.multi);
     // 3) Cara 3D
     if (st.head) await headDeProy(st.head, k => media.get(k));
     else if (headSrc) setHeadSrc(false, true);
@@ -2658,7 +2660,11 @@ function frame(now) {
   }
   const hasLayers = layers.some(L => L.kind === 'video'), fxL = layers.filter(L => L.kind === 'fx' && L.mcP !== 'mapa');
   const mainLive = hasSource || !!escSrc || headOn || lmOn || SOLOS.has(mc.view);
-  if (!fxL.length) {
+  // Multi: solo se dibujan la cámara que está en el aire, la que va a entrar y las capas fijas
+  let muN = null; try { muN = multi && multi.paso(dt, now, P.lv); } catch (e) { if (!window.__muErr) { window.__muErr = 1; console.warn('Multi', e); } }
+  if (muN) { uploadLayers(); uploadB(); const ve = new Set(), dib = L => { if (ve.has(L)) return; ve.add(L); if (L.kind === 'main') L.outTex = (mainLive ? RA.drawLayer(Pm, W, H, tv) : RA.clearLayer(W, H)).t; else if (L.kind === 'fx' && L.ctx.R) { const s = L.ctx.input.type === 'layer' && L.ctx.input.src !== 'below' && layers.find(x => x.id === L.ctx.input.src); if (s) dib(s); L.outTex = drawFx(L, L === activeL ? P : frameP(paramsFor(L.ctx.cur, dt)), W, H, tv * 1000, lmEl).t; } };
+    multi.dibuja(muN, { RA, gl, W, H, tv, dt, dib, presenta: q => RA.present(conResto(q), W, H, tv) }); grabProjThumb(); }
+  else if (!fxL.length) {
     if (mL) mL.outTex = null;
     if (!mainLive && !hasLayers) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
     else { uploadLayers(); uploadB(); RA.draw(Pm, W, H, tv, conResto(layers)); dirPinta(W, H, now); grabThumb(); grabProjThumb(); }
@@ -2872,7 +2878,7 @@ Object.assign(ICONS, {
   palpito: ['....###.....', '.###...###..', '#...###...#.', '#..#...#..#.', '#.#..#..#.#.', '#..#...#..#.', '#...###...#.', '.###...###..', '....###.....'],
   remote: ['.##......##.', '#..#....#..#', '.#..#..#..#.', '..#......#..', '....####....', '....#..#....', '....#..#....', '....#..#....', '....#..#....', '....####....'],
 });
-function openPanelAt(sec) { if (sec === 'layers') { lpOpen(true); return; } $('sheet').classList.remove('closed'); syncPanel(); showSec(sec === 'src' || sec === 'pre' ? sec : 'aj'); }
+function openPanelAt(sec) { if (sec === 'layers') { lpOpen(true); return; } $('sheet').classList.remove('closed'); syncPanel(); showSec(['src', 'pre', 'multi'].includes(sec) ? sec : 'aj'); }
 // cambia la entrada de una capa que ya existe (en la principal, la fuente de siempre: cámara, archivo, Long Movie o cabeza)
 async function applyInput(L, type, file) {
   if (L.kind === 'main') {
@@ -2923,6 +2929,7 @@ function rcFrame(P) {
   const fxR = layers.filter(L => L.kind === 'fx' && L.visible && L.ctx && L.ctx.input && L.ctx.input.type === 'remote'), prog = srcKind === 'remote' || fxR.some(L => (L.ctx.input.sel || 'program') === 'program');
   if (prog) { RC.used = 3; if (RC.useOwn) rcOwn(); } RC.tick(P.lv);
   const live = new Set([...(prog ? RC.progLive || [] : []), ...(mcui?.directo() || [])]); for (const L of fxR) { const s = L.ctx.input.sel; if (s && s !== 'program') live.add(s); }
+  const air = multi?.aire(); if (air) { live.clear(); for (const s of air) live.add(s); }   // con Multi, solo la que está en el aire
   if (!sameSet(live, RC.live)) { RC.setLive(live); renderRC(); }
   if (performance.now() - rcThumbT > 500 && rcPanelOpen()) { rcThumbT = performance.now(); rcThumbs(); }
 }
@@ -2946,6 +2953,12 @@ var mcui = montaMC({ $, store, toast, RC, audio, all, thumbOf, swatch, corto: sh
   encima: H => layers.find(F => childOf(F) === H) || null, pega: (L, H) => { L.mode = 0; layers.splice(layers.indexOf(H), 0, L); setLayerSrc(L, H.id, true); }, cierraPanel: () => { $('sheet').classList.add('closed'); syncPanel(); closeDrop(); $('lpanel').hidden = true; },
   hayCamara: () => srcKind === 'camera' && camStream ? (camFacing === 'user' ? 'cam-front' : 'cam-back') : null, arrancada: () => !$('start'), mic: async () => { await audio.useMic(); updateAudioLabel(); }, oido: () => audio.src ? dir.oi : null, muestra: (t, n) => (RM || R).sampleGrid(t, canvas.width, canvas.height, n), tam: () => [canvas.width, canvas.height], icono: g => icoSVG(FAM_ICO[g] || 'fOtro'),
   familias: () => { const G = dropGroups(), O = new Map(); for (const [g, L] of G) { const q = L.filter(i => camaraDe(all()[i])); if (q.length) O.set(g, q); } return O; } });
+// ---------- Visuales 2 · Multi: las cámaras de los amigos se turnan (multi-ui.js) ----------
+// a quien entra por el QR se le pone un preset: uno suyo de favoritos que trate la cámara o, si no hay, uno de estos (ligeros y muy distintos entre sí)
+const MU_PRE = ['Cuerpo · Eco blanco', 'Vec · Venas', 'Flujo · Neón diagonal', 'Nube · Color real', 'Mosaico · Cuerpo LED', 'Cuerpo · Ola de tiempo radial', 'Circuito · Relámpago', 'Estratos · Cuerpo en roca', 'Create · Synthwave', 'Vec · Red celular']; let muI = 0;
+const muPreset = () => { const L = all(), F = L.map((p, i) => [p, i]).filter(([p]) => isFav(p.name) && camaraDe(p)).map(q => q[1]), Q = F.length > 1 ? F : MU_PRE.map(n => L.findIndex(p => p.name === n)).filter(i => i >= 0); return Q[muI++ % Q.length] ?? curIdx; };
+var multi = montaMulti({ $, store, toast, RC, sec: mkSec, slider: mkSlider, capas: () => layers, hijaDe: childOf, nombre: L => layerTitle(L), mini: L => L.kind === 'video' ? '' : thumbOf(curOf(L)), qr: () => rcBig(), oido: () => audio.src ? dir.oi : null, visible: () => curSec === 'multi' && !$('sheet').classList.contains('closed'),
+  capaNueva: async sel => { const L = await makeFxLayer('remote', sel, muPreset()); L.mode = 0; L.visible = false; layers.unshift(L); renderLayers(); return L; } }); ddify('mupasos', 'Transición'); $('p-multi').querySelectorAll('.dd').forEach(d => d.classList.add('mudd'));
 // ---------- Visuales 2 · Mapping: la pestaña y sus zonas (mapa-ui.js, mapa.js) ----------
 function salidaMapa() { if (proj.on) return proj.size(); const a = mapa?.asp() || 16 / 9, w = Math.min(1920, Math.max(640, Math.round(Math.min(innerWidth, innerHeight * a) * (devicePixelRatio || 1)))); return { w, h: Math.round(w / a) }; }
 // la escena se guarda, se dibujan los presets propios de las zonas y se reparte todo
@@ -3237,7 +3250,7 @@ markIa();
 
 // ---------- mando a distancia (mando.js): otro teléfono o tableta controla la app ----------
 const haySemilla = () => { const p = $(famPane()); return p && [...p.querySelectorAll('[data-semilla]')].find(b => !b.hidden && !/^(coTiro|coVuelve|reTiro|reVuelve)$/.test(b.dataset.semilla)) || null; };
-var mando = montaMando({ $, dmx, gtab: () => gtab, mapa: () => mapa, materia: () => MTU, store, toast, RC, mcui, audio, canvas, updateAudioLabel, all, corto: shortName, famUI, thumbOf, isFav, dropGroups, famCara, notaReciente, addPresetLayer, selectPreset, curOf, curSpec, gval, syncParam: k => { syncParam(k); try { syncKnobs(); } catch {} dirty(); }, info: k => ALLP[k], mandos: () => snapList().filter(q => q.k[0] !== '@'),
+var mando = montaMando({ $, dmx, gtab: () => gtab, mapa: () => mapa, materia: () => MTU, multi: () => multi, store, toast, RC, mcui, audio, canvas, updateAudioLabel, all, corto: shortName, famUI, thumbOf, isFav, dropGroups, famCara, notaReciente, addPresetLayer, selectPreset, curOf, curSpec, gval, syncParam: k => { syncParam(k); try { syncKnobs(); } catch {} dirty(); }, info: k => ALLP[k], mandos: () => snapList().filter(q => q.k[0] !== '@'),
   cur: () => cur, layers: () => layers, activa: () => activeL, titulo: L => layerTitle(L), activateLayer: (L, q) => { activateLayer(L, q); renderLayers(); }, removeLayer, renderLayers, syncLayerOp: L => { try { syncLayerOp(L); renderLPanel(); } catch {} }, dir, dirPulsa, dopeFuerza: v => { dir.cfg.fuerza = v; $('dirfz').value = v; $('dirfz').oninput(); }, dopeCambia: v => { if (!!dir.cfg.cambia !== v) $('dircam').click(); },
   tocando: v => { mandoToca = v; }, top: () => snapTop(), capaSel: () => LT.sel ? LT.tool : '', capaTool: k => ltTool(k), semilla: () => haySemilla()?.click(), haySemilla: () => !!haySemilla(), menus: on => document.body.classList.toggle('hidden', !on), favorito: n => { const i = all().findIndex(p => p.name === n); if (i < 0) return; if (n === cur.name) { toggleFav(); return; } favs = isFav(n) ? favs.filter(x => x !== n) : [n, ...favs]; store.set('favs', favs); },
   lv: () => [...audio.levels, audio.kick], recientes: () => recientes, favs: () => favs, nUser: () => userPresets.map(p => p.name).join('|').length + userPresets.length, caras: () => wItems.filter(i => i.type === 'char' && i.sub === 'person'), quitaCara: id => removeWorldItem(id), cara: async (cv, nombre) => { for (let i = 0; wBusy && i < 60; i++) await new Promise(r => setTimeout(r, 500)); return addWorldItem('char', cv, { quieto: true, persona: true, nombre }); } });
