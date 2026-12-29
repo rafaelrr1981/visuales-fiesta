@@ -29,3 +29,24 @@ Decidido: una capa «Dentro» (desplegable debajo de Contorno, con sus mandos) y
 **Qué transmite:** una máquina intenta leer a una persona y falla a trozos. Lo humano resiste en el ojo.
 
 **Lo que podemos hacer y ellos no:** sabemos en 3D qué punto de la piel es cada píxel (posición en reposo del modelo), así que las zonas (mitades, frente, ojos, mandíbula) y las tramas van pegadas a la cara cuando gira y gesticula, y es la música la que corta.
+
+## Lo que se midió
+
+- **Cortes:** pocos. La cara está 1-2 s en un estado, llegan 2-5 fotogramas de señal rota (a 24 fps, 80-200 ms) y cae en otro distinto. Un corte limpio, sin ruido, parece un pase de diapositivas; el ruido solo, un filtro.
+- **Zonas:** eje de la cara, línea de las cejas y línea de la nariz. Las fronteras son rectas y duras. El ojo se respeta casi siempre.
+- **Color:** blanco y negro duro en la piel, dos o tres acentos que viven en las franjas y en los recuadros.
+- **Trama:** el tamaño del punto sale de la luz de la cara, y por eso se sigue leyendo una cara.
+
+## Cómo está hecho
+
+1. **El mapa** (`ATL`, `progA`): la cabeza se pinta primero desenrollada en una imagen de 1024 (ángulo × altura, en centímetros), con la luz de retrato, las cejas, los labios y, si hay cámara, la foto de tu piel. Es lo que permite arrastrar, estirar y pegar trozos de cara como si fueran píxeles de una foto, y que sigan pegados al volumen.
+2. **`dentro_()`** (`dentro.js`): en cada píxel de la cabeza mira en qué zona cae y le aplica uno de los quince tratamientos (`trat`). Todo va en centímetros de piel: la trama no resbala al girar.
+3. **La mezcla con el volumen:** luz lateral y filo claro (`FSD`). Sin ellos las tramas parecían papel pegado; es la lección de «El listón».
+4. **Lo que se sale** (`VSW`/`FSW`, `alrededor()`): tiras que siguen la fila de la cara más allá de la silueta, perfiles, casco transparente, barras.
+5. **El detector** (`detector.js`): recuadros con muelle que persiguen a los ojos con retraso. Los números son verdad: giro, compás, graves y agudos. Un rótulo no sale si va a pisar a otro.
+
+**Con la música:** el golpe hincha los puntos y las líneas; el compás decide cuándo cambia de estado (`dlDenV`), con 2-5 fotogramas rotos por medio; el drop rompe todo a la vez.
+
+**Recetas** (`RECETAS[1..15]`): una por vídeo, en el orden en que llegaron. «La música elige» (16) va pasando por todas. Receta nueva = una fila en `RECETAS`, otra en `HUDS`, su nombre en `dlDen` y su captura (`opts/dldens-…webp`).
+
+Vale en Sola, con rodajas, con ecos y en las seis escenas de multitud; en los actos (`dlEsc` 8-14) no, porque traen su propia piel. Al quitarlo, el mapa se suelta en segundo y medio. Prueba en la app: `python3 v2/tools/doble/dentro.py [carpeta]`.
