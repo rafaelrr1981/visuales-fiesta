@@ -1,0 +1,17 @@
+# Retratos de Cuerpo 3D con el cuerpo de Google de verdad (aquí no se puede bajar): a mano, cuando se cambie cómo se dibuja. Las imágenes salen en el registro, en base64:
+#   gh workflow run mira-cuerpo.yml ; gh api repos/<repo>/actions/jobs/<id>/logs | python3 v2/tools/automata/saca.py <salida.jpg>
+name: Mira Cuerpo 3D
+on: { workflow_dispatch: { inputs: { mandos: { description: 'JSON de mandos, uno por imagen, separados por ;', default: '{"cuEstilo":4,"cuPal":5};{"cuEstilo":5};{"cuEstilo":6,"cuPal":5}' }, segundos: { default: '4,7.4' } } } }
+permissions: { contents: read }
+jobs:
+  mira:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q playwright pillow && playwright install --with-deps chromium >/dev/null
+      - run: curl -fsSL --retry 3 -o v2/lib/body/cuerpo.bin.gz --create-dirs https://rafaelrr1981.github.io/visuales-fiesta/lib/body/cuerpo.bin.gz && gzip -t v2/lib/body/cuerpo.bin.gz
+      - env: { MANDOS: '${{ inputs.mandos }}', SEG: '${{ inputs.segundos }}' }
+        run: python3 v2/tools/automata/retrata.py

@@ -20,7 +20,7 @@ jobs:
       - run: pip install -q playwright && playwright install --with-deps chromium >/dev/null
       - name: El modelo de profundidad (no va en git, lo hace también el despliegue)
         run: |
-          pip install -q onnx numpy && mkdir -p /tmp/m && cd /tmp/m && npm pack com.bonjour-lab.monoculardepth@1.0.8-preview --silent && tar xzf *.tgz
+          pip install -q onnx numpy scipy && mkdir -p /tmp/m && cd /tmp/m && npm pack com.bonjour-lab.monoculardepth@1.0.8-preview --silent && tar xzf *.tgz
           cd "$GITHUB_WORKSPACE" && python tools/build_weights.py /tmp/m/package/ONNX/fastdepth_7.onnx && ls -la model.json weights.js
       - run: cd v2 && for f in model.json weights.js third_party; do [ -e $f ] || ln -s ../$f $f; done
       - run: python3 v2/tools/rendimiento/revisa.py --todo --parte ${{ matrix.parte }}/8 --sale parte-${{ matrix.parte }}.json

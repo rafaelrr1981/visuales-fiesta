@@ -10,7 +10,7 @@ import { Marioneta } from './marioneta.js';
 import { Pulso } from './luces.js';
 import { SUA } from './motionfx.js';
 import { CaraCuerpo } from './cuerpo-cara.js';
-
+import { Danza } from './danza.js';
 const H = `#version 300 es
 precision highp float; precision highp int;
 `;
@@ -21,6 +21,7 @@ export const CU_PAL = [
   { n: 'Oro', b: [0.75, 0.52, 0.22], a: [1.0, 0.78, 0.35], r: [1.0, 0.55, 0.2], f: [0.02, 0.012, 0.006] },
   { n: 'Hielo', b: [0.55, 0.66, 0.78], a: [0.55, 0.85, 1.0], r: [0.75, 0.9, 1.0], f: [0.004, 0.01, 0.022] },
   { n: 'Brasa', b: [0.16, 0.08, 0.06], a: [1.0, 0.36, 0.08], r: [1.0, 0.15, 0.05], f: [0.016, 0.004, 0.002] },
+  { n: 'Arcoíris', b: [0.05, 0.05, 0.06], a: [1.0, 0.16, 0.10], r: [0.16, 0.40, 1.0], f: [0, 0, 0], esp: 1 },
 ];
 export const CU_MUES = CU_PAL.map(p => [p.f, p.b, p.a, p.r].map(c => '#' + c.map(v => Math.round(lim(Math.pow(v * (c === p.f ? 6 : 1), 1 / 2.2)) * 255).toString(16).padStart(2, '0')).join('')));
 
@@ -91,6 +92,7 @@ export class CuerpoFX {
     // dirección de cada hueso sacada de las juntas (en el modelo de Google los ejes del lado izquierdo van al revés, por simetría)
     const eje = Array.from({ length: M.nj }, (_, j) => { const h = M.hijos[j].find(k => /middle_1$/.test(M.juntas[k])) ?? M.hijos[j].find(k => !/eye/.test(M.juntas[k])), a = J(j), b = h !== undefined ? J(h) : J(M.par[j]), d = h !== undefined ? [b[0] - a[0], b[1] - a[1], b[2] - a[2]] : [a[0] - b[0], a[1] - b[1], a[2] - b[2]], l = Math.hypot(...d) || 1; return d.map(x => x / l); });
     const cam = new Float32Array(M.nv); for (let i = 0; i < M.nv; i++) { let s = 0; for (let k = 0; k < 4; k++) { const w = M.ww[i * 4 + k] / 255; if (!w) continue; const c = M.ci[M.wi[i * 4 + k]], ax = eje[c], p = J(c); s += w * (D[c] + Math.max(0, (M.v[i * 3] - p[0]) * ax[0] + (M.v[i * 3 + 1] - p[1]) * ax[1] + (M.v[i * 3 + 2] - p[2]) * ax[2])); } cam[i] = s; }
+    this.cam01 = () => cam;
     this.camMax = cam.reduce((a, b) => Math.max(a, b), 0.5);
     // largo medio de las aristas de cada vértice (en la cara y las manos la malla es mucho más fina: las líneas y los puntos se atenúan)
     const lar = new Float32Array(M.nv), cu = new Float32Array(M.nv); for (let e = 0; e < M.ari.length; e += 2) { const a = M.ari[e], b = M.ari[e + 1], l = Math.hypot(M.v[a * 3] - M.v[b * 3], M.v[a * 3 + 1] - M.v[b * 3 + 1], M.v[a * 3 + 2] - M.v[b * 3 + 2]); lar[a] += l; lar[b] += l; cu[a]++; cu[b]++; } for (let i = 0; i < M.nv; i++) lar[i] = cu[i] ? lar[i] / cu[i] : 0.01;
@@ -130,11 +132,12 @@ export class CuerpoFX {
   draw(P, W, Hh, t, out) { tocaCuerpo(); const gl = this.gl, dt = this.lt == null ? 1 / 60 : lim(t - this.lt, 0.001, 0.1); this.lt = t; const lv = P.lv || [0, 0, 0, 0];
     gl.bindFramebuffer(gl.FRAMEBUFFER, out ? out.fb : null); gl.viewport(0, 0, W, Hh);
     if (!this.listo) { if (this.errT && performance.now() - this.errT > 8000) this.carga(); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }   // si no llegó, se reintenta
-    const C = this.C, M = this.M, pal = CU_PAL[Math.round(P.cuPal || 0) % CU_PAL.length], est = Math.round(P.cuEstilo || 0), vel = P.cuLuzV ?? 1;
-    this.pu.paso(t, lv, vel, 1); const cab_ = Math.round(P.cuCab || 0); if (cab_ && !this.cc) this.cc = new CaraCuerpo(this); const cc = this.cc, kc_ = cc ? cc.quiere(cab_) : 0; this.identidad(P);
+    const C = this.C, M = this.M, pal = CU_PAL[Math.round(P.cuPal || 0) % CU_PAL.length], est = Math.round(P.cuEstilo || 0), vel = P.cuLuzV ?? 1; this.est = est;
+    this.pu.paso(t, lv, vel, 1); const cab_ = Math.round(P.cuEstilo || 0) < 4 ? Math.round(P.cuCab || 0) : 0; if (cab_ && !this.cc) this.cc = new CaraCuerpo(this); const cc = this.cc, kc_ = cc ? cc.quiere(cab_) : 0; this.identidad(P);
     // la marioneta
-    const src = P.srcEl, hayImg = src && (src.videoWidth || src.naturalWidth || src.width) > 0 && !(src.readyState < 2);
-    const t0 = performance.now(); this.mar.paso(P, t, dt, hayImg ? src : null, { espejo: !!P.mirror, suave: P.cuSuave ?? 0.5, sigue: P.cuSigue ?? 0, lengua: (P.cuLengua ?? 1) > 0.5, fase: this.pu.ph, energia: this.pu.e, t,
+    const quien = Math.round(P.cuQuien || 0), src = quien === 1 ? null : P.srcEl, hayImg = src && (src.videoWidth || src.naturalWidth || src.width) > 0 && !(src.readyState < 2);
+    const t0 = performance.now(); let bai = null; if (quien === 1 || quien === 2 && this.mar.hay < 0.5) { const D = this.dan ||= new Danza(); this.danT = t; const w = D.paso(t, lv, [M.izq, M.arriba, M.frente], { modo: Math.round(P.cuBaile || 0) }); if (w) bai = { W: w, salto: D.salto, x: D.x, z: D.z }; } else if (this.dan && t - this.danT > 20) { this.dan.cierra(); this.dan = null; }
+    this.mar.paso(P, t, dt, hayImg ? src : null, { baile: bai, espejo: !!P.mirror, suave: P.cuSuave ?? 0.5, sigue: P.cuSigue ?? 0, lengua: (P.cuLengua ?? 1) > 0.5, fase: this.pu.ph, energia: this.pu.e, t,
       manos: Math.round(P.cuManos || 0) === 0, cara: Math.round(P.cuCara || 0) === 0, modelo: Math.round(P.cuModelo || 0) ? 'pose_landmarker_lite.task' : 'pose_landmarker_full.task', ritmo: P.cuRitmo ?? 30, hilo: Math.round(P.cuHilo || 0) === 0, piel: cab_ === 1 });
     const gw = this.mar.gw; if (gw) { const k = P.cuGestos ?? 1; if (k !== 1) { const w = this.gwk ||= new Float32Array(gw.length); for (let i = 0; i < gw.length; i++) w[i] = gw[i] * k; C.gestos(w); } else C.gestos(gw); }
     if (C.verP !== this.verP) { const full = C.ver !== this.verV; gl.bindBuffer(gl.ARRAY_BUFFER, this.bP); if (full) gl.bufferSubData(gl.ARRAY_BUFFER, 0, C.P); else gl.bufferSubData(gl.ARRAY_BUFFER, C.gMin * 12, C.P, C.gMin * 3, (C.gMax - C.gMin + 1) * 3);
@@ -149,6 +152,7 @@ export class CuerpoFX {
     if (this.pu.r <= dt * 1.01 || (this.pu.r > 3 && t - (this.ultO || -9) > 2.2 / Math.max(0.3, vel))) { this.ultO = t; this.ondas.unshift({ t0: t, f: (0.6 + 0.8 * (lv[0] || 0.4)) }); this.ondas.length = Math.min(this.ondas.length, 4); }
     const ond = new Float32Array(16), vO = 1.7 * vel; this.ondas.forEach((o, i) => { const a = t - o.t0; ond[i * 4] = a * vO - 0.05; ond[i * 4 + 1] = o.f * Math.exp(-a * 1.1) * (P.cuLuz ?? 1); ond[i * 4 + 2] = 0.07 + a * 0.05; });
     for (let i = this.ondas.length; i < 4; i++) { ond[i * 4] = -9; ond[i * 4 + 2] = 1; }
+    if (est >= 4) return this.propio(est, { P, t, dt, lv, W, H: Hh, C, M, pu: this.pu, ond, mar: this.mar }, out);
     // cámara: encuadra el cuerpo entero o de medio cuerpo; respira y gira despacio
     const cab = C.junta(M.ix.head), cad = C.junta(0), enc = Math.round(P.cuEnc ?? 0), cerca = enc === 3, medio = cerca || enc === 2 || (enc === 0 && this.mar.hay > 0.5 && Math.min(this.mar.vis[25], this.mar.vis[27]) < 0.5);
     const pies = Math.min(C.junta(M.ix.left_toe_base)[1], C.junta(M.ix.right_toe_base)[1], 0), alza = kc_ > 1 ? [0, 0, 0, 0.03, 0, 0, 0, 0.09, 0, 0.12, 0.05][kc_ - 1] || 0 : 0, cy = cerca ? cab[1] + 0.055 + alza * 0.5 : medio ? (cad[1] + cab[1]) * 0.5 + (kc_ ? 0.20 : 0.12) + alza * 0.4 : (cab[1] + 0.18 + alza + pies) * 0.5, al = cerca ? 0.52 + alza : medio ? (cab[1] - cad[1]) + (kc_ ? 0.52 : 0.75) + alza : cab[1] + 0.32 + alza - pies;
@@ -193,11 +197,25 @@ export class CuerpoFX {
     if (t - (this.infoT || 0) > 0.5) { this.infoT = t; const m = this.mar, d = m.hEst === 'listo' ? 'aparte' + (m.hDlg === 'CPU' ? ', procesador' : '') : m.hEst === 'carga' ? 'aparte, arrancando' : 'en la imagen';
       this.info = `detección ${Math.round(m.coste || 0)} ms (${d}) · procesador ${this.msJS.toFixed(1)} ms · ${Math.round(this.nTri / 1000)} mil triángulos · ${w0}×${h0}`; } }
   // dónde está el cuerpo, en el alfa de la imagen (contorno.js)
-  silueta(out, W, H) { const gl = this.gl, M = this.M, u = this.ult; if (!this.listo || !u) return false; const p = this.p.cu, U = p.u; gl.bindFramebuffer(gl.FRAMEBUFFER, out.fb); gl.viewport(0, 0, W, H); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.colorMask(false, false, false, true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(p.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tB); gl.uniform1i(U.B, 0); gl.uniformMatrix4fv(U.VP, false, u.VP); gl.uniform3fv(U.eye, u.eye); gl.uniform1i(U.est, 12); gl.uniform1f(U.plano, 0); gl.uniform1i(U.fila, 0); gl.uniform1f(U.sombra, 0); gl.bindVertexArray(this.va); gl.drawElements(gl.TRIANGLES, (this.triC || M.tri).length, gl.UNSIGNED_SHORT, 0); if (this.cc?.k > 1) this.cc.dibuja(gl.TRIANGLES, 1); gl.bindVertexArray(null); gl.colorMask(true, true, true, true); return true; }
+  silueta(out, W, H) { const gl = this.gl, M = this.M, u = this.ult; if (!this.listo || !u || this.est > 4) return false; const p = this.p.cu, U = p.u; gl.bindFramebuffer(gl.FRAMEBUFFER, out.fb); gl.viewport(0, 0, W, H); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.colorMask(false, false, false, true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(p.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tB); gl.uniform1i(U.B, 0); gl.uniformMatrix4fv(U.VP, false, u.VP); gl.uniform3fv(U.eye, u.eye); gl.uniform1i(U.est, 12); gl.uniform1f(U.plano, 0); gl.uniform1i(U.fila, 0); gl.uniform1f(U.sombra, 0); gl.bindVertexArray(this.va); gl.drawElements(gl.TRIANGLES, (this.triC || M.tri).length, gl.UNSIGNED_SHORT, 0); if (this.cc?.k > 1) this.cc.dibuja(gl.TRIANGLES, 1); gl.bindVertexArray(null); gl.colorMask(true, true, true, true); return true; }
   // la distancia de cada píxel en metros (fila 0 arriba, 224×224), para las fuentes: los efectos no necesitan la red de profundidad
   distancia(D) { const gl = this.gl, M = this.M, u = this.ult; if (!this.listo || !u) return false; const p = this.p.cu, U = p.u, F = new Float32Array(u.VP); for (const i of [1, 5, 9, 13]) F[i] = -F[i];
     gl.bindFramebuffer(gl.FRAMEBUFFER, D.fb); gl.viewport(0, 0, D.w, D.h); gl.clearColor(9, 0, 0, 1); gl.clearDepth(1); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND);
     gl.useProgram(p.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tB); gl.uniform1i(U.B, 0); gl.uniformMatrix4fv(U.VP, false, F); gl.uniform3fv(U.eye, u.eye); gl.uniform1i(U.est, 12); gl.uniform1f(U.plano, 0); gl.uniform1i(U.fila, 0); gl.uniform1f(U.sombra, 0);
     gl.bindVertexArray(this.va); gl.drawElements(gl.TRIANGLES, (this.triC || M.tri).length, gl.UNSIGNED_SHORT, 0); if (this.cc?.k > 1) this.cc.dibuja(gl.TRIANGLES, 1); gl.bindVertexArray(null); gl.disable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return true; }
-  cierra() { this.mar.cierra(); } }
+  cierra() { this.mar.cierra(); this.dan?.cierra(); this.dan = null; }
+  // Circuito, Un solo hilo y Láminas (automata.js): comparten el cuerpo, la marioneta, el destino y el acabado; cada uno trae su cámara y su dibujo
+  propio(est, q, out) { const gl = this.gl, { P, t, dt, C, M, W, H: Hh } = q; if (!this.auto) { if (!this.autoP) this.autoP = import('./automata.js').then(m => { this.auto = new m.Automata(gl); }).catch(e => { this.autoP = null; console.warn('Cuerpo 3D, motor propio', e); }); gl.bindFramebuffer(gl.FRAMEBUFFER, out ? out.fb : null); gl.viewport(0, 0, W, Hh); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
+    const A = this.auto, cad = C.junta(0), mv = P.cuCam ?? 1, K = A.camara(est, q), asp = W / Hh, fov = K.fov, dist = K.d * Math.max(1, 0.56 / asp) ** 0.55, yaw = (P.gYaw || 0) * Math.PI / 180 + K.yaw * mv, pit = lim((P.gPit || 0) * Math.PI / 180 + K.pit, -1.2, 1.4), fx = M.frente, iz = M.izq, kc = 1 - Math.exp(-dt * 1.6);
+    const s = this.seg ||= [cad[0], cad[2]]; s[0] += (cad[0] - s[0]) * kc; s[1] += (cad[2] - s[1]) * kc; const dir = [fx[0] * Math.cos(yaw) + iz[0] * Math.sin(yaw), 0, fx[2] * Math.cos(yaw) + iz[2] * Math.sin(yaw)], cen = [s[0], K.y, s[1]], eye = [cen[0] + dir[0] * dist * Math.cos(pit), cen[1] + dist * Math.sin(pit), cen[2] + dir[2] * dist * Math.cos(pit)];
+    const V = m4.mira(eye, cen, [0, 1, 0]), VP = new Float32Array(m4.mul(m4.per(fov, asp, 0.1, 40), V)); this.ult = { VP, eye };
+    const e = [1, 0.75, 0.5][Math.round(P.cuRes || 0)] || 1, w0 = Math.max(64, Math.round(W * e)), h0 = Math.max(64, Math.round(Hh * e)), T = this.dest(w0, h0, [4, 2, 0][Math.round(P.cuAA || 0)] ?? 4), Lo = this.lod(Math.round(P.cuMalla || 0)), pal = CU_PAL[Math.round(P.cuPal || 0) % CU_PAL.length]; this.nTri = Lo ? Lo.nt / 3 : M.nt;
+    Object.assign(q, { pal, esp: !!pal.esp, tono: P.cuTono || 0, VP, eye, cad, tB: this.tB, w0, h0, cx: this, rx: [V[0], V[4], V[8]], ry: [V[1], V[5], V[9]], dib: () => { gl.bindVertexArray(this.va); if (Lo) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, Lo.t); gl.drawElements(gl.TRIANGLES, Lo.nt, gl.UNSIGNED_SHORT, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.bT); } else gl.drawElements(gl.TRIANGLES, M.tri.length, gl.UNSIGNED_SHORT, 0); } });
+    A.antes?.(est, q);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, T.fm); gl.viewport(0, 0, w0, h0); gl.colorMask(true, true, true, true); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.STENCIL_TEST); gl.clearColor(0, 0, 0, 1); gl.clearDepth(1); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    A.pinta(est, q); this.acaba(P, T, W, Hh, t, out, w0, h0, (P.cuHalo ?? 0.6) * 1.2, 0.25); this.info = `procesador ${this.msJS.toFixed(1)} ms · ${Math.round(this.nTri / 1000)} mil triángulos · ${w0}×${h0}`; }
+  acaba(P, T, W, Hh, t, out, w0, h0, halo, vin) { const gl = this.gl; gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(null); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.fm); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, T.fr); gl.blitFramebuffer(0, 0, w0, h0, 0, 0, w0, h0, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.t); if (halo > 0.001) gl.generateMipmap(gl.TEXTURE_2D);
+    const fin = this.p.fin; gl.useProgram(fin.p); gl.bindFramebuffer(gl.FRAMEBUFFER, out ? out.fb : null); gl.viewport(0, 0, W, Hh); gl.uniform1i(fin.u.L, 0); gl.uniform2f(fin.u.res, W, Hh); gl.uniform1f(fin.u.halo, halo); gl.uniform1f(fin.u.vin, vin); gl.uniform1f(fin.u.t, t); gl.uniform1f(fin.u.exp0, P.cuExp ?? 1); gl.uniform1f(fin.u.grano, vin < 0.5 ? 0.35 : 1);
+    gl.bindVertexArray(this.va0); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); } }
 function norm(v) { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }

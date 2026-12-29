@@ -20,6 +20,8 @@ const qEje = (e, a) => { const s = Math.sin(a / 2); return [e[0] * s, e[1] * s, 
 
 // ---------- los datos ----------
 let DATOS = null, pide = null, vivas = 0;
+// los bailes también los usa el cuerpo de Google (danza.js): mientras alguien los tenga cogidos, no se sueltan
+export const datosGente = () => DATOS, cogeGente = () => { vivas++; }, dejaGente = () => { if (!--vivas) { DATOS = null; pide = null; } };
 export const cargaGente = () => pide ||= (async () => { const r = await fetch(new URL('./gente.bin', import.meta.url)); if (!r.ok) throw new Error('gente.bin ' + r.status); const b = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), V = new DataView(b), n = V.getUint32(4, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, n))), o = 8 + n;
   for (const p of J.gente) { p.H = new Float32Array(p.H); p.K = new Float32Array(p.K); for (const m of p.lod) { const k = m.n, P = new Int16Array(b, o + m.p, k * 3), N = new Int8Array(b, o + m.no, k * 3), M = new Uint8Array(b, o + m.m, k * 4), B = new Uint8Array(b, o + m.b, k * 4), W = new Uint8Array(b, o + m.w, k * 4), v = new ArrayBuffer(k * 24), a = new Int16Array(v), c = new Uint8Array(v);
       for (let i = 0; i < k; i++) { for (let j = 0; j < 3; j++) { a[i * 12 + j] = P[j * k + i]; c[i * 24 + 8 + j] = N[j * k + i]; } for (let j = 0; j < 4; j++) { c[i * 24 + 12 + j] = M[j * k + i]; c[i * 24 + 16 + j] = B[j * k + i]; c[i * 24 + 20 + j] = W[j * k + i]; } } m.v = v; m.t = new Uint16Array(b.slice(o + m.t, o + m.t + m.i * 2)); }
@@ -31,7 +33,7 @@ export const cargaGente = () => pide ||= (async () => { const r = await fetch(ne
 
 // ---------- una persona que baila ----------
 const PUN = [5, 5, 5, 5, 5, 7, 11, 8, 12, 9, 13, 14, 18, 15, 19, 16, 20];   // los 17 puntos del detector en huesos de aquí
-class Baila { constructor(o, r) { Object.assign(this, o); this.r = r; this.L = new Float32Array(88); this.G = new Float32Array(NH * 4); this.P = new Float32Array(NH * 3); this.ra = [0, 0, 0]; this.c = null; this.v = null; this.g0 = 0; this.p1 = null; this.manos = 0; this.ret = (r() - .5) * .10; this.gesto = r(); this.cie = [.25 + r() * .5, .25 + r() * .5]; }
+export class Baila { constructor(o, r) { Object.assign(this, o); this.r = r; this.L = new Float32Array(88); this.G = new Float32Array(NH * 4); this.P = new Float32Array(NH * 3); this.ra = [0, 0, 0]; this.c = null; this.v = null; this.g0 = 0; this.p1 = null; this.manos = 0; this.ret = (r() - .5) * .10; this.gesto = r(); this.cie = [.25 + r() * .5, .25 + r() * .5]; }
   // pone un baile nuevo: se cruza con el que hubiera durante un golpe
   pon(c, g, esp, ini = 0) { this.v = this.c; this.vg = this.g0; this.ve = this.esp; this.vm = this.mu; this.vi = this.ini; this.c = c; this.g0 = g; this.esp = esp; this.ini = ini; }
   lee(c, x, esp, L, ra) { const f = c.f; x = ((x % f) + f) % f; let i = Math.floor(x); const u = x - i; let j = i + 1; if (j >= f) j = c.l ? 0 : f - 1; const Q = c.Q, a = i * 88, b = j * 88;
