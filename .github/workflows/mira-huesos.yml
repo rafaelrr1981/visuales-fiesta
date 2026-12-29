@@ -1,0 +1,22 @@
+# «Huesos» con las redes de verdad (aquí no se puede bajar la que distingue pelo, cara y ropa) y una bailarina inventada. A mano; las imágenes salen en el registro, como en mira-cuerpo.yml.
+name: Mira Huesos
+on: { workflow_dispatch: { inputs: { mandos: { default: '{}' }, capturas: { default: '4' }, cada: { default: '8' }, lento: { default: '6' } } } }
+permissions: { contents: read }
+jobs:
+  mira:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q playwright pillow numpy && playwright install --with-deps chromium >/dev/null && sudo apt-get install -y -q ffmpeg >/dev/null
+      - run: |
+          mkdir -p v2/lib/mpt/wasm && cd v2/lib/mpt && for f in vision_bundle.mjs wasm/vision_wasm_internal.js wasm/vision_wasm_internal.wasm pose_landmarker_full.task pose_landmarker_lite.task hand_landmarker.task selfie_multiclass_256x256.tflite; do curl -fsSL --retry 3 -o $f https://rafaelrr1981.github.io/visuales-fiesta/lib/mpt/$f; done; ls -la . wasm
+      - env: { MANDOS: '${{ inputs.mandos }}', LENTO: '${{ inputs.lento }}' }
+        run: |
+          python3 v2/tools/huesos/bailarina.py /tmp/b.mjpeg 10 && ffmpeg -v error -y -r $(python3 -c "import os;print(30/float(os.environ['LENTO']))") -i /tmp/b.mjpeg -vf fps=30 -c:v mjpeg -q:v 3 /tmp/b6.mjpeg
+          python3 v2/tools/huesos/mira.py /tmp/b6.mjpeg /tmp/s.jpg "$MANDOS" ${{ inputs.capturas }} ${{ inputs.cada }}
+          python3 -c "
+          import base64;s=base64.b64encode(open('/tmp/s.jpg','rb').read()).decode()
+          for i in range(0,len(s),900): print('IMG:'+s[i:i+900])"

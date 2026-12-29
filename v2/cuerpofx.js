@@ -84,7 +84,7 @@ export class CuerpoFX {
   constructor(gl, R) { this.gl = gl; this.R = R; gl.getExtension('EXT_color_buffer_float'); gl.getExtension('OES_texture_float_linear');
     const c = (v, f) => compile(gl, v, f); this.p = { cu: c(VS, FS), suelo: c(VS_SUELO, FS_SUELO), hueso: c(VS_HUESO, FS_HUESO), fin: c(FULLSCREEN_VS, FS_FIN) };
     this.va0 = gl.createVertexArray(); this.pu = new Pulso(); this.mar = new Marioneta(); this.ondas = []; this.lt = null; this.cam = { y: 0.95, alto: 1.95, d: 3 }; this.hist = []; this.estado = 'Cargando el cuerpo…';
-    this.carga(); }
+    this.pidio = false; }
   carga() { this.errT = null; cargaCuerpo().then(M => this.monta(M)).catch(e => { this.estado = 'No se pudo cargar el cuerpo: ' + e.message; this.err = e; this.errT = performance.now(); console.warn('Cuerpo 3D', e); }); }
   monta(M) { const gl = this.gl, C = this.C = new Cuerpo(M); this.M = M; this.mar.prepara(C);
     // camino de la luz: distancia por el esqueleto desde la cadera (para que el golpe salga del centro y llegue a las puntas)
@@ -129,7 +129,9 @@ export class CuerpoFX {
     T.fr = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, T.fr); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, T.t, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return this.T = T; }
   // k: qué cabeza lleva. Con un personaje, la cara del cuerpo es la de la plantilla: lo suyo va encima
   identidad(P) { const sem = Math.round(P.cuSem ?? 1), rar = P.cuRaro ?? 0.8, k = sem + ':' + rar.toFixed(2); if (k === this.verI) return; this.verI = k; const M = this.M, g = gauss(azar(sem * 7919 + 13)), z = M.C.ids.map(() => lim(g(), -2.5, 2.5) * rar); if (sem === 0) z.fill(0); if (this.C.extra) M.C.ids.forEach((n, i) => { if (/^face/.test(n)) z[i] = 0; }); this.C.identidad(z); }
-  draw(P, W, Hh, t, out) { tocaCuerpo(); const gl = this.gl, dt = this.lt == null ? 1 / 60 : lim(t - this.lt, 0.001, 0.1); this.lt = t; const lv = P.lv || [0, 0, 0, 0];
+  // Huesos (huesos.js) no usa el cuerpo de Google: ni lo carga
+  draw(P, W, Hh, t, out) { if (Math.round(P.cuEstilo || 0) === 7) { this.est = 7; if (this.hu) { this.hu.draw(P, W, Hh, t, out, this); this.info = this.hu.estado; this.estado = ''; return; } this.huP ||= import('./huesos.js').then(m => { this.hu = new m.default(this.gl, this.R); }).catch(e => { this.huP = null; console.warn('Huesos', e); }); const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, out ? out.fb : null); gl.viewport(0, 0, W, Hh); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
+    if (this.hu) { this.hu.cierra(); this.hu = this.huP = null; } if (!this.pidio) { this.pidio = true; this.carga(); } tocaCuerpo(); const gl = this.gl, dt = this.lt == null ? 1 / 60 : lim(t - this.lt, 0.001, 0.1); this.lt = t; const lv = P.lv || [0, 0, 0, 0];
     gl.bindFramebuffer(gl.FRAMEBUFFER, out ? out.fb : null); gl.viewport(0, 0, W, Hh);
     if (!this.listo) { if (this.errT && performance.now() - this.errT > 8000) this.carga(); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }   // si no llegó, se reintenta
     const C = this.C, M = this.M, pal = CU_PAL[Math.round(P.cuPal || 0) % CU_PAL.length], est = Math.round(P.cuEstilo || 0), vel = P.cuLuzV ?? 1; this.est = est;

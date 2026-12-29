@@ -1,0 +1,7 @@
+<!doctype html><meta charset=utf8><canvas id=c width=1280 height=720></canvas><script type=module>
+// una persona inventada (gente.js) bailando con la cámara quieta y un fondo con dibujo: hace de cámara en las pruebas de «Huesos»
+import { Gente, cargaGente } from '../../gente.js'; const c=document.getElementById('c'),gl=c.getContext('webgl2',{preserveDrawingBuffer:true,antialias:false});gl.getExtension('EXT_color_buffer_float');await cargaGente();Gente.op={esc:3,luz:1,fondo:2,cam:0,manos:0,ropa:+(new URLSearchParams(location.search).get('r')||4)};const g=new Gente(gl);const o=new OffscreenCanvas(1280,720),x=o.getContext('2d');
+window.foto=(t,nadie)=>{const lv=[Math.exp(-(t*2%1)*4),.5+.4*Math.sin(t*2.2),Math.exp(-((t*2+.5)%1)*5),Math.exp(-(t*2%1)*6)];g.pinta(t,{lv},1280,720);if(nadie&&g.lista)g.lista.forEach(b=>{b.x=nadie*30});gl.bindFramebuffer(gl.READ_FRAMEBUFFER,g.f1);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null);gl.blitFramebuffer(0,0,g.w,g.h,0,0,1280,720,gl.COLOR_BUFFER_BIT,gl.LINEAR);x.setTransform(1,0,0,-1,0,720);x.drawImage(c,0,0);x.setTransform(1,0,0,1,0,0);
+ // cuadros y una estantería dibujados detrás no se puede (van delante): se deja el fondo de la escena y se le pone dibujo fuera de la persona con el croma de la profundidad
+ return o.convertToBlob({type:'image/jpeg',quality:.93}).then(b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)}))};window.ya=1;
+</script>
