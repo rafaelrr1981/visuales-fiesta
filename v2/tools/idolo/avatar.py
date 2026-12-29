@@ -9,10 +9,10 @@ with sync_playwright() as p:
         g = b.new_page(); g.on('console', lambda m: print('·', m.text[:700]) if m.type in ('error', 'warning') and 'GPU stall' not in m.text and 'GL Driver' not in m.text else None); t = time.time(); g.goto(f'http://127.0.0.1:8780/v2/tools/idolo/avatar.html?id={k}&w={W}&h={H}&v={cam}'); g.wait_for_function('self.listo||self.mal', timeout=120000); e = g.evaluate('self.mal||""')
         if e: print(k, e[:2500]); continue
         print(k, 'listo', round(time.time() - t, 1), 's', flush=True); fila = []
-        if cam: print(g.evaluate('anda(45)'))
+        if cam: print(g.evaluate('anda(60)'))
         for x in pl:
             i, u = x.split(':'); d, er = g.evaluate('([i,u,o])=>foto(i,u,o)', [int(i) - 1, float(u), man]); fila.append(Image.open(io.BytesIO(base64.b64decode(d.split(',')[1])))); er and print(k, x, 'gl', er)
-            if cam: g.evaluate('anda(3)')
+            if cam: g.evaluate('anda(14)')
         F.append(fila); g.close()
     b.close()
 if F:

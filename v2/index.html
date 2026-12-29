@@ -1065,10 +1065,10 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
     <section class="pane" id="p-io">
       <div class="topact" id="iotop">
         <p class="iot">Mete tu objeto</p>
-        <div class="btns io3"><button class="primary" type="button" id="iovid"><b>Vídeo</b><span>girando</span></button><button type="button" id="iomat"><b>Materia</b><span>tus paseos</span></button><button type="button" id="iomete"><b>Archivo</b><span>3D ya hecho</span></button></div>
+        <div class="btns io3"><button class="primary" type="button" id="iovid"><b>Vídeo</b><span>girando</span></button><button type="button" id="iomat"><b>Materia</b><span>tus paseos</span></button><button type="button" id="iomete" aria-expanded="false"><b>Avatar</b><span>o archivo 3D</span></button></div>
         <p class="note">Para el vídeo: una vuelta entera y despacio, de 20 a 30 segundos, con el objeto quieto, entero en la imagen y con buena luz.</p>
         <input type="file" id="iofilev" accept="video/*" hidden><input type="file" id="iofile" accept=".glb,.ply,.splat,.spz,model/gltf-binary,application/octet-stream" hidden>
-        <div class="ppgr" id="iomatl" hidden></div><p class="note" id="iomatn" hidden>Aún no tienes ningún paseo ni archivo 3D en Materia. Graba uno allí, o elige aquí «Vídeo».</p>
+        <div class="ppgr" id="ioaval" hidden></div><div class="ppgr" id="iomatl" hidden></div><p class="note" id="iomatn" hidden>Aún no tienes ningún paseo ni archivo 3D en Materia. Graba uno allí, o elige aquí «Vídeo».</p>
         <div class="faena" id="ioest" hidden><canvas id="iover" hidden></canvas><p id="iotxt" role="status"></p><div class="ppba"><i></i></div><button type="button" id="iono">Cancelar</button></div>
         <div class="ppgr" id="iomias"></div>
         <div class="btns"><button type="button" id="iopasa">Pasar a vídeo</button><button type="button" id="ioexp" hidden>Exportar a MP4</button></div>
