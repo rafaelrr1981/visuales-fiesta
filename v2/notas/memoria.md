@@ -24,6 +24,8 @@ No incluye la red buena de profundidad (Depth Anything V2 Small), que en el móv
 | Anémonas | 48 | 48 | 0 |
 | Mesa | 33 | 33 | 0 |
 
+Ídolo (28-dic-2026), medido igual: 46 MB en total (25 de gráfica) con el cráneo de ejemplo. A 1080p y con una figura de 400 000 triángulos, calculado y no medido: unos 130 MB. Al pasarlo a vídeo se sueltan la malla y sus imágenes de trabajo y queda poco más que el vídeo. Al salir del preset lo suelta todo (comprobado con `suelta.py`: 74 → 19 MB).
+
 Los demás, por debajo de 30 MB (Cordillera, 19; Recinto, 10).
 
 **Qué se suelta solo (desde v118, lo pidió el usuario: «cuando saltes a otro que no lo use, quítalo de la memoria»):** todo, a los 6 s de dejar el preset (Partículas 3D, a los 12): motores, cabeza, cuerpo, personas de Gente, detectores con sus hilos y las dos redes de profundidad. Paseo por casi todas las familias (`tools/rendimiento/deja.py`): la gráfica se queda en 17-23 MB; antes se acumulaban hasta unos 190.

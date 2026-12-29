@@ -1,0 +1,3 @@
+// prepara una figura en node: node figura.mjs entrada.ply salida.idl [triángulos] [gira] [tumba]
+import fs from 'node:fs'; import { lee, prepara, guarda } from '../../idolo-malla.js'; import { MeshoptSimplifier } from '../../lib/meshopt_simplifier.js';
+const [, , a, b, max = 400000, gira = 0, tumba = 0] = process.argv, f = fs.readFileSync(a), t = Date.now(), M = await lee(f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength), a), m = await prepara(M, { max: +max, gira: +gira, tumba: +tumba }, s => console.log(s, Date.now() - t, 'ms'), MeshoptSimplifier), o = guarda(m); fs.writeFileSync(b, Buffer.from(o)); console.log('triángulos', m.tri, 'vértices', m.vtx, 'medias anchuras', m.r, (o.byteLength / 1e6).toFixed(1) + ' MB');

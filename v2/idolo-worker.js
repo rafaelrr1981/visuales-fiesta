@@ -1,0 +1,3 @@
+// ÍDOLO · un hilo aparte que prepara la figura (idolo-malla.js) sin parar los visuales
+import { lee, prepara, guarda } from './idolo-malla.js'; import { MeshoptSimplifier } from './lib/meshopt_simplifier.js';
+onmessage = async ({ data: { b, nombre, malla, op } }) => { try { const M = malla || await lee(b, nombre), m = await prepara(M, op, (q, k) => postMessage({ t: 'fase', q, k }), MeshoptSimplifier), o = guarda(m); postMessage({ t: 'hecha', b: o, tri: m.tri, color: m.color }, [o]); } catch (e) { postMessage({ t: 'mal', por: /^(formato|tipo|version|vacio)$/.test(e.message) ? e.message : /memory|allocation|length/i.test(e.message) ? 'memoria' : String(e.message || e) }); } };

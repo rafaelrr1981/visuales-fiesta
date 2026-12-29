@@ -4,10 +4,11 @@
 // Los dedos del mando se convierten en toques sobre la imagen, así que valen los mismos gestos de siempre. A = lo que presta app.js.
 import { loadPeer, SIG, pintaQR } from './remote.js';
 import { MC, MC_VIS, MC_PASO } from './multicam.js';
+import { Vuelo } from './vuelo.js';
 
 const rand = n => { const a = 'abcdefghijkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(n)); return [...r].map(v => a[v % a.length]).join(''); };
 export function montaMando(A) {
-  const { $, store, toast, RC, mcui } = A, C = new Map(); let sala = store.get('mandoSala', ''), llave = store.get('mandoLlave', ''), peer = null, estado = 'off', fallo = '', rt = 0, tM = 0, tL = 0, tV = 0, tMi = 0, iMi = 0, lista = '', manT = 0, manC = null, espera = null, cola = [], ocupado = false, k0 = 0, inc = null;
+  const { $, store, toast, RC, mcui } = A, C = new Map(); let sala = store.get('mandoSala', ''), llave = store.get('mandoLlave', ''), peer = null, estado = 'off', fallo = '', rt = 0, tM = 0, tL = 0, tV = 0, tMi = 0, iMi = 0, lista = '', manT = 0, manC = null, espera = null, cola = [], ocupado = false, k0 = 0; const vuelo = new Vuelo({ cur: A.cur, spec: A.curSpec, top: A.top, info: A.info, semilla: A.semilla });
   const nueva = () => { sala = 'vf2m-' + rand(10); llave = rand(12); store.set('mandoSala', sala); store.set('mandoLlave', llave); }; if (!/^vf2m-[a-z0-9]{10}$/.test(sala) || !/^[a-z0-9]{12}$/.test(llave)) nueva();
   const url = () => { const u = new URL('./mando.html', location.href); u.search = SIG ? '?sig=' + encodeURIComponent(new URLSearchParams(location.search).get('sig')) : ''; u.hash = sala + '.' + llave; return u.href; };
 
@@ -28,10 +29,8 @@ export function montaMando(A) {
 
   // ---------- los dedos: toques sobre la imagen, con el mismo tamaño aparente ----------
   function toque(tipo, id, x, y, antes) { const el = A.canvas, r = el.getBoundingClientRect(), m = Math.min(r.width, r.height); A.tocando(true); try { const ev = new PointerEvent(tipo, { pointerId: 9000 + id, pointerType: 'touch', isPrimary: id === 0, bubbles: true, cancelable: true, clientX: r.left + r.width / 2 + x * m, clientY: r.top + r.height / 2 + y * m, button: tipo === 'pointermove' ? -1 : 0, buttons: tipo === 'pointerup' ? 0 : 1 }); ev.antes = Math.min(2500, antes || 0); el.dispatchEvent(ev); } finally { A.tocando(false); } }
-  const suelta = c => { for (const [id, p] of c.dedos) toque('pointercancel', id, p[0], p[1]); c.dedos.clear(); };
-  function rapido(d, c) { if (d.t === 'm') { for (const [id, x, y] of d.p) if (c.dedos.has(id)) { c.dedos.set(id, [x, y]); toque('pointermove', id, x, y); } } else if (d.t === 'inc') inclina(d.v); }
-  // inclinar el mando gira la cámara del preset; si no tiene, mueve los dos mandos de los gestos de dos dedos
-  function inclina(v) { if (!v) { inc = null; return; } const S = A.curSpec(), cur = A.cur(); let L; if (S.xy1 && S.xy1.act === 'cam') L = [S.xy1.x, S.xy1.y]; else L = [S.h2, S.v2].map(q => q && q.k); const n = cur.name; if (!inc || inc.n !== n) inc = { n, b: L.map(k => k ? A.gval(k) : 0) }; L.forEach((k, i) => { const p = k && A.info(k); if (!p) return; const q = p.max - p.min; cur[k] = Math.min(p.max, Math.max(p.min, inc.b[i] + v[i] * q * 0.35)); A.syncParam(k); }); }
+  const suelta = c => { vuelo.inclina(null); for (const [id, p] of c.dedos) toque('pointercancel', id, p[0], p[1]); c.dedos.clear(); };
+  function rapido(d, c) { if (d.t === 'm') { for (const [id, x, y] of d.p) if (c.dedos.has(id)) { c.dedos.set(id, [x, y]); toque('pointermove', id, x, y); } } else if (d.t === 'inc') vuelo.inclina(Array.isArray(d.v) ? d.v : null); }
 
   // ---------- órdenes ----------
   const quien = n => A.all().findIndex(p => p.name === n);
@@ -43,6 +42,7 @@ export function montaMando(A) {
     case 'lt': A.capaTool(String(d.k)); break;
     case 'pre': pon(d.n, d.m); break;
     case 'k': { const p = A.info(d.k); if (!p || typeof d.v !== 'number' || !isFinite(d.v)) break; let v = Math.min(p.max, Math.max(p.min, d.v)); if (p.step === 1) v = Math.round(v); cur[d.k] = v; A.syncParam(d.k); break; }
+    case 'mov': if (/^(lado|sube|baja|aire|cae)$/.test(d.q)) vuelo.golpe(d); break;
     case 'sem': A.semilla(); break;
     case 'dope': if (d.on != null) await A.dirPulsa(!!d.on); if (d.f != null) A.dopeFuerza(d.f); if (d.c != null) A.dopeCambia(!!d.c); break;
     case 'gt': A.gtab()?.orden(d); break;
@@ -96,5 +96,5 @@ export function montaMando(A) {
   $('mandonew').onclick = () => { cierra(); nueva(); setTimeout(abre, 600); toast('Código nuevo: el anterior ya no sirve'); };
   $('mandolink').onclick = async () => { try { if (navigator.share) await navigator.share({ title: 'Mando de LEA-FAR Visuals', url: url() }); else { await navigator.clipboard.writeText(url()); toast('Enlace copiado'); } } catch {} };
   if (store.get('mandoOn', false)) setTimeout(abre, 2500); pinta();
-  return { paso, abre, cierra, url, hay: () => C.size };
+  return { paso, abre, cierra, url, vuelo, hay: () => C.size };
 }

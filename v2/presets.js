@@ -1299,7 +1299,7 @@ export const FO_PARAMS = [
   { g: FOG.k, k: 'foChispa', l: 'Chispas con los agudos', min: 0, max: 3, d: 1 },
 ];
 // fuerza de cada banda en los presets que la llevan de serie: sale en la tarjeta de Graves, Medios y Agudos del bloque de audio
-export const BANDA_F = { doble: [['dlGrave', 'Encienden la luz principal'], ['dlMedio', 'Mueven las rodajas del centro'], ['dlAgudo', 'Encienden el contraluz y los destellos']], reci: [['reGrave', 'Empujan los bloques'], ['reMedio', 'Alargan las piezas'], ['reAgudo', 'Saltan las menudas']], cord: [['coGrave', 'Hinchan sus bandas y empujan desde el fondo'], ['coMedio', 'Hacen vibrar sus bandas y correr el color'], ['coAgudo', 'Rizan sus bandas y encienden cuentas']], palp: [['ppGrave', 'Empujan la ola'], ['ppMedio', 'Abren el halo'], ['ppAgudo', 'Sacan los rasgos']], nuev: [['nvGrave', 'Lo grande: abrir, crecer, saltar'], ['nvMedio', 'Lo que fluye'], ['nvAgudo', 'Chispas y detalle']], pix2: [['p2Grave', 'Escena, bandas y cadenas'], ['p2Medio', 'Goteo, cables e interferencias'], ['p2Agudo', 'Cabezas, engranajes y grano']], mate: [['mtGrave', 'Ondas que sueltan los granos'], ['mtMedio', 'Viento y líneas'], ['mtAgudo', 'Chispa']], escu: [['euGraves', 'Láminas, onda y urna'], ['euMedios', 'Luz rasante, aire y boca'], ['euAgudos', 'Brasas y destellos']], head: [['hdAsiente', 'Asiente con el golpe'], ['hdGesto', 'Canta: boca y cejas'], ['hdAire', 'Movimiento del pelo']], iag: [['iaGrave', 'Graves'], ['iaMedio', 'Medios'], ['iaAgudo', 'Agudos']], anem: [['anGrave', 'Abrirse, crecer y onda'], ['anMedio', 'Vaivén y corriente'], ['anAgudo', 'Chispas y bolas']], trazo: [['tzGrave', 'Piezas grandes'], ['tzMedio', 'Trazados finos y tramas'], ['tzAgudo', 'Piezas menudas']] };
+export const BANDA_F = { idol: [['ioGrave', 'Encienden las grecas anchas'], ['ioMedio', 'Encienden los signos y mueven el color'], ['ioAgudo', 'Chispean en el laberinto']], doble: [['dlGrave', 'Encienden la luz principal'], ['dlMedio', 'Mueven las rodajas del centro'], ['dlAgudo', 'Encienden el contraluz y los destellos']], reci: [['reGrave', 'Empujan los bloques'], ['reMedio', 'Alargan las piezas'], ['reAgudo', 'Saltan las menudas']], cord: [['coGrave', 'Hinchan sus bandas y empujan desde el fondo'], ['coMedio', 'Hacen vibrar sus bandas y correr el color'], ['coAgudo', 'Rizan sus bandas y encienden cuentas']], palp: [['ppGrave', 'Empujan la ola'], ['ppMedio', 'Abren el halo'], ['ppAgudo', 'Sacan los rasgos']], nuev: [['nvGrave', 'Lo grande: abrir, crecer, saltar'], ['nvMedio', 'Lo que fluye'], ['nvAgudo', 'Chispas y detalle']], pix2: [['p2Grave', 'Escena, bandas y cadenas'], ['p2Medio', 'Goteo, cables e interferencias'], ['p2Agudo', 'Cabezas, engranajes y grano']], mate: [['mtGrave', 'Ondas que sueltan los granos'], ['mtMedio', 'Viento y líneas'], ['mtAgudo', 'Chispa']], escu: [['euGraves', 'Láminas, onda y urna'], ['euMedios', 'Luz rasante, aire y boca'], ['euAgudos', 'Brasas y destellos']], head: [['hdAsiente', 'Asiente con el golpe'], ['hdGesto', 'Canta: boca y cejas'], ['hdAire', 'Movimiento del pelo']], iag: [['iaGrave', 'Graves'], ['iaMedio', 'Medios'], ['iaAgudo', 'Agudos']], anem: [['anGrave', 'Abrirse, crecer y onda'], ['anMedio', 'Vaivén y corriente'], ['anAgudo', 'Chispas y bolas']], trazo: [['tzGrave', 'Piezas grandes'], ['tzMedio', 'Trazados finos y tramas'], ['tzAgudo', 'Piezas menudas']] };
 // TRAZOS (trazos.js): señal vectorial con línea de barrido, cinco familias de formas y semillas
 const TZG = { a: 'Audio: qué mueve cada banda', c: 'Color', e: 'Composición', s: 'Señal' };
 export const TZ_PARAMS = [
@@ -1378,6 +1378,41 @@ export const RE_PARAMS = [
   { g: REG.l, k: 'reTono', l: 'Tono', min: -0.5, max: 0.5, d: 0 },
   { g: REG.l, k: 'reNegro', l: 'Negro', min: 0, max: 1, d: 0 },
   { g: REG.l, k: 'reAbe', l: 'Bordes de color', min: 0, max: 2, d: 0.15 },
+];
+// ÍDOLO (idolo.js): una figura escaneada que pasa de piedra a cristal con grecas de luz, en ocho planos
+const IOG = { m: 'Montaje', g: 'Grecas', c: 'Cristal y piedra', a: 'Audio', l: 'Luz y color' };
+export const IO_PARAMS = [
+  { g: IOG.c, k: 'ioPal', l: 'Colores', min: 0, max: 6, d: 0, step: 1, opts: ['Xochipilli', 'Obsidiana', 'Cempasúchil', 'Jade', 'Códice', 'Eléctrico', 'Plata'] },
+  { g: IOG.m, k: 'ioCada', l: 'Corta cada (compases, 0 = a su aire)', min: 0, max: 16, d: 0, step: 1 },
+  { g: IOG.m, k: 'ioAzar', l: 'Planos al azar', min: 0, max: 1, d: 0, step: 1 },
+  { g: IOG.m, k: 'ioRitmo', l: 'Velocidad de la cámara', min: 0.2, max: 3, d: 1 },
+  { g: IOG.m, k: 'ioZoom', l: 'Zoom', min: 0.5, max: 2.5, d: 1 },
+  { g: IOG.m, k: 'ioPlano', l: 'Quedarse en un plano (0 = todos)', min: 0, max: 8, d: 0, step: 1 },
+  { g: IOG.c, k: 'ioCris', l: 'Piedra ↔ cristal', min: -1, max: 1, d: 0 },
+  { g: IOG.g, k: 'ioCalles', l: 'Grecas anchas', min: 0, max: 2, d: 1 },
+  { g: IOG.g, k: 'ioSignos', l: 'Signos', min: 0, max: 2, d: 1 },
+  { g: IOG.g, k: 'ioLab', l: 'Laberinto fino', min: 0, max: 2, d: 1 },
+  { g: IOG.g, k: 'ioEsc', l: 'Tamaño de las grecas', min: 0.4, max: 3, d: 1 },
+  { g: IOG.g, k: 'ioAncho', l: 'Grosor', min: 0.4, max: 2.5, d: 1 },
+  { g: IOG.g, k: 'ioCorre', l: 'Luz que corre', min: 0, max: 2, d: 0.6 },
+  { g: IOG.g, k: 'ioSem', l: 'Otras grecas', min: 0, max: 99, d: 0, step: 1 },
+  { g: IOG.c, k: 'ioCristal', l: 'Luz del cristal', min: 0.2, max: 2.5, d: 1 },
+  { g: IOG.c, k: 'ioFilo', l: 'Filo encendido', min: 0, max: 2.5, d: 1 },
+  { g: IOG.c, k: 'ioVent', l: 'Brillos blancos', min: 0, max: 2, d: 1 },
+  { g: IOG.c, k: 'ioPiedra', l: 'Luz de la piedra', min: 0.2, max: 2.5, d: 1 },
+  { g: IOG.c, k: 'ioVel', l: 'Los colores corren', min: -3, max: 3, d: 0 },
+  { g: IOG.a, k: 'ioGrave', l: 'Graves · encienden las anchas', min: 0, max: 2, d: 1 },
+  { g: IOG.a, k: 'ioMedio', l: 'Medios · signos y color', min: 0, max: 2, d: 1 },
+  { g: IOG.a, k: 'ioAgudo', l: 'Agudos · chispean en el laberinto', min: 0, max: 2, d: 1 },
+  { g: IOG.a, k: 'ioOnda', l: 'Golpe · onda que sube', min: 0, max: 2, d: 1 },
+  { g: IOG.a, k: 'ioEmp', l: 'Los graves empujan la cámara', min: 0, max: 2, d: 0.4 },
+  { g: IOG.l, k: 'ioLente', l: 'Desenfoque de lente', min: 0, max: 2, d: 1 },
+  { g: IOG.l, k: 'ioBri', l: 'Brillo', min: 0.3, max: 2.5, d: 1 },
+  { g: IOG.l, k: 'ioHalo', l: 'Resplandor', min: 0, max: 2, d: 0.28 },
+  { g: IOG.l, k: 'ioContr', l: 'Contraste', min: 0, max: 1, d: 0.45 },
+  { g: IOG.l, k: 'ioSat', l: 'Intensidad del color', min: 0, max: 2, d: 1 },
+  { g: IOG.l, k: 'ioTono', l: 'Tono', min: -0.5, max: 0.5, d: 0 },
+  { g: IOG.l, k: 'ioAbe', l: 'Bordes de color', min: 0, max: 2, d: 0.35 },
 ];
 // CORDILLERA (cordillera.js): líneas como montañas que se mueven como el mar. Seis paisajes calcados de seis imágenes, oleaje y fluido
 const COG = { p: 'Paisaje', m: 'El mar', f: 'Corriente y remolinos', a: 'Audio: qué mueve cada banda', b: 'Bandas de color', l: 'Líneas', s: 'Sorpresas', c: 'Luz y color' };
@@ -2062,6 +2097,7 @@ for (const p of P2_PARAMS) BASE[p.k] = p.d;
 for (const p of EU_PARAMS) BASE[p.k] = p.d;
 for (const p of IA_PARAMS) BASE[p.k] = p.d;
 for (const p of RE_PARAMS) BASE[p.k] = p.d; BASE.reSem = 1; BASE.reTiro = 0; BASE.reVuelve = 0;   // reSem = qué recintos nacen dentro; los otros dos son botones
+for (const p of IO_PARAMS) BASE[p.k] = p.d; Object.assign(BASE, { ioId: '', ioSim: 1, ioSuelo: 1 });
 for (const p of CO_PARAMS) BASE[p.k] = p.d; BASE.coTiro = 0; BASE.coVuelve = 0;   // los dos últimos son botones: cada número nuevo dispara
 for (const p of AN_PARAMS) BASE[p.k] = p.d;
 for (const p of TZ_PARAMS) BASE[p.k] = p.d;
@@ -2559,6 +2595,9 @@ export const FACTORY = [
   ...[['Viaje', { reAuto: 6 }], ['Claustro', { reEsc: 0 }], ['Foso', { reEsc: 1 }], ['Molinete', { reEsc: 2 }], ['Bloques', { reEsc: 3, reHondo: 0.6 }], ['Murallas', { reEsc: 4 }], ['Cruz de luz', { reEsc: 5, reHalo: 0.5 }], ['Lluvia', { reEsc: 6, reFlujo: 1.8 }], ['Patio', { reEsc: 7 }],
     ['Se forma solo', { reEsc: 3, reMorph: 0, reAuto: 4, rePaso: 2.4, reCeldas: 0.35 }], ['Zoom sin fin', { reEsc: 4, reCaida: 0.6, reAuto: 8 }], ['Plano', { reEsc: 0, rePal: 2, reHueco: 0.75, reAuto: 8, rePaseo: 0.8, reFilo: 0.5, reHondo: 0.5, reAgua: 0 }]
   ].map(([n, o]) => ({ name: 'Recinto · ' + n, ...BASE, view: 'reci', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
+  // ÍDOLO: el montaje del vídeo 1000537857 y cinco maneras de contarlo
+  ...[['Xochipilli', {}], ['Al compás', { ioCada: 2, ioAzar: 1, ioCris: 0.35, ioRitmo: 1.6, ioCorre: 1.1 }], ['Obsidiana', { ioPal: 1, ioCris: 1, ioLab: 0.6, ioVent: 1.5, ioFilo: 1.4, ioCada: 4 }], ['Piedra viva', { ioCris: -0.45, ioCalles: 1.4, ioCorre: 1.6, ioOnda: 1.6 }], ['Cempasúchil', { ioPal: 2, ioCris: 0.3, ioEsc: 1.4, ioHalo: 0.5 }], ['Códice', { ioPal: 4, ioCris: 0.6, ioEsc: 1.8, ioAncho: 1.5, ioLab: 0.35, ioSignos: 1.8 }]
+  ].map(([n, o]) => ({ name: 'Ídolo · ' + n, ...BASE, view: 'idol', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // CORDILLERA: el viaje entero, los seis paisajes (calcados en vectorial de las imágenes 1000537226 a 231) y tres que nacen de sus mandos
   ...[['Viaje', { coAuto: 16, coRec: 0 }], ['Cumbre', { coPais: 0 }], ['Estrato', { coPais: 1, coViento: 0.8, coFluido: 1.2 }], ['Marejada', { coPais: 2, coCresta: 0.5 }], ['Pizarra', { coPais: 3, coReposo: 0.9, coCorre: 1.6 }], ['Litoral', { coPais: 4 }], ['Velos', { coPais: 5, coFluido: 1.3, coRemol: 1.6 }],
     ['Sonograma', { coPais: 4, coSono: 1.25, coRel: 0.45, coDesp: 0.7, coEco: 0.8, coHincha: 0.5, coRec: 0, coPal: 0, coReposo: 0.6 }], ['Falla', { coPais: 0, coFalla: 1, coEsca: 0.3, coViento: 0, coRec: 0, coHaz: 0.4 }], ['Terreno', { coPais: 2, coPersp: 0.75, coRel: 1.25, coSol: 0.9, coPal: 3, coRec: 0, coAuto: 24, coDeriva: 1 }]

@@ -113,8 +113,8 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 .tcard.on span{color:var(--acc)}
 .tcard .tx{position:absolute;right:0;top:0;width:44px;height:44px;display:grid;place-items:center;font-size:18px;color:#fff;background:radial-gradient(circle at 100% 0,rgba(0,0,0,.75),transparent 70%)}
 .faena{margin:10px 0;padding:12px;border-radius:12px;background:#ffffff10}.faena p{margin:0 0 8px;font-size:15px;line-height:1.35}.ppba{height:6px;border-radius:3px;background:#ffffff22;overflow:hidden;margin-bottom:10px}.ppba i{display:block;height:100%;width:0;background:var(--acc)}
-#pptop,#mttop{margin-top:10px}.ppgr{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin:10px 0}.ppgr[hidden]{display:none}.faena[hidden]{display:none}
-#pppil{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:30;min-height:44px;padding:0 18px;border-radius:22px;border:0;background:#000b;color:#fff;font-size:15px;font-weight:600}#pppil[hidden]{display:none}
+#pptop,#mttop,#iotop{margin-top:10px}.ppgr{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin:10px 0}.ppgr[hidden]{display:none}.faena[hidden]{display:none}
+#pppil,#iopil{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:30;min-height:44px;padding:0 18px;border-radius:22px;border:0;background:#000b;color:#fff;font-size:15px;font-weight:600}.iot{margin:0 0 8px;font-weight:600}.io3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.io3 button{display:grid;gap:2px;padding:10px 6px;line-height:1.2}.io3 span{font:400 14px/1.15 var(--tx,VT323,monospace);text-transform:none;letter-spacing:0;opacity:.85}#iocomo{margin:8px 0}#iover{width:100%;border-radius:10px;display:block;margin-bottom:10px}#iover[hidden],#iomatn[hidden],#iotodo[hidden],#ioarr[hidden],#pppil[hidden],#iopil[hidden]{display:none}
 #pprec{position:fixed;inset:0;z-index:90;background:#000;touch-action:none}#pprec[hidden]{display:none}#pprec video{width:100%;height:100%;object-fit:contain}
 #pprec .ppm{position:absolute;left:16px;right:16px;top:calc(16px + env(safe-area-inset-top));margin:0;text-align:center;font-size:18px;font-weight:600;color:#fff;text-shadow:0 1px 6px #000}
 #pprec .ppc{position:absolute;left:0;right:0;bottom:calc(26px + env(safe-area-inset-bottom));display:flex;justify-content:space-around;align-items:center}#pprec .ppc button{width:64px;height:64px;min-height:0;border-radius:50%;border:0;background:#0009;color:#fff;font-size:16px;font-weight:600}#pprec .ppc .ppx{font-size:30px}
@@ -1049,6 +1049,24 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
       <div class="btns" id="repals"></div>
       <div id="reknobs"></div>
       <p class="note">Una arquitectura de piezas que se construye sola. <b>Pellizca</b> para acercarte hacia donde pones los dedos y <b>mantén y arrastra</b> para mover el visor: donde mires nacen recintos nuevos, sin fin; al alejarte, el de ahora pasa a ser una pieza de otro mayor. <b>Morphing: sí</b>: cada pieza viaja y se transforma en otra de la composición siguiente. <b>Morphing: no</b>: la nueva se forma sola, cada vez de una manera, y a veces desde negro. <b>Graves</b>: empujan bloques y murallas del centro hacia fuera. <b>Medios</b>: alargan las piezas largas. <b>Agudos</b>: hacen saltar las menudas. <b>Drop</b>: sin graves todo se cierra; cuando vuelven, estalla y se reconstruye.</p>
+    </section>
+    <section class="pane" id="p-io">
+      <div class="topact" id="iotop">
+        <p class="iot">Mete tu objeto</p>
+        <div class="btns io3"><button class="primary" type="button" id="iovid"><b>Vídeo</b><span>dando la vuelta</span></button><button type="button" id="iomat"><b>Materia</b><span>tus paseos</span></button><button type="button" id="iomete"><b>Archivo</b><span>3D ya hecho</span></button></div>
+        <p class="note" id="iocomo">Para el vídeo: una vuelta entera y despacio, de 20 a 30 segundos, con el objeto quieto, entero en la imagen y con buena luz.</p>
+        <input type="file" id="iofilev" accept="video/*" hidden><input type="file" id="iofile" accept=".glb,.ply,.splat,.spz,model/gltf-binary,application/octet-stream" hidden>
+        <div class="ppgr" id="iomatl" hidden></div><p class="note" id="iomatn" hidden>Aún no tienes ningún paseo ni archivo 3D en Materia. Graba uno allí, o elige aquí «Vídeo».</p>
+        <div class="faena" id="ioest" hidden><canvas id="iover" hidden></canvas><p id="iotxt" role="status"></p><div class="ppba"><i></i></div><button type="button" id="iono">Cancelar</button></div>
+        <div class="ppgr" id="iomias"></div>
+        <div class="btns"><button type="button" id="iopasa">Pasar a vídeo</button><button type="button" id="ioexp" hidden>Exportar a MP4</button></div>
+        <div class="btns" id="ioarr" hidden><button type="button" id="iotumba">Enderezar</button><button type="button" id="iogira">Girar 45°</button><button type="button" id="iosuelo">Quitar suelo</button><button type="button" id="iocerca">Quitar lo de alrededor</button><button type="button" id="iotodo">Todo el escaneo</button></div>
+      </div>
+      <div class="btns"><button type="button" data-alterna="ioAzar" data-t="Planos al azar">Planos al azar: no</button><button type="button" data-semilla="ioSem">Otras grecas</button></div>
+      <div class="btns" id="iopals"></div>
+      <div id="ioknobs"></div>
+      <p class="note">Tu objeto escaneado pasa de piedra a cristal cubierto de grecas de luz, rodado en ocho planos. Lo que elijas en IN (cámara, foto o vídeo) aquí no actúa: la cámara da la vuelta y necesita el objeto entero. <b>Vídeo</b>: la app sigue la cámara, mide el objeto y lo esculpe en 3D, todo en este aparato; tarda unos minutos. <b>Archivo</b>: GLB, PLY, SPLAT o SPZ, de Scaniverse, KIRI u otra app. Lo brillante, lo transparente y lo muy liso sale peor. <b>Graves</b>: encienden las grecas anchas. <b>Medios</b>: los signos y el color. <b>Agudos</b>: chispean en el laberinto. Cada golpe lanza una onda que sube por la figura.</p>
+      <p class="note">«Pasar a vídeo» lo calcula una vez a la máxima calidad y quita el objeto 3D de la memoria: el móvil solo reproduce. Los planos siguen cortando al compás, y cualquier efecto o filtro que elijas después trabaja sobre él, también los que usan la profundidad. Para cambiar las grecas o los colores, vuelve a tocar el objeto.</p>
     </section>
     <section class="pane" id="p-co">
       <div class="btns"><button class="primary" type="button" data-semilla="coTiro">¡Drop!</button><button type="button" data-semilla="coVuelve">Recomponer</button><button type="button" data-semilla="coSem">Otras montañas</button></div>

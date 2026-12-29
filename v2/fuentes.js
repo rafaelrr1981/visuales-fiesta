@@ -1,13 +1,18 @@
 // VISUALES 2 · FUENTES CON SU PROPIA PROFUNDIDAD: escenas que sirven de entrada a cualquier efecto, como la cámara o un vídeo, pero que ya saben a qué distancia está cada punto (el resto la adivina una red).
 //  · gente: personas en 3D que bailan al compás (gente.js, opciones en gente-ui.js).
 //  · cuerpo: Cuerpo 3D (cuerpofx.js), el cuerpo GNM movido por la persona de su propia cámara; la distancia sale del propio cuerpo. Opciones en cuerpo-ui.js.
+//  · idolo: la película o la figura 3D puesta en Ídolo; la distancia sale de la propia figura (en la película, de su archivo pequeño, 15 mapas por segundo).
 //  · palpito: el vídeo procesado por Pálpito. La imagen sale del MP4 y la profundidad, de su archivo pequeño (hondo): un mapa de 256 px por fotograma, así que nunca se desacompasan.
 // Una fuente nueva = una clase con pinta(t, P, W, H) → { t: textura de la imagen (fila 0 abajo), w, h, d: textura con la distancia (224×224, fila 0 arriba) o null, el: vídeo o null } y su línea en CLASES.
 import { Palpito } from './palpito.js';
 import { Gente } from './gente.js';
 import { CuerpoFX } from './cuerpofx.js';
-import { CU_PARAMS } from './presets.js';
+import { CU_PARAMS, IO_PARAMS } from './presets.js';
+import { compile, FULLSCREEN_VS } from './depth.js';
+import { tex } from './nuevos.js';
 import { aLienzo, sueltaLienzo } from './lienzo.js';
+import { Idolo } from './idolo.js';
+import { hondoDe } from './idolo-cine.js';
 // de cercanía (1 = lo más cerca) a distancia en metros, que es lo que esperan los efectos
 const FS_LEJOS = `#version 300 es
 precision highp float; uniform sampler2D T; uniform vec2 res; out vec4 o; void main(){ o = vec4(1. / (texture(T, gl_FragCoord.xy / res).r * .9 + .1), 0., 0., 1.); }`;
@@ -41,8 +46,18 @@ class DeCuerpo { constructor(gl) { this.gl = gl; this.fx = new CuerpoFX(gl, null
     this.fx.draw(Q, w, h, t, I); if (!this.fx.listo) return null; const D = this.dest('D', 224, 224, gl.RGBA16F, true); return { t: I.t, w, h, d: this.fx.distancia(D) ? D.t : null, el: performance.now() - (Gente.pide || -1e4) < 1500 ? aLienzo(gl, this.c2 ||= {}, I.fb, w, h, t) : null }; }
   get estado() { return this.fx.estado || this.fx.info || ''; }
   cierra() { this.suelta(); sueltaLienzo(this.gl, this.c2); this.c2 = null; this.fx.cierra(); } }
-export { DeCuerpo };
-const CLASES = { palpito: DePalpito, gente: Gente, cuerpo: DeCuerpo };
+// ÍDOLO como fuente: lo mismo que se ve en su preset, con su distancia
+const IO_DEF = Object.fromEntries(IO_PARAMS.map(q => [q.k, q.d])), FS_FIGURA = `#version 300 es
+precision highp float; uniform sampler2D T; uniform vec2 res; out vec4 o; void main(){ vec2 u = gl_FragCoord.xy / res; float z = texture(T, vec2(u.x, 1. - u.y)).r; o = vec4(z > 0. ? .6 + z * .7 : 9., 0., 0., 1.); }`;
+class DeIdolo { constructor(gl) { this.gl = gl; this.E = new Idolo(gl, null); this.L = {}; this.h = null; }
+  static op = {};
+  pinta(t, P, W, H) { const gl = this.gl, E = this.E, as = Math.max(0.4, Math.min(2.5, W / Math.max(1, H))), h = Math.min(1080, Math.max(240, Math.round(H))) & ~1, w = Math.round(h * as) & ~1, I = tex(gl, this.L, 'I', w, h, 'RGBA8'), D = tex(gl, this.L, 'D', 224, 224, 'RGBA16F'), f = Idolo.que({}), Q = { ...IO_DEF, ...DeIdolo.op, lv: P.lv, ioId: '' }; E.draw(Q, w, h, t, I); const peli = f?.tipo === 'peli';
+    if (peli) { if (!E.ci || E.puesta !== f.id) return null; if (this.hid !== f.id) { this.hid = f.id; this.h = null; hondoDe(f).then(x => { if (this.hid === f.id) this.h = x; }, () => {}); } const v = E.ci.v[E.ci.i], H2 = this.h; if (v.readyState < 2) return null; if (!H2) return { t: I.t, w, h, d: null, el: null }; const k = Math.min(H2.n - 1, Math.floor(v.currentTime * H2.fps + 0.3)); if (this.k !== k) { this.k = k; const m = this.t8 ||= gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, H2.w, H2.h, 0, gl.RED, gl.UNSIGNED_BYTE, H2.b.subarray(k * H2.w * H2.h, (k + 1) * H2.w * H2.h)); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); } this.pasa(this.pl ||= compile(gl, FULLSCREEN_VS, FS_LEJOS), D, this.t8); }
+    else { if (!E.mal || !E.L.dis) return null; this.pasa(this.pf ||= compile(gl, FULLSCREEN_VS, FS_FIGURA), D, E.L.dis.t); } return { t: I.t, w, h, d: D.t, el: null }; }
+  pasa(p, D, t) { const gl = this.gl; gl.bindVertexArray(this.E.vacio); this.E.u(p, { T: { t }, res: [224, 224] }); gl.bindFramebuffer(gl.FRAMEBUFFER, D.fb); gl.viewport(0, 0, 224, 224); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
+  cierra() { const gl = this.gl; this.E.dispose(); for (const k in this.L) { gl.deleteTexture(this.L[k].t); gl.deleteFramebuffer(this.L[k].fb); } if (this.t8) gl.deleteTexture(this.t8); } }
+export { DeCuerpo, DeIdolo };
+const CLASES = { palpito: DePalpito, gente: Gente, cuerpo: DeCuerpo, idolo: DeIdolo };
 export const esFuente = k => !!CLASES[k];
 export class Fuentes { constructor(gl) { this.gl = gl; this.f = {}; this.hecho = {}; }
   static color(k) { DePalpito.color = k; }

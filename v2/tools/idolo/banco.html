@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><title>Ídolo, banco de pruebas</title><body style="margin:0;background:#000"><canvas id="c"></canvas><script type="module">
+import { Idolo, aspecto } from '../../idolo.js'; import { abre } from '../../idolo-malla.js'; import { DUR } from '../../idolo-planos.js';
+const q = new URLSearchParams(location.search), W = +q.get('w') || 540, H = +q.get('h') || 960, c = document.getElementById('c'); c.width = W; c.height = H; const gl = c.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true });
+try { const I = self.I = new Idolo(gl, null), m = abre(await (await fetch(q.get('f') || '/fig.idl')).arrayBuffer()); I.pon(m);
+  // plano i en el instante u (0-1); o: mandos
+  self.foto = (i, u, o = {}, ms = 0) => { let t = 0; for (let k = 0; k < i; k++) t += DUR[k]; t += u * DUR[i]; I.rueda(o, W, H, t, i, u, null, ms); return new Promise(r => c.toBlob(b => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }, 'image/jpeg', 0.92)); }; self.DUR = DUR; self.listo = 1; } catch (e) { self.mal = String(e.stack || e); }
+</script>

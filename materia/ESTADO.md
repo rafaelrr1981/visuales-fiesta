@@ -41,6 +41,7 @@ Grabar un sitio con el móvil y convertirlo en granos que se mueven con la músi
 | 18-19 Cielo con motor nuevo | Depth Anything 3 pequeño pone el cielo casi a la distancia del árbol (medido en su ordenador: 1,16 frente a 1,46, con la hierba lejana en 0,65), así que por distancia no se separa. La red de siempre mira diez vistas y enseña su color | `paseo-worker.js`, `funde.js` (`redCielo`) |
 | 22 Rehacer | Un Paseo de una versión anterior a la 14 avisa al abrirse y se rehace en su sitio con un toque; el vídeo de todos los Paseos se guarda (antes solo el de los grabados aquí); al acabar se abre en Fiel, porque Onda es casi negra | `app.js` (`viejo`, `rehaz`), `rehacer.py` |
 | 23 Dentro de Visuales | En Visuales 2 se mete foto, vídeo, cámara o archivo 3D sin salir; los presets son aspectos y se queda la escena puesta; lo de IN entra directo; los archivos 3D ya se abren allí y los paseos llevan los mismos granos. `apaga`, `cerca`, `quiere`, `nombra` y `recorte` pasan a `datos.js`, comunes a las dos | `puente.js`, `viva.js` (`directo`, `ponTex`), `../v2/materia-ui.js` |
+| 24 Vuelven los Paseos | Del 27 al 29-dic ningún Paseo terminaba: `detail.js` empezó a usar `../v2/memoria.js`, que miraba `document` dentro del hilo. Los que fallaron se pueden reintentar. Además, `figura: true` da solo el objeto rodeado, como malla, para Ídolo | `../v2/memoria.js`, `paseo-worker.js`, `paseo.js` |
 
 ## Qué está probado y qué no
 
