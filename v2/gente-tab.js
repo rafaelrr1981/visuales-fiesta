@@ -6,7 +6,7 @@ export const GRUPOS_G = [
   ['Silueta', p => p.view === 'apar' || p.view === 'body' || p.view === 'escu' && Math.round(p.euFig || 0) === 1, 'Apariciones · Talla'],
   ['Esqueletos', p => p.view === 'skel', 'Cara · Esqueletos neón'],
   ['Manos', p => p.view === 'esfera' || p.view === 'manos', 'Motion Detect · Esfera'],
-  ['Cara', p => p.view === 'rx', 'Rayos X · Cara entera'],
+  ['Cara', p => p.view === 'rx' || p.view === 'doble', 'Doble · Arcilla'],
 ];
 const QUIEN = [['cam', 'Cámara'], ['gente', 'Bailarines'], ['cuerpo', 'Cuerpo 3D'], ['palpito', 'Pálpito']];
 export function montaGenteTab(A) { const { $ } = A, box = $('gtab'), S1 = A.sec('Quién sale', 'p-md/quien', true), S2 = A.sec('El efecto en la gente', 'p-md/donde', true), S3 = A.sec('Presets de gente', 'p-md/pre', true), S4 = A.sec('Opciones', 'p-md/ops', true); box.append(S1.s, S2.s, S4.s, S3.s);

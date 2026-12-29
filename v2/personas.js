@@ -42,7 +42,7 @@ export class Personas {
   mira(el, cb) { this.uso = performance.now(); if (this.state !== 'ready') return; if (!this.hilo) { let r = null; const t0 = performance.now(); if (t0 < (this.libre || 0)) return; try { r = this.run(el); } catch (e) { console.warn('Personas', e); } const d = performance.now() - t0; this.libre = d > 45 ? performance.now() + d * 2 : 0; if (r) cb(r); return; }
     if (this.ocupado && performance.now() - this.tO < 4000 || performance.now() < (this.libre || 0)) return; const c = this.lienzo(el); if (!c) return; this.ocupado = true; this.tO = performance.now(); this.cb = cb; createImageBitmap(c).then(bm => this.w.postMessage({ tipo: 'mira', que: 'seg', bm, ts: performance.now() }, [bm])).catch(() => { this.ocupado = false; }); }
   lienzo(el) { const w0 = el.videoWidth || el.naturalWidth || el.width, h0 = el.videoHeight || el.naturalHeight || el.height; if (!w0 || !h0) return null;
-    const k = 256 / Math.max(w0, h0), w = Math.max(8, Math.round(w0 * k)), h = Math.max(8, Math.round(h0 * k)), c = this.cv; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } c.getContext('2d').drawImage(el, 0, 0, w, h); return c; }
+    const k = 256 / Math.max(w0, h0), w = Math.max(8, Math.round(w0 * k / 4) * 4), h = Math.max(8, Math.round(h0 * k / 4) * 4), c = this.cv; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } c.getContext('2d').drawImage(el, 0, 0, w, h); return c; }
   // categoría de cada píxel (Uint8Array w×h) de la imagen el, a 256 px en el lado largo; en el modo de reserva, 1 = persona
   run(el) {
     if (this.state !== 'ready') return null;

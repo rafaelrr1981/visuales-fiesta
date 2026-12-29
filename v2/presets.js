@@ -1299,7 +1299,7 @@ export const FO_PARAMS = [
   { g: FOG.k, k: 'foChispa', l: 'Chispas con los agudos', min: 0, max: 3, d: 1 },
 ];
 // fuerza de cada banda en los presets que la llevan de serie: sale en la tarjeta de Graves, Medios y Agudos del bloque de audio
-export const BANDA_F = { reci: [['reGrave', 'Empujan los bloques'], ['reMedio', 'Alargan las piezas'], ['reAgudo', 'Saltan las menudas']], cord: [['coGrave', 'Hinchan sus bandas y empujan desde el fondo'], ['coMedio', 'Hacen vibrar sus bandas y correr el color'], ['coAgudo', 'Rizan sus bandas y encienden cuentas']], palp: [['ppGrave', 'Empujan la ola'], ['ppMedio', 'Abren el halo'], ['ppAgudo', 'Sacan los rasgos']], nuev: [['nvGrave', 'Lo grande: abrir, crecer, saltar'], ['nvMedio', 'Lo que fluye'], ['nvAgudo', 'Chispas y detalle']], pix2: [['p2Grave', 'Escena, bandas y cadenas'], ['p2Medio', 'Goteo, cables e interferencias'], ['p2Agudo', 'Cabezas, engranajes y grano']], mate: [['mtGrave', 'Ondas que sueltan los granos'], ['mtMedio', 'Viento y líneas'], ['mtAgudo', 'Chispa']], escu: [['euGraves', 'Láminas, onda y urna'], ['euMedios', 'Luz rasante, aire y boca'], ['euAgudos', 'Brasas y destellos']], head: [['hdAsiente', 'Asiente con el golpe'], ['hdGesto', 'Canta: boca y cejas'], ['hdAire', 'Movimiento del pelo']], iag: [['iaGrave', 'Graves'], ['iaMedio', 'Medios'], ['iaAgudo', 'Agudos']], anem: [['anGrave', 'Abrirse, crecer y onda'], ['anMedio', 'Vaivén y corriente'], ['anAgudo', 'Chispas y bolas']], trazo: [['tzGrave', 'Piezas grandes'], ['tzMedio', 'Trazados finos y tramas'], ['tzAgudo', 'Piezas menudas']] };
+export const BANDA_F = { doble: [['dlGrave', 'Encienden la luz principal'], ['dlMedio', 'Mueven las rodajas del centro'], ['dlAgudo', 'Encienden el contraluz y los destellos']], reci: [['reGrave', 'Empujan los bloques'], ['reMedio', 'Alargan las piezas'], ['reAgudo', 'Saltan las menudas']], cord: [['coGrave', 'Hinchan sus bandas y empujan desde el fondo'], ['coMedio', 'Hacen vibrar sus bandas y correr el color'], ['coAgudo', 'Rizan sus bandas y encienden cuentas']], palp: [['ppGrave', 'Empujan la ola'], ['ppMedio', 'Abren el halo'], ['ppAgudo', 'Sacan los rasgos']], nuev: [['nvGrave', 'Lo grande: abrir, crecer, saltar'], ['nvMedio', 'Lo que fluye'], ['nvAgudo', 'Chispas y detalle']], pix2: [['p2Grave', 'Escena, bandas y cadenas'], ['p2Medio', 'Goteo, cables e interferencias'], ['p2Agudo', 'Cabezas, engranajes y grano']], mate: [['mtGrave', 'Ondas que sueltan los granos'], ['mtMedio', 'Viento y líneas'], ['mtAgudo', 'Chispa']], escu: [['euGraves', 'Láminas, onda y urna'], ['euMedios', 'Luz rasante, aire y boca'], ['euAgudos', 'Brasas y destellos']], head: [['hdAsiente', 'Asiente con el golpe'], ['hdGesto', 'Canta: boca y cejas'], ['hdAire', 'Movimiento del pelo']], iag: [['iaGrave', 'Graves'], ['iaMedio', 'Medios'], ['iaAgudo', 'Agudos']], anem: [['anGrave', 'Abrirse, crecer y onda'], ['anMedio', 'Vaivén y corriente'], ['anAgudo', 'Chispas y bolas']], trazo: [['tzGrave', 'Piezas grandes'], ['tzMedio', 'Trazados finos y tramas'], ['tzAgudo', 'Piezas menudas']] };
 // TRAZOS (trazos.js): señal vectorial con línea de barrido, cinco familias de formas y semillas
 const TZG = { a: 'Audio: qué mueve cada banda', c: 'Color', e: 'Composición', s: 'Señal' };
 export const TZ_PARAMS = [
@@ -1818,6 +1818,52 @@ export const MD_PARAMS = [
   { g: MDG.k, k: 'esBombo', l: 'También con el bombo', min: 0, max: 1, d: 0, step: 1, opts: ['No', 'Sí'] },
   { g: MDG.k, k: 'esSola', l: 'Se mueve sola si no hay manos', min: 0, max: 1, d: 1, step: 1, opts: ['No', 'Sí'] },
 ];
+// DOBLE (doble.js): tu cabeza en 3D (modelo GNM de Google) pegada a tu cara en directo; la música mueve la luz, y las rodajas se abren con el golpe
+const DLG = { m: 'Materia', l: 'Luz', c: 'Rodajas', q: 'Quién eres', e: 'Ecos', i: 'Imagen', a: 'Música' };
+export const DL_PARAMS = [
+  { g: DLG.m, k: 'dlMat', l: 'Materia', min: 0, max: 4, d: 0, step: 1, opts: ['Arcilla', 'Cromo', 'Obsidiana', 'Anillos', 'Cera'] },
+  { g: DLG.l, k: 'dlPal', l: 'Colores', min: 0, max: 7, d: 0, step: 1, opts: ['Estudio', 'Sodio', 'Carmín', 'Luna', 'Ácido', 'Oro', 'Neón', 'Ceniza'] },
+  { g: DLG.m, k: 'dlDet', l: 'Detalle de tu piel, barba y ropa', min: 0, max: 2.5, d: 1 },
+  { g: DLG.m, k: 'dlTinta', l: 'Tinte de la cámara', min: 0, max: 1, d: 0.35 },
+  { g: DLG.m, k: 'dlAnillos', l: 'Cuántos anillos', min: 60, max: 700, d: 260 },
+  { g: DLG.m, k: 'dlTam', l: 'Tamaño de la cabeza', min: 0.5, max: 3, d: 1 },
+  { g: DLG.m, k: 'dlBusto', l: 'Cuello y hombros', min: 0, max: 1, d: 1 },
+  { g: DLG.l, k: 'dlLuz', l: 'Luz principal', min: 0, max: 3, d: 1 },
+  { g: DLG.l, k: 'dlContra', l: 'Contraluz', min: 0, max: 3, d: 1 },
+  { g: DLG.l, k: 'dlLuzA', l: 'De dónde viene', min: -180, max: 180, d: -80 },
+  { g: DLG.l, k: 'dlPasea', l: 'La luz pasea', min: 0, max: 4, d: 1 },
+  { g: DLG.l, k: 'dlOnda', l: 'Onda que sale de la nariz', min: 0, max: 3, d: 1 },
+  { g: DLG.l, k: 'dlChispa', l: 'Destellos', min: 0, max: 3, d: 0.6 },
+  { g: DLG.l, k: 'dlDentro', l: 'Luz de dentro', min: 0, max: 3, d: 1 },
+  { g: DLG.l, k: 'dlBri', l: 'Brillo', min: 0.3, max: 2.5, d: 1 },
+  { g: DLG.l, k: 'dlSat', l: 'Color', min: 0, max: 1, d: 1 },
+  { g: DLG.c, k: 'dlRod', l: 'Cuántas rodajas', min: 0, max: 24, d: 0, step: 1 },
+  { g: DLG.c, k: 'dlAbre', l: 'Se abren con el golpe', min: 0, max: 2, d: 0.8 },
+  { g: DLG.c, k: 'dlSep', l: 'Separadas siempre', min: 0, max: 2, d: 0 },
+  { g: DLG.c, k: 'dlTuerce', l: 'Se tuercen', min: 0, max: 2, d: 0.5 },
+  { g: DLG.c, k: 'dlInc', l: 'Corte inclinado', min: -40, max: 40, d: 0 },
+  { g: DLG.q, k: 'dlOtra', l: 'Otra persona', min: 0, max: 1, d: 0 },
+  { g: DLG.q, k: 'dlCada', l: 'Cambia de persona (compases)', min: 0, max: 16, d: 0, step: 1 },
+  { g: DLG.q, k: 'dlCari', l: 'Caricatura', min: -1, max: 3, d: 1 },
+  { g: DLG.q, k: 'dlGesto', l: 'Exagera el gesto', min: 0, max: 2.5, d: 1 },
+  { g: DLG.q, k: 'dlCaras', l: 'Caras a la vez', min: 1, max: 4, d: 2, step: 1 },
+  { g: DLG.q, k: 'dlSola', l: 'Sin nadie, cabeza inventada', min: 0, max: 1, d: 1, step: 1 },
+  { g: DLG.e, k: 'dlEco', l: 'Cuántos ecos', min: 0, max: 6, d: 0, step: 1 },
+  { g: DLG.e, k: 'dlEcoT', l: 'Retraso de cada uno (s)', min: 0.04, max: 0.6, d: 0.18 },
+  { g: DLG.e, k: 'dlEcoX', l: 'Hacia los lados', min: 0, max: 2, d: 1 },
+  { g: DLG.e, k: 'dlEcoZ', l: 'Hacia atrás', min: 0, max: 3, d: 0.6 },
+  { g: DLG.i, k: 'dlCam', l: 'Ver la cámara (0 = negro, para proyector)', min: 0, max: 1, d: 0.85 },
+  { g: DLG.i, k: 'dlCamSat', l: 'Color de la cámara', min: 0, max: 1.5, d: 1 },
+  { g: DLG.i, k: 'dlCamBor', l: 'Desenfocar la cámara', min: 0, max: 1, d: 0 },
+  { g: DLG.i, k: 'dlGiro', l: 'Da vueltas', min: -3, max: 3, d: 0 },
+  { g: DLG.a, k: 'dlVel', l: 'Velocidad', min: 0, max: 4, d: 1 },
+  { g: DLG.a, k: 'dlGrave', l: 'Graves · luz principal', min: 0, max: 2, d: 1 },
+  { g: DLG.a, k: 'dlMedio', l: 'Medios · rodajas del centro', min: 0, max: 2, d: 1 },
+  { g: DLG.a, k: 'dlAgudo', l: 'Agudos · contraluz y destellos', min: 0, max: 2, d: 1 },
+  { g: DLG.a, k: 'dlGolpe', l: 'Golpe', min: 0, max: 2, d: 1 },
+  { g: DLG.a, k: 'dlDrop', l: 'Drop: estalla en rodajas', min: 0, max: 2, d: 1 },
+  { g: DLG.a, k: 'dlLate', l: 'La cabeza late', min: 0, max: 2, d: 0.4 },
+];
 // RAYOS X (rayosx.js + craneo.js): lente de escáner que convierte la cabeza en un cráneo de cristal; la pinza de los dedos estira la lente
 const RXG = { l: 'Lente', c: 'Cráneo', h: 'HUD', m: 'Música' };
 export const RX_PARAMS = [
@@ -1996,6 +2042,7 @@ for (const p of FL_PARAMS) BASE[p.k] = p.d;
 for (const p of TT_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { flKind: 0, flView: 0, flPal: 'Arcoíris' });
 for (const p of MN_PARAMS) BASE[p.k] = p.d;
+for (const p of DL_PARAMS) BASE[p.k] = p.d;
 for (const p of RX_PARAMS) BASE[p.k] = p.d;
 for (const p of MD_PARAMS) BASE[p.k] = p.d;
 for (const p of FO_PARAMS) BASE[p.k] = p.d;
@@ -2466,6 +2513,20 @@ export const FACTORY = [
   ].map(([n, o]) => ({ name: 'Manos · ' + n, ...BASE, view: 'manos', bloom: 0.16, vignette: 0, grain: 0, chroma: 0, palette: ['#000000', '#8a80ff', '#20e0a0', '#ff30c0'], ...o })),
   // MOTION DETECT: los dos efectos de los vídeos
   ...[['Aura', { view: 'aura' }], ['Esfera', { view: 'esfera' }]].map(([n, o]) => ({ name: 'Motion Detect · ' + n, ...BASE, bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
+  // DOBLE: tu cabeza en 3D pegada a la cara. La primera, como el vídeo de b2bk.fr; las demás son nuestras
+  ...[['Arcilla', {}],
+    ['Rodajas', { dlRod: 8, dlAbre: 0.9, dlTuerce: 0.7, dlDentro: 1.3, dlCam: 0.5, dlCamSat: 0.6 }],
+    ['Cromo', { dlMat: 1, dlCam: 0.7, dlOnda: 0.6 }],
+    ['Obsidiana', { dlMat: 2, dlPal: 2, dlCam: 0, dlContra: 1.5, dlDet: 0.8 }],
+    ['Anillos', { dlMat: 3, dlPal: 1, dlCam: 0, dlDet: 0 }],
+    ['Cera', { dlMat: 4, dlPal: 2, dlCam: 0.2, dlCamSat: 0.4 }],
+    ['Fila de yo', { dlEco: 6, dlEcoX: 1.1, dlEcoT: 0.16, dlPal: 3, dlCam: 0, dlCaras: 1 }],
+    ['Mil caras', { dlOtra: 1, dlCada: 1, dlPal: 5, dlCam: 0.75, dlOnda: 1.6 }],
+    ['Espiral', { dlRod: 15, dlInc: 24, dlAbre: 0.7, dlTuerce: 1.4, dlSep: 0.18, dlMat: 2, dlPal: 6, dlCam: 0, dlDentro: 1.1 }],
+    ['Cabezón', { dlTam: 1.7, dlCari: 2, dlGesto: 1.7, dlPal: 4, dlLate: 1.2, dlCam: 0.8, dlCaras: 3 }],
+    ['Tótem', { dlRod: 5, dlSep: 0.55, dlAbre: 0.6, dlTuerce: 1.6, dlMat: 4, dlPal: 4, dlCam: 0, dlDentro: 1.4 }],
+    ['Desfile', { dlMat: 3, dlPal: 3, dlOtra: 1, dlCada: 2, dlEco: 4, dlEcoX: 1.4, dlEcoT: 0.3, dlCam: 0, dlDet: 0, dlCaras: 1 }],
+  ].map(([n, o]) => ({ name: 'Doble · ' + n, ...BASE, view: 'doble', bloom: 0.14, vignette: 0.06, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // RAYOS X: la lente del vídeo (pinza), la cara entera y la pantalla entera; y una versión fría
   ...[['Lente', {}],
     ['Cara entera', { rxBox: 1, rxSize: 1.1 }],

@@ -113,7 +113,7 @@ const mira = (e, c, u = [0, 1, 0]) => { const z = nor([e[0] - c[0], e[1] - c[1],
 const inv = m => { const a = Array.from(m), n = 4, I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(a[c * 4 + r]) > Math.abs(a[c * 4 + p])) p = r; for (let k = 0; k < n; k++) { [a[k * 4 + c], a[k * 4 + p]] = [a[k * 4 + p], a[k * 4 + c]]; [I[k * 4 + c], I[k * 4 + p]] = [I[k * 4 + p], I[k * 4 + c]]; } const d = a[c * 4 + c]; for (let k = 0; k < n; k++) { a[k * 4 + c] /= d; I[k * 4 + c] /= d; } for (let r = 0; r < n; r++) if (r !== c) { const f = a[c * 4 + r]; for (let k = 0; k < n; k++) { a[k * 4 + r] -= f * a[k * 4 + c]; I[k * 4 + r] -= f * I[k * 4 + c]; } } } return new Float32Array(I); };
 
 // efectos que buscan el cuerpo o las manos en la imagen: para ellos se copia a un lienzo pequeño (la red no puede leer una textura)
-const DET = new Set(['skel', 'manos', 'rx', 'mate', 'aura', 'esfera', 'apar', 'v3d', 'mc']);
+const DET = new Set(['skel', 'manos', 'rx', 'doble', 'mate', 'aura', 'esfera', 'apar', 'v3d', 'mc']);
 // ---------- la escena ----------
 export const OPCG = { esc: 0, luz: 0, fondo: 0, cam: 1, manos: 1, ropa: 1 };
 export class Gente { constructor(gl) { this.gl = gl; this.co = new Compas(); this.g = 0; this.E = .5; this.r = azar(7); this.lista = []; this.clave = ''; this.pr = {}; this.F = new Float32Array(ANCHO * MAXG * 4); this.T = 0; vivas++; if (!DATOS) cargaGente().catch(e => console.warn('Gente bailando', e)); }
