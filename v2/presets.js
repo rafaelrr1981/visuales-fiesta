@@ -1765,7 +1765,8 @@ export const CU_PARAMS = [
   { g: CUG.m, k: 'cuBaile', l: 'Qué baila', min: 0, max: 1, d: 0, step: 1, opts: ['Coreografías', 'Pasos de fiesta'] },
   { g: CUG.e, k: 'cuPal', l: 'Colores', min: 0, max: 5, d: 0, step: 1, opts: ['Arcilla', 'Neón', 'Oro', 'Hielo', 'Brasa', 'Arcoíris'] },
   { g: CUG.e, k: 'cuSuelo', l: 'Suelo', min: 0, max: 2, d: 1, step: 1, opts: ['Sin suelo', 'Sombra', 'Espejo'] },
-  { g: CUG.c, k: 'cuEnc', l: 'Encuadre', min: 0, max: 2, d: 0, step: 1, opts: ['Automático', 'Cuerpo entero', 'Medio cuerpo'] },
+  { g: CUG.c, k: 'cuEnc', l: 'Encuadre', min: 0, max: 3, d: 0, step: 1, opts: ['Automático', 'Cuerpo entero', 'Medio cuerpo', 'Primer plano'] },
+  { g: CUG.e, k: 'cuCab', l: 'Cabeza', min: 0, max: 11, d: 0, step: 1, opts: ['La del cuerpo', 'Tu cara', 'Maniquí 84', 'Apolo pastel', 'Ocaso', 'Polígono 86', 'Cables', 'Visera', 'Oni neón', 'Fibra', 'Chorlito', 'Tocho'] },
   { g: CUG.e, k: 'cuSem', l: 'Persona', min: 0, max: 999, d: 1, step: 1 },
   { g: CUG.e, k: 'cuRaro', l: 'Lo distinta que es la persona', min: 0, max: 2, d: 0.8 },
   { g: CUG.e, k: 'cuEcos', l: 'Ecos', min: 0, max: 4, d: 0, step: 1 },
@@ -1873,7 +1874,8 @@ export const MD_PARAMS = [
 ];
 // DOBLE (doble.js): tu cabeza en 3D (modelo GNM de Google) pegada a tu cara en directo; la música mueve la luz, y las rodajas se abren con el golpe
 const DDG = 'Dentro de la cara';
-const DLG = { x: 'Cabezas', m: 'Materia', l: 'Luz', c: 'Rodajas', q: 'Quién eres', e: 'Ecos', i: 'Imagen', a: 'Música' };
+export const CARAS_N = ['La tuya', 'Maniquí 84', 'Apolo pastel', 'Ocaso', 'Polígono 86', 'Cables', 'Visera', 'Oni neón', 'Fibra', 'Chorlito', 'Tocho'];
+const DLG = { v: 'Vigías', x: 'Cabezas', m: 'Materia', l: 'Luz', c: 'Rodajas', q: 'Quién eres', e: 'Ecos', i: 'Imagen', a: 'Música' };
 // CONTORNO (contorno.js): cómo acaba el borde de las cabezas y los cuerpos en 3D. Los mismos mandos en Doble, Cara 3D, Cuerpo 3D y Rostro 3D
 export const CN_PARAMS = [
   { g: 'Contorno', k: 'cnT', l: 'Contorno', min: 0, max: 9, d: 0, step: 1, opts: ['Nítido', 'Lente', 'Partículas', 'Líneas', 'Fósforo CRT', 'Interferencias', 'Cinta VHS', 'Datamosh', 'Humo', 'Glitch'] },
@@ -1882,7 +1884,20 @@ export const CN_PARAMS = [
   { g: 'Contorno', k: 'cnM', l: 'Lo empuja la música', min: 0, max: 2, d: 1 },
 ];
 export const DL_PARAMS = [
-  { g: DLG.x, k: 'dlEsc', l: 'Escena', min: 0, max: 14, d: 0, step: 1, opts: ['Sola', 'Se divide', 'De lado a lado', 'Espejo infinito', 'Túnel', 'Corro', 'Muro', 'La música elige', 'Porcelana', 'Velo', 'Látex', 'Tiempo', 'Cubista', 'Láser', 'Granos'] },
+  // de quién es la cabeza (caras.js): la tuya o un personaje que gesticula contigo. dlPint: con su pintura o con la materia elegida
+  { g: DLG.q, k: 'dlCara', l: 'Cara', min: 0, max: 10, d: 0, step: 1, opts: CARAS_N },
+  { g: DLG.q, k: 'dlPint', l: 'Con su pintura', min: 0, max: 1, d: 1, step: 1 },
+  { g: DLG.x, k: 'dlEsc', l: 'Escena', min: 0, max: 17, d: 0, step: 1, opts: ['Sola', 'Se divide', 'De lado a lado', 'Espejo infinito', 'Túnel', 'Corro', 'Muro', 'La música elige', 'Porcelana', 'Velo', 'Látex', 'Tiempo', 'Cubista', 'Láser', 'Granos', 'Vigía', 'Custodia', 'Abisal'] },
+  // los Vigías (vigia.js)
+  { g: DLG.v, k: 'dlVuel', l: 'Duración de la vuelta (s)', min: 20, max: 240, d: 70 },
+  { g: DLG.v, k: 'dlSig', l: 'Cuánto te sigue la cabeza', min: 0, max: 1, d: 0.35 },
+  { g: DLG.v, k: 'dlDef', l: 'Cabeza deformada', min: 0, max: 1.4, d: 1 },
+  { g: DLG.v, k: 'dlPar', l: 'Tamaño de los parches', min: 0.45, max: 2.2, d: 1 },
+  { g: DLG.v, k: 'dlParV', l: 'Ritmo de los parches', min: 0, max: 3, d: 1 },
+  { g: DLG.v, k: 'dlGaf', l: 'Catalejos', min: 0, max: 1, d: 1 },
+  { g: DLG.v, k: 'dlTen', l: 'Tentáculos y ojos', min: 0, max: 1.8, d: 1 },
+  { g: DLG.v, k: 'dlAlf', l: 'Cuántos alfileres', min: 0, max: 1, d: 1 },
+  { g: DLG.v, k: 'dlAlfO', l: 'Los alfileres oyen la música', min: 0, max: 2, d: 1 },
   { g: DLG.x, k: 'dlGra', l: 'De qué son los granos', min: 0, max: 7, d: 1, step: 1, opts: ['Fiel', 'Polvo', 'Trazos', 'Cotas', 'Onda', 'Espectro', 'Arena', 'La música elige'] },
   { g: DLG.x, k: 'dlSue', l: 'Cuánto se suelta', min: 0, max: 1, d: 0.45 },
   { g: DLG.x, k: 'dlPla', l: 'Plano', min: 0, max: 9, d: 0, step: 1, opts: ['Corta con la música', 'Tres cuartos', 'Frontal', 'Perfil', 'Contrapicado', 'Ojo', 'Boca', 'Nuca', 'Cenital', 'General'] },
@@ -1910,6 +1925,7 @@ export const DL_PARAMS = [
   { g: DDG, k: 'dlDenP', l: 'Foto de tu piel', min: 0, max: 1, d: 1 },
   { g: DLG.m, k: 'dlMat', l: 'Materia', min: 0, max: 4, d: 0, step: 1, opts: ['Arcilla', 'Cromo', 'Obsidiana', 'Anillos', 'Cera'] },
   { g: DLG.m, k: 'dlFoto', l: 'Tu cara de verdad', min: 0, max: 1, d: 0, step: 1 },
+  { g: DLG.m, k: 'dlFotoA', l: 'Cuánto se ve tu cara', min: 0, max: 1, d: 1 },
   { g: DLG.l, k: 'dlPal', l: 'Colores', min: 0, max: 7, d: 0, step: 1, opts: ['Estudio', 'Sodio', 'Carmín', 'Luna', 'Ácido', 'Oro', 'Neón', 'Ceniza'] },
   { g: DLG.m, k: 'dlDet', l: 'Detalle de tu piel, barba y ropa', min: 0, max: 2.5, d: 1 },
   { g: DLG.m, k: 'dlTinta', l: 'Tinte de la cámara', min: 0, max: 1, d: 0.35 },
@@ -2616,6 +2632,8 @@ export const FACTORY = [
     ['Cabezón', { cnT: 6, dlTam: 1.7, dlCari: 2, dlGesto: 1.7, dlPal: 4, dlLate: 1.2, dlCam: 0.8, dlCaras: 3 }],
     ['Tótem', { cnT: 3, dlRod: 5, dlSep: 0.55, dlAbre: 0.6, dlTuerce: 1.6, dlMat: 4, dlPal: 4, dlCam: 0, dlDentro: 1.4 }],
     ['Desfile', { cnT: 4, dlMat: 3, dlPal: 3, dlOtra: 1, dlCada: 2, dlEco: 4, dlEcoX: 1.4, dlEcoT: 0.3, dlCam: 0, dlDet: 0, dlCaras: 1 }],
+    // los diez personajes (caras.js)
+    ...CARAS_N.slice(1).map((n, i) => [n, { dlCara: i + 1, dlCam: i > 7 ? 0.85 : 0, dlContra: 1.15, dlOnda: 0.5, bloom: 0.2, ...({ 2: { dlPal: 6 }, 3: { dlPal: 0 }, 6: { dlPal: 2 }, 7: { dlPal: 3 } })[i] }]),
     // la cabeza se multiplica (multitud.js)
     ['Se divide', { cnT: 1, dlEsc: 1, dlMul: 32, dlPal: 5, dlCam: 0, dlVar: 0.6 }],
     ['De lado a lado', { cnT: 1, dlEsc: 2, dlMul: 26, dlPal: 0, dlCam: 0, dlVar: 0.7, dlTams: 0.6 }],
@@ -2629,6 +2647,10 @@ export const FACTORY = [
     ['Látex', { dlEsc: 10, dlMul: 5, dlPal: 0, dlCam: 0, dlCaras: 1, bloom: 0.04 }],
     ['Tiempo', { dlEsc: 11, dlMat: 2, dlPal: 0, dlCam: 0, dlCaras: 1, bloom: 0.05 }],
     ['Cubista', { dlEsc: 12, dlMat: 0, dlPal: 0, dlCam: 0, dlCaras: 1, bloom: 0.03 }],
+    // los Vigías (vigia.js): una sola toma de 70 s, ojos en blanco y tu cara encima si quieres
+    ['Vigía', { dlEsc: 15, dlCam: 0, dlCaras: 1, dlFotoA: 0.6, dlBusto: 0, bloom: 0, vignette: 0 }],
+    ['Custodia', { dlEsc: 16, dlCam: 0, dlCaras: 1, dlFotoA: 0.6, dlBusto: 0, dlVuel: 90, bloom: 0, vignette: 0 }],
+    ['Abisal', { dlEsc: 17, dlCam: 0, dlCaras: 1, dlFotoA: 0.6, dlBusto: 0, dlVuel: 100, bloom: 0, vignette: 0 }],
     ['Láser', { dlEsc: 13, dlMat: 2, dlPal: 2, dlCam: 0, dlCaras: 1, bloom: 0.06 }],
     // con el motor de LEA-FAR Materia (granos.js)
     ['Polvo', { dlEsc: 14, dlGra: 1, dlPal: 0, dlCam: 0, dlCaras: 1, bloom: 0.04 }],
@@ -2714,7 +2736,8 @@ export const FACTORY = [
   ...[['Directo', {}], ['Partida', { mcVis: 1, mcPaso: 0, mcGolpe: 0.7 }], ['Franjas', { mcVis: 4, mcPaso: 7, mcFr: 9, mcInc: 0.4, mcEmpuje: 1 }], ['Doble exposición', { mcVis: 5, mcPaso: 1, mcPasoT: 2, mcDoble: 1.1, contrast: 1.15, saturation: 0.75 }], ['Mosaico', { mcVis: 2, mcPaso: 0, mcMarco: 1.4 }], ['Sala de control', { mcVis: 3, mcPaso: 0, mcIgual: 0.8 }]
   ].map(([n, o]) => ({ name: 'Multicámara · ' + n, ...BASE, view: 'mc', bloom: 0.12, vignette: 0.15, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // CUERPO 3D: el GNM Body de Google hace lo que hace la persona de la cámara; sin nadie, respira y se balancea con la música
-  ...[['Arcilla', {}], ['Malla neón', { cuEstilo: 1, cuPal: 1, cuSuelo: 2, cuRej: 0.6, cuHalo: 0.9 }], ['Cristal', { cuEstilo: 2, cuPal: 3, cuSuelo: 0, cuHalo: 1.1 }], ['Polvo de oro', { cuEstilo: 3, cuPal: 2, cuSuelo: 2, cuTamP: 1.3 }],
+  ...[['Tu cara', { cuCab: 1, cuEnc: 2 }], ['Tu cara, de cerca', { cuCab: 1, cuEnc: 3, cuPal: 3, cuSuelo: 0 }], ['Tu cara en puntos', { cuCab: 1, cuEstilo: 3, cuPal: 1, cuEnc: 2, cuSuelo: 0, cuTamP: 1.2, cuHalo: 0.8 }], ['Maniquí 84', { cuCab: 2, cuEnc: 2 }], ['Oni neón', { cuCab: 8, cuEnc: 2, cuPal: 1 }], ['Fibra', { cuCab: 9, cuEnc: 2, cuPal: 3, cuSuelo: 2 }], ['Chorlito', { cuCab: 10 }],
+    ['Arcilla', {}], ['Malla neón', { cuEstilo: 1, cuPal: 1, cuSuelo: 2, cuRej: 0.6, cuHalo: 0.9 }], ['Cristal', { cuEstilo: 2, cuPal: 3, cuSuelo: 0, cuHalo: 1.1 }], ['Polvo de oro', { cuEstilo: 3, cuPal: 2, cuSuelo: 2, cuTamP: 1.3 }],
     ['Ecos de cristal', { cuEstilo: 2, cuPal: 1, cuEcos: 4, cuEcoT: 0.12, cuSuelo: 0, cuHalo: 1 }], ['Espejo de oro', { cuPal: 2, cuSuelo: 2, cuBrillo: 1.15 }], ['Brasa', { cuPal: 4, cuEcos: 2, cuEcoT: 0.22, cuLuz: 1.4 }],
     // Circuito: calco en vectorial del vídeo 1000538503 con nuestro cuerpo. Las otras dos, con la misma esencia, son nuestras (notas/automata.md)
     ['Circuito', { cuEstilo: 4, cuSem: 7, cuPal: 5, cuQuien: 1, cuSuelo: 0, cuHalo: 0.5 }], ['Un solo hilo', { cuEstilo: 5, cuSem: 7, cuPal: 0, cuQuien: 1, cuSuelo: 0, cuHalo: 0.5 }], ['Láminas', { cuEstilo: 6, cuSem: 7, cuPal: 5, cuQuien: 1, cuSuelo: 0, cuHalo: 0.5 }]

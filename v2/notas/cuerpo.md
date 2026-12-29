@@ -23,3 +23,5 @@ GNM Head) y sin correcciones por postura (en flexiones fuertes se aplasta un poc
 - Cómo se ve con el modelo de verdad (aquí solo se puede bajar en el despliegue) y la velocidad en el S23.
 - Qué tramo de la mano es cada junta de los dedos (base en la muñeca o nudillo): `marioneta.js` lo decide por la distancia a la muñeca y el
   registro del despliegue imprime las distancias.
+
+**La cabeza (29-dic-2026):** `cuCab` elige la tuya, con tu piel en directo, o uno de los diez personajes (`cuerpo-cara.js`; ver `caras.md`).

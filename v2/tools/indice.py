@@ -1,0 +1,14 @@
+# El índice de presets: Favoritos el primero, Recién creados a su lado, las categorías por orden alfabético; tocar una abre su selector, ‹ vuelve y mantenerla añade una capa.
+# Uso: python3 tools/indice.py [carpeta de capturas]   (servidor en la raíz del repositorio, puerto 8780)
+import sys, os, locale; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mapa')); from base import *
+import unicodedata; SAL = sys.argv[1] if len(sys.argv) > 1 else '/tmp/indice'; os.makedirs(SAL, exist_ok=True); MAL = 0
+def ve(n, a, b=True):
+    global MAL; MAL += a != b; print('bien' if a == b else 'MAL ', n, '' if a == b else f'{a} (esperaba {b})', flush=True)
+sin = lambda s: unicodedata.normalize('NFD', s).encode('ascii', 'ignore').decode().lower(); T_ = "[...document.querySelectorAll('#pdrop .pdc span')].map(x=>x.textContent)"; clic = lambda g, t: (g.evaluate("t=>[...document.querySelectorAll('#pdrop .pdc')].find(b=>b.querySelector('span').textContent===t).click()", t), g.wait_for_timeout(500))
+with sync_playwright() as p:
+    for vp, m in (((412, 860), True), ((1280, 720), False)):
+        b, g = abre2(p, vp=vp, movil=m, preset='Trazos'); g.evaluate("localStorage.setItem('vf2.x','1')"); g.evaluate("document.getElementById('pidx').click()"); g.wait_for_timeout(1500); L = g.evaluate(T_); esp = [x for x in L if x in ('Favoritos', 'Recién creados', 'Recientes')]; fam = L[len(esp):]; print(L[:6])
+        ve('los especiales, delante y en orden', L[:len(esp)] == [x for x in ('Favoritos', 'Recién creados', 'Recientes') if x in esp] and 'Recién creados' in esp); ve('categorías por orden alfabético', [sin(x) for x in fam], sorted(sin(x) for x in fam)); g.screenshot(path=f'{SAL}/indice-{vp[0]}.png')
+        an = g.evaluate('T.cur.name'); clic(g, 'Doble'); ve('la categoría abre su selector', g.evaluate("document.getElementById('pdrop').classList.contains('sub')&&!document.getElementById('pdrop').hidden")); ve('sin cambiar el preset', g.evaluate('T.cur.name'), an); ve('y están los Vigías', all(x in g.evaluate(T_) for x in ('Vigía', 'Custodia', 'Abisal'))); g.evaluate("[...document.querySelectorAll('#pdrop .pdc')].find(b=>b.textContent==='Vigía').scrollIntoView({block:'center'})"); g.wait_for_timeout(900); g.screenshot(path=f'{SAL}/doble-{vp[0]}.png')
+        g.evaluate("document.querySelector('#pdrop .pdb').click()"); g.wait_for_timeout(400); ve('‹ vuelve al índice', g.evaluate("document.getElementById('pdrop').classList.contains('sub')"), False); clic(g, 'Recién creados'); g.wait_for_timeout(700); g.screenshot(path=f'{SAL}/recien-{vp[0]}.png'); clic(g, 'Doble · Vigía'); g.wait_for_timeout(5000); ve('elegir uno lo pone y cierra', [g.evaluate('T.cur.name'), g.evaluate("document.getElementById('pdrop').hidden")], ['Doble · Vigía', True]); g.screenshot(path=f'{SAL}/vigia-{vp[0]}.png'); b.close()
+print('TODO BIEN' if not MAL else f'{MAL} FALLOS'); sys.exit(1 if MAL else 0)

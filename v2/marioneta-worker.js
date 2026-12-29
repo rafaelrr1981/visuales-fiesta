@@ -2,6 +2,7 @@
 // ella. Recibe una imagen (ImageBitmap) y devuelve el cuerpo (33 puntos en metros y en la imagen), las manos (21 puntos) y la cara (478 puntos y 52
 // gestos). Las mismas redes y archivos que skel.js (lib/mpt/, y si no están, sus sitios oficiales).
 import { mp, crea, base } from './mpbase.js';
+let calco = null;   // piel-hilo.js, solo si Cuerpo 3D lleva tu cara. Se carga al arrancar: con el detector en marcha no le quedaba un hueco y tardaba medio minuto
 let T = {}, modelo = '', ultimo = 0, nP = 1, nM = 2, nC = 1, sil = false;
 const va = v => postMessage({ tipo: 'va', v });
 // solo la máscara de gente (personas.js): por partes si llega su modelo; si no, la silueta entera con el detector de cuerpos
@@ -15,6 +16,7 @@ async function arranca(m) { const sinCuerpo = !!m.sinCuerpo, np = m.np || 1, nm 
   if (m.manos && !T.manos) T.manos = await crea(mp.V.HandLandmarker, 'hand_landmarker.task', { numHands: nm, minHandDetectionConfidence: 0.45, minHandPresenceConfidence: 0.45, minTrackingConfidence: 0.45 }).catch(() => null);
   const nc = Math.max(1, +m.cara || 1); if (m.cara && T.cara && nc !== nC) T.cara.setOptions({ numFaces: nc }); if (m.cara) nC = nc;
   if (m.cara && !T.cara) T.cara = await crea(mp.V.FaceLandmarker, 'face_landmarker.task', { numFaces: nc, outputFaceBlendshapes: true, minFaceDetectionConfidence: 0.45, minFacePresenceConfidence: 0.45, minTrackingConfidence: 0.45 }).catch(() => null);
+  if (m.piel && !calco) { try { calco = await (await import('./piel-hilo.js')).piel(); } catch (e) { console.warn('Piel', e); } }
   postMessage({ tipo: 'listo', dlg: mp.dlg, modelo, manos: !!T.manos, cara: !!T.cara });
 }
 // las siluetas de todos en una sola, de 0 a 255
@@ -37,7 +39,7 @@ onmessage = async e => { const m = e.data;
         bm.close(); out.ms = performance.now() - t0; postMessage(out, out.mask ? [out.mask.d.buffer] : out.cada ? out.cada.map(c => c.d.buffer) : []); return; }
       if (T.pose) { const r = T.pose.detectForVideo(bm, ts); out.wl = pts(r.worldLandmarks?.[0]); out.il = pts(r.landmarks?.[0]); }
       if (m.manos && T.manos) { const r = T.manos.detectForVideo(bm, ts); out.hR = { landmarks: (r.landmarks || []).map(pts), worldLandmarks: (r.worldLandmarks || []).map(pts) }; }
-      if (m.cara && T.cara) { const r = T.cara.detectForVideo(bm, ts), L = r.faceLandmarks?.[0]; if (L) { out.cara = L.map(p => ({ x: p.x, y: p.y, z: p.z })); const bs = r.faceBlendshapes?.[0]; if (bs) { const g = {}; for (const c of bs.categories) g[c.categoryName] = c.score; out.gestos = g; } } }
-      bm.close(); out.ms = performance.now() - t0; postMessage(out); return; }
+      if (m.cara && T.cara) { const r = T.cara.detectForVideo(bm, ts), L = r.faceLandmarks?.[0]; if (L) { out.cara = L.map(p => ({ x: p.x, y: p.y, z: p.z })); const bs = r.faceBlendshapes?.[0]; if (bs) { const g = {}; for (const c of bs.categories) g[c.categoryName] = c.score; out.gestos = g; if (m.piel && calco) out.piel = calco(L, g, bm.displayWidth || bm.width, bm.displayHeight || bm.height, ts); } } }
+      bm.close(); out.ms = performance.now() - t0; postMessage(out, out.piel ? [out.piel.buf] : []); return; }
     if (m.tipo === 'cierra') { for (const k in T) try { T[k]?.close(); } catch {} T = {}; close(); }
   } catch (x) { try { m.bm?.close(); } catch {} postMessage({ tipo: 'error', msg: String(x && x.message || x) }); } };

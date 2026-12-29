@@ -10,15 +10,34 @@ import { Compas, lim, mez, suave, hex } from './trazo.js';
 import { PLANOS, DUR, camara, adapta } from './idolo-planos.js';
 import { abre } from './idolo-malla.js';
 import { Baul, Cine, ejemplo } from './idolo-cine.js';
+import { CARAS_N } from './presets.js';
+// los avatares (avatar.js, que solo se carga al poner uno): la cabeza de Google lisa, con tu cara de verdad, o uno de los diez personajes
+export const AVATARES = [{ id: 'ava', n: 'Avatar 3D', cara: 0, piel: false }, { id: 'avaTu', n: 'Con tu cara', cara: 0, piel: true }, ...CARAS_N.slice(1).map((n, i) => ({ id: 'ava' + (i + 1), n, cara: i + 1, piel: false }))].map(a => ({ ...a, tipo: 'ava' }));
 export const IO_PALS = { Xochipilli: ['#10a090', '#38b068', '#a4b828', '#c0286c', '#8a22b4', '#3a2cb8', '#1c86b8'], Obsidiana: ['#0c1c22', '#1f5a66', '#63c0c4', '#d8f4ee', '#7a8fd0', '#2b2f6a', '#10141f'], Cempasúchil: ['#7a1400', '#d83a00', '#ff8a00', '#ffd23a', '#e0127a', '#7a0f5c', '#2c0a3a'], Jade: ['#023b2c', '#0a7a4e', '#3fc27a', '#c8f59a', '#0fa39a', '#07566a', '#032a33'], Códice: ['#0a4a7a', '#0fa0a0', '#f0b52a', '#e0401c', '#a31422', '#5a1a5c', '#152a5c'], Eléctrico: ['#0014ff', '#00a2ff', '#00ffd5', '#b6ff00', '#ff00c8', '#8a00ff', '#2a00a8'], Plata: ['#1a1e24', '#4a5560', '#9aa8b4', '#eef4f8', '#7f8a99', '#3a4250', '#14181f'] };
 export const IO_MUES = Object.values(IO_PALS);
 const lin = h => hex(h).map(v => v ** 2.2);
 const VS = `#version 300 es
 precision highp float; layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aS; layout(location=3) in vec4 aC;
 uniform mat4 VP; uniform float esp; out vec3 p, n, s; out vec4 c; out float cav;
-void main(){ p = aP; n = aN.xyz; s = aS.xyz; cav = aN.w; c = vec4(aC.rgb, aS.w * .5 + .5); gl_Position = VP * vec4(aP.x, aP.y * esp, aP.z, 1.); }`;
+#ifdef VIVO
+out vec3 pV, sV, rr, hN; out vec4 vE;
+//@VIVO@
+#endif
+void main(){ p = aP; n = aN.xyz; s = aS.xyz; cav = aN.w; c = vec4(aC.rgb, aS.w * .5 + .5); vec3 X = aP;
+#ifdef VIVO
+  mat3 G = giro(); X = vive(); hN = normalize(mix(octo(M0), octo(M1), kv)); n = G * hN; sV = G * aS.xyz; pV = X; rr = aR.xyz * .45; vE = aE;
+#endif
+  gl_Position = VP * vec4(X.x, X.y * esp, X.z, 1.); }`;
 const VS_S = `#version 300 es
-precision highp float; layout(location=0) in vec3 aP; uniform mat4 VP; void main(){ gl_Position = VP * vec4(aP, 1.); }`;
+precision highp float; layout(location=0) in vec3 aP; uniform mat4 VP;
+#ifdef VIVO
+//@VIVO@
+#endif
+void main(){ vec3 X = aP;
+#ifdef VIVO
+  X = vive();
+#endif
+  gl_Position = VP * vec4(X, 1.); }`;
 const FS_S = `#version 300 es
 precision mediump float; void main(){}`;
 // signos de 8 × 8, dibujados aquí mismo: greca escalonada, cruz de puntos, puerta, ojo, rayo y flor
@@ -41,9 +60,21 @@ float muros(vec2 q, int k, float roto, float red, out float id){ ivec2 i = ivec2
 float bit(ivec2 q, int k){ if (q.x < 0 || q.y < 0 || q.x > 7 || q.y > 7) return 0.; int i = q.y * 8 + q.x; uvec2 u = SG[k]; return float(((i < 32 ? u.x >> i : u.y >> (i - 32))) & 1u); }
 float signoDe(vec2 q, int k, float w){ q = q * 8. - .5; vec2 i = floor(q), f = clamp((q - i - .5) / max(w * 8., .02) + .5, 0., 1.); ivec2 a = ivec2(i); return mix(mix(bit(a, k), bit(a + ivec2(1, 0), k), f.x), mix(bit(a + ivec2(0, 1), k), bit(a + ivec2(1, 1), k), f.x), f.y); }
 float linea(float d, float w, float a){ return smoothstep(a, -a, d - w); }
+#ifdef VIVO
+//@VIVO@
+#else
+#define pV p
+#define sV s
+#endif
 float caja(vec3 r, vec3 L, vec2 m, float b){ float d = dot(r, L); if (d < .05) return 0.; vec3 T = normalize(cross(abs(L.y) > .9 ? vec3(1, 0, 0) : vec3(0, 1, 0), L)), U = cross(L, T); vec2 q = abs(vec2(dot(r, T), dot(r, U)) / d) - m; return smoothstep(b, -b, max(q.x, q.y)); }
 void main(){
-  vec3 P = p, Vv = ojo - vec3(p.x, p.y * esp, p.z); float D = length(Vv); vec3 V = Vv / D, N = normalize(vec3(n.x, n.y * esp, n.z)); if (dot(N, V) < 0.) N = normalize(N - 1.02 * dot(N, V) * V); float nv = clamp(dot(N, V), 0., 1.), fr = 1. - nv, w = px * D / max(nv, .3);
+  vec3 P = p, Vv = ojo - vec3(pV.x, pV.y * esp, pV.z); float D = length(Vv); vec3 V = Vv / D, N = normalize(vec3(n.x, n.y * esp, n.z)); if (dot(N, V) < 0.) N = normalize(N - 1.02 * dot(N, V) * V); float nv = clamp(dot(N, V), 0., 1.), fr = 1. - nv, w = px * D / max(nv, .3);
+  float suyo = 0., tez = 0.; vec3 emi = vec3(0.);
+#ifdef VIVO
+  vec3 alb = tinte(w, t, suyo, emi, tez);
+#else
+  vec3 alb = pow(c.rgb, vec3(2.2));
+#endif
   // zona: el plano desde el que se proyectan las grecas sale de la forma suavizada, así los relieves pequeños no lo rompen
   vec3 S = normalize(s), aS = abs(S); float X = mix(P.x, abs(P.x), sim); vec2 uv = aS.z > max(aS.x, aS.y) * .92 ? vec2(X, P.y) : aS.x > aS.y ? vec2(P.z + 3., P.y) : vec2(X, P.z + 5.); int zo = aS.z > max(aS.x, aS.y) * .92 ? (S.z > 0. ? 0 : 1) : aS.x > aS.y ? 2 : 3; zo += int(sem) * 7;
   float m1 = n3(P * 5.3 + sem), m2 = n3(P * 17.), m3 = n3(P * 2.1 + 7. + t * .05), fld = m1 * .62 + m2 * .22 + (1. - c.a) * -.45; float av = est * 1.5 - .22;
@@ -60,15 +91,18 @@ void main(){
   // ---- cristal ----
   float ed = smoothstep(.02, .5, cav) , hu = smoothstep(.02, .55, -cav); float vo = .5 + .5 * dot(N, normalize(arr * .75 - der * .5 + V * .55)); vo = vo * vo; vec3 base = iris(fa - .2 + (m1 - .5) * .75) * (.022 + .27 * vo * (.35 + .65 * c.a)) + iris(fa + .45) * .10 * m2 * (1. - vo); vec3 g = base * (1. - .8 * cub) + mf * (iris(fa + .04 + (m1 - .5) * .25) + .01) * (.42 + chi + on * 1.6) * (.3 + .9 * vo) * (.45 + .55 * c.a) + L * (1.05 + 1.9 * on) * (.55 + .45 * c.a);
   float fi = pow(fr, 2.4); g += (iris(fa + fr * .95 + .1) + .015) * fi * 1.35 * filo; g += (iris(fa + .05) + .03) * ed * .62 * filo * (.45 + fr); g *= 1. - .5 * hu; g += iris(fa + .7) * hu * .16 * filo;
-  vec3 R = reflect(-V, normalize(mix(N, S, .55))); vec3 lf = normalize(V * .45 + arr * 1. - der * .75), ld = normalize(V * .2 + arr * .35 + der), lt = normalize(-V * .5 + arr * .9 + der * .2); float ve = caja(R, lf, vec2(.38, .22), .2) + .55 * caja(R, ld, vec2(.1, .7), .16) + .4 * caja(R, lt, vec2(.9, .2), .15); ve *= .35 + .65 * smoothstep(.25, .8, c.a); { vec3 e = normalize(vec3(dot(R, der), dot(R, arr), dot(R, V))); float b = pow(.5 + .5 * sin(e.y * 9. + e.x * 4. + 1.), 10.) + .7 * pow(.5 + .5 * sin(e.x * 11. - e.y * 3.), 14.); g += (iris(fa + .1 + e.y * .5) + .035) * b * .34 * vent * c.a; }   // un estudio alrededor: bandas que resbalan por los relieves
+  vec3 R = reflect(-V, normalize(mix(N, normalize(sV), .55))); vec3 lf = normalize(V * .45 + arr * 1. - der * .75), ld = normalize(V * .2 + arr * .35 + der), lt = normalize(-V * .5 + arr * .9 + der * .2); float ve = caja(R, lf, vec2(.38, .22), .2) + .55 * caja(R, ld, vec2(.1, .7), .16) + .4 * caja(R, lt, vec2(.9, .2), .15); ve *= .35 + .65 * smoothstep(.25, .8, c.a); { vec3 e = normalize(vec3(dot(R, der), dot(R, arr), dot(R, V))); float b = pow(.5 + .5 * sin(e.y * 9. + e.x * 4. + 1.), 10.) + .7 * pow(.5 + .5 * sin(e.x * 11. - e.y * 3.), 14.); g += (iris(fa + .1 + e.y * .5) + .035) * b * .34 * vent * c.a; }   // un estudio alrededor: bandas que resbalan por los relieves
   g += vec3(.93, .97, 1.) * ve * .8 * vent * (.55 + .45 * fr + .25 * m2);
   g *= brillo * mix(.55, 1., c.a);
+#ifdef VIVO
+  g *= mix(1., .28 + 1.6 * sqrt(dot(alb, vec3(.3, .5, .2))), .8 * suyo); g += alb * suyo * .07 + emi * .6; if (vE.y * 255. > 39.5) g *= .28;   // en cristal se le sigue reconociendo: lo claro y lo oscuro de su cara
+#endif
   // ---- piedra ----
-  vec3 col = g; if (cr < .996) { vec4 q = VL * vec4(P + N * .006, 1.); q.xyz = q.xyz * .5 + .5; float so = 0.; for (int i = 0; i < 5; i++) so += texture(sombra, vec3(q.xy + vec2(i == 1 ? 1 : i == 2 ? -1 : 0, i == 3 ? 1 : i == 4 ? -1 : 0) * .0011, q.z - .0015)); so /= 5.;
-  float fg = smoothstep(.0016, .0004, w), gr = mix(.5, n3(P * 820.) * .55 + n3(P * 1700.) * .45, .35 + .65 * fg), po = smoothstep(.27, .38, n3(P * 470. + 5.)); vec3 gb = vec3(n3(P * 900. + 3.), n3(P * 900. + 9.), n3(P * 900. + 17.)) - .5; float li = smoothstep(-.05, 1.05, dot(normalize(N + gb * .35), dl)) * so * 1.15; vec3 al = pow(c.rgb, vec3(2.2)); al = mix(vec3(dot(al, vec3(.3, .5, .2))), al, .8) * .72; al = al * (.35 + 1.3 * gr) * mix(1., .45 + .55 * po, .3 + .7 * fg) * (1. - .7 * hu) * (1. + .7 * ed); vec3 st = al * (vec3(1.3, 1.02, .82) * li * .95 * (.3 + .7 * c.a) + vec3(.07, .08, .14) * (.5 + .5 * N.y) * c.a + vec3(.5, .3, .22) * pow(fr, 3.) * .2) * piedra;
+  vec3 col = g; if (cr < .996) { vec4 q = VL * vec4(pV + N * .006, 1.); q.xyz = q.xyz * .5 + .5; float so = 0.; for (int i = 0; i < 5; i++) so += texture(sombra, vec3(q.xy + vec2(i == 1 ? 1 : i == 2 ? -1 : 0, i == 3 ? 1 : i == 4 ? -1 : 0) * .0011, q.z - .0015)); so /= 5.;
+  float fg = smoothstep(.0016, .0004, w), gr = mix(.5, n3(P * 820.) * .55 + n3(P * 1700.) * .45, .35 + .65 * fg), po = smoothstep(.27, .38, n3(P * 470. + 5.)); gr = mix(gr, .5, .75 * suyo); po = mix(po, 1., .85 * suyo); vec3 gb = vec3(n3(P * 900. + 3.), n3(P * 900. + 9.), n3(P * 900. + 17.)) - .5; float li = smoothstep(-.05, 1.05, dot(normalize(N + gb * .35 * (1. - .85 * suyo)), dl)) * so * 1.15; vec3 al = mix(vec3(dot(alb, vec3(.3, .5, .2))), alb, mix(.8, 1., suyo)) * mix(.72, 1., suyo); al = al * (.35 + 1.3 * gr) * mix(1., .45 + .55 * po, .3 + .7 * fg) * (1. - .7 * hu) * (1. + .7 * ed); vec3 st = al * (vec3(1.3, 1.02, .82) * li * .95 * (.3 + .7 * c.a) + vec3(.07, .08, .14) * (.5 + .5 * N.y) * c.a + vec3(.5, .3, .22) * pow(fr, 3.) * .2) * piedra;
   // mientras cambia, la piedra ya coge color en las sombras
   st = mix(st, mix(vec3(dot(st, vec3(.3, .5, .2))), st, .62) * (.66 + 1.2 * iris(fa + .45 + (m1 - .5) * .9)) + iris(fa + fr * .6) * (.05 + .7 * fi + .10 * (1. - li) * c.a) * brillo + vec3(.9, .95, 1.) * ve * .28 * vent, clamp(est * 3.5, 0., 1.) * .85);
-  st *= .30 + 1.15 * smoothstep(.0, .30, dot(st, vec3(.3, .5, .2))); col = mix(st, g, cr); } col += L * cl * (1. - cr) * .55 * smoothstep(.0, .25, est); col += iris(fa + .3) * exp(-pow((av - fld) / .045, 2.)) * .35 * step(.01, est) * step(est, .99);
+  st *= .30 + 1.15 * smoothstep(.0, .30, dot(st, vec3(.3, .5, .2))); st += emi * .8; col = mix(st, g, cr); } col += L * cl * (1. - cr) * .55 * smoothstep(.0, .25, est); col += iris(fa + .3) * exp(-pow((av - fld) / .045, 2.)) * .35 * step(.01, est) * step(est, .99);
   if (esp < 0.) col *= .05 * exp(-P.y * 7.);
   if (ver > 0.) col = ver < 1.5 ? pow(N * .5 + .5, vec3(2.2)) : vec3(cav * .5 + .5);
   o = vec4(min(col, vec3(24.)), D); }`;
@@ -104,21 +138,24 @@ export class Idolo {
   // R: el Renderer (o null fuera de la app)
   constructor(gl, R) { this.gl = gl; this.R = R; gl.getExtension('EXT_color_buffer_float'); gl.getExtension('OES_texture_float_linear'); gl.getExtension('EXT_color_buffer_half_float'); const c = (v, f) => compile(gl, v, f); this.p = { fig: c(VS, FS), som: c(VS_S, FS_S), limpia: c(FULLSCREEN_VS, FS_LIMPIA), lente: c(FULLSCREEN_VS, FS_LENTE), fin: c(FULLSCREEN_VS, FS_FIN) };
     this.L = {}; this.va = gl.createVertexArray(); this.vacio = gl.createVertexArray(); this.co = new Compas(); this.mal = null; this.T = 0; this.lt = null; this.pl = 0; this.pt = 0; this.est = 0; this.ond = [[9, 0], [9, 0]]; this.fase = 0; this.ng = 0; const s = gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES); this.ms = s ? Math.min(4, Math.max(0, ...s)) : 0; }
-  dispose() { const gl = this.gl; this.ci?.cierra(); this.ci = null; for (const k in this.L) { const x = this.L[k]; if (x.t) gl.deleteTexture(x.t); if (x.fb) gl.deleteFramebuffer(x.fb); for (const r of x.rb || []) gl.deleteRenderbuffer(r); } this.quita(); gl.deleteVertexArray(this.va); gl.deleteVertexArray(this.vacio); for (const k in this.p) gl.deleteProgram(this.p[k].p); }
+  cierra() { this.av?.para(); }
+  dispose() { const gl = this.gl; this.ci?.cierra(); this.ci = null; this.av?.cierra(); this.av = null; for (const k in this.pv) for (const q of this.pv[k]) gl.deleteProgram(q.p); this.pv = null; for (const k in this.L) { const x = this.L[k]; if (x.t) gl.deleteTexture(x.t); if (x.fb) gl.deleteFramebuffer(x.fb); for (const r of x.rb || []) gl.deleteRenderbuffer(r); } this.quita(); gl.deleteVertexArray(this.va); gl.deleteVertexArray(this.vacio); for (const k in this.p) gl.deleteProgram(this.p[k].p); }
   quita() { const gl = this.gl; if (this.mal) for (const b of this.mal.b) gl.deleteBuffer(b); this.mal = null; }
   // m: { pos: Float32 (3), nrm: Int8 (normal, relieve), sua: Int8 (normal suavizada, hueco), col: Uint8 (4), idx: Uint32, caja: { r: [ancho/2, 1, fondo/2] } }
-  pon(m) { const gl = this.gl; this.quita(); gl.bindVertexArray(this.va); const b = [], sube = (l, d, n, ty, no) => { const x = gl.createBuffer(); b.push(x); gl.bindBuffer(gl.ARRAY_BUFFER, x); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, ty, no, 0, 0); }; sube(0, m.pos, 3, gl.FLOAT, false); sube(1, m.nrm, 4, gl.BYTE, true); sube(2, m.sua, 4, gl.BYTE, true); sube(3, m.col, 4, gl.UNSIGNED_BYTE, true); const e = gl.createBuffer(); b.push(e); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, e); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.idx, gl.STATIC_DRAW); gl.bindVertexArray(null);
-    this.mal = { b, ni: m.idx.length, planos: m.planos || adapta(PLANOS, m) }; this.som = null; }
-  u(p, U) { const gl = this.gl; gl.useProgram(p.p); let q = 0; for (const k in U) { const l = p.u[k] ?? p.u[k + '[0]'], v = U[k]; if (l == null) continue; if (v && v.t) { gl.activeTexture(gl.TEXTURE0 + q); gl.bindTexture(gl.TEXTURE_2D, v.t); gl.uniform1i(l, q++); } else if (typeof v === 'number') k === 'N' ? gl.uniform1i(l, v) : gl.uniform1f(l, v); else if (v.length === 16) gl.uniformMatrix4fv(l, false, v); else if (v.length === 21) gl.uniform3fv(l, v); else gl['uniform' + v.length + 'fv'](l, v); } }
+  pon(m) { const gl = this.gl; this.quita(); gl.bindVertexArray(this.va); const b = [], sube = (l, d, n, ty, no) => { const x = gl.createBuffer(); b.push(x); gl.bindBuffer(gl.ARRAY_BUFFER, x); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, ty, no, 0, 0); }; sube(0, m.pos, 3, gl.FLOAT, false); sube(1, m.nrm, 4, gl.BYTE, true); sube(2, m.sua, 4, gl.BYTE, true); if (m.col) sube(3, m.col, 4, gl.UNSIGNED_BYTE, true); else gl.disableVertexAttribArray(3); if (!m.vivo) for (let i = 4; i < 10; i++) gl.disableVertexAttribArray(i); const e = gl.createBuffer(); b.push(e); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, e); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.idx, gl.STATIC_DRAW); gl.bindVertexArray(null);
+    this.mal = { b, ni: m.idx.length, planos: m.planos || adapta(PLANOS, m), vivo: m.vivo || null }; this.som = null; }
+  // los programas de un avatar: los de siempre con la malla viva y la pintura de su cara
+  prog(v) { return (this.pv ||= {})[v.o.cara] ||= (() => { const con = (T, x) => T.replace('precision highp float;', '#define VIVO\nprecision highp float;').replace('//@VIVO@', () => x); return [compile(this.gl, con(VS, Idolo.vivo.VIVO_VS), con(FS, Idolo.vivo.VIVO_FS(v.o.cara))), compile(this.gl, con(VS_S, Idolo.vivo.VIVO_VS), FS_S)]; })(); }
+  u(p, U) { const gl = this.gl; gl.useProgram(p.p); let q = 0; for (const k in U) { const l = p.u[k] ?? p.u[k + '[0]'], v = U[k]; if (l == null) continue; if (v && v.t) { gl.activeTexture(gl.TEXTURE0 + q); gl.bindTexture(gl.TEXTURE_2D, v.t); gl.uniform1i(l, q++); } else if (typeof v === 'number') k === 'N' ? gl.uniform1i(l, v) : gl.uniform1f(l, v); else if (v.length === 16) gl.uniformMatrix4fv(l, false, v); else if (v.length === 9) gl.uniformMatrix3fv(l, false, v); else if (v.length === 21) gl.uniform3fv(l, v); else gl['uniform' + v.length + 'fv'](l, v); } }
   // sombra propia de la piedra: solo se rehace cuando la luz, que acompaña a la cámara, ha girado lo bastante para notarse
-  sombra(dl) { const gl = this.gl, S = 2048; if (this.som && this.dl && pto(this.dl, dl) > 0.99995) return; this.dl = dl; let x = this.L.som; if (!x) { x = this.L.som = { t: gl.createTexture(), fb: gl.createFramebuffer() }; gl.bindTexture(gl.TEXTURE_2D, x.t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, S, S); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, a, b); gl.bindFramebuffer(gl.FRAMEBUFFER, x.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, x.t, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); }
-    const c = [0, 0.5, 0], v = vista([dl[0] * 2, 0.5 + dl[1] * 2, dl[2] * 2], c), e = 0.85, O = [1 / e, 0, 0, 0, 0, 1 / e, 0, 0, 0, 0, -2 / 3, 0, 0, 0, -5 / 3, 1]; this.VL = por(O, v.M); gl.bindFramebuffer(gl.FRAMEBUFFER, x.fb); gl.viewport(0, 0, S, S); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 3); this.u(this.p.som, { VP: this.VL }); gl.bindVertexArray(this.va); gl.drawElements(gl.TRIANGLES, this.mal.ni, gl.UNSIGNED_INT, 0); gl.disable(gl.POLYGON_OFFSET_FILL); this.som = x; }
+  sombra(dl) { const gl = this.gl, S = 2048; const vi = this.mal.vivo; if (!vi && this.som && this.dl && pto(this.dl, dl) > 0.99995) return; this.dl = dl; let x = this.L.som; if (!x) { x = this.L.som = { t: gl.createTexture(), fb: gl.createFramebuffer() }; gl.bindTexture(gl.TEXTURE_2D, x.t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, S, S); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, a, b); gl.bindFramebuffer(gl.FRAMEBUFFER, x.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, x.t, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); }
+    const c = [0, 0.5, 0], v = vista([dl[0] * 2, 0.5 + dl[1] * 2, dl[2] * 2], c), e = 0.85, O = [1 / e, 0, 0, 0, 0, 1 / e, 0, 0, 0, 0, -2 / 3, 0, 0, 0, -5 / 3, 1]; this.VL = por(O, v.M); gl.bindFramebuffer(gl.FRAMEBUFFER, x.fb); gl.viewport(0, 0, S, S); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 3); this.u(vi ? this.prog(vi)[1] : this.p.som, { VP: this.VL, ...(vi ? vi.u([0, 0, 0]) : {}) }); gl.bindVertexArray(this.va); vi?.ata(); gl.drawElements(gl.TRIANGLES, this.mal.ni, gl.UNSIGNED_INT, 0); gl.disable(gl.POLYGON_OFFSET_FILL); this.som = x; }
   // destino de la figura: varias muestras por píxel si la gráfica sabe
   lz(W, H, ms) { const gl = this.gl; let x = this.L.fig; if (x && x.w === W && x.h === H && x.ms === ms) return x; if (x) { gl.deleteFramebuffer(x.fb); for (const r of x.rb) gl.deleteRenderbuffer(r); } x = this.L.fig = { w: W, h: H, ms, fb: gl.createFramebuffer(), rb: [gl.createRenderbuffer(), gl.createRenderbuffer()] }; gl.bindFramebuffer(gl.FRAMEBUFFER, x.fb); [[gl.RGBA16F, gl.COLOR_ATTACHMENT0], [gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT]].forEach(([f, a], i) => { gl.bindRenderbuffer(gl.RENDERBUFFER, x.rb[i]); ms > 1 ? gl.renderbufferStorageMultisample(gl.RENDERBUFFER, ms, f, W, H) : gl.renderbufferStorage(gl.RENDERBUFFER, f, W, H); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, a, gl.RENDERBUFFER, x.rb[i]); }); return x; }
   // dibuja la cámara C con el aspecto A en el destino dst
   pinta(C, A, W, H, dst) { const gl = this.gl; if (!this.mal) return false; const az = Math.atan2(C.ojo[0] - C.a[0], C.ojo[2] - C.a[2]) - 0.74, dl = uno([Math.sin(az) * 0.63, 0.78, Math.cos(az) * 0.63]); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); if (C.est < 0.97 || !this.som) this.sombra(dl); const as = W / H, tv = Math.tan(C.fov / 2) * (as < 0.5625 ? 0.5625 / as : 1), v = vista(C.ojo, C.a, C.giro || 0), VP = por(persp(tv, as, 0.02, 30), v.M), F = this.lz(W, H, A.ms ?? this.ms), I = tex(gl, this.L, 'img', W, H, 'RGBA16F'), O = tex(gl, this.L, 'foc', W, H, 'RGBA16F', true, false, true);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, F.fb); gl.viewport(0, 0, W, H); gl.depthMask(true); gl.clearDepth(1); gl.clearColor(0, 0, 0, 0); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.bindVertexArray(this.va);
-    const U = { ...A.u, ojo: C.ojo, dl, der: v.x, arr: v.y, VP, VL: this.VL, sombra: this.som, px: 2 * tv / H, esp: 1, onda: [this.ond[0][0], this.ond[0][1], this.ond[1][0], this.ond[1][1]] }; const pie = [[1, 1], [1, -1], [-1, 1], [-1, -1]].some(([a, b]) => { const x = a * 0.2, z = b * 0.2, w = VP[3] * x + VP[11] * z + VP[15], y = VP[1] * x + VP[9] * z + VP[13]; return w > 0 && y > -w; }); if (A.suelo > 0 && C.ojo[1] > 0.01 && pie) { this.u(this.p.fig, { ...U, esp: -1 }); gl.drawElements(gl.TRIANGLES, this.mal.ni, gl.UNSIGNED_INT, 0); gl.clear(gl.DEPTH_BUFFER_BIT); } this.u(this.p.fig, U); gl.drawElements(gl.TRIANGLES, this.mal.ni, gl.UNSIGNED_INT, 0); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(this.vacio);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, F.fb); gl.viewport(0, 0, W, H); gl.depthMask(true); gl.clearDepth(1); gl.clearColor(0, 0, 0, 0); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.bindVertexArray(this.va); const vi = this.mal.vivo, pf = vi ? this.prog(vi)[0] : this.p.fig; vi?.ata();
+    const U = { ...A.u, ...(vi ? vi.u(A.u.B, this.co.g) : {}), ojo: C.ojo, dl, der: v.x, arr: v.y, VP, VL: this.VL, sombra: this.som, px: 2 * tv / H, esp: 1, onda: [this.ond[0][0], this.ond[0][1], this.ond[1][0], this.ond[1][1]] }; const pie = [[1, 1], [1, -1], [-1, 1], [-1, -1]].some(([a, b]) => { const x = a * 0.2, z = b * 0.2, w = VP[3] * x + VP[11] * z + VP[15], y = VP[1] * x + VP[9] * z + VP[13]; return w > 0 && y > -w; }); if (A.suelo > 0 && C.ojo[1] > 0.01 && pie) { this.u(pf, { ...U, esp: -1 }); gl.drawElements(gl.TRIANGLES, this.mal.ni, gl.UNSIGNED_INT, 0); gl.clear(gl.DEPTH_BUFFER_BIT); } this.u(pf, U); gl.drawElements(gl.TRIANGLES, this.mal.ni, gl.UNSIGNED_INT, 0); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(this.vacio);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, F.fb); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, I.fb); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     const Q = tex(gl, this.L, 'lim', W, H, 'RGBA16F'), Zt = tex(gl, this.L, 'dis', W, H, 'R16F'); if (this.L.dos?.q !== Q.t) { if (this.L.dos) gl.deleteFramebuffer(this.L.dos.fb); const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, Q.t, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, Zt.t, 0); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); this.L.dos = { fb, q: Q.t }; }
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.L.dos.fb); gl.viewport(0, 0, W, H); this.u(this.p.limpia, { T: I }); gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -128,21 +165,28 @@ export class Idolo {
   static ult = '';       // lo que el usuario tiene puesto: id de una figura o de una película; '' = el ejemplo
   static fichas = [];    // lo guardado (idolo-ui.js las mantiene)
   static cociendo = false;   // mientras se calcula una película, la figura se suelta: no caben las dos en el móvil
-  static que(P) { const id = P.ioId || Idolo.ult, f = Idolo.fichas.find(f => f.id === id); return f || null; }
+  static que(P) { const id = P.ioId || Idolo.ult, f = AVATARES.find(a => a.id === id) || Idolo.fichas.find(f => f.id === id); return f || null; }
+  static vivo = null;    // el módulo de los avatares, cuando se ha cargado
+  // un avatar: { be, mapa } es lo que se guardó de tu cara la última vez
+  async ponAva(f, op = {}) { const dado = f.piel ? await Baul.dato('avaTu').catch(() => null) : null, M = Idolo.vivo = await import('./avatar.js'); return new M.Avatar(this.gl, this.R, f, { dado, ...op }); }
+  async traeAva(k, f) { this.pide = k; this.mal2 = null; try { const a = await this.ponAva(f); if (this.pide !== k) { a.cierra(); return; } this.av = a; this.puesta = k; } catch (e) { console.warn('Ídolo', e); this.mal2 = e; } }
+  // tu cara se guarda en este aparato para que siga ahí sin cámara: a los pocos segundos de verte y otra vez cuando ya te ha visto por los lados
+  async apunta(a) { if (!a.piel || a.apu || a.visto < (a.apN ? 500 : 70)) return; a.apu = true; a.apN = 1; try { const d = await a.guarda(); if (d && !a.muerto) { await Baul.deja('avaTu', d); Idolo.alGuardar?.(); } } catch (e) { console.warn('Ídolo', e); } if (a.visto < 500) a.apu = false; }
   // el objeto recién hecho, sin volver a leerlo del disco
   da(k, m) { this.ci?.cierra(); this.ci = null; this.pide = k; this.mal2 = null; this.pon(m); this.puesta = k; }
   async trae(k, f) { this.pide = k; this.mal2 = null; try { const m = f ? abre(await Baul.dato(f.id)) : await ejemplo(); if (this.pide === k) { this.pon(m); this.puesta = k; } } catch (e) { console.warn('Ídolo', e); this.mal2 = e; if (this.pide === k) this.puesta = k; } }
   async traeCine(k, f) { this.pide = k; try { const b = await Baul.dato(f.id); if (this.pide === k && b) { this.ci?.cierra(); this.ci = new Cine(URL.createObjectURL(b), f); this.puesta = k; } } catch (e) { console.warn('Ídolo', e); } }
-  suelta3D() { this.quita(); this.puesta = null; for (const k of ['fig', 'img', 'lim', 'dis', 'som', 'dos', 'foc']) { const x = this.L[k], gl = this.gl; if (!x) continue; if (x.t) gl.deleteTexture(x.t); if (x.fb) gl.deleteFramebuffer(x.fb); for (const q of x.rb || []) gl.deleteRenderbuffer(q); delete this.L[k]; } this.som = null; }
+  suelta3D() { this.quita(); this.av?.cierra(); this.av = null; this.puesta = null; for (const k of ['fig', 'img', 'lim', 'dis', 'som', 'dos', 'foc']) { const x = this.L[k], gl = this.gl; if (!x) continue; if (x.t) gl.deleteTexture(x.t); if (x.fb) gl.deleteFramebuffer(x.fb); for (const q of x.rb || []) gl.deleteRenderbuffer(q); delete this.L[k]; } this.som = null; }
   // el orden de los planos: seguidos, o al azar sin repetir
   orden(P) { return p => { const n = DUR.length; if (!(P.ioAzar > 0.5)) return (p + 1) % n; let q; do q = Math.random() * n | 0; while (q === p); return q; }; }
   draw(P, W, H, t, T) { const gl = this.gl, dt = lim(this.lt == null ? 0.016 : t - this.lt, 0, 0.1); this.lt = t; const co = this.co.paso(t, P.lv, 1, [P.ioGrave ?? 1, P.ioMedio ?? 1, P.ioAgudo ?? 1]), f = Idolo.que(P), peli = f?.tipo === 'peli', k = f ? f.id : 'ejemplo', vel = (P.ioRitmo ?? 1) * (1 + 0.5 * co.b[0] * (P.ioEmp ?? 0.4)), cada = Math.round(P.ioCada ?? 0);
     // cortes al compás: cada tantos golpes (cuatro por compás)
     let corta = false; if (co.fuerte) { this.ng++; if (cada > 0 && this.ng >= cada * 4) { corta = true; this.ng = 0; } }
     if (co.fuerte && (P.ioOnda ?? 1) > 0) { this.nO = 1 - (this.nO || 0); this.ond[this.nO] = [-0.12, 0.9 * co.g * (P.ioOnda ?? 1)]; } for (const o of this.ond) { o[0] += dt * 1.15; o[1] *= Math.exp(-dt * 1.1); }
-    if (Idolo.cociendo) { if (this.mal) this.suelta3D(); return this.R?.aguarda ? this.R.aguarda(T, W, H) : undefined; }
-    if (peli) { if (this.mal) this.suelta3D(); if (this.puesta !== k && this.pide !== k) this.traeCine(k, f); const v = this.puesta === k && this.ci?.toca(vel, this.orden(P)); if (corta && v) this.ci.corta(this.orden(P)(this.ci.sig)); if (!v) return this.R?.aguarda ? this.R.aguarda(T, W, H) : undefined; return this.proyecta(this.ci.v[this.ci.i], P, W, H, t, T, co); }
-    if (this.ci) { this.ci.cierra(); this.ci = null; this.puesta = null; } if (this.puesta !== k && this.pide !== k) this.trae(k, f); if (!this.mal) return this.R?.aguarda ? this.R.aguarda(T, W, H, !!this.mal2) : undefined;
+    if (Idolo.cociendo) { if (this.mal || this.av) this.suelta3D(); return this.R?.aguarda ? this.R.aguarda(T, W, H) : undefined; }
+    if (peli) { if (this.mal || this.av) this.suelta3D(); if (this.puesta !== k && this.pide !== k) this.traeCine(k, f); const v = this.puesta === k && this.ci?.toca(vel, this.orden(P)); if (corta && v) this.ci.corta(this.orden(P)(this.ci.sig)); if (!v) return this.R?.aguarda ? this.R.aguarda(T, W, H) : undefined; return this.proyecta(this.ci.v[this.ci.i], P, W, H, t, T, co); }
+    if (this.ci) { this.ci.cierra(); this.ci = null; this.puesta = null; } if (f?.tipo === 'ava') { if (this.mal && this.mal.vivo !== this.av) this.suelta3D(); if (this.puesta !== k && this.pide !== k) this.traeAva(k, f); const a = this.puesta === k ? this.av : null; if (a?.paso(P.srcEl, [co.b[0], co.b[1], co.b[2], co.g > 0.8 ? 1 : 0], W, H)) { if (this.mal?.vivo !== a) this.pon(a.m3); this.apunta(a); } if (a?.err) this.mal2 = a.err; }
+    else { if (this.av) this.suelta3D(); if (this.puesta !== k && this.pide !== k) this.trae(k, f); } if (!this.mal) return this.R?.aguarda ? this.R.aguarda(T, W, H, !!this.mal2) : undefined;
     this.pt += dt * vel / DUR[this.pl]; if (corta || this.pt >= 1) { this.pl = this.orden(P)(this.pl); this.pt = 0; } const fijo = Math.round(P.ioPlano ?? 0); if (fijo > 0) this.pl = fijo - 1;
     this.fase += dt * co.b[1] * 0.12 * (P.ioMedio ?? 1); const j = self.__justo || 0; this.rueda({ ...P, ioFase: this.fase, ioMuestras: j ? 16 : 28 }, W, H, t, this.pl, this.pt, T.fb, j ? 1 : Math.min(2, this.ms)); }
   // un fotograma de la película en pantalla, llenándola, con la luz del golpe

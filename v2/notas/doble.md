@@ -38,3 +38,5 @@ El modelo ya estaba en Cara 3D, pero allí copia tus gestos; aquí **es tu cabez
 - Se lee con `piel_(vR)` (`PIEL_GL`): vale en cualquier sombreador que sepa el punto en reposo. En los actos hay que importar `MAPA_GL` y no `ATL`: `Z0` ya es allí una sombra. En Látex solo asoma donde tu piel toca la goma; en Granos, cada grano es del color de su trozo de piel.
 - La casilla se queda puesta al pasar de un preset de Doble a otro. Cuesta unos 8 MB por persona, y en los actos, además, el anillo de imágenes de la cámara (hasta 49 MB), que sin ella no lo usan.
 - Prueba: `python3 v2/tools/doble/cara.py <cámara.mjpeg> <salida.jpg> [regex]` (cada preset sin y con). Hecho con la foto de dominio público de `skimage.data.astronaut()` movida. **Sin probar:** una cara que gire de verdad y el S23.
+
+**Los Vigías** (`dlEsc` 15-17) tienen su nota, `vigia.md`; los diez personajes, `caras.md`. Con un personaje puesto, «Tu cara de verdad» no actúa: la pintura es suya.

@@ -49,24 +49,25 @@ export class Marioneta {
   aM(x, y, z, mir) { const K = this.K, X = mir ? -x : x, Y = -y, Z = -z; return [K[0][0] * X + K[1][0] * Y + K[2][0] * Z, K[0][1] * X + K[1][1] * Y + K[2][1] * Z, K[0][2] * X + K[1][2] * Y + K[2][2] * Z]; }
   // ---- detección (cuando llega un fotograma nuevo)
   // ---- detección en otro hilo (marioneta-worker.js): el dibujo no espera. Si no arranca, la de siempre (detecta)
-  hilo(src, now, op) { const cfg = { modelo: op.modelo, manos: op.manos, cara: op.cara }, k = JSON.stringify(cfg);
+  hilo(src, now, op) { const cfg = { modelo: op.modelo, manos: op.manos, cara: op.cara, piel: op.piel }, k = JSON.stringify(cfg);
     if (this.hEst === 'off') { try { const w = this.w = new Worker(new URL('./marioneta-worker.js', import.meta.url), { type: 'module' }); w.onmessage = e => this.oye(e.data); w.onerror = e => { console.warn('Cuerpo 3D, detector aparte', e.message || e); this.hiloMal(); }; this.hEst = 'carga'; this.hT = now; this.hK = k; w.postMessage({ tipo: 'arranca', ...cfg }); } catch (e) { this.hiloMal(); } return; }
     if (this.hEst === 'carga') { if (now - this.hT > 45000) this.hiloMal(); return; }
     if (this.hEst !== 'listo') return;
     if (k !== this.hK) { this.hK = k; this.hEst = 'carga'; this.hT = now; this.w.postMessage({ tipo: 'arranca', ...cfg }); return; }
-    if (this.ocupado && now - this.ocT < 1500) return;
+    if (this.ocupado && now - this.ocT < 3000) return;
     const vid = typeof src.currentTime === 'number', vt = vid ? src.currentTime : now; if (vid && vt === this.srcT && now - this.at < 250) return; if (now - (this.at || 0) < 1000 / (op.ritmo || 30) - 4) return;
-    this.srcT = vt; this.at = now; this.vw = src.videoWidth || src.naturalWidth || src.width; this.vh = src.videoHeight || src.naturalHeight || src.height; this.ocupado = true; this.ocT = now;
-    createImageBitmap(src).then(bm => this.w.postMessage({ tipo: 'mira', bm, ts: now, manos: op.manos, cara: op.cara }, [bm])).catch(() => { this.ocupado = false; }); }
+    this.srcT = vt; this.at = now; this.vw = src.videoWidth || src.naturalWidth || src.width; this.vh = src.videoHeight || src.naturalHeight || src.height; this.ocupado = true; this.ocT = now; this.mandada = (this.mandada || 0) + 1;
+    createImageBitmap(src).then(bm => this.w.postMessage({ tipo: 'mira', bm, ts: now, manos: op.manos, cara: op.cara, piel: op.piel, n: this.mandada }, [bm])).catch(() => { this.ocupado = false; }); }
   oye(d) { const now = performance.now();
     if (d.tipo === 'listo') { this.hEst = 'listo'; this.hDlg = d.dlg; this.hMod = d.modelo; return; }
     if (d.tipo === 'error') { console.warn('Cuerpo 3D, detector aparte:', d.msg); this.ocupado = false; if (this.hEst === 'carga' || ++this.hErr > 6) this.hiloMal(); return; }
-    if (d.tipo !== 'visto') return; this.ocupado = false; this.coste = (this.coste || 0) * 0.8 + d.ms * 0.2;
+    if (d.tipo === 'pielMolde') { this.pielF = d.f; return; }
+    if (d.tipo !== 'visto') return; if (d.piel) this.piel = { ...d.piel, n: d.n, vez: d.piel.n }; this.ocupado = false; this.coste = (this.coste || 0) * 0.8 + d.ms * 0.2;
     if (d.wl && d.il) { this.wl = d.wl; this.il = d.il; this.pT = now; this.nuevo = true; }
     if (d.hR) { this.hR = d.hR; this.hT = now; }
     if (d.cara) { this.cara = d.cara; this.caraT = now; if (d.gestos) this.gestos = d.gestos; } }
-  hiloMal() { try { this.w?.terminate(); } catch {} this.w = null; this.hEst = 'mal'; this.ocupado = false; }
-  cierra() { try { this.w?.postMessage({ tipo: 'cierra' }); } catch {} this.w = null; this.hEst = 'off'; const D = this.det; try { D.restart(); } catch {} }
+  hiloMal() { try { this.w?.terminate(); } catch {} this.w = null; this.piel = this.pielF = null; this.hEst = 'mal'; this.ocupado = false; }
+  cierra() { try { this.w?.postMessage({ tipo: 'cierra' }); } catch {} this.w = null; this.piel = this.pielF = null; this.hEst = 'off'; const D = this.det; try { D.restart(); } catch {} }
   detecta(src, now, op = {}) { const D = this.det, quiere = op.modelo || 'pose_landmarker_full.task';
     if (D.poseModel !== quiere && D.state !== 'loading' && !(quiere === 'pose_landmarker_full.task' && D.bajado)) { D.poseModel = quiere; D.restart(); }
     if (D.state === 'off') { D.init(1, false); return; }

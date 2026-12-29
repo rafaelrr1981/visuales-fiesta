@@ -500,7 +500,7 @@ input[type=range]:disabled{opacity:.35;cursor:default}
 /* índice, subtipos y opciones: a pantalla completa, solo con la × flotando arriba a la derecha */
 #pdrop{inset:0;max-width:none;height:auto;z-index:20;box-shadow:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 #pdrop .pdgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px 8px calc(20px + env(safe-area-inset-bottom))}#pdrop.sub .pdgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
-#pdrop .pdx{position:absolute;z-index:3;top:calc(6px + env(safe-area-inset-top));right:calc(6px + env(safe-area-inset-right));width:52px;height:52px;background:#000d;box-shadow:var(--pxb);font:400 34px/1 system-ui,sans-serif;color:#fff}#pdrop .pdt{margin:0;padding:18px 70px 12px 12px;flex:none}
+#pdrop .pdx{position:absolute;z-index:3;top:calc(6px + env(safe-area-inset-top));right:calc(6px + env(safe-area-inset-right));width:52px;height:52px;background:#000d;box-shadow:var(--pxb);font:400 34px/1 system-ui,sans-serif;color:#fff}#pdrop .pdb{right:auto;left:calc(6px + env(safe-area-inset-left))}#pdrop .pdt{margin:0;padding:18px 70px 12px 12px;flex:none}
 #pdrop .pdc span{font-size:15px;height:2.3em;padding:6px 6px 0}#pdrop.sub .pdc span{font-size:19px;height:1.9em;white-space:nowrap;text-overflow:ellipsis}#pdrop .pdc em{right:auto;left:0}
 @media (orientation:landscape){#pdrop .pdgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}#pdrop.sub .pdgrid{grid-template-columns:repeat(3,minmax(0,1fr))}#pdrop.sub .pdc img,#pdrop.sub .pdc i{aspect-ratio:auto;height:calc(50dvh - 62px)}}
 .pdrop.sub{height:auto;max-height:min(82vh,900px)}#pdrop.sub{max-height:none}.pdt{flex:1;min-width:0;padding:0 6px;font:700 12px/1.3 var(--px);text-transform:uppercase;letter-spacing:.04em;color:var(--acc);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1065,10 +1065,10 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
     <section class="pane" id="p-io">
       <div class="topact" id="iotop">
         <p class="iot">Mete tu objeto</p>
-        <div class="btns io3"><button class="primary" type="button" id="iovid"><b>Vídeo</b><span>girando</span></button><button type="button" id="iomat"><b>Materia</b><span>tus paseos</span></button><button type="button" id="iomete"><b>Archivo</b><span>3D ya hecho</span></button></div>
+        <div class="btns io3"><button class="primary" type="button" id="iovid"><b>Vídeo</b><span>girando</span></button><button type="button" id="iomat"><b>Materia</b><span>tus paseos</span></button><button type="button" id="iomete" aria-expanded="false"><b>Avatar</b><span>o archivo 3D</span></button></div>
         <p class="note">Para el vídeo: una vuelta entera y despacio, de 20 a 30 segundos, con el objeto quieto, entero en la imagen y con buena luz.</p>
         <input type="file" id="iofilev" accept="video/*" hidden><input type="file" id="iofile" accept=".glb,.ply,.splat,.spz,model/gltf-binary,application/octet-stream" hidden>
-        <div class="ppgr" id="iomatl" hidden></div><p class="note" id="iomatn" hidden>Aún no tienes ningún paseo ni archivo 3D en Materia. Graba uno allí, o elige aquí «Vídeo».</p>
+        <div class="ppgr" id="ioaval" hidden></div><div class="ppgr" id="iomatl" hidden></div><p class="note" id="iomatn" hidden>Aún no tienes ningún paseo ni archivo 3D en Materia. Graba uno allí, o elige aquí «Vídeo».</p>
         <div class="faena" id="ioest" hidden><canvas id="iover" hidden></canvas><p id="iotxt" role="status"></p><div class="ppba"><i></i></div><button type="button" id="iono">Cancelar</button></div>
         <div class="ppgr" id="iomias"></div>
         <div class="btns"><button type="button" id="iopasa">Pasar a vídeo</button><button type="button" id="ioexp" hidden>Exportar a MP4</button></div>
@@ -1159,7 +1159,7 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
       <p class="note">Hasta cuatro cámaras a la vez: los móviles de tus amigos (escanean el QR), las de este teléfono o vídeos. El director las pincha solo: con la duración que tú pongas, al azar o con Dope!, que escucha la canción y mira cuánto se mueve la gente. Arrastra un preset a una cámara o a la imagen entera.</p>
     </section>
     <section class="pane" id="p-cuer">
-      <div class="btns" id="cuests"></div><div class="btns" id="cupals"></div><div class="btns" id="cusuelos"></div><div class="btns" id="cuencs"></div><div class="btns" id="cuquiens"></div><div class="btns" id="cubailes"></div>
+      <div class="btns" id="cucabs"></div><div class="btns" id="cuests"></div><div class="btns" id="cupals"></div><div class="btns" id="cusuelos"></div><div class="btns" id="cuencs"></div><div class="btns" id="cuquiens"></div><div class="btns" id="cubailes"></div>
       <p class="note" id="custatus"></p>
       <div class="btns"><button class="primary" type="button" data-semilla="cuTiro">¡Drop!</button><button type="button" data-semilla="cuSem">Otra persona</button></div>
       <div class="btns" id="cucns"></div>
@@ -1217,6 +1217,8 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
     <section class="pane" id="p-dl">
       <p class="note" id="dlstatus"></p>
       <div class="btns"><button class="primary" type="button" data-semilla="dlTiro">¡Drop!</button><button type="button" id="dlfotob" data-alterna="dlFoto" data-t="Tu cara de verdad">Tu cara de verdad: no</button><button type="button" data-semilla="dlSem">Otra persona</button><button type="button" data-alterna="dlSola" data-t="Cabeza sin nadie">Cabeza sin nadie: sí</button><button type="button" id="dlyob" data-alterna="dlYo" data-t="La tuya, en medio">La tuya, en medio: sí</button></div>
+      <div class="btns" id="dlcaras"></div>
+      <div class="btns"><button type="button" id="dlpintb" data-alterna="dlPint" data-t="Con su pintura">Con su pintura: sí</button></div>
       <div class="btns" id="dlescs"></div>
       <div class="btns" id="dlgras"></div>
       <div class="btns" id="dlplas"></div>

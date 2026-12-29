@@ -6,7 +6,7 @@ import { lim, mez } from './trazo.js';
 
 const TAU = 6.283185307, h = (i, s) => { const x = Math.sin(i * 12.9898 + s * 78.233 + 1.7) * 43758.5453; return x - Math.floor(x); }, fr = x => x - Math.floor(x), sua = (a, b, x) => { x = lim((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 export const ALTO = 0.34, PIV = 0.03, TOPE = 60, OLAS = 5;   // alto de la cabeza con su busto (m), por dónde gira, cuántas como mucho y cuántos retrasos distintos
-const COMP = [[0, 1, 4], [1, 2, 0], [2, 1, 4], [3, 2, 1], [4, 0, 2]];   // con qué otras dos materias combina cada una
+const COMP = [[0, 1, 4], [1, 2, 0], [2, 1, 4], [3, 2, 1], [4, 0, 2], [5, 1, 2]];   // con qué otras dos materias combina cada una
 
 // o: x, y, z (z hacia el fondo, positiva), s tamaño, ya, pi, ro giro, id quién es (cambia al dar la vuelta), w en qué momento le llega la ola (0-1), l luz, v si está (0-1)
 const FORMA = {
