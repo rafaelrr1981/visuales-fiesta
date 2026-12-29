@@ -9,6 +9,7 @@ import { cargaCuerpo, tocaCuerpo, Cuerpo, lim } from './cuerpo.js';
 import { Marioneta } from './marioneta.js';
 import { Pulso } from './luces.js';
 import { SUA } from './motionfx.js';
+import { CaraCuerpo } from './cuerpo-cara.js';
 
 const H = `#version 300 es
 precision highp float; precision highp int;
@@ -106,10 +107,10 @@ export class CuerpoFX {
     this.tB = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tB); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, 3, M.nd * ECOS); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
     this.verP = -1; this.verI = -1; this.estado = ''; this.listo = true; }
   // detalle de la malla: 0 = entera; 1 y 2 = vértices cercanos de la misma junta y material juntados en uno (celdas de 1,2 y 2,5 cm)
-  lod(n) { const gl = this.gl, M = this.M; if (!n) return null; if (this.lods?.[n]) return this.lods[n]; this.lods ||= [];
+  lod(n) { const gl = this.gl, M = this.M, TR = this.triC || M.tri; if (!n) return null; if (this.lods?.[n]) return this.lods[n]; this.lods ||= [];
     const c = n === 1 ? 0.012 : 0.025, rep_ = new Int32Array(M.nv), celdas = new Map();
     for (let i = 0; i < M.nv; i++) { const k = Math.floor(M.v[i * 3] / c) + ',' + Math.floor(M.v[i * 3 + 1] / c) + ',' + Math.floor(M.v[i * 3 + 2] / c) + ',' + M.wi[i * 4] + ',' + M.mat[i]; let r = celdas.get(k); if (r === undefined) { r = i; celdas.set(k, i); } rep_[i] = r; }
-    const T = [], vis = new Set(); for (let t = 0; t < M.nt; t++) { const a = rep_[M.tri[t * 3]], b = rep_[M.tri[t * 3 + 1]], d = rep_[M.tri[t * 3 + 2]]; if (a === b || b === d || a === d) continue; const k = a < b ? (b < d ? a + ',' + b + ',' + d : a < d ? a + ',' + d + ',' + b : d + ',' + a + ',' + b) : (a < d ? b + ',' + a + ',' + d : b < d ? b + ',' + d + ',' + a : d + ',' + b + ',' + a); if (vis.has(k)) continue; vis.add(k); T.push(a, b, d); }
+    const T = [], vis = new Set(); for (let t = 0; t < TR.length / 3; t++) { const a = rep_[TR[t * 3]], b = rep_[TR[t * 3 + 1]], d = rep_[TR[t * 3 + 2]]; if (a === b || b === d || a === d) continue; const k = a < b ? (b < d ? a + ',' + b + ',' + d : a < d ? a + ',' + d + ',' + b : d + ',' + a + ',' + b) : (a < d ? b + ',' + a + ',' + d : b < d ? b + ',' + d + ',' + a : d + ',' + b + ',' + a); if (vis.has(k)) continue; vis.add(k); T.push(a, b, d); }
     const E = new Set(), L = []; for (let e = 0; e < M.ari.length; e += 2) { const a = rep_[M.ari[e]], b = rep_[M.ari[e + 1]]; if (a === b) continue; const k = a < b ? a * 65536 + b : b * 65536 + a; if (E.has(k)) continue; E.add(k); L.push(a, b); }
     const V = [...new Set(rep_)], mk = (d, tipo = Uint16Array) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new tipo(d), gl.STATIC_DRAW); return b; };
     gl.bindVertexArray(null); const o = { t: mk(T), nt: T.length, l: mk(L), nl: L.length, p: mk(V), np: V.length }; this.lods[n] = o; return o; }
@@ -124,20 +125,22 @@ export class CuerpoFX {
     const n = Math.floor(Math.log2(Math.max(W, Hh))) + 1; T.t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, T.t); gl.texStorage2D(gl.TEXTURE_2D, n, fmt === gl.RGBA8 ? gl.RGBA8 : gl.RGBA16F, W, Hh);
     for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
     T.fr = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, T.fr); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, T.t, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return this.T = T; }
-  identidad(P) { const sem = Math.round(P.cuSem ?? 1), rar = P.cuRaro ?? 0.8, k = sem + ':' + rar.toFixed(2); if (k === this.verI) return; this.verI = k; const M = this.M, g = gauss(azar(sem * 7919 + 13)), z = M.C.ids.map(() => lim(g(), -2.5, 2.5) * rar); if (sem === 0) z.fill(0); this.C.identidad(z); }
+  // k: qué cabeza lleva. Con un personaje, la cara del cuerpo es la de la plantilla: lo suyo va encima
+  identidad(P) { const sem = Math.round(P.cuSem ?? 1), rar = P.cuRaro ?? 0.8, k = sem + ':' + rar.toFixed(2); if (k === this.verI) return; this.verI = k; const M = this.M, g = gauss(azar(sem * 7919 + 13)), z = M.C.ids.map(() => lim(g(), -2.5, 2.5) * rar); if (sem === 0) z.fill(0); if (this.C.extra) M.C.ids.forEach((n, i) => { if (/^face/.test(n)) z[i] = 0; }); this.C.identidad(z); }
   draw(P, W, Hh, t, out) { tocaCuerpo(); const gl = this.gl, dt = this.lt == null ? 1 / 60 : lim(t - this.lt, 0.001, 0.1); this.lt = t; const lv = P.lv || [0, 0, 0, 0];
     gl.bindFramebuffer(gl.FRAMEBUFFER, out ? out.fb : null); gl.viewport(0, 0, W, Hh);
     if (!this.listo) { if (this.errT && performance.now() - this.errT > 8000) this.carga(); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }   // si no llegó, se reintenta
     const C = this.C, M = this.M, pal = CU_PAL[Math.round(P.cuPal || 0) % CU_PAL.length], est = Math.round(P.cuEstilo || 0), vel = P.cuLuzV ?? 1;
-    this.pu.paso(t, lv, vel, 1); this.identidad(P);
+    this.pu.paso(t, lv, vel, 1); const cab_ = Math.round(P.cuCab || 0); if (cab_ && !this.cc) this.cc = new CaraCuerpo(this); const cc = this.cc, kc_ = cc ? cc.quiere(cab_) : 0; this.identidad(P);
     // la marioneta
     const src = P.srcEl, hayImg = src && (src.videoWidth || src.naturalWidth || src.width) > 0 && !(src.readyState < 2);
     const t0 = performance.now(); this.mar.paso(P, t, dt, hayImg ? src : null, { espejo: !!P.mirror, suave: P.cuSuave ?? 0.5, sigue: P.cuSigue ?? 0, lengua: (P.cuLengua ?? 1) > 0.5, fase: this.pu.ph, energia: this.pu.e, t,
-      manos: Math.round(P.cuManos || 0) === 0, cara: Math.round(P.cuCara || 0) === 0, modelo: Math.round(P.cuModelo || 0) ? 'pose_landmarker_lite.task' : 'pose_landmarker_full.task', ritmo: P.cuRitmo ?? 30, hilo: Math.round(P.cuHilo || 0) === 0 });
+      manos: Math.round(P.cuManos || 0) === 0, cara: Math.round(P.cuCara || 0) === 0, modelo: Math.round(P.cuModelo || 0) ? 'pose_landmarker_lite.task' : 'pose_landmarker_full.task', ritmo: P.cuRitmo ?? 30, hilo: Math.round(P.cuHilo || 0) === 0, piel: cab_ === 1 });
     const gw = this.mar.gw; if (gw) { const k = P.cuGestos ?? 1; if (k !== 1) { const w = this.gwk ||= new Float32Array(gw.length); for (let i = 0; i < gw.length; i++) w[i] = gw[i] * k; C.gestos(w); } else C.gestos(gw); }
     if (C.verP !== this.verP) { const full = C.ver !== this.verV; gl.bindBuffer(gl.ARRAY_BUFFER, this.bP); if (full) gl.bufferSubData(gl.ARRAY_BUFFER, 0, C.P); else gl.bufferSubData(gl.ARRAY_BUFFER, C.gMin * 12, C.P, C.gMin * 3, (C.gMax - C.gMin + 1) * 3);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.bN); if (full) gl.bufferSubData(gl.ARRAY_BUFFER, 0, C.N); else gl.bufferSubData(gl.ARRAY_BUFFER, C.gMin * 12, C.N, C.gMin * 3, (C.gMax - C.gMin + 1) * 3); this.verP = C.verP; this.verV = C.ver; }
-    C.posa(this.mar.q, this.mar.tr); this.msJS = (this.msJS || 0) * 0.9 + (performance.now() - t0) * 0.1;
+    if (kc_) cc.mueve(); C.posa(this.mar.q, this.mar.tr); this.msJS = (this.msJS || 0) * 0.9 + (performance.now() - t0) * 0.1;
+    if (kc_ === 1) cc.mira(hayImg ? src : null);   // tu cara: la imagen mandada al detector, en su sitio de la cabeza
     // ecos: posturas de hace un momento
     const nE = Math.round(lim(P.cuEcos ?? 0, 0, ECOS - 1)), eT = P.cuEcoT ?? 0.18; this.hist.push({ t, S: C.S.slice() }); while (this.hist.length > 2 && t - this.hist[1].t > eT * (ECOS - 1) + 0.1) this.hist.shift(); if (this.hist.length > 240) this.hist.shift();
     gl.bindTexture(gl.TEXTURE_2D, this.tB); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 3, M.nd, gl.RGBA, gl.FLOAT, C.S);
@@ -147,17 +150,17 @@ export class CuerpoFX {
     const ond = new Float32Array(16), vO = 1.7 * vel; this.ondas.forEach((o, i) => { const a = t - o.t0; ond[i * 4] = a * vO - 0.05; ond[i * 4 + 1] = o.f * Math.exp(-a * 1.1) * (P.cuLuz ?? 1); ond[i * 4 + 2] = 0.07 + a * 0.05; });
     for (let i = this.ondas.length; i < 4; i++) { ond[i * 4] = -9; ond[i * 4 + 2] = 1; }
     // cámara: encuadra el cuerpo entero o de medio cuerpo; respira y gira despacio
-    const cab = C.junta(M.ix.head), cad = C.junta(0), enc = Math.round(P.cuEnc ?? 0), medio = enc === 2 || (enc === 0 && this.mar.hay > 0.5 && Math.min(this.mar.vis[25], this.mar.vis[27]) < 0.5);
-    const pies = Math.min(C.junta(M.ix.left_toe_base)[1], C.junta(M.ix.right_toe_base)[1], 0), cy = medio ? (cad[1] + cab[1]) * 0.5 + 0.12 : (cab[1] + 0.18 + pies) * 0.5, al = medio ? (cab[1] - cad[1]) + 0.75 : cab[1] + 0.32 - pies;
+    const cab = C.junta(M.ix.head), cad = C.junta(0), enc = Math.round(P.cuEnc ?? 0), cerca = enc === 3, medio = cerca || enc === 2 || (enc === 0 && this.mar.hay > 0.5 && Math.min(this.mar.vis[25], this.mar.vis[27]) < 0.5);
+    const pies = Math.min(C.junta(M.ix.left_toe_base)[1], C.junta(M.ix.right_toe_base)[1], 0), alza = kc_ > 1 ? [0, 0, 0, 0.03, 0, 0, 0, 0.09, 0, 0.12, 0.05][kc_ - 1] || 0 : 0, cy = cerca ? cab[1] + 0.055 + alza * 0.5 : medio ? (cad[1] + cab[1]) * 0.5 + (kc_ ? 0.20 : 0.12) + alza * 0.4 : (cab[1] + 0.18 + alza + pies) * 0.5, al = cerca ? 0.52 + alza : medio ? (cab[1] - cad[1]) + (kc_ ? 0.52 : 0.75) + alza : cab[1] + 0.32 + alza - pies;
     const kc = 1 - Math.exp(-dt * 2.2); this.cam.y += (cy - this.cam.y) * kc; this.cam.alto += (al - this.cam.alto) * kc; const asp = W / Hh, fov = 0.62, dist = (this.cam.alto * 0.56) / Math.tan(fov / 2) / Math.min(1, asp * 1.45) * (1 + 0.03 * Math.sin(t * 0.21));
     const mv = P.cuCam ?? 1, yaw = ((P.gYaw || 0) * Math.PI / 180) + Math.sin(t * 0.047) * 0.32 * mv, pit = ((P.gPit || 0) * Math.PI / 180) + 0.06 + Math.sin(t * 0.031) * 0.05 * mv, fx = M.frente, iz = M.izq;
-    const dir = [fx[0] * Math.cos(yaw) + iz[0] * Math.sin(yaw), 0, fx[2] * Math.cos(yaw) + iz[2] * Math.sin(yaw)], cen = [cad[0] * 0.6, this.cam.y, cad[2] * 0.6], eye = [cen[0] + dir[0] * dist * Math.cos(pit), cen[1] + dist * Math.sin(pit), cen[2] + dir[2] * dist * Math.cos(pit)];
+    const dir = [fx[0] * Math.cos(yaw) + iz[0] * Math.sin(yaw), 0, fx[2] * Math.cos(yaw) + iz[2] * Math.sin(yaw)], cen = cerca ? [cab[0] * 0.85, this.cam.y, cab[2] * 0.85] : [cad[0] * 0.6, this.cam.y, cad[2] * 0.6], eye = [cen[0] + dir[0] * dist * Math.cos(pit), cen[1] + dist * Math.sin(pit), cen[2] + dir[2] * dist * Math.cos(pit)];
     const VP = new Float32Array(m4.mul(m4.per(fov, asp, 0.05, 60), m4.mira(eye, cen, [0, 1, 0]))); this.ult = { VP, eye };
     // la luz principal pasea por delante (±40°) y un contraluz de color por detrás
     const az = Math.sin(t * 0.11) * 0.7 + 0.5, Lk = norm([dir[0] * Math.cos(az) - dir[2] * Math.sin(az) * 1, 0.9, dir[2] * Math.cos(az) + dir[0] * Math.sin(az)]), Lr = norm([-dir[0] + Lk[2] * 0.3, 0.5, -dir[2] - Lk[0] * 0.3]);
     const esc_ = [1, 0.75, 0.5][Math.round(P.cuRes || 0)] || 1, w0 = Math.max(64, Math.round(W * esc_)), h0 = Math.max(64, Math.round(Hh * esc_)), T = this.dest(w0, h0, [4, 2, 0][Math.round(P.cuAA || 0)] ?? 4); gl.bindFramebuffer(gl.FRAMEBUFFER, T.fm); gl.viewport(0, 0, w0, h0); const f = pal.f; gl.clearColor(f[0], f[1], f[2], 1); gl.clearDepth(1); gl.clearStencil(0); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
     gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.STENCIL_TEST); gl.colorMask(true, true, true, true);
-    const p = this.p.cu, U = p.u; gl.useProgram(p.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tB); gl.uniform1i(U.B, 0); gl.uniformMatrix4fv(U.VP, false, VP);
+    const p = kc_ ? cc.prog(VS, FS) : this.p.cu, U = p.u; gl.useProgram(p.p); if (kc_) cc.uni(p, P, [lv[0] || 0, lv[1] || 0, lv[2] || 0, Math.exp(-this.pu.r * 5)]); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tB); gl.uniform1i(U.B, 0); gl.uniformMatrix4fv(U.VP, false, VP);
     gl.uniform3fv(U.eye, eye); gl.uniform3fv(U.Lk, Lk); gl.uniform3fv(U.Lr, Lr); gl.uniform3fv(U.cB, pal.b); gl.uniform3fv(U.cA, pal.a); gl.uniform3fv(U.cR, pal.r); gl.uniform3fv(U.cF, pal.f); gl.uniform4fv(U.ond, ond);
     const lz = (P.cuBrillo ?? 1); gl.uniform1f(U.luz, lz * (1 + 0.35 * this.pu.e * (P.cuLuz ?? 1))); gl.uniform1f(U.amb, 1); gl.uniform1f(U.t, t); gl.uniform1f(U.onda, 1); gl.uniform1f(U.alto, h0); gl.uniform1f(U.tamP, (P.cuTamP ?? 1) * 0.009); gl.uniform3fv(U.Lp, norm([Lk[0], Lk[1] * 1.4, Lk[2]]));
     const pi = C.junta(M.ix.left_foot), pd = C.junta(M.ix.right_foot), suelo = Math.round(P.cuSuelo ?? 1);
@@ -165,7 +168,8 @@ export class CuerpoFX {
     const dibuja = (estilo, plano, fila, alfa, modo = gl.TRIANGLES) => { gl.useProgram(p.p); gl.uniform1i(U.est, estilo); gl.uniform1f(U.plano, plano); gl.uniform1i(U.fila, fila * M.nd); gl.uniform1f(U.alfa, alfa); gl.uniform1f(U.sombra, plano === 1 ? 1 : 0);
       if (modo === gl.LINES) { gl.bindVertexArray(this.vaL); if (Lo) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, Lo.l); gl.drawElements(gl.LINES, Lo.nl, gl.UNSIGNED_SHORT, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.bL); } else gl.drawElements(gl.LINES, M.ari.length, gl.UNSIGNED_SHORT, 0); }
       else if (modo === gl.POINTS) { gl.bindVertexArray(this.va); if (Lo) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, Lo.p); gl.drawElements(gl.POINTS, Lo.np, gl.UNSIGNED_SHORT, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.bT); } else gl.drawArrays(gl.POINTS, 0, M.nv); }
-      else { gl.bindVertexArray(this.va); if (Lo) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, Lo.t); gl.drawElements(gl.TRIANGLES, Lo.nt, gl.UNSIGNED_SHORT, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.bT); } else gl.drawElements(gl.TRIANGLES, M.tri.length, gl.UNSIGNED_SHORT, 0); } };
+      else { gl.bindVertexArray(this.va); if (Lo) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, Lo.t); gl.drawElements(gl.TRIANGLES, Lo.nt, gl.UNSIGNED_SHORT, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.bT); } else gl.drawElements(gl.TRIANGLES, (this.triC || M.tri).length, gl.UNSIGNED_SHORT, 0); }
+      if (kc_ > 1) cc.dibuja(modo, Math.round(P.cuMalla || 0)); };
     const cuerpo = (plano, fila, alfa) => { if (est === 0) { gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); if (alfa < 0.99) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); } dibuja(0, plano, fila, alfa); gl.disable(gl.BLEND); }
       else if (est === 1) { gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); if (fila === 0) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); dibuja(11, plano, fila, 1); gl.disable(gl.POLYGON_OFFSET_FILL); } gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); dibuja(10, plano, fila, alfa, gl.LINES); gl.depthMask(true); gl.disable(gl.BLEND); }
       else { gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); dibuja(est, plano, fila, alfa, est === 3 ? gl.POINTS : gl.TRIANGLES); gl.disable(gl.BLEND); } };
@@ -189,11 +193,11 @@ export class CuerpoFX {
     if (t - (this.infoT || 0) > 0.5) { this.infoT = t; const m = this.mar, d = m.hEst === 'listo' ? 'aparte' + (m.hDlg === 'CPU' ? ', procesador' : '') : m.hEst === 'carga' ? 'aparte, arrancando' : 'en la imagen';
       this.info = `detección ${Math.round(m.coste || 0)} ms (${d}) · procesador ${this.msJS.toFixed(1)} ms · ${Math.round(this.nTri / 1000)} mil triángulos · ${w0}×${h0}`; } }
   // dónde está el cuerpo, en el alfa de la imagen (contorno.js)
-  silueta(out, W, H) { const gl = this.gl, M = this.M, u = this.ult; if (!this.listo || !u) return false; const p = this.p.cu, U = p.u; gl.bindFramebuffer(gl.FRAMEBUFFER, out.fb); gl.viewport(0, 0, W, H); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.colorMask(false, false, false, true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(p.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tB); gl.uniform1i(U.B, 0); gl.uniformMatrix4fv(U.VP, false, u.VP); gl.uniform3fv(U.eye, u.eye); gl.uniform1i(U.est, 12); gl.uniform1f(U.plano, 0); gl.uniform1i(U.fila, 0); gl.uniform1f(U.sombra, 0); gl.bindVertexArray(this.va); gl.drawElements(gl.TRIANGLES, M.tri.length, gl.UNSIGNED_SHORT, 0); gl.bindVertexArray(null); gl.colorMask(true, true, true, true); return true; }
+  silueta(out, W, H) { const gl = this.gl, M = this.M, u = this.ult; if (!this.listo || !u) return false; const p = this.p.cu, U = p.u; gl.bindFramebuffer(gl.FRAMEBUFFER, out.fb); gl.viewport(0, 0, W, H); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.colorMask(false, false, false, true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(p.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tB); gl.uniform1i(U.B, 0); gl.uniformMatrix4fv(U.VP, false, u.VP); gl.uniform3fv(U.eye, u.eye); gl.uniform1i(U.est, 12); gl.uniform1f(U.plano, 0); gl.uniform1i(U.fila, 0); gl.uniform1f(U.sombra, 0); gl.bindVertexArray(this.va); gl.drawElements(gl.TRIANGLES, (this.triC || M.tri).length, gl.UNSIGNED_SHORT, 0); if (this.cc?.k > 1) this.cc.dibuja(gl.TRIANGLES, 1); gl.bindVertexArray(null); gl.colorMask(true, true, true, true); return true; }
   // la distancia de cada píxel en metros (fila 0 arriba, 224×224), para las fuentes: los efectos no necesitan la red de profundidad
   distancia(D) { const gl = this.gl, M = this.M, u = this.ult; if (!this.listo || !u) return false; const p = this.p.cu, U = p.u, F = new Float32Array(u.VP); for (const i of [1, 5, 9, 13]) F[i] = -F[i];
     gl.bindFramebuffer(gl.FRAMEBUFFER, D.fb); gl.viewport(0, 0, D.w, D.h); gl.clearColor(9, 0, 0, 1); gl.clearDepth(1); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND);
     gl.useProgram(p.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tB); gl.uniform1i(U.B, 0); gl.uniformMatrix4fv(U.VP, false, F); gl.uniform3fv(U.eye, u.eye); gl.uniform1i(U.est, 12); gl.uniform1f(U.plano, 0); gl.uniform1i(U.fila, 0); gl.uniform1f(U.sombra, 0);
-    gl.bindVertexArray(this.va); gl.drawElements(gl.TRIANGLES, M.tri.length, gl.UNSIGNED_SHORT, 0); gl.bindVertexArray(null); gl.disable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return true; }
+    gl.bindVertexArray(this.va); gl.drawElements(gl.TRIANGLES, (this.triC || M.tri).length, gl.UNSIGNED_SHORT, 0); if (this.cc?.k > 1) this.cc.dibuja(gl.TRIANGLES, 1); gl.bindVertexArray(null); gl.disable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return true; }
   cierra() { this.mar.cierra(); } }
 function norm(v) { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }

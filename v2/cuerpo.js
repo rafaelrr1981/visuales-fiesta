@@ -66,6 +66,7 @@ export class Cuerpo {
   // z = coeficientes N(0, 1): [proporciones (10), complexión (16), cara (10)]
   identidad(z = []) { const M = this.M, nv = M.nv, B = this.base, J = this.J; B.set(M.v); J.set(M.jp);
     for (let k = 0; k < M.id.length; k++) { const c = z[k] || 0; if (Math.abs(c) < 1e-4) continue; const q = M.id[k], s = c * M.idS[k]; for (let i = 0; i < nv * 3; i++) B[i] += q[i] * s; const o = k * M.nj * 3; for (let i = 0; i < M.nj * 3; i++) J[i] += M.idj[o + i] * c; }
+    if (this.extra) { const X = this.extra; for (let i = 0; i < nv * 3; i++) B[i] += X[i]; }   // lo esculpido de una cara (caras-forma.js)
     this.z = z.slice(); this.P.set(B); this.gu.fill(0); this.gestos(this.gw, true); normales(M, this.P, this.N); this.ver = (this.ver || 0) + 1; this.verP = this.ver; }
   // gestos OpenXR (nombres en M.ex), 0-1; solo se rehace la zona de la cara si algo cambió
   gestos(w, forza = false) { const M = this.M, P = this.P, B = this.base, U = this.gu; let cambia = forza;
@@ -73,6 +74,7 @@ export class Cuerpo {
     if (!cambia) return false;
     for (const i of this.gv) { P[i * 3] = B[i * 3]; P[i * 3 + 1] = B[i * 3 + 1]; P[i * 3 + 2] = B[i * 3 + 2]; }
     for (let e = 0; e < M.ex.length; e++) { const a = w[e] || 0; U[e] = a; if (Math.abs(a) < 0.004) continue; const E = M.ex[e], s = a * E.s, I = E.i, D = E.d; for (let k = 0; k < I.length; k++) { const o = I[k] * 3; P[o] += D[k * 3] * s; P[o + 1] += D[k * 3 + 1] * s; P[o + 2] += D[k * 3 + 2] * s; } }
+    if (this.esc) { const E = this.esc; for (const i of this.gv) { const e = E[i]; if (e !== 1) for (let c = i * 3; c < i * 3 + 3; c++) P[c] = B[c] + (P[c] - B[c]) * e; } }
     normales(M, P, this.N, this.gt, this.gn); this.verP = (this.verP || 0) + 1; return true; }
   // postura: q = giros locales de las 64 juntas (cuaterniones, ejes del mundo como en Google; con w ≥ 0 = el giro de menos de 180°), tr = cadera
   posa(q = this.q, tr = this.tr) { const M = this.M, W = this.W, J = this.J, nj = M.nj;
