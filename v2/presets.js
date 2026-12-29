@@ -1828,7 +1828,12 @@ export const CN_PARAMS = [
   { g: 'Contorno', k: 'cnM', l: 'Lo empuja la música', min: 0, max: 2, d: 1 },
 ];
 export const DL_PARAMS = [
-  { g: DLG.x, k: 'dlEsc', l: 'Escena', min: 0, max: 7, d: 0, step: 1, opts: ['Sola', 'Se divide', 'De lado a lado', 'Espejo infinito', 'Túnel', 'Corro', 'Muro', 'La música elige'] },
+  { g: DLG.x, k: 'dlEsc', l: 'Escena', min: 0, max: 13, d: 0, step: 1, opts: ['Sola', 'Se divide', 'De lado a lado', 'Espejo infinito', 'Túnel', 'Corro', 'Muro', 'La música elige', 'Porcelana', 'Velo', 'Látex', 'Tiempo', 'Cubista', 'Láser'] },
+  { g: DLG.x, k: 'dlPla', l: 'Plano', min: 0, max: 9, d: 0, step: 1, opts: ['Corta con la música', 'Tres cuartos', 'Frontal', 'Perfil', 'Contrapicado', 'Ojo', 'Boca', 'Nuca', 'Cenital', 'General'] },
+  { g: DLG.x, k: 'dlPlaV', l: 'Velocidad de la cámara', min: 0, max: 3, d: 1 },
+  { g: DLG.x, k: 'dlAire', l: 'Fuerza del aire', min: 0, max: 2.5, d: 1 },
+  { g: DLG.x, k: 'dlRet', l: 'Cuánto se retrasa el cuerpo', min: 0, max: 1, d: 0.4 },
+  { g: DLG.x, k: 'dlHumo', l: 'Humo', min: 0, max: 3, d: 1 },
   { g: DLG.x, k: 'dlMul', l: 'Cuántas cabezas', min: 2, max: 60, d: 24, step: 1 },
   { g: DLG.x, k: 'dlEscV', l: 'Velocidad de la escena', min: 0, max: 3, d: 1 },
   { g: DLG.x, k: 'dlVar', l: 'Distintas (materia, color y forma)', min: 0, max: 1, d: 0.5 },
@@ -2549,6 +2554,13 @@ export const FACTORY = [
     ['Túnel', { cnT: 1, dlEsc: 4, dlMul: 40, dlMat: 3, dlPal: 3, dlCam: 0, dlVar: 0.25, dlDet: 0 }],
     ['Corro', { cnT: 1, dlEsc: 5, dlMul: 26, dlMat: 1, dlPal: 6, dlCam: 0, dlVar: 0.55 }],
     ['Muro', { cnT: 1, dlEsc: 6, dlMul: 36, dlPal: 1, dlCam: 0, dlVar: 0.45, dlTams: 0.25, dlYo: 0 }],
+    // los actos (actos.js, actos2.js): una idea en cada uno, con planos de cámara que cortan con la música
+    ['Porcelana', { dlEsc: 8, dlPal: 0, dlCam: 0, dlCaras: 1, bloom: 0.05 }],
+    ['Velo', { dlEsc: 9, dlMat: 2, dlPal: 0, dlCam: 0, dlCaras: 1, bloom: 0.05 }],
+    ['Látex', { dlEsc: 10, dlMul: 5, dlPal: 0, dlCam: 0, dlCaras: 1, bloom: 0.04 }],
+    ['Tiempo', { dlEsc: 11, dlMat: 2, dlPal: 0, dlCam: 0, dlCaras: 1, bloom: 0.05 }],
+    ['Cubista', { dlEsc: 12, dlMat: 0, dlPal: 0, dlCam: 0, dlCaras: 1, bloom: 0.03 }],
+    ['Láser', { dlEsc: 13, dlMat: 2, dlPal: 2, dlCam: 0, dlCaras: 1, bloom: 0.06 }],
   ].map(([n, o]) => ({ name: 'Doble · ' + n, ...BASE, view: 'doble', bloom: 0.14, vignette: 0.06, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // RAYOS X: la lente del vídeo (pinza), la cara entera y la pantalla entera; y una versión fría
   ...[['Lente', {}],
