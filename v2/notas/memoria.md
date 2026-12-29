@@ -51,3 +51,17 @@ Medido con `suelta.py` (MB de gráfica: antes de abrirlo → usándolo → al so
 **Doble con «Tu cara de verdad» (29-dic-2026, calculado, no medido):** unos 8 MB más por persona; en Porcelana, Velo, Látex, Tiempo, Cubista, Láser y Granos, hasta 49 MB más por el anillo de la cámara. Cubista y Granos con la casilla puesta son los que más llenan de Doble.
 
 **Circuito, Un solo hilo y Láminas (29-dic-2026, medido):** 73, 78 y 70 MB en total, sin detectores. Si los mueves tú con la cámara, suben a lo de Arcilla (294).
+
+**Lo nuevo del 29 y 30-dic-2026 (medido con `memoria_motores.py`, total en MB):**
+
+| Preset | Total | Gráfica | Proceso |
+|---|---|---|---|
+| Cuerpo 3D · Tu cara (y los demás con tu cara) | 415 | 30 | 385 |
+| Cuerpo 3D con un personaje | 406 | 15 | 391 |
+| Cuerpo 3D · Arcilla, en la misma tanda | 353 | 14 | 339 |
+| Ídolo con un avatar (lisa, con tu cara o personaje) | 197-220 | 25-49 | 148-194 |
+| Doble · Vigía, Custodia y Abisal | 199-205 | 50 | 149-155 |
+| Doble con un personaje | unos 170 | unos 15 | 158 |
+| Cabina (los tres) | menos de 10 | — | — |
+
+**Los que más llenan de toda la app son los de Cuerpo 3D con cara**: suman el detector de cuerpo, el de manos y el de cara. Para una fiesta larga, «Seguir las manos: No» quita uno. En Ídolo, «Pasar a vídeo» suelta el avatar entero.
