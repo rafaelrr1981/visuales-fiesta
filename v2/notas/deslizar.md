@@ -14,7 +14,11 @@ Vídeo 1000530106 del usuario (Snapseed, herramienta de puntos; 848×480, 30 s, 
 | Sensibilidad ↔ | recorrido entero en un 92 % del ancho de la pantalla | 91 % (ya estaba así) |
 | Volver a elegir | cualquier dedo ↕, en cualquier sitio, en cualquier momento | mientras se vea el círculo |
 
-**Lo que se hace distinto, a propósito:** sale junto al dedo (lo pidió el usuario) y no en un punto fijo, un poco por encima y al lado para que la mano no lo tape (en el original el dedo tapa el nombre: se ve en su propio vídeo); el nombre va hacia el lado con más sitio; y el valor va ahí mismo, no arriba.
+**Dónde sale (cambiado por el usuario el 29-dic-2026, después de probarlo junto al dedo):** un toque en cualquier sitio lo abre en el **centro de la pantalla**, con la **primera opción** marcada, y ahí se queda mientras se elige y se cambia. Los gestos sin menú sí salen junto a los dedos.
+
+**Hacia dónde se baja:** la tira sigue al dedo, como en el original: subir el dedo baja por la lista. Recién abierta, en la primera opción, bajar el dedo no llevaría a ninguna parte, así que también baja por la lista; el sentido con el que se empieza vale hasta el toque siguiente (`sen`).
+
+**Lo que se hace distinto, a propósito:** el valor va junto al círculo, no arriba.
 
 **Por qué salía arriba:** era otro recuadro (`#ghud`), el de los gestos sin menú. Al acabar un ajuste el menú se cerraba y solo el dedo ↔ lo volvía a coger; un dedo ↕ cambiaba «cantidad» y salía ese recuadro. Ya no existe: velocidad, cantidad, pellizcos y giros usan el mismo círculo junto a los dedos (`avisa()`).
 

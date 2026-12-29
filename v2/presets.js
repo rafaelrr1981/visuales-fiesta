@@ -2629,6 +2629,10 @@ export const FACTORY = [
     ['Látex', { dlEsc: 10, dlMul: 5, dlPal: 0, dlCam: 0, dlCaras: 1, bloom: 0.04 }],
     ['Tiempo', { dlEsc: 11, dlMat: 2, dlPal: 0, dlCam: 0, dlCaras: 1, bloom: 0.05 }],
     ['Cubista', { dlEsc: 12, dlMat: 0, dlPal: 0, dlCam: 0, dlCaras: 1, bloom: 0.03 }],
+    // los Vigías (vigia.js): una sola toma de 70 s, ojos en blanco y tu cara encima si quieres
+    ['Vigía', { dlEsc: 15, dlCam: 0, dlCaras: 1, dlFotoA: 0.6, dlBusto: 0, bloom: 0, vignette: 0 }],
+    ['Custodia', { dlEsc: 16, dlCam: 0, dlCaras: 1, dlFotoA: 0.6, dlBusto: 0, dlVuel: 90, bloom: 0, vignette: 0 }],
+    ['Abisal', { dlEsc: 17, dlCam: 0, dlCaras: 1, dlFotoA: 0.6, dlBusto: 0, dlVuel: 100, bloom: 0, vignette: 0 }],
     ['Láser', { dlEsc: 13, dlMat: 2, dlPal: 2, dlCam: 0, dlCaras: 1, bloom: 0.06 }],
     // con el motor de LEA-FAR Materia (granos.js)
     ['Polvo', { dlEsc: 14, dlGra: 1, dlPal: 0, dlCam: 0, dlCaras: 1, bloom: 0.04 }],
