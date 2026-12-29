@@ -1769,7 +1769,7 @@ function syncParam(k) {
   if (k === 'tbar' || k === 'm2t') $(k).value = v; if (k === 'm2t') take = null;
 }
 // el recuadro de cualquier gesto es el mismo círculo del menú de deslizar y sale junto a los dedos (antes, arriba en el centro: el usuario lo pidió así, 29-dic-2026)
-function ghud(label, value, f) { if (gs.menu) return; const b = gest.b, d = gs.dedo; dz.avisa(label, value, f, ...(gs.live && b ? [b.cx, b.cy] : d && performance.now() - d[2] < 1500 ? d : [null, null]).slice(0, 2), gs.live); }
+function ghud(label, value, f) { if (gs.menu) return; const b = gest.b, d = gs.dedo; dz.avisa(label, value, f, ...(gs.live && b ? [b.cx, b.cy] : dz.avi ? [undefined, undefined] : d && performance.now() - d[2] < 1500 ? d.slice(0, 2) : [null, null]), gs.live); }   // al soltar se queda donde estaba
 function showParam(k) { const p = ALLP[k]; ghud(p.l, kfmt(p, cur[k]), (cur[k] - p.min) / (p.max - p.min)); }
 // Recinto: el pellizco acerca hacia donde están los dedos y mantener y arrastrar mueve el visor, los dos sin topes
 function visor(r, x, y) { const e = R && R.reci; if (!e) return; const z = e.pellizca(r, x, y); ghud('Zoom', z >= 1e4 ? '×10' + [...String(Math.round(Math.log10(z)))].map(d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]).join('') : '×' + (z < 0.1 ? z.toPrecision(1) : z < 10 ? z.toFixed(1) : Math.round(z)).toString().replace('.', ','), Math.max(0, Math.min(1, (Math.log2(z) + 3) / 9))); }
