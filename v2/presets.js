@@ -1332,7 +1332,7 @@ export const TZ_PARAMS = [
 const CBG = { r: 'Ritmo', t: 'Transiciones', e: 'Escena', h: 'Horizonte y reflejo', x: 'Lo propio de este mundo', l: 'Luz', a: 'Audio por bandas' };
 export const CB_PARAMS = [
   { g: CBG.l, k: 'cbPal', l: 'Colores', min: 0, max: 7, d: 0, step: 1, opts: ['Rojo y hielo', 'Ámbar y noche', 'Magenta y cian', 'Cobre y verdín', 'Ácido y violeta', 'Ultravioleta', 'Rojo solo', 'Hueso solo'] },
-  { g: CBG.r, k: 'cbLento', l: 'Velocidad respecto al tempo', min: 0, max: 3, d: 1, step: 1, opts: ['A tempo', 'A la mitad', 'A un cuarto', 'A un octavo'] },
+  { g: CBG.r, k: 'cbLento', l: 'Velocidad respecto al tempo', min: 0, max: 3, d: 0, step: 1, opts: ['A tempo', 'A la mitad', 'A un cuarto', 'A un octavo'] },
   { g: CBG.t, k: 'cbTrans', l: 'Cómo entran y salen', min: 0, max: 4, d: 4, step: 1, opts: ['Fundido', 'Se dibuja', 'Se afina', 'Se enfoca', 'Mezcladas'] },
   { g: CBG.r, k: 'cbBpm', l: 'Tempo (BPM)', min: 60, max: 170, d: 140, step: 1 },
   { g: CBG.r, k: 'cbSigue', l: 'Sigue el tempo de la música', min: 0, max: 1, d: 1, step: 1 },
