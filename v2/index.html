@@ -146,8 +146,6 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 .syrow input[type=range]{width:100%;accent-color:var(--acc);height:26px}
 .syrow button{font:14px var(--tx);padding:2px 0;background:#000;color:var(--dim);border:0;box-shadow:var(--pxb)}.syrow button.on{color:#000;background:var(--acc)}
 .syamt{grid-column:2/5;display:grid;grid-template-columns:1fr 3.4em;gap:6px;align-items:center;margin:-2px 0 5px}.syamt input{accent-color:#ff3df0;width:100%}
-#ghud{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 92px);transform:translateX(-50%);z-index:8;pointer-events:none;opacity:0;transition:opacity .25s;padding:0;width:min(58vw,250px)}
-#ghud.on{opacity:1;transition:opacity .06s}
 /* menú de deslizar (como Snapseed): columna de ajustes junto al dedo */
 .rendl{display:grid;grid-template-columns:1fr auto auto;gap:2px 12px;margin:8px 0}.rendl:empty{display:none}#rendl b,#rendl i{font:18px/1.2 var(--tx)}.rendl b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rendl i{font-style:normal;text-align:right}.rendl .mal{color:#ff6b6b}.rendl .reg{color:#ffd166}
 #snap{position:fixed;inset:0;z-index:8;pointer-events:none}
@@ -165,12 +163,6 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 .topact{margin:0 0 10px;padding:8px 10px 10px;background:rgba(0,0,0,.35);box-shadow:var(--pxb)}
 .topact .note{margin:0 0 6px}
 /* menú de deslizar y aviso de gestos: sin fondos ni grises; solo letra píxel azul, y lo elegido se enciende */
-#ghud{--off:#1596c8;--lit:#00f0ff;--out:0 0 2px #000,0 0 3px #000,1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;font-family:var(--tx);color:var(--lit)}
-#ghud b,#ghud i{color:#3df6ff;text-shadow:var(--out),0 0 5px var(--lit),0 0 14px var(--lit),0 0 26px #00a8ff}
-#ghud span{display:block;position:relative;height:3px;background:#003a5c;box-shadow:0 0 0 1px #000}
-#ghud b,#ghud i{display:inline-block;height:32px;line-height:32px;font-size:21px;font-weight:400;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:top;box-sizing:border-box}#ghud b{width:58%;padding-left:4px}
-#ghud i{width:42%;padding-right:4px;text-align:right}
-#ghud em{position:absolute;top:0;left:0;width:8px;height:3px;background:var(--lit);box-shadow:0 0 8px var(--lit);transform:translateX(-50%)}
 .glist div{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px solid rgba(10,143,168,.35);font-size:17px}
 .glist b{font-weight:400;color:var(--dim);white-space:nowrap}
 .glist span{color:var(--ink);text-align:right}
@@ -1403,7 +1395,6 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
 </div>
 <div class="toast" id="toast"></div>
 <div id="projbadge" aria-live="polite"></div>
-<div id="ghud" aria-live="polite"><b></b><i></i><span><em></em></span></div>
 <div id="snap"></div>
 <div id="lsel" hidden></div><div id="lsell" hidden></div>
 <button id="lseldel" type="button" aria-label="Eliminar esta capa" hidden>×</button>

@@ -119,6 +119,7 @@ export class Gestures {
     el.addEventListener('pointercancel', e => this.up(e, true));
     el.addEventListener('wheel', e => { if (!this.enabled) return; e.preventDefault(); this.on({ type: 'wheel', s: Math.exp(-e.deltaY * 0.0015) }); }, { passive: false });
   }
+  borde(p) { return Math.min(p.x, p.y, innerWidth - p.x, innerHeight - p.y) < 34; }   // la mano que sujeta el móvil
   size() { const r = this.el.getBoundingClientRect(); return [Math.max(1, r.width), Math.max(1, r.height)]; }
   stats() {
     const a = [...this.pts.values()], n = a.length; let cx = 0, cy = 0;
@@ -137,7 +138,7 @@ export class Gestures {
     // el primer dedo de verdad: si queda alguno anterior es que se perdió su final (cambio de aplicación, mando desconectado…) y taparía a todos los siguientes
     const now = performance.now(), falso = e.pointerId >= 9000; if (e.isPrimary && this.pts.size) { for (const [id, p] of this.pts) if (id >= 9000 === falso || now - p.v > 2500) this.pts.delete(id); if (!this.pts.size) { clearTimeout(this.holdT); this.finish(true); } }
     // con el menú de deslizar abierto solo manda un dedo: la mano que sujeta el móvil (sobre todo tumbado) apoya los suyos en la pantalla y antes cortaba el ajuste o lo volvía un gesto de dos dedos
-    const solo = this.pts.size && this.uno(); if (solo === 2 || solo && [...this.pts.values()].every(p => now - p.t > 500)) { if (this.g) return; clearTimeout(this.holdT); this.pts.clear(); }
+    const solo = this.pts.size && this.uno(); if (solo === 2 || solo && [...this.pts.values()].every(p => now - p.t > 500 || this.borde(p))) { if (this.g) return; clearTimeout(this.holdT); this.pts.clear(); }
     if (!this.pts.size) { this.t0 = (e.timeStamp || now) - (e.antes || 0); this.maxN = 0; this.far = 0; this.wait = false; this.held = false; }
     this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY, X: e.clientX, Y: e.clientY, v: now, t: now });
     this.maxN = Math.max(this.maxN, this.pts.size);

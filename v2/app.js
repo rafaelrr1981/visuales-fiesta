@@ -1767,13 +1767,8 @@ function syncParam(k) {
   const r = $('prm-' + k); if (r) { r.value = v; if (r.previousElementSibling) r.previousElementSibling.textContent = fmt(p, v); }
   if (k === 'tbar' || k === 'm2t') $(k).value = v; if (k === 'm2t') take = null;
 }
-let hudT;
-function ghud(label, value, f) {
-  if (gs.menu) return;   // el menú de deslizar enseña su propio recuadro
-  const h = $('ghud'); h.querySelector('b').textContent = label; h.querySelector('i').textContent = value;
-  const s = h.querySelector('span'); s.style.visibility = f == null ? 'hidden' : ''; if (f != null) s.firstElementChild.style.left = (Math.max(0, Math.min(1, f)) * 100) + '%';
-  h.classList.add('on'); clearTimeout(hudT); if (!gs.live) hudT = setTimeout(() => h.classList.remove('on'), 900);   // visible mientras dura el gesto
-}
+// el recuadro de cualquier gesto es el mismo círculo del menú de deslizar y sale junto a los dedos (antes, arriba en el centro: el usuario lo pidió así, 29-dic-2026)
+function ghud(label, value, f) { if (gs.menu) return; const b = gest.b, d = gs.dedo; dz.avisa(label, value, f, ...(gs.live && b ? [b.cx, b.cy] : d && performance.now() - d[2] < 1500 ? d : [null, null]).slice(0, 2), gs.live); }
 function showParam(k) { const p = ALLP[k]; ghud(p.l, kfmt(p, cur[k]), (cur[k] - p.min) / (p.max - p.min)); }
 // Recinto: el pellizco acerca hacia donde están los dedos y mantener y arrastrar mueve el visor, los dos sin topes
 function visor(r, x, y) { const e = R && R.reci; if (!e) return; const z = e.pellizca(r, x, y); ghud('Zoom', z >= 1e4 ? '×10' + [...String(Math.round(Math.log10(z)))].map(d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]).join('') : '×' + (z < 0.1 ? z.toPrecision(1) : z < 10 ? z.toFixed(1) : Math.round(z)).toString().replace('.', ','), Math.max(0, Math.min(1, (Math.log2(z) + 3) / 9))); }
@@ -1854,11 +1849,11 @@ const gest = new Gestures(canvas, ev => {
   if (ev.type === 'wheel') { if (!gestOn) return; const s = curSpec().p2; if (s && s.act === 'visor') { visor(ev.s); return; } if (!s || !s.k) return; gs.base = gval(s.k); gApply(s, 'p2', ev.s); dirty(); return; }
   const g = ev.g;
   if (ev.type === 'start') gs.live = true;
-  if (ev.type === 'end') { gs.live = false; clearTimeout(hudT); hudT = setTimeout(() => $('ghud').classList.remove('on'), 900); }
+  if (ev.type === 'end') { gs.live = false; dz.avisaFin(); }
   if (!gestOn) return;
   if (ev.type === 'start' && R && R.world && R.world.drag) { gs.slot = null; return; }   // arrastrando algo en un mundo
   if (ev.type === 'start') {
-    if ((g === 'v1' || g === 'h1') && dz.on || g === 'h1' && dz.sigue()) { gs.slot = null; dz.empieza(g === 'v1' ? 'v' : 'h', gest.b.cx, gest.b.cy); return; }   // menú de deslizar
+    if ((g === 'v1' || g === 'h1') && (dz.on || dz.sigue())) { gs.slot = null; dz.empieza(g === 'v1' ? 'v' : 'h', gest.b.cx, gest.b.cy); return; }   // menú de deslizar
     const s = curSpec()[g]; gs.slot = s || null; if (!s) return;
     if ((g === 'v1' || g === 'h1') && cur.view === 'cflow' && cur.cfFinger) { gs.slot = null; return; }   // pintando con el dedo
     if (s.act === 'scrub') { const vm = vidMode(); gs.base = vm === 'montage' ? lm.player.lastTau : video.currentTime; scrub(0); return; }
@@ -1869,7 +1864,7 @@ const gest = new Gestures(canvas, ev => {
     if (s.k === 'fxScene' && cur.hdFx && R && R.head && R.head.fx) { cur.fxScene = R.head.fx.lastSP = R.head.fx.sc; }   // las escenas siguen desde la que se ve
     gs.base = gval(s.k); showParam(s.k); return;
   }
-  if (dz.S) { dz.mueve(ev.dx, ev.dy); if (ev.type === 'end') dz.acaba(ev.cancel); return; }
+  if (dz.S) { dz.mueve(ev.dx, ev.dy); if (ev.type === 'end') dz.acaba(); return; }
   const s = gs.slot; if (!s) return;
   if (s.act === 'scrub') { scrub(ev.d, ev.type === 'end'); return; }
   if (s.act === 'p3') { if (ev.type === 'end') { gs.slot = null; p3T.on = false; return; } p3T.x = gs.base.x + ev.d[0]; p3T.y = gs.base.y + ev.d[1]; return; }
@@ -1881,7 +1876,7 @@ const gest = new Gestures(canvas, ev => {
   gApply(s, g, ev.d);
   if (ev.type === 'end') { gs.slot = null; dirty(); }
 });
-gest.freeHold = () => gestOn && !dz.on && !dz.sigue() && !!curSpec().xy1; gest.uno = () => dz.on ? 2 : dz.sigue() ? 1 : 0; gest.lado = () => dz.on && !dz.e.classList.contains('lis') || dz.sigue() ? 1.6 : 1;   // el dedo libre del preset (mezclador, atraer partículas, girar la cámara) es «mantener y arrastrar»
+gest.freeHold = () => gestOn && !dz.on && !dz.sigue() && !!curSpec().xy1; gest.uno = () => dz.on ? 2 : dz.sigue() ? 1 : 0; gest.lado = () => dz.sigue() ? 1.12 : 1;   // el dedo libre del preset (mezclador, atraer partículas, girar la cámara) es «mantener y arrastrar»
 
 // ---------- menú de deslizar (como Snapseed; deslizar.js, el mismo que usa el mando a distancia) ----------
 // Un toque en la imagen lo abre; dedo ↕ elige el ajuste, ↔ lo cambia y al levantar se cierra. Con el menú cerrado, un dedo ↕ y ↔ son los gestos directos
@@ -1903,10 +1898,10 @@ function snapList() {
 const snapTop = () => { const sp = curSpec(); return ['v1', 'h1', 'v2', 'h2'].map(g => sp[g] && sp[g].k).filter(Boolean); };
 function snapOrden() { const L = snapList(), T = snapTop(), top = T.map(k => L.find(q => q.k === k)).filter(Boolean); return [...L.filter(q => q.rel), ...top, ...L.filter(q => !q.rel && !top.includes(q))]; }
 const dz = new Deslizar($('snap'), { lista: snapOrden, val: gval, texto: (q, v) => kfmt(ALLP[q.k] || q, v), elegido: () => snapSel[snapFam()], elige: k => { if (snapSel[snapFam()] !== k) { snapSel[snapFam()] = k; store.set('snapSel', snapSel); } },
-  pon: (k, v, fin) => { if (cur[k] !== v) { cur[k] = v; syncParam(k); } if (fin) dirty(); }, ancho: () => gest.size()[0], cambia: on => { gs.menu = on; if (on) { clearTimeout(hudT); $('ghud').classList.remove('on'); } },
+  pon: (k, v, fin) => { if (cur[k] !== v) { cur[k] = v; syncParam(k); } if (fin) dirty(); }, ancho: () => gest.size()[0], cambia: on => { gs.menu = on; },
   rel: (q, d, fase) => { if (!fase) { const vm = vidMode(); gs.base = vm === 'montage' ? lm.player.lastTau : video.currentTime; return; } scrub(d, fase === 2); } });
 function menusVe(on = document.body.classList.contains('hidden')) { if (on) poke(); else { document.body.classList.add('hidden'); $('sheet').classList.add('closed'); } }
-canvas.addEventListener('pointerdown', () => { if (gestOn && !dz.on && !LT.sel && !mandoToca) try { dz.prepara(); } catch (e) { console.warn('Menú', e); } });
+canvas.addEventListener('pointerdown', e => { gs.dedo = [e.clientX, e.clientY, performance.now()]; if (gestOn && !dz.on && !LT.sel && !mandoToca) try { dz.prepara(); } catch (e) { console.warn('Menú', e); } });
 // los botones de arrancar de cada efecto (los principales), arriba del todo de su panel: se ven al entrar sin bajar
 for (const t of new Set(Object.values(FXTAB))) (p => { if (!p || t === 'head') return;
   let c = $('pptop')?.parentElement === p ? $('pptop').nextElementSibling : p.firstElementChild, hd = null;
@@ -3291,7 +3286,7 @@ markIa();
 const haySemilla = () => { const p = $(famPane()); return p && [...p.querySelectorAll('[data-semilla]')].find(b => !b.hidden && !/^(coTiro|coVuelve|reTiro|reVuelve)$/.test(b.dataset.semilla)) || null; };
 var mando = montaMando({ $, dmx, gtab: () => gtab, mapa: () => mapa, materia: () => MTU, multi: () => multi, pila: () => pila, store, toast, RC, mcui, audio, canvas, updateAudioLabel, all, corto: shortName, famUI, thumbOf, isFav, dropGroups, famCara, notaReciente, addPresetLayer, selectPreset, curOf, curSpec, gval, syncParam: k => { syncParam(k); try { syncKnobs(); } catch {} dirty(); }, info: k => ALLP[k], mandos: () => snapList().filter(q => q.k[0] !== '@'),
   cur: () => cur, layers: () => layers, activa: () => activeL, titulo: L => layerTitle(L), activateLayer: (L, q) => { activateLayer(L, q); renderLayers(); }, removeLayer, renderLayers, syncLayerOp: L => { try { syncLayerOp(L); renderLPanel(); } catch {} }, dir, dirPulsa, dopeFuerza: v => { dir.cfg.fuerza = v; $('dirfz').value = v; $('dirfz').oninput(); }, dopeCambia: v => { if (!!dir.cfg.cambia !== v) $('dircam').click(); },
-  tocando: v => { mandoToca = v; }, top: () => snapTop(), capaSel: () => LT.sel ? LT.tool : '', capaTool: k => ltTool(k), semilla: () => haySemilla()?.click(), haySemilla: () => !!haySemilla(), menus: on => document.body.classList.toggle('hidden', !on), favorito: n => { const i = all().findIndex(p => p.name === n); if (i < 0) return; if (n === cur.name) { toggleFav(); return; } favs = isFav(n) ? favs.filter(x => x !== n) : [n, ...favs]; store.set('favs', favs); },
+  hud: () => dz.avi && dz.M.t ? [dz.M.t, dz.M.v || '', dz.M.f ?? ''].join('|') : '', tocando: v => { mandoToca = v; }, top: () => snapTop(), capaSel: () => LT.sel ? LT.tool : '', capaTool: k => ltTool(k), semilla: () => haySemilla()?.click(), haySemilla: () => !!haySemilla(), menus: on => document.body.classList.toggle('hidden', !on), favorito: n => { const i = all().findIndex(p => p.name === n); if (i < 0) return; if (n === cur.name) { toggleFav(); return; } favs = isFav(n) ? favs.filter(x => x !== n) : [n, ...favs]; store.set('favs', favs); },
   lv: () => [...audio.levels, audio.kick], recientes: () => recientes, favs: () => favs, nUser: () => userPresets.map(p => p.name).join('|').length + userPresets.length, caras: () => wItems.filter(i => i.type === 'char' && i.sub === 'person'), quitaCara: id => removeWorldItem(id), cara: async (cv, nombre) => { for (let i = 0; wBusy && i < 60; i++) await new Promise(r => setTimeout(r, 500)); return addWorldItem('char', cv, { quieto: true, persona: true, nombre }); } });
 // ensayo: el mando abre esta misma app dentro, sin menús, para ver un preset antes de lanzarlo
 { const en = new URLSearchParams(location.search).get('ensayo'); if (en) ready.then(() => { try { hideStart(); } catch {} const i = all().findIndex(p => p.name === en); if (i >= 0) selectPreset(i); document.body.classList.add('hidden'); }); }
