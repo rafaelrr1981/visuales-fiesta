@@ -129,6 +129,8 @@ export class Idolo {
   static fichas = [];    // lo guardado (idolo-ui.js las mantiene)
   static cociendo = false;   // mientras se calcula una película, la figura se suelta: no caben las dos en el móvil
   static que(P) { const id = P.ioId || Idolo.ult, f = Idolo.fichas.find(f => f.id === id); return f || null; }
+  // el objeto recién hecho, sin volver a leerlo del disco
+  da(k, m) { this.ci?.cierra(); this.ci = null; this.pide = k; this.mal2 = null; this.pon(m); this.puesta = k; }
   async trae(k, f) { this.pide = k; this.mal2 = null; try { const m = f ? abre(await Baul.dato(f.id)) : await ejemplo(); if (this.pide === k) { this.pon(m); this.puesta = k; } } catch (e) { console.warn('Ídolo', e); this.mal2 = e; if (this.pide === k) this.puesta = k; } }
   async traeCine(k, f) { this.pide = k; try { const b = await Baul.dato(f.id); if (this.pide === k && b) { this.ci?.cierra(); this.ci = new Cine(URL.createObjectURL(b), f); this.puesta = k; } } catch (e) { console.warn('Ídolo', e); } }
   suelta3D() { this.quita(); this.puesta = null; for (const k of ['fig', 'img', 'lim', 'dis', 'som', 'dos', 'foc']) { const x = this.L[k], gl = this.gl; if (!x) continue; if (x.t) gl.deleteTexture(x.t); if (x.fb) gl.deleteFramebuffer(x.fb); for (const q of x.rb || []) gl.deleteRenderbuffer(q); delete this.L[k]; } this.som = null; }
