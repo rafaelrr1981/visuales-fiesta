@@ -13,6 +13,8 @@ Lo pidió el usuario el 29-dic-2026, al ver las cabezas multiplicadas: «me pare
 | 12 | Cubista | Cristales que te ven cada uno desde otra cámara; en el drop encajan en el retrato | 8 vistas en una textura de capas (512, 4 muestras); los cristales se cortan al azar y se dan la vuelta para cambiar de vista |
 | 13 | Láser | Láminas de láser en humo que te cortan, con tu sombra tallada en el aire | Cada lámina es un plano: un solo corte por píxel, sin recorrer el humo. Sombra desde cada uno de los tres focos. A media resolución, y se amplía mirando la distancia |
 
+| 14 | Granos | La cabeza hecha con los granos de Materia: se la lleva el aire, echa una melena de luz, cae como arena… y vuelve a formarse con tu gesto | `v2/granos.js`: el motor de `materia/motor.js` de verdad. 240 000 granos; la casa de cada uno es un punto de un triángulo de la piel y se vuelve a pintar en cada fotograma (`FS_C`). Programa propio `simc`: el grano atado va pegado a la piel y el suelto conserva su color |
+
 **Planos** (`Planos` en `cine.js`): nueve encuadres con su movimiento. Con música cortan cada 8 golpes; sin música, cada 5-7 s. `dlPla` deja uno fijo. La idea sale del Long Movie de Cara 3D, que le gustó.
 
 **Medido aquí** (sin gráfica): entre 51 y 80 MB de texturas a 1280×720; Cubista es el que más. Al cambiar de acto se devuelven las vistas de Cubista y la memoria de Tiempo (`libera`). Probado con cámara, sin ella, en vertical y en horizontal, y con cada contorno. **Sin probar: fotogramas en el S23 y en el portátil.** Los más pesados deberían ser Porcelana (corte por píxel) y Láser (humo).
