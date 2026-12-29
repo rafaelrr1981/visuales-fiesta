@@ -41,3 +41,5 @@ extremos, con proporción 0,87 en vez de 0,8) y el cuarto se une por siete punto
 - Desde Materia: si el paseo guarda su vídeo se mide de nuevo (sale mejor); si no, se usan sus granos.
 - **Medido** con fotos reales de un busto (alicevision/dataset_buddha, 48 vistas; no van en el repositorio) y con un vídeo hecho a partir de él (23 s, 720×1280, temblor, ruido, H.264, mesa lisa): 62 cámaras de 62, focal 496 (la real, 500), error mediano 0,4 % del alto, vertical a 0,3°.
   `tools/idolo/figura-video.mjs` (node, guarda los mapas), `figura-real.mjs` (fotos con cámara conocida), `prueba-video.py` (la app entera). **Sin probar:** un vídeo suyo de verdad, cuánto tarda en su S23, y la red de apoyo (aquí no se puede bajar), que ayuda en lo liso.
+
+**Avatares (29-dic-2026):** además de lo escaneado, la figura puede ser la cabeza de Google, viva (`avatar.js`; ver `caras.md`). No se hornea en la malla: el sombreador lleva la variante `VIVO`.
