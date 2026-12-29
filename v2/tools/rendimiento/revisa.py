@@ -28,12 +28,20 @@ class Mudo(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 def sirve(raiz):
     s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Mudo, directory=raiz)); threading.Thread(target=s.serve_forever, daemon=True).start(); return s.server_address[1]
+# el cuerpo de Google no va en git: se mide siempre con el de prueba (tubos y nuestra cabeza), aquí y en GitHub. Sin esto, toda la familia Cuerpo 3D se medía en negro
+def cuerpo(raiz):
+    f = '/tmp/revisa-cuerpo.bin.gz'; T = raiz + '/v2/tools/cuerpo/'; H = raiz + '/v2/lib/head/gnm.bin.gz'
+    if not os.path.exists(f):
+        try: q = f'/tmp/revisa-{os.getpid()}'; subprocess.run([sys.executable, T + 'sintetico.py', H, q + '.npz'], check=True, capture_output=True); subprocess.run([sys.executable, T + 'construye.py', q + '.npz', H, q + '.gz'], check=True, capture_output=True); os.replace(q + '.gz', f); os.remove(q + '.npz')
+        except Exception as e: print('⚠ sin cuerpo de prueba (hacen falta numpy y scipy): Cuerpo 3D saldrá en negro', str(e)[:200]); return b''
+    return open(f, 'rb').read()
 def abre(p, puerto, raiz):
     ch = glob.glob('/opt/pw-browsers/chromium-*/chrome-linux*/chrome'); b = p.chromium.launch(**({'executable_path': ch[0]} if ch else {}), args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'])
     c = b.new_context(viewport={'width': 300, 'height': 534}, device_scale_factor=1, is_mobile=True, has_touch=True, service_workers='block'); g = c.new_page(); g.er = []
     g.on('pageerror', lambda e: g.er.append(str(e)[:200])); g.on('console', lambda m: g.er.append(m.text[:200]) if m.type in ('error', 'warning') and m.text.startswith(('Efecto ', 'WebGL: INVALID', 'Uncaught', 'Red de')) else None)
     src = open(raiz + '/v2/app.js').read() + "\n;window.T={all,selectPreset,get cur(){return cur},get R(){return R},cam:startCamera,hs:typeof hideStart!=='undefined'?hideStart:null};"
-    g.route('**/*', lambda x: x.fulfill(body=src, content_type='text/javascript') if x.request.url.split('?')[0].endswith('/v2/app.js') else x.continue_() if '127.0.0.1' in x.request.url or x.request.url.startswith(('blob', 'data')) else x.abort())
+    cu = cuerpo(raiz)
+    g.route('**/*', lambda x: x.fulfill(body=src, content_type='text/javascript') if x.request.url.split('?')[0].endswith('/v2/app.js') else x.fulfill(body=cu, content_type='application/octet-stream') if cu and x.request.url.endswith('/v2/lib/body/cuerpo.bin.gz') else x.continue_() if '127.0.0.1' in x.request.url or x.request.url.startswith(('blob', 'data')) else x.abort())
     g.add_init_script(INI); g.goto(f'http://127.0.0.1:{puerto}/v2/index.html'); 
     try: g.wait_for_function('window.T&&T.R', timeout=60000)
     except Exception as e: raise SystemExit('La app no arranca: ' + ' | '.join(g.er)[:900])

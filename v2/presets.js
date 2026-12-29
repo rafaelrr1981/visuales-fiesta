@@ -1742,10 +1742,28 @@ export const MC_PARAMS = [
   { g: MCG.i, k: 'mcEco', l: 'Estela', min: 0, max: 1, d: 0 },
 ];
 // CUERPO 3D (cuerpofx.js + marioneta.js): el cuerpo GNM de Google movido por la persona de la cámara; la música mueve la luz
-const CUG = { e: 'Escena', m: 'Marioneta', l: 'Luz y música', c: 'Cámara', f: 'Fluidez' };
+const CUG = { n: 'La pieza', e: 'Escena', m: 'Marioneta', l: 'Luz y música', c: 'Cámara', f: 'Fluidez' };
 export const CU_PARAMS = [
-  { g: CUG.e, k: 'cuEstilo', l: 'Estilo', min: 0, max: 3, d: 0, step: 1, opts: ['Arcilla', 'Malla', 'Rayos', 'Puntos'] },
-  { g: CUG.e, k: 'cuPal', l: 'Colores', min: 0, max: 4, d: 0, step: 1, opts: ['Arcilla', 'Neón', 'Oro', 'Hielo', 'Brasa'] },
+  { g: CUG.e, k: 'cuEstilo', l: 'Estilo', min: 0, max: 6, d: 0, step: 1, opts: ['Arcilla', 'Malla', 'Rayos', 'Puntos', 'Circuito', 'Un solo hilo', 'Láminas'] },
+  // Circuito, Un solo hilo y Láminas (automata.js, hilo.js, laminas.js): cada mando sale solo en la suya (activos.js)
+  { g: CUG.n, k: 'cuSuelta', l: 'Cuánto se desenrolla en la calma', min: 0, max: 1, d: 0.7 },
+  { g: CUG.n, k: 'cuHincha', l: 'Vibra con el golpe', min: 0, max: 3, d: 1 },
+  { g: CUG.n, k: 'cuTarde', l: 'Retraso de la cabeza (s)', min: 0, max: 1.7, d: 1 },
+  { g: CUG.n, k: 'cuPaso', l: 'Grosor de las láminas', min: 0.5, max: 3, d: 1 },
+  { g: CUG.n, k: 'cuAlza', l: 'Se separan con el golpe', min: 0, max: 3, d: 1 },
+  { g: CUG.n, k: 'cuGiro', l: 'Retorcido', min: 0, max: 2, d: 0.5 },
+  { g: CUG.n, k: 'cuOndas', l: 'Ondas alrededor', min: 0, max: 3, d: 3, step: 1 },
+  { g: CUG.n, k: 'cuTub', l: 'Tentáculos', min: 0, max: 3, d: 2, step: 1 },
+  { g: CUG.n, k: 'cuOnda', l: 'Cuánto ondulan', min: 0, max: 3, d: 1 },
+  { g: CUG.n, k: 'cuAros', l: 'Aros', min: 0, max: 5, d: 3, step: 1 },
+  { g: CUG.n, k: 'cuBolas', l: 'Bolas que suelta', min: 0, max: 3, d: 1 },
+  { g: CUG.n, k: 'cuGira', l: 'Vueltas alrededor', min: 0, max: 3, d: 1 },
+  { g: CUG.n, k: 'cuLinea', l: 'Luz de las líneas', min: 0, max: 2.5, d: 1 },
+  { g: CUG.n, k: 'cuGrueso', l: 'Grosor de la línea', min: 0.5, max: 3, d: 1 },
+  { g: CUG.n, k: 'cuTono', l: 'Tono', min: 0, max: 1, d: 0 },
+  { g: CUG.m, k: 'cuQuien', l: 'Quién lo mueve', min: 0, max: 2, d: 0, step: 1, opts: ['Tú', 'Un bailarín', 'Tú, y si no hay nadie, baila'] },
+  { g: CUG.m, k: 'cuBaile', l: 'Qué baila', min: 0, max: 1, d: 0, step: 1, opts: ['Coreografías', 'Pasos de fiesta'] },
+  { g: CUG.e, k: 'cuPal', l: 'Colores', min: 0, max: 5, d: 0, step: 1, opts: ['Arcilla', 'Neón', 'Oro', 'Hielo', 'Brasa', 'Arcoíris'] },
   { g: CUG.e, k: 'cuSuelo', l: 'Suelo', min: 0, max: 2, d: 1, step: 1, opts: ['Sin suelo', 'Sombra', 'Espejo'] },
   { g: CUG.c, k: 'cuEnc', l: 'Encuadre', min: 0, max: 2, d: 0, step: 1, opts: ['Automático', 'Cuerpo entero', 'Medio cuerpo'] },
   { g: CUG.e, k: 'cuSem', l: 'Persona', min: 0, max: 999, d: 1, step: 1 },
@@ -2118,7 +2136,7 @@ for (const p of RX_PARAMS) BASE[p.k] = p.d;
 for (const p of MD_PARAMS) BASE[p.k] = p.d;
 for (const p of FO_PARAMS) BASE[p.k] = p.d;
 for (const p of AP_PARAMS) BASE[p.k] = p.d;
-for (const p of CU_PARAMS) BASE[p.k] = p.d;
+for (const p of CU_PARAMS) BASE[p.k] = p.d; BASE.cuTiro = 0;
 for (const p of MC_PARAMS) BASE[p.k] = p.d;
 for (const p of NV_PARAMS) BASE[p.k] = p.d; BASE.nvFx = 0;
 for (const p of P2_PARAMS) BASE[p.k] = p.d;
@@ -2697,7 +2715,9 @@ export const FACTORY = [
   ].map(([n, o]) => ({ name: 'Multicámara · ' + n, ...BASE, view: 'mc', bloom: 0.12, vignette: 0.15, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // CUERPO 3D: el GNM Body de Google hace lo que hace la persona de la cámara; sin nadie, respira y se balancea con la música
   ...[['Arcilla', {}], ['Malla neón', { cuEstilo: 1, cuPal: 1, cuSuelo: 2, cuRej: 0.6, cuHalo: 0.9 }], ['Cristal', { cuEstilo: 2, cuPal: 3, cuSuelo: 0, cuHalo: 1.1 }], ['Polvo de oro', { cuEstilo: 3, cuPal: 2, cuSuelo: 2, cuTamP: 1.3 }],
-    ['Ecos de cristal', { cuEstilo: 2, cuPal: 1, cuEcos: 4, cuEcoT: 0.12, cuSuelo: 0, cuHalo: 1 }], ['Espejo de oro', { cuPal: 2, cuSuelo: 2, cuBrillo: 1.15 }], ['Brasa', { cuPal: 4, cuEcos: 2, cuEcoT: 0.22, cuLuz: 1.4 }]
+    ['Ecos de cristal', { cuEstilo: 2, cuPal: 1, cuEcos: 4, cuEcoT: 0.12, cuSuelo: 0, cuHalo: 1 }], ['Espejo de oro', { cuPal: 2, cuSuelo: 2, cuBrillo: 1.15 }], ['Brasa', { cuPal: 4, cuEcos: 2, cuEcoT: 0.22, cuLuz: 1.4 }],
+    // Circuito: calco en vectorial del vídeo 1000538503 con nuestro cuerpo. Las otras dos, con la misma esencia, son nuestras (notas/automata.md)
+    ['Circuito', { cuEstilo: 4, cuPal: 5, cuQuien: 1, cuSuelo: 0, cuHalo: 0.5 }], ['Un solo hilo', { cuEstilo: 5, cuPal: 0, cuQuien: 1, cuSuelo: 0, cuHalo: 0.5 }], ['Láminas', { cuEstilo: 6, cuPal: 5, cuQuien: 1, cuSuelo: 0, cuHalo: 0.5 }]
   ].map(([n, o]) => ({ name: 'Cuerpo 3D · ' + n, ...BASE, view: 'cuer', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // APARICIONES: cinco vídeos de nubes de puntos medidos fotograma a fotograma (notas/apariciones.md)
   ...[['Talla', { apPal: 0, apSolido: 1, apN: 70, apTam: 1.25, apRaya: 1.1, apDesl: 0.85, apVuela: 1, apMarco: 1, apRej: 0, apNegro: 0, apFlash: 0, apBlur: 0, apSalto: 0.25, apPlanos: 0.25, apCorteN: 8, apPelo: 0.05, apCerco: 0, apGrano: 0, apEntre: 0.15, apRel: 1.5, apHalo: 0.5 }],

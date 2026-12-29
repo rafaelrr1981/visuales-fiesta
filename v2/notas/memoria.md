@@ -49,3 +49,5 @@ Medido con `suelta.py` (MB de gráfica: antes de abrirlo → usándolo → al so
 **Una noche simulada** (`noche.py`): JavaScript de 56 a 72 MB y ahí se queda, sin errores. Gráfica: 260 MB como mucho y 126 al parar (en v114, 314 y 195).
 
 **Doble con «Tu cara de verdad» (29-dic-2026, calculado, no medido):** unos 8 MB más por persona; en Porcelana, Velo, Látex, Tiempo, Cubista, Láser y Granos, hasta 49 MB más por el anillo de la cámara. Cubista y Granos con la casilla puesta son los que más llenan de Doble.
+
+**Circuito, Un solo hilo y Láminas (29-dic-2026, medido):** 73, 78 y 70 MB en total, sin detectores. Si los mueves tú con la cámara, suben a lo de Arcilla (294).

@@ -202,6 +202,8 @@ El usuario pidió integrar diez métodos (23-dic-2026). Se aplican solos: no hac
   de la imagen; modelo «full» (lo pone el despliegue en `lib/mpt/`) o «lite». Grupo **Fluidez** (`cuHilo`, `cuManos`, `cuCara`, `cuModelo`, `cuRitmo`, `cuMalla` = vértices juntados por celda + junta + material, `cuRes`,
   `cuAA`); el panel dice cuánto tarda cada parte (`CuerpoFX.info`). **También es fuente** (`cuerpo` en `fuentes.js`, clase `DeCuerpo`: abre su propia cámara, da imagen y distancia; opciones en `cuerpo-ui.js`,
   `vf2.cuerpoFu`, en los proyectos `st.cuerpo`). El preset sigue igual.
+- **Circuito, Un solo hilo y Láminas** (estilos 4, 5 y 6 de `cuEstilo` en Cuerpo 3D: `v2/automata.js`, `hilo.js`, `laminas.js`; lee `v2/notas/automata.md`): del vídeo 1000538503. Todo vectorial, distancias en la gráfica. Mandos nuevos: su regla en `CU_DE` (`activos.js`). `danza.js` = los bailes de Gente
+  puestos en el cuerpo de Google, sin cámara (`cuQuien`: tú, un bailarín o los dos). «¡Drop!» = `cuTiro`. Pruebas: `v2/tools/automata/`.
 - **Multicámara** (`v2/multicam.js`, `v2/multicam-ui.js`, vista `mc`, mandos `MC_PARAMS`, prefijo `mc`): hasta cuatro cámaras (amigos por QR, las del móvil o vídeos). `MC` (clase `MultiCam`) guarda
   los huecos y decide los cortes (`tick`: fija, al azar o Dope!, con el oído de `director.js` aunque Dope! esté apagado); `MultiCamFX` dibuja (una pasada; tres mientras dura el paso de una cámara a
   otra). El preset de cada cámara es una capa `fx` escondida con `mcP` (id de la escena), `mcS` (hueco) y entrada `mc`: al recorrer `layers`, cuéntala o sáltala a propósito. Solo se dibujan las

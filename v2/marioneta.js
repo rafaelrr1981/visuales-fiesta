@@ -96,16 +96,16 @@ export class Marioneta {
       if (!this.niv) this.niv = u; const dif = Math.acos(lim(dot(u, this.niv), -1, 1)); if (dif < 0.45 || this.nivN < 20) { const k = 1 - Math.exp(-dtf / (this.nivN < 20 ? 0.3 : 4)); this.niv = nor(add(this.niv, esc(sub(u, this.niv), k))); this.nivN = (this.nivN || 0) + 1; }
       const qn = tope(canon(qDe(this.niv, this.M.arriba)), 0.7); this.W = W.map(p => qRot(qn, p));
       this.resuelve(mir, sm); this.sigue = op.sigue ?? 0; if (this.sigue) { const cx = (this.il[23].x + this.il[24].x) / 2; this.cx = (mir ? 0.5 - cx : cx - 0.5); } }
-    if (this.hay < 0.5) this.reposo(t, P, op);
+    const bai = op.baile; if (bai) { this.W = bai.W; this.vis.fill(1); this.resuelve(false, 0.2); } else if (this.hay < 0.5) this.reposo(t, P, op);   // con baile, los puntos vienen de danza.js
     // cada junta se acerca a su destino (más deprisa cuanto menos suavizado)
-    const k = 1 - Math.exp(-dt * (34 - 24 * sm) * (this.hay > 0.5 ? 1 : 0.25));
+    const k = 1 - Math.exp(-dt * (bai ? 30 : (34 - 24 * sm) * (this.hay > 0.5 ? 1 : 0.25)));
     for (let j = 0; j < M.nj; j++) this.q[j] = canon(qSlerp(this.q[j], qt[j], k));
     // gestos de la cara
     this.cara3(mir, dt, op);
     // los pies al suelo: un paso del esqueleto sin traslación, y se sube o baja la cadera
     C.posa(this.q, [0, 0, 0]); let mn = 9; for (const [j, h] of this.pie) mn = Math.min(mn, C.junta(j)[1] - h * 0.85);
-    const xz = (op.sigue ?? 0) * (this.cx || 0) * 1.4 * (this.hay > 0.5 ? 1 : 0); this.tr[0] += (M.izq[0] * xz - this.tr[0]) * Math.min(1, dt * 6); this.tr[2] += (M.izq[2] * xz - this.tr[2]) * Math.min(1, dt * 6);
-    this.tr[1] += (-mn - this.tr[1]) * Math.min(1, dt * 12); }
+    const xz = (op.sigue ?? 0) * (this.cx || 0) * 1.4 * (this.hay > 0.5 ? 1 : 0); const zf = bai ? bai.z * 0.7 : 0, xf = bai ? bai.x * 0.7 : xz, kt = Math.min(1, dt * (bai ? 14 : 6)); for (const i of [0, 2]) this.tr[i] += (M.izq[i] * xf + M.frente[i] * zf - this.tr[i]) * kt;
+    this.tr[1] += (-mn + (bai ? bai.salto : 0) - this.tr[1]) * Math.min(1, dt * (bai ? 26 : 12)); }
   // ---- de los puntos a los giros (destino)
   resuelve(mir, sm) { const W = this.W, V = this.vis, M = this.M, ix = this.ix, qt = this.qt, R0 = this.R0, r = this.r;
     const midH = esc(add(W[23], W[24]), 0.5), midS = esc(add(W[11], W[12]), 0.5), arriba = nor(sub(midS, midH)), piernas = Math.min(V[25], V[26], V[27], V[28]) > 0.55;
