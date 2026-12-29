@@ -1855,8 +1855,22 @@ export const MD_PARAMS = [
 ];
 // DOBLE (doble.js): tu cabeza en 3D (modelo GNM de Google) pegada a tu cara en directo; la música mueve la luz, y las rodajas se abren con el golpe
 const DLG = { x: 'Cabezas', m: 'Materia', l: 'Luz', c: 'Rodajas', q: 'Quién eres', e: 'Ecos', i: 'Imagen', a: 'Música' };
+// CONTORNO (contorno.js): cómo acaba el borde de las cabezas y los cuerpos en 3D. Los mismos mandos en Doble, Cara 3D, Cuerpo 3D y Rostro 3D
+export const CN_PARAMS = [
+  { g: 'Contorno', k: 'cnT', l: 'Contorno', min: 0, max: 9, d: 0, step: 1, opts: ['Nítido', 'Lente', 'Partículas', 'Líneas', 'Fósforo CRT', 'Interferencias', 'Cinta VHS', 'Datamosh', 'Humo', 'Glitch'] },
+  { g: 'Contorno', k: 'cnD', l: 'Cuánto se mete en la figura', min: 0, max: 1.5, d: 0.5 },
+  { g: 'Contorno', k: 'cnF', l: 'Hasta dónde llega por fuera', min: 0, max: 1.5, d: 0.5 },
+  { g: 'Contorno', k: 'cnM', l: 'Lo empuja la música', min: 0, max: 2, d: 1 },
+];
 export const DL_PARAMS = [
-  { g: DLG.x, k: 'dlEsc', l: 'Escena', min: 0, max: 7, d: 0, step: 1, opts: ['Sola', 'Se divide', 'De lado a lado', 'Espejo infinito', 'Túnel', 'Corro', 'Muro', 'La música elige'] },
+  { g: DLG.x, k: 'dlEsc', l: 'Escena', min: 0, max: 14, d: 0, step: 1, opts: ['Sola', 'Se divide', 'De lado a lado', 'Espejo infinito', 'Túnel', 'Corro', 'Muro', 'La música elige', 'Porcelana', 'Velo', 'Látex', 'Tiempo', 'Cubista', 'Láser', 'Granos'] },
+  { g: DLG.x, k: 'dlGra', l: 'De qué son los granos', min: 0, max: 7, d: 1, step: 1, opts: ['Fiel', 'Polvo', 'Trazos', 'Cotas', 'Onda', 'Espectro', 'Arena', 'La música elige'] },
+  { g: DLG.x, k: 'dlSue', l: 'Cuánto se suelta', min: 0, max: 1, d: 0.45 },
+  { g: DLG.x, k: 'dlPla', l: 'Plano', min: 0, max: 9, d: 0, step: 1, opts: ['Corta con la música', 'Tres cuartos', 'Frontal', 'Perfil', 'Contrapicado', 'Ojo', 'Boca', 'Nuca', 'Cenital', 'General'] },
+  { g: DLG.x, k: 'dlPlaV', l: 'Velocidad de la cámara', min: 0, max: 3, d: 1 },
+  { g: DLG.x, k: 'dlAire', l: 'Fuerza del aire', min: 0, max: 2.5, d: 1 },
+  { g: DLG.x, k: 'dlRet', l: 'Cuánto se retrasa el cuerpo', min: 0, max: 1, d: 0.4 },
+  { g: DLG.x, k: 'dlHumo', l: 'Humo', min: 0, max: 3, d: 1 },
   { g: DLG.x, k: 'dlMul', l: 'Cuántas cabezas', min: 2, max: 60, d: 24, step: 1 },
   { g: DLG.x, k: 'dlEscV', l: 'Velocidad de la escena', min: 0, max: 3, d: 1 },
   { g: DLG.x, k: 'dlVar', l: 'Distintas (materia, color y forma)', min: 0, max: 1, d: 0.5 },
@@ -2086,6 +2100,7 @@ for (const p of TT_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { flKind: 0, flView: 0, flPal: 'Arcoíris' });
 for (const p of MN_PARAMS) BASE[p.k] = p.d;
 for (const p of DL_PARAMS) BASE[p.k] = p.d;
+for (const p of CN_PARAMS) BASE[p.k] = p.d;
 for (const p of RX_PARAMS) BASE[p.k] = p.d;
 for (const p of MD_PARAMS) BASE[p.k] = p.d;
 for (const p of FO_PARAMS) BASE[p.k] = p.d;
@@ -2558,25 +2573,36 @@ export const FACTORY = [
   // MOTION DETECT: los dos efectos de los vídeos
   ...[['Aura', { view: 'aura' }], ['Esfera', { view: 'esfera' }]].map(([n, o]) => ({ name: 'Motion Detect · ' + n, ...BASE, bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // DOBLE: tu cabeza en 3D pegada a la cara. La primera, como el vídeo de b2bk.fr; las demás son nuestras
-  ...[['Arcilla', {}],
-    ['Rodajas', { dlRod: 8, dlAbre: 0.9, dlTuerce: 0.7, dlDentro: 1.3, dlCam: 0.5, dlCamSat: 0.6 }],
-    ['Cromo', { dlMat: 1, dlCam: 0.7, dlOnda: 0.6 }],
-    ['Obsidiana', { dlMat: 2, dlPal: 2, dlCam: 0, dlContra: 1.5, dlDet: 0.8 }],
-    ['Anillos', { dlMat: 3, dlPal: 1, dlCam: 0, dlDet: 0 }],
-    ['Cera', { dlMat: 4, dlPal: 2, dlCam: 0.2, dlCamSat: 0.4 }],
-    ['Fila de yo', { dlEco: 6, dlEcoX: 1.1, dlEcoT: 0.16, dlPal: 3, dlCam: 0, dlCaras: 1 }],
-    ['Mil caras', { dlOtra: 1, dlCada: 1, dlPal: 5, dlCam: 0.75, dlOnda: 1.6 }],
-    ['Espiral', { dlRod: 15, dlInc: 24, dlAbre: 0.7, dlTuerce: 1.4, dlSep: 0.18, dlMat: 2, dlPal: 6, dlCam: 0, dlDentro: 1.1 }],
-    ['Cabezón', { dlTam: 1.7, dlCari: 2, dlGesto: 1.7, dlPal: 4, dlLate: 1.2, dlCam: 0.8, dlCaras: 3 }],
-    ['Tótem', { dlRod: 5, dlSep: 0.55, dlAbre: 0.6, dlTuerce: 1.6, dlMat: 4, dlPal: 4, dlCam: 0, dlDentro: 1.4 }],
-    ['Desfile', { dlMat: 3, dlPal: 3, dlOtra: 1, dlCada: 2, dlEco: 4, dlEcoX: 1.4, dlEcoT: 0.3, dlCam: 0, dlDet: 0, dlCaras: 1 }],
+  ...[['Arcilla', { cnT: 1 }],
+    ['Rodajas', { cnT: 3, dlRod: 8, dlAbre: 0.9, dlTuerce: 0.7, dlDentro: 1.3, dlCam: 0.5, dlCamSat: 0.6 }],
+    ['Cromo', { cnT: 5, dlMat: 1, dlCam: 0.7, dlOnda: 0.6 }],
+    ['Obsidiana', { cnT: 8, dlMat: 2, dlPal: 2, dlCam: 0, dlContra: 1.5, dlDet: 0.8 }],
+    ['Anillos', { cnT: 4, dlMat: 3, dlPal: 1, dlCam: 0, dlDet: 0 }],
+    ['Cera', { cnT: 2, dlMat: 4, dlPal: 2, dlCam: 0.2, dlCamSat: 0.4 }],
+    ['Fila de yo', { cnT: 1, dlEco: 6, dlEcoX: 1.1, dlEcoT: 0.16, dlPal: 3, dlCam: 0, dlCaras: 1 }],
+    ['Mil caras', { cnT: 7, dlOtra: 1, dlCada: 1, dlPal: 5, dlCam: 0.75, dlOnda: 1.6 }],
+    ['Espiral', { cnT: 9, dlRod: 15, dlInc: 24, dlAbre: 0.7, dlTuerce: 1.4, dlSep: 0.18, dlMat: 2, dlPal: 6, dlCam: 0, dlDentro: 1.1 }],
+    ['Cabezón', { cnT: 6, dlTam: 1.7, dlCari: 2, dlGesto: 1.7, dlPal: 4, dlLate: 1.2, dlCam: 0.8, dlCaras: 3 }],
+    ['Tótem', { cnT: 3, dlRod: 5, dlSep: 0.55, dlAbre: 0.6, dlTuerce: 1.6, dlMat: 4, dlPal: 4, dlCam: 0, dlDentro: 1.4 }],
+    ['Desfile', { cnT: 4, dlMat: 3, dlPal: 3, dlOtra: 1, dlCada: 2, dlEco: 4, dlEcoX: 1.4, dlEcoT: 0.3, dlCam: 0, dlDet: 0, dlCaras: 1 }],
     // la cabeza se multiplica (multitud.js)
-    ['Se divide', { dlEsc: 1, dlMul: 32, dlPal: 5, dlCam: 0, dlVar: 0.6 }],
-    ['De lado a lado', { dlEsc: 2, dlMul: 26, dlPal: 0, dlCam: 0, dlVar: 0.7, dlTams: 0.6 }],
-    ['Espejo infinito', { dlEsc: 3, dlMul: 54, dlMat: 2, dlPal: 2, dlCam: 0, dlContra: 1.4, dlOla: 0.2 }],
-    ['Túnel', { dlEsc: 4, dlMul: 40, dlMat: 3, dlPal: 3, dlCam: 0, dlVar: 0.25, dlDet: 0 }],
-    ['Corro', { dlEsc: 5, dlMul: 26, dlMat: 1, dlPal: 6, dlCam: 0, dlVar: 0.55 }],
-    ['Muro', { dlEsc: 6, dlMul: 36, dlPal: 1, dlCam: 0, dlVar: 0.45, dlTams: 0.25, dlYo: 0 }],
+    ['Se divide', { cnT: 1, dlEsc: 1, dlMul: 32, dlPal: 5, dlCam: 0, dlVar: 0.6 }],
+    ['De lado a lado', { cnT: 1, dlEsc: 2, dlMul: 26, dlPal: 0, dlCam: 0, dlVar: 0.7, dlTams: 0.6 }],
+    ['Espejo infinito', { cnT: 1, dlEsc: 3, dlMul: 54, dlMat: 2, dlPal: 2, dlCam: 0, dlContra: 1.4, dlOla: 0.2 }],
+    ['Túnel', { cnT: 1, dlEsc: 4, dlMul: 40, dlMat: 3, dlPal: 3, dlCam: 0, dlVar: 0.25, dlDet: 0 }],
+    ['Corro', { cnT: 1, dlEsc: 5, dlMul: 26, dlMat: 1, dlPal: 6, dlCam: 0, dlVar: 0.55 }],
+    ['Muro', { cnT: 1, dlEsc: 6, dlMul: 36, dlPal: 1, dlCam: 0, dlVar: 0.45, dlTams: 0.25, dlYo: 0 }],
+    // los actos (actos.js, actos2.js): una idea en cada uno, con planos de cámara que cortan con la música
+    ['Porcelana', { dlEsc: 8, dlPal: 0, dlCam: 0, dlCaras: 1, bloom: 0.05 }],
+    ['Velo', { dlEsc: 9, dlMat: 2, dlPal: 0, dlCam: 0, dlCaras: 1, bloom: 0.05 }],
+    ['Látex', { dlEsc: 10, dlMul: 5, dlPal: 0, dlCam: 0, dlCaras: 1, bloom: 0.04 }],
+    ['Tiempo', { dlEsc: 11, dlMat: 2, dlPal: 0, dlCam: 0, dlCaras: 1, bloom: 0.05 }],
+    ['Cubista', { dlEsc: 12, dlMat: 0, dlPal: 0, dlCam: 0, dlCaras: 1, bloom: 0.03 }],
+    ['Láser', { dlEsc: 13, dlMat: 2, dlPal: 2, dlCam: 0, dlCaras: 1, bloom: 0.06 }],
+    // con el motor de LEA-FAR Materia (granos.js)
+    ['Polvo', { dlEsc: 14, dlGra: 1, dlPal: 0, dlCam: 0, dlCaras: 1, bloom: 0.04 }],
+    ['Melena de luz', { dlEsc: 14, dlGra: 2, dlPal: 2, dlCam: 0, dlCaras: 1, bloom: 0.05 }],
+    ['Arena', { dlEsc: 14, dlGra: 6, dlPal: 5, dlCam: 0, dlCaras: 1, dlSue: 0.38, bloom: 0.04 }],
   ].map(([n, o]) => ({ name: 'Doble · ' + n, ...BASE, view: 'doble', bloom: 0.14, vignette: 0.06, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // RAYOS X: la lente del vídeo (pinza), la cara entera y la pantalla entera; y una versión fría
   ...[['Lente', {}],

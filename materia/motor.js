@@ -16,7 +16,7 @@ const CAB = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler3D;
 float az(float n){ n = fract(n * .1031); n *= n + 33.33; n *= n + n; return fract(n); }
 vec3 az3(float n){ return vec3(az(n + .13), az(n + 71.7), az(n + 193.3)); }`;
-const FS_SIM = CAB + `
+export const FS_SIM = CAB + `
 uniform sampler2D P, V, H, N, B; uniform sampler3D R; uniform float dt, t, vida, suelta, suelo, ini, ond, esp, gra, med, agu, ruido, vuelta; uniform vec4 F; uniform vec3 bc, bh, dir, dO, dD; uniform vec4 G[4]; uniform float dF;
 layout(location=0) out vec4 oP; layout(location=1) out vec4 oV;
 void main(){ ivec2 q = ivec2(gl_FragCoord.xy); vec4 h = texelFetch(H, q, 0); if (ini > .5) { oP = vec4(h.xyz, 0.); oV = vec4(0); return; }

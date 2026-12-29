@@ -9,7 +9,9 @@ No incluye la red buena de profundidad (Depth Anything V2 Small), que en el móv
 | Esqueletos y juegos (Cara) | 265 | 0 | 265 |
 | Rayos X | 265 | 10 | 255 |
 | Esculturas | 214 | 96 | 118 |
-| Doble | 197 | 49 | 148 |
+| Doble · Cubista | 222 | 80 | 142 |
+| Doble · Porcelana, Velo, Látex, Tiempo y Láser | 187-209 | 51-66 | 131-158 |
+| Doble (los demás; con contorno, unos 20 más a 1080p) | 197 | 49 | 148 |
 | Vector 3D | 193 | 37 | 156 |
 | Manos | 192 | 4 | 188 |
 | Cara 3D | 186 | 55 | 131 |
