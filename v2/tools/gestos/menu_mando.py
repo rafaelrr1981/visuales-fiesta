@@ -24,7 +24,7 @@ with sync_playwright() as p:
     cerca = lambda v, x, y: abs(v['x'] - x) < 100 and abs(v['y'] - y) < 90
     v = tr([(230, 420)], 70, 2, 900); ve('menú cerrado, ↔: la velocidad, junto al dedo', 'on' in v['c'] and cerca(v, 230, 420), v); m.wait_for_timeout(1800); ve('  y se va', 'on' not in m.evaluate(V)['c'], m.evaluate(V)['c'])
     v = tr([(120, 400), (250, 400)], 2, -80, 900); ve('dos dedos ↕, junto a ellos', 'on' in v['c'] and cerca(v, 185, 360), v); m.wait_for_timeout(1500)
-    t('touchStart', [(230, 420)]); m.wait_for_timeout(50); t('touchEnd', []); m.wait_for_timeout(250); ve('un toque abre la tira', 'lis' in m.evaluate(V)['c'])
-    v = tr([(230, 470)], 2, -120); ve('↕ elige', 'lis' in v['c'], v['n']); v = tr([(230, 470)], 60, 2); ve('↔ cambia', 'lis' not in v['c'] and cerca(v, 230, 470), v); m.wait_for_timeout(2000); v = tr([(110, 600)], 2, -70); ve('a los 2 s, ↕ vuelve a abrir la tira', 'lis' in v['c'] and cerca(v, 110, 600), v); m.wait_for_timeout(6900); ve('a los 6 s se va', 'on' not in m.evaluate(V)['c'])
+    t('touchStart', [(230, 420)]); m.wait_for_timeout(50); t('touchEnd', []); m.wait_for_timeout(250); R = m.evaluate("(()=>{const r=document.getElementById('menu').getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]})()"); en = lambda v: abs(v['x'] - R[0]) < 2 and abs(v['y'] - R[1]) < 2; v = m.evaluate(V); ve('un toque abre la tira en el centro', 'lis' in v['c'] and en(v), v)
+    v = tr([(230, 470)], 2, -120); ve('↕ elige', 'lis' in v['c'], v['n']); v = tr([(230, 470)], 60, 2); ve('↔ cambia', 'lis' not in v['c'] and en(v), v); m.wait_for_timeout(2000); v = tr([(110, 600)], 2, -70); ve('a los 2 s, ↕ vuelve a abrir la tira', 'lis' in v['c'] and en(v), v); m.wait_for_timeout(6900); ve('a los 6 s se va', 'on' not in m.evaluate(V)['c'])
     ve('sin errores', not er, er[:3]); b.close()
 print('fallos:', MAL)
