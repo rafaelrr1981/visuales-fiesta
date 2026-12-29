@@ -56,7 +56,7 @@ export class Actos {
 
   // un acto. k: 8-13
   dibuja(k, o, out) { this.prepara(o); const cn = contornoOn(o.P), ent = k === 10 || k === 12 || k === 14; this.C.mate = cn && !ent; if (cn && ent) this.D.R.sinMate = true;   // látex y cubista llenan la imagen y los granos ya se deshacen solos: no tienen borde que tocar
-    if (this.k !== k) { this.libera(this.k); this.k = k; this.nace = true; this.pl.L = null; } const f = { 8: this.porcelana, 9: this.velo, 10: this.latex, 11: this.tiempo, 12: this.cubista, 13: this.laser, 14: this.granos }[k]; f.call(this, out); this.nace = false; const gl = this.gl; gl.bindVertexArray(null); gl.activeTexture(gl.TEXTURE0); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.frontFace(gl.CCW); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
+    if (this.k !== k) { this.libera(this.k); this.k = k; this.nace = true; this.pl.L = null; } const f = { 8: this.porcelana, 9: this.velo, 10: this.latex, 11: this.tiempo, 12: this.cubista, 13: this.laser, 14: this.granos, 15: this.vigia, 16: this.vigia, 17: this.vigia }[k]; f.call(this, out); this.nace = false; const gl = this.gl; gl.bindVertexArray(null); gl.activeTexture(gl.TEXTURE0); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.frontFace(gl.CCW); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
 }
 
 // ---------- 8 · PORCELANA ----------

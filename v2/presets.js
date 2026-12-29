@@ -1857,7 +1857,7 @@ export const MD_PARAMS = [
 // DOBLE (doble.js): tu cabeza en 3D (modelo GNM de Google) pegada a tu cara en directo; la música mueve la luz, y las rodajas se abren con el golpe
 const DDG = 'Dentro de la cara';
 export const CARAS_N = ['La tuya', 'Maniquí 84', 'Apolo pastel', 'Ocaso', 'Polígono 86', 'Cables', 'Visera', 'Oni neón', 'Fibra', 'Chorlito', 'Tocho'];
-const DLG = { x: 'Cabezas', m: 'Materia', l: 'Luz', c: 'Rodajas', q: 'Quién eres', e: 'Ecos', i: 'Imagen', a: 'Música' };
+const DLG = { v: 'Vigías', x: 'Cabezas', m: 'Materia', l: 'Luz', c: 'Rodajas', q: 'Quién eres', e: 'Ecos', i: 'Imagen', a: 'Música' };
 // CONTORNO (contorno.js): cómo acaba el borde de las cabezas y los cuerpos en 3D. Los mismos mandos en Doble, Cara 3D, Cuerpo 3D y Rostro 3D
 export const CN_PARAMS = [
   { g: 'Contorno', k: 'cnT', l: 'Contorno', min: 0, max: 9, d: 0, step: 1, opts: ['Nítido', 'Lente', 'Partículas', 'Líneas', 'Fósforo CRT', 'Interferencias', 'Cinta VHS', 'Datamosh', 'Humo', 'Glitch'] },
@@ -1869,7 +1869,17 @@ export const DL_PARAMS = [
   // de quién es la cabeza (caras.js): la tuya o un personaje que gesticula contigo. dlPint: con su pintura o con la materia elegida
   { g: DLG.q, k: 'dlCara', l: 'Cara', min: 0, max: 10, d: 0, step: 1, opts: CARAS_N },
   { g: DLG.q, k: 'dlPint', l: 'Con su pintura', min: 0, max: 1, d: 1, step: 1 },
-  { g: DLG.x, k: 'dlEsc', l: 'Escena', min: 0, max: 14, d: 0, step: 1, opts: ['Sola', 'Se divide', 'De lado a lado', 'Espejo infinito', 'Túnel', 'Corro', 'Muro', 'La música elige', 'Porcelana', 'Velo', 'Látex', 'Tiempo', 'Cubista', 'Láser', 'Granos'] },
+  { g: DLG.x, k: 'dlEsc', l: 'Escena', min: 0, max: 17, d: 0, step: 1, opts: ['Sola', 'Se divide', 'De lado a lado', 'Espejo infinito', 'Túnel', 'Corro', 'Muro', 'La música elige', 'Porcelana', 'Velo', 'Látex', 'Tiempo', 'Cubista', 'Láser', 'Granos', 'Vigía', 'Custodia', 'Abisal'] },
+  // los Vigías (vigia.js)
+  { g: DLG.v, k: 'dlVuel', l: 'Duración de la vuelta (s)', min: 20, max: 240, d: 70 },
+  { g: DLG.v, k: 'dlSig', l: 'Cuánto te sigue la cabeza', min: 0, max: 1, d: 0.35 },
+  { g: DLG.v, k: 'dlDef', l: 'Cabeza deformada', min: 0, max: 1.4, d: 1 },
+  { g: DLG.v, k: 'dlPar', l: 'Tamaño de los parches', min: 0.45, max: 2.2, d: 1 },
+  { g: DLG.v, k: 'dlParV', l: 'Ritmo de los parches', min: 0, max: 3, d: 1 },
+  { g: DLG.v, k: 'dlGaf', l: 'Catalejos', min: 0, max: 1, d: 1 },
+  { g: DLG.v, k: 'dlTen', l: 'Tentáculos y ojos', min: 0, max: 1.8, d: 1 },
+  { g: DLG.v, k: 'dlAlf', l: 'Cuántos alfileres', min: 0, max: 1, d: 1 },
+  { g: DLG.v, k: 'dlAlfO', l: 'Los alfileres oyen la música', min: 0, max: 2, d: 1 },
   { g: DLG.x, k: 'dlGra', l: 'De qué son los granos', min: 0, max: 7, d: 1, step: 1, opts: ['Fiel', 'Polvo', 'Trazos', 'Cotas', 'Onda', 'Espectro', 'Arena', 'La música elige'] },
   { g: DLG.x, k: 'dlSue', l: 'Cuánto se suelta', min: 0, max: 1, d: 0.45 },
   { g: DLG.x, k: 'dlPla', l: 'Plano', min: 0, max: 9, d: 0, step: 1, opts: ['Corta con la música', 'Tres cuartos', 'Frontal', 'Perfil', 'Contrapicado', 'Ojo', 'Boca', 'Nuca', 'Cenital', 'General'] },
@@ -1897,6 +1907,7 @@ export const DL_PARAMS = [
   { g: DDG, k: 'dlDenP', l: 'Foto de tu piel', min: 0, max: 1, d: 1 },
   { g: DLG.m, k: 'dlMat', l: 'Materia', min: 0, max: 4, d: 0, step: 1, opts: ['Arcilla', 'Cromo', 'Obsidiana', 'Anillos', 'Cera'] },
   { g: DLG.m, k: 'dlFoto', l: 'Tu cara de verdad', min: 0, max: 1, d: 0, step: 1 },
+  { g: DLG.m, k: 'dlFotoA', l: 'Cuánto se ve tu cara', min: 0, max: 1, d: 1 },
   { g: DLG.l, k: 'dlPal', l: 'Colores', min: 0, max: 7, d: 0, step: 1, opts: ['Estudio', 'Sodio', 'Carmín', 'Luna', 'Ácido', 'Oro', 'Neón', 'Ceniza'] },
   { g: DLG.m, k: 'dlDet', l: 'Detalle de tu piel, barba y ropa', min: 0, max: 2.5, d: 1 },
   { g: DLG.m, k: 'dlTinta', l: 'Tinte de la cámara', min: 0, max: 1, d: 0.35 },
