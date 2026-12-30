@@ -141,6 +141,7 @@ if __name__ == '__main__':
         for n, q in V.items():   # se queda el tope de lo visto: hay presets que cambian solos (sin --nueva)
             if n in P:
                 for k in ('mp', 'vert', 'dib', 'subMp', 'lee', 'red', 'luz'): P[n][k] = max(P[n][k], q[k])
+                if q.get('ms') and P[n].get('ms', 0) > 1.8 * q['ms']: P[n]['ms'] = q['ms']   # un tiempo que se dispara en una sola máquina es ruido (30-dic-2026: 80 → 450 ms, y aquí igual que siempre). Si es verdad, volverá a avisar
             else: P[n] = q
         json.dump({'fecha': time.strftime('%Y-%m-%d'), 'presets': P}, open(REF, 'w'), ensure_ascii=False, separators=(',', ':')); print('Guardada la referencia de', len(P), 'presets'); raise SystemExit(0)
     if O.junta:
