@@ -434,15 +434,15 @@ function forja(Z, Zc, md, M, P, H) { const J = md.J, R = md.R, ix = M.ix, cap = 
   const elipse = (c, e1, e2, rx, ry, N, p = 2.3) => { const out = []; for (let k = 0; k < N; k++) { const th = (k + .5) / N * 2 * Math.PI, ct = Math.cos(th), st = Math.sin(th), x = Math.sign(ct) * Math.abs(ct) ** (2 / p), y = Math.sign(st) * Math.abs(st) ** (2 / p); out.push(add(c, add(mul(e1, x * rx), mul(e2, y * ry)))); } return out; };
   const radio = (j, a, b, r) => Z.varilla(j, a, b, r, { m: HIE, lados: 4 });
   // un tramo: hueso de hierro hexagonal y láminas cada 2,6 cm, una de cada cuatro más gruesa; cada lámina sujeta con tres radios que giran en espiral
-  const tramo = (n, s0, s1, o = {}) => { const j = cap(n), r = R[j]; if (!r) return; const nu = (o.nu ?? .0095) * s, paso = .036 * s / r.L, NL = Math.max(2, Math.round((s1 - s0) / paso));
+  const tramo = (n, s0, s1, o = {}) => { const j = cap(n), r = R[j]; if (!r) return; const nu = (o.nu ?? .0125) * s, paso = .05 * s / r.L, NL = Math.max(2, Math.round((s1 - s0) / paso));
     Z.varilla(j, add(r.a, mul(r.u, (s0 - .04) * r.L)), add(r.a, mul(r.u, (s1 + .02) * r.L)), nu, { m: HIE, lados: 6 });
-    for (let k = 0; k <= NL; k++) { const sx = s0 + (s1 - s0) * k / NL, may = k % 3 === 0, q = r.r(sx), rx = Math.max(q[0], .016 * s) * (may ? 1.05 : 1), ry = Math.max(q[1], .016 * s) * (may ? 1.05 : 1), c = add(r.a, mul(r.u, sx * r.L)), an = Math.min(.0085 * s, Math.min(rx, ry) * .26) * (may ? 1.3 : 1);
+    for (let k = 0; k <= NL; k++) { const sx = s0 + (s1 - s0) * k / NL, may = k % 2 === 0, q = r.r(sx), rx = Math.max(q[0], .016 * s) * (may ? 1.05 : 1), ry = Math.max(q[1], .016 * s) * (may ? 1.05 : 1), c = add(r.a, mul(r.u, sx * r.L)), an = Math.min(.0085 * s, Math.min(rx, ry) * .26) * (may ? 1.3 : 1);
       Z.arandela(j, elipse(c, r.e1, r.e2, rx, ry, 16), elipse(c, r.e1, r.e2, rx - an, ry - an, 16), r.u, (may ? .0068 : .0042) * s, { m: LAM, s: sx });
       const a0 = k * .55; for (let z = 0; z < 3; z++) { const th = a0 + z * 2 * Math.PI / 3, d = add(mul(r.e1, Math.cos(th)), mul(r.e2, Math.sin(th))), dr = 1 / Math.hypot(Math.cos(th) / (rx - an), Math.sin(th) / (ry - an)); radio(j, add(c, mul(d, nu * .8)), add(c, mul(d, dr * .98)), .0015 * s); } } };
   // junta: un nudo de hierro con un aro de brasa
   const nudo = (j, c, rr, u) => { if (j === undefined) return; Z.bola(j, c, rr, { m: HIE, lados: 10 }); Z.aro(j, c, u, rr * 1.15, [rr * .12, rr * .3], { p: 2, lados: 6, n: 24, m: ASC }); };
   for (const L of ['left', 'right']) {
-    tramo(L + '_arm', .1, .9); tramo(L + '_elbow', .08, .92, { nu: .0085 }); tramo(L + '_leg', .1, .92, { nu: .012 }); tramo(L + '_knee', .07, .93, { nu: .011 });
+    tramo(L + '_arm', .1, .9); tramo(L + '_elbow', .08, .92, { nu: .011 }); tramo(L + '_leg', .1, .92, { nu: .016 }); tramo(L + '_knee', .07, .93, { nu: .0145 });
     for (const [n, k] of [['_arm', .021], ['_elbow', .018], ['_hand', .014], ['_leg', .026], ['_knee', .022], ['_foot', .018]]) { const j = cap(L + n), r = R[j]; nudo(j, J(j), k * s, r ? r.u : [0, 1, 0]); }
     // mano: palma en tres láminas, dedos de hierro con un anillo en cada falange
     { const j = cap(L + '_hand'), h = J(j), mi = J(cap(L + '_hand_middle_1')), ii = J(cap(L + '_hand_index_1')), pi = J(cap(L + '_hand_pinky_1')), u = nor(sub(mi, h)), ew = perp(u, sub(ii, pi)), nw = cross(u, ew), an = len(sub(ii, pi)) * .5 + .008 * s, gr = .012 * s;
@@ -458,7 +458,7 @@ function forja(Z, Zc, md, M, P, H) { const J = md.J, R = md.R, ix = M.ix, cap = 
   const yH = J(ix.hips)[1], y1 = J(ix.spine_1)[1], y2 = J(ix.spine_2)[1], y3 = J(ix.spine_3)[1], cu = md.cuello, yB = yH - .08 * s, yT = cu.y - .004 * s;
   const TR = new Set(['hips', 'spine_1', 'spine_2', 'spine_3', 'neck', 'left_shoulder', 'right_shoulder'].map(n => ix[n])), usaT = []; for (let i = 0; i < M.nv; i++) if (TR.has(md.top[i]) && !H[i] && !M.mat[i]) usaT.push(i);
   const junta = y => y < y1 ? ix.hips : y < y2 ? ix.spine_1 : y < y3 ? ix.spine_2 : ix.spine_3, zEsp = y => { const t = md.tronco(Math.min(y, y3)); return t.at + (t.fr - t.at) * .26; }, NB = 32;
-  const NT = Math.round((yT - yB) / (.032 * s)); let prev = null;
+  const NT = Math.round((yT - yB) / (.036 * s)); let prev = null;
   for (let k = 0; k <= NT; k++) { const y = yB + (yT - yB) * k / NT, t = md.tronco(Math.min(y, y3 + .02)), cz = (t.fr + t.at) / 2, Rr = contorno(P, usaT, y, .012 * s, 0, cz, NB); if (!Rr) continue; const j = junta(y), may = k % 3 === 0, wd = (may ? .024 : .016) * s, vientre = y > yH + .01 * s && y < y2 + (y3 - y2) * .2;
     const bins = []; for (let b = 0; b < NB; b++) { const th = (b + .5) / NB * 2 * Math.PI, df = Math.abs(((th - Math.PI / 2 + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI); if (vientre && df < .62) continue; bins.push(th); }
     if (vientre) { const i0 = bins.findIndex((th, q) => q > 0 && th - bins[q - 1] > 2 * Math.PI / NB * 1.5); if (i0 > 0) bins.push(...bins.splice(0, i0).map(th => th + 2 * Math.PI)); }
