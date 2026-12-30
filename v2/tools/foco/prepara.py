@@ -12,18 +12,15 @@ def mira(nom, im, w, h):
     s = red[nom]; a = np.asarray(im.resize((w, h), Image.BILINEAR), np.float32) / 255
     if nom != 'rapida': a = (a - SM) / SS
     return np.asarray(s.run(None, {s.get_inputs()[0].name: a.transpose(2, 0, 1)[None].astype(np.float32)})[0], np.float32).reshape(h, w)
-def hondo(D, w, h):   # la distancia de verdad al tamaño de la red: la mediana de cada casilla, sin los huecos del sensor
-    H, W = D.shape; o = np.zeros((h, w), np.float32)
-    for y in range(h):
-        for x in range(w):
-            q = D[y * H // h:max(y * H // h + 1, (y + 1) * H // h), x * W // w:max(x * W // w + 1, (x + 1) * W // w)]; q = q[q > 0]
-            if q.size: o[y, x] = np.median(q)
-    return o
+def hondo(D, w, h):   # la distancia de verdad al tamaño de la red: cinco muestras por casilla y la mediana de las que valen (el sensor deja huecos)
+    H, W = D.shape; q = np.stack([D[np.clip(((np.arange(h) + v) * H / h).astype(int), 0, H - 1)][:, np.clip(((np.arange(w) + u) * W / w).astype(int), 0, W - 1)] for u, v in ((.5, .5), (.2, .3), (.8, .3), (.2, .75), (.8, .75))]); q = np.where(q > 0, q, np.nan)
+    with np.errstate(all='ignore'):
+        import warnings; warnings.simplefilter('ignore'); return np.nan_to_num(np.nanmedian(q, 0)).astype(np.float32)
 # forma: (recorte del ancho, proporción). El recorte imita un objetivo más largo; la vertical, el móvil de pie
 FORMAS = {'ancha': (1, 16 / 9), 'cerca': (0.6, 16 / 9), 'pie': (0.42, 9 / 16)}; TAM = [('metros', 224), ('metros', 280), ('metros', 336), ('metros', 392), ('metros8', 280), ('metros8', 196), ('rapida', 224)]
 IDX = []
 for q in SEQ:
-    R, D = lee(q, 'rgb'), lee(q, 'depth'); td = np.array([a for a, _ in D]); paso = max(1, len(R) // 26)
+    R, D = lee(q, 'rgb'), lee(q, 'depth'); td = np.array([a for a, _ in D]); paso = max(1, len(R) // 18)
     for i in range(5, len(R), paso):
         j = int(np.argmin(abs(td - R[i][0])))
         if abs(td[j] - R[i][0]) > 0.02: continue
