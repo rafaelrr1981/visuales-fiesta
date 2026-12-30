@@ -159,8 +159,9 @@ if __name__ == '__main__':
         for r in R: print(r['n'][:34].ljust(34), r['v'][:8].ljust(8), r.get('cae') or ' '.join(f"{k} {r[k]}" for k in ('ms', 'js', 'dib', 'mp', 'vert', 'sub', 'subMp', 'lee', 'mip', 'crea', 'comp', 'red', 'mira', 'video', 'luz')) + (' ' + str(r['er']) if r['er'] else ''))
     if O.guarda:
         ref = lee_ref(); ref['fecha'] = time.strftime('%Y-%m-%d')
-        for r in R:
-            if not r.get('cae'): ref['presets'][r['n']] = {k: r[k] for k in CAMPOS}
+        for r in R:   # solo lo nuevo y lo que pinta más a propósito: lo que sigue igual se queda con lo medido en GitHub (hay presets que cambian solos, y una sola pasada de aquí se queda corta y da fallos falsos allí)
+            q = ref['presets'].get(r['n']); sirve = q and (q['mp'] or q['vert'] or q['dib'])
+            if not r.get('cae') and (not sirve or O.nueva or any(m[0] == 'mal' for m in juzga(r, q))): ref['presets'][r['n']] = {k: r[k] for k in CAMPOS}
         json.dump(ref, open(REF, 'w'), ensure_ascii=False, separators=(',', ':')); print('Guardada la referencia de', len(R), 'presets')
     if O.imprime:   # la referencia, al registro: `gh api …/logs | python3 revisa.py --recoge` la guarda aquí (las máquinas de GitHub son las que comparan luego)
         print('REF ' + json.dumps({r['n']: {k: r[k] for k in CAMPOS} for r in R if not r.get('cae') and r.get('listo', 1)}, ensure_ascii=False, separators=(',', ':')))
