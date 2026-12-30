@@ -1957,7 +1957,7 @@ export const DL_PARAMS = [
   { g: DLG.x, k: 'dlOla', l: 'Tu gesto les llega tarde (s)', min: 0, max: 0.4, d: 0.16 },
   { g: DLG.x, k: 'dlYo', l: 'La tuya, en medio', min: 0, max: 1, d: 1, step: 1 },
   // DENTRO (dentro.js): qué le pasa a la piel. Una receta por cada uno de los quince vídeos del usuario
-  { g: DDG, k: 'dlDen', l: 'Dentro', min: 0, max: 16, d: 0, step: 1, opts: ['No', 'Huella', 'Interferencia', 'Columnas', 'Collage', 'Franjas', 'Remolino', 'Lágrimas', 'Ajedrez', 'Bisturí', 'Perfiles', 'Óvalo', 'Mejilla rota', 'Frente abierta', 'Censura', 'Trama', 'La música elige'] },
+  { g: DDG, k: 'dlDen', l: 'Dentro', min: 0, max: 18, d: 0, step: 1, opts: ['No', 'Huella', 'Interferencia', 'Columnas', 'Collage', 'Franjas', 'Remolino', 'Lágrimas', 'Ajedrez', 'Bisturí', 'Perfiles', 'Óvalo', 'Mejilla rota', 'Frente abierta', 'Censura', 'Trama', 'La música elige', 'Torno', 'Tríptico'] },
   { g: DDG, k: 'dlDenA', l: 'Cuánto', min: 0, max: 1, d: 1 },
   { g: DDG, k: 'dlDenV', l: 'Cambios con la música', min: 0, max: 1, d: 0.5 },
   { g: DDG, k: 'dlDenE', l: 'Tamaño de la trama', min: 0.4, max: 2.5, d: 1 },
@@ -2702,7 +2702,7 @@ export const FACTORY = [
     ['Melena de luz', { dlEsc: 14, dlGra: 2, dlPal: 2, dlCam: 0, dlCaras: 1, bloom: 0.05 }],
     ['Arena', { dlEsc: 14, dlGra: 6, dlPal: 5, dlCam: 0, dlCaras: 1, dlSue: 0.38, bloom: 0.04 }],
     // dentro de la cara (dentro.js): una por cada vídeo que mandó el usuario
-    ...['Huella', 'Interferencia', 'Columnas', 'Collage', 'Franjas', 'Remolino', 'Lágrimas', 'Ajedrez', 'Bisturí', 'Perfiles', 'Óvalo', 'Mejilla rota', 'Frente abierta', 'Censura', 'Trama'].map((n, i) => [n, { dlDen: i + 1, dlCam: 0, dlCaras: 1, dlBusto: 0.8, dlLate: 0.25, dlPasea: 0.5, bloom: 0.05, ...({ 8: { dlDenV: 0.65 }, 10: { dlDenV: 0.35 }, 7: { dlDenV: 0.4 } })[i + 1] }]),
+    ...['Huella', 'Interferencia', 'Columnas', 'Collage', 'Franjas', 'Remolino', 'Lágrimas', 'Ajedrez', 'Bisturí', 'Perfiles', 'Óvalo', 'Mejilla rota', 'Frente abierta', 'Censura', 'Trama', null, 'Torno', 'Tríptico'].map((n, i) => [n, { dlDen: i + 1, dlCam: 0, dlCaras: 1, dlBusto: 0.8, dlLate: 0.25, dlPasea: 0.5, bloom: 0.05, ...({ 8: { dlDenV: 0.65 }, 10: { dlDenV: 0.35 }, 7: { dlDenV: 0.4 }, 17: { dlDenV: 0.5 }, 18: { dlDenV: 0.6 } })[i + 1] }]).filter(q => q[0]),
   ].map(([n, o]) => ({ name: 'Doble · ' + n, ...BASE, view: 'doble', bloom: 0.14, vignette: 0.06, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // RAYOS X: la lente del vídeo (pinza), la cara entera y la pantalla entera; y una versión fría
   ...[['Lente', {}],
