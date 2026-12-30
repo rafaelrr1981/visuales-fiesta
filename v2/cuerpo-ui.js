@@ -1,7 +1,7 @@
 // CUERPO 3D como fuente · lo que se elige en la pestaña IN: estilo, colores, suelo, qué cámara copia y cuánta fluidez. Vale para la capa principal y para las demás.
 import { DeCuerpo } from './fuentes.js';
 import { CU_PARAMS } from './presets.js';
-const FILAS = [['Cabeza', 'cuCab'], ['Quién lo mueve', 'cuQuien'], ['Estilo', 'cuEstilo'], ['Colores', 'cuPal'], ['Suelo', 'cuSuelo'], ['Encuadre', 'cuEnc'], ['Seguir las manos', 'cuManos'], ['Seguir la cara', 'cuCara'], ['Detector del cuerpo', 'cuModelo'], ['Detalle de la malla', 'cuMalla'], ['Resolución', 'cuRes'], ['Bordes suaves', 'cuAA']];
+const FILAS = [['Cuerpo', 'cuForma'], ['Cabeza', 'cuCab'], ['Quién lo mueve', 'cuQuien'], ['Estilo', 'cuEstilo'], ['Colores', 'cuPal'], ['Suelo', 'cuSuelo'], ['Encuadre', 'cuEnc'], ['Seguir las manos', 'cuManos'], ['Seguir la cara', 'cuCara'], ['Detector del cuerpo', 'cuModelo'], ['Detalle de la malla', 'cuMalla'], ['Resolución', 'cuRes'], ['Bordes suaves', 'cuAA']];
 export function montaCuerpo({ store, toast, fuentes }) {
   const O = DeCuerpo.op, D = { camara: 0, cuEcos: 0 }, pon = v => { for (const k in v || {}) if (Number.isFinite(v[k])) O[k] = v[k]; }, guarda = () => store.set('cuerpoFu', { ...O });
   Object.assign(O, D); pon(store.get('cuerpoFu', null));
