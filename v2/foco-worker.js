@@ -3,6 +3,7 @@
 //  · serena: entre dos imágenes seguidas, lo que no es gente no se mueve; si todo se ha estirado a la vez, es la red. Se deshace.
 //  · talla: el cuerpo de una persona mide lo que mide (foco-talla.js). La mediana de las últimas medidas pone el metro en su sitio.
 import { Corte, Serena } from './foco-corta.js';
+// la IA está una sola vez en la web, en v2/lib/foco: la app de la raíz la coge de ahí
 const LIB = 'lib/pose/', MOD = 'lib/foco/', HF = 'https://huggingface.co/Rishabh12j/depth-anything-v2-metric-indoor-small-ONNX/resolve/main/onnx/', aqui = p => new URL(p, self.location.href).href;
 let ort = null, ses = null, ent = '', sal = '', cv = null, cx = null, corte = new Corte(), serena = new Serena(), D = null, W = 0, H = 0, S = null, sw = 0, sh = 0, metro = 1, reglas = [], O = { f: 2, frente: true, fondo: true, fx: 0.7 };
 async function trae(us) { let c = null; try { c = await caches.open('visuales2-modelos'); } catch {} for (const u of us) { const g = await c?.match(u).catch(() => null); if (g) return new Uint8Array(await g.arrayBuffer()); }
@@ -10,7 +11,7 @@ async function trae(us) { let c = null; try { c = await caches.open('visuales2-m
   throw mal || new Error('sin conexión'); }
 let sinGpu = false, malas = 0;   // si la gráfica devuelve disparates (pasa en algunos móviles), se sigue con el procesador
 async function abre() { ort = await import(aqui(LIB + 'ort.webgpu.min.mjs')); ort.env.wasm.wasmPaths = aqui(LIB); ort.env.wasm.numThreads = self.crossOriginIsolated ? 4 : 1; ort.env.logLevel = 'error'; let f16 = false; try { const a = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' }); f16 = !!a?.features.has('shader-f16'); } catch {}
-  let mal = null; for (const [ep, m] of f16 && !sinGpu ? [['webgpu', 'model_fp16.onnx'], ['wasm', 'model_quantized.onnx']] : [['wasm', 'model_quantized.onnx']]) try { const b = await trae([aqui(MOD + m), HF + m]); ses = await ort.InferenceSession.create(b, { executionProviders: [ep], graphOptimizationLevel: 'all' }); ent = ses.inputNames[0]; sal = ses.outputNames[0]; postMessage({ t: 'listo', ep }); return; } catch (e) { mal = e; ses = null; }
+  let mal = null; for (const [ep, m] of f16 && !sinGpu ? [['webgpu', 'model_fp16.onnx'], ['wasm', 'model_quantized.onnx']] : [['wasm', 'model_quantized.onnx']]) try { const b = await trae([aqui(MOD + m), aqui('v2/' + MOD + m), HF + m]); ses = await ort.InferenceSession.create(b, { executionProviders: [ep], graphOptimizationLevel: 'all' }); ent = ses.inputNames[0]; sal = ses.outputNames[0]; postMessage({ t: 'listo', ep }); return; } catch (e) { mal = e; ses = null; }
   throw mal; }
 const sana = d => { let b = 0, lo = 1e9, hi = 0, n = 0; for (let i = 3; i < d.length; i += 41) { const v = d[i]; n++; if (v > 0.05 && v < 60) { b++; if (v < lo) lo = v; if (v > hi) hi = v; } } return b > n * 0.8 && hi > lo * 1.02; };
 const MED = [0.485, 0.456, 0.406], DES = [0.229, 0.224, 0.225];

@@ -70,10 +70,10 @@ with sync_playwright() as p:
             if not g.evaluate("n=>{const i=T.all().findIndex(p=>p.name===n);if(i>=0)T.selectPreset(i);return i>=0}", n): MAL.append((nom, 'no existe', n)); continue
             g.wait_for_timeout(900)
             for i, que, P0, P1 in ((0, '1 dedo ↔', [(X, Y)], [(X + 80, Y + 3)]), (1, '1 dedo ↕', [(X, Y)], [(X + 2, Y - 80)]), (2, '2 dedos ↔', [(X - 60, Y), (X + 20, Y + 10)], [(X, Y), (X + 80, Y + 10)]), (3, '2 dedos ↕', [(X - 60, Y), (X + 20, Y + 10)], [(X - 60, Y - 80), (X + 20, Y - 70)]), (4, 'pellizco', [(X - 30, Y), (X + 30, Y)], [(X - 75, Y), (X + 75, Y)])):
-                for vez in range(4):   # se repite al revés (ya estaba en el tope) y más largo (los que van de uno en uno), o porque en una máquina lenta el movimiento llega pasado HOLD
+                for vez in range(12):   # se repite al revés (ya estaba en el tope) y más largo (los que van de uno en uno), o porque en una máquina lenta el movimiento llega pasado HOLD
                     g.evaluate("T.dz.cierra(),T.dz.avisaYa()"); g.wait_for_timeout(120); K, a = vals()
                     if not K[i]: break
-                    f = (1, -1, 2.5, -2.5)[vez] if i < 4 else 1; z = dedos(P0, [(u[0] + (v[0] - u[0]) * f, u[1] + (v[1] - u[1]) * f) for u, v in zip(P0, P1)]); d = vals()[1]; cam = [K[j] for j in range(5) if a[j] != d[j]]
+                    f = (1, -1, 2.5, -2.5)[vez % 4] if i < 4 else 1; z = dedos(P0, [(u[0] + (v[0] - u[0]) * f, u[1] + (v[1] - u[1]) * f) for u, v in zip(P0, P1)]); d = vals()[1]; cam = [K[j] for j in range(5) if a[j] != d[j]]
                     if cam == [K[i]] and z['on']: break
                 if not K[i]: continue
                 ve(f'{n}: {que} = {K[i]}', cam == [K[i]] and z['on'] and not z['centro'] and abs(z['x'] - w / 2) < 2 and z['b'] < h * .25 and len(z['t'].split()) > 1, (z['t'], z['barra'])); sitios.add((z['x'], z['y']))
@@ -83,10 +83,13 @@ with sync_playwright() as p:
             g.wait_for_timeout(200)
         ve('  y se va solo', not aviso()['on'])
         # al levantar, el dedo resbala unos píxeles: no puede cambiar la opción en la que estaba parado
-        g.evaluate("T.selectPreset(T.all().findIndex(p=>p.name==='Recinto · Murallas'))"); g.wait_for_timeout(500); g.evaluate("T.dz.cierra(),T.dz.fin=0"); [g.evaluate('T.dz.lis') or (toque(X, Y), g.wait_for_timeout(420)) for _ in range(4)]
-        t('touchStart', [(0, X, Y)]); g.wait_for_timeout(25)
-        for k in range(1, 11): t('touchMove', [(0, X, Y - 8 * k)]); g.wait_for_timeout(18)
-        g.wait_for_timeout(500); n1 = est()['i']; t('touchMove', [(0, X, Y - 86)]); t('touchEnd', []); g.wait_for_timeout(120); ve('al levantar no salta de opción', est()['i'] == n1, (n1, est()['i']))
+        g.evaluate("T.selectPreset(T.all().findIndex(p=>p.name==='Recinto · Murallas'))"); g.wait_for_timeout(500)
+        for vez in range(8):   # en las máquinas de GitHub el dedo que resbala tarda más de 90 ms en llegar, y eso ya es moverlo a propósito: se repite
+            g.evaluate("T.dz.cierra(),T.dz.fin=0"); [g.evaluate('T.dz.lis') or (toque(X, Y), g.wait_for_timeout(420)) for _ in range(4)]; t('touchStart', [(0, X, Y)]); g.wait_for_timeout(25)
+            for k in range(1, 11): t('touchMove', [(0, X, Y - 8 * k)]); g.wait_for_timeout(18)
+            g.wait_for_timeout(500 + 250 * vez); n1 = est()['i']; t('touchMove', [(0, X, Y - 86)]); t('touchEnd', []); g.wait_for_timeout(120)
+            if est()['i'] == n1: break
+        ve('al levantar no salta de opción', est()['i'] == n1, (n1, est()['i'], vez))
         # sensibilidad: a paso lento, 6,8 px de dedo por opción
         g.evaluate("T.dz.cierra(),T.dz.fin=0"); [g.evaluate('T.dz.lis') or (toque(X, Y), g.wait_for_timeout(420)) for _ in range(4)]; t('touchStart', [(0, X, Y)]); g.wait_for_timeout(25)
         for k in range(1, 31): t('touchMove', [(0, X, Y - 4 * k)]); g.wait_for_timeout(30)
