@@ -1,0 +1,23 @@
+# Cuánto acierta el foco de la cámara (v2/foco.js) contra vídeos con la distancia medida por un sensor (TUM RGB-D, CC BY 4.0). A mano, si se cambia la red, su tamaño o foco-corta.js
+name: Mide el foco
+on: { workflow_dispatch: { inputs: { secuencias: { default: 'walking_static walking_halfsphere sitting_static' } } } }
+permissions: { contents: read }
+jobs:
+  mide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: pip install -q numpy pillow onnxruntime mediapipe && sudo apt-get install -y -q libegl1 libgles2 >/dev/null
+      - run: |
+          mkdir -p /tmp/foco/m /tmp/m && cd /tmp/m && npm pack com.bonjour-lab.monoculardepth@1.0.8-preview --silent && tar xzf *.tgz && cd /tmp/foco
+          curl -fsSL --retry 3 -o seg.tflite https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite
+          for f in model.onnx model_fp16.onnx model_quantized.onnx; do curl -fsSL --retry 3 -o m/$f https://huggingface.co/Rishabh12j/depth-anything-v2-metric-indoor-small-ONNX/resolve/main/onnx/$f; done; sha256sum m/*
+          for s in ${{ inputs.secuencias }}; do curl -fsSL --retry 3 https://cvg.cit.tum.de/rgbd/dataset/freiburg3/rgbd_dataset_freiburg3_$s.tgz | tar xz; done; ls
+      - run: python -I v2/tools/foco/prepara.py /tmp/foco/sal /tmp/foco/rgbd_dataset_*
+      - run: node v2/tools/foco/mide.mjs /tmp/foco/sal
+      - run: python -I v2/tools/foco/pinta.py /tmp/foco/sal /tmp/foco/hoja.jpg
+      - uses: actions/upload-artifact@v4
+        with: { name: foco, path: /tmp/foco/hoja.jpg, retention-days: 1 }
