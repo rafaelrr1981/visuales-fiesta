@@ -336,14 +336,14 @@ function* poligona(P, T0, fijo, peso, objetivo) {
   const lst = i => { let l = vt.get(i); if (!l) { l = []; vt.set(i, l); } return l; };
   const nTri = (a, b, c) => { const e1 = [P[b * 3] - P[a * 3], P[b * 3 + 1] - P[a * 3 + 1], P[b * 3 + 2] - P[a * 3 + 2]], e2 = [P[c * 3] - P[a * 3], P[c * 3 + 1] - P[a * 3 + 1], P[c * 3 + 2] - P[a * 3 + 2]]; return cross(e1, e2); };
   for (let t = 0; t < nT; t++) { const a = T[t * 3], b = T[t * 3 + 1], c = T[t * 3 + 2]; for (const i of [a, b, c]) lst(i).push(t); const f = nTri(a, b, c), ar = len(f); if (ar < 1e-12) continue; const n = mul(f, 1 / ar), d = -dot(n, [P[a * 3], P[a * 3 + 1], P[a * 3 + 2]]), k = ar * .5, q = [n[0] * n[0], n[0] * n[1], n[0] * n[2], n[0] * d, n[1] * n[1], n[1] * n[2], n[1] * d, n[2] * n[2], n[2] * d, d * d];
-    for (const i of [a, b, c]) { const w = k * (peso ? peso[i] : 1); for (let z = 0; z < 10; z++) Q[i * 10 + z] += q[z] * w; } }
+    for (const i of [a, b, c]) { const w = k * (peso ? peso[i] : 1); for (let z = 0; z < 10; z++) Q[i * 10 + z] += q[z] * w; } if (t % 600 === 599) yield; }
   const coste = (u, v) => { if (fijo[u]) return Infinity; const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2], q = z_ => Q[u * 10 + z_] + Q[v * 10 + z_]; return q(0) * x * x + 2 * q(1) * x * y + 2 * q(2) * x * z + 2 * q(3) * x + q(4) * y * y + 2 * q(5) * y * z + 2 * q(6) * y + q(7) * z * z + 2 * q(8) * z + q(9); };
   // montón binario de [coste, u, v, ver u, ver v]
   const Hc = [], Hu = [], Hv = [], Hs = [], Ht = []; let hn = 0;
   const empuja = (c, u, v) => { let i = hn++; Hc[i] = c; Hu[i] = u; Hv[i] = v; Hs[i] = ver[u]; Ht[i] = ver[v]; while (i > 0) { const p = (i - 1) >> 1; if (Hc[p] <= Hc[i]) break; for (const A of [Hc, Hu, Hv, Hs, Ht]) { const x = A[p]; A[p] = A[i]; A[i] = x; } i = p; } };
   const saca = () => { const r = [Hc[0], Hu[0], Hv[0], Hs[0], Ht[0]]; hn--; if (hn > 0) { for (const A of [Hc, Hu, Hv, Hs, Ht]) A[0] = A[hn]; let i = 0; for (;;) { const l = i * 2 + 1, d = l + 1; let m = i; if (l < hn && Hc[l] < Hc[m]) m = l; if (d < hn && Hc[d] < Hc[m]) m = d; if (m === i) break; for (const A of [Hc, Hu, Hv, Hs, Ht]) { const x = A[m]; A[m] = A[i]; A[i] = x; } i = m; } } return r; };
   const arista = (a, b) => { const c1 = coste(a, b), c2 = coste(b, a); if (c1 <= c2) { if (c1 < Infinity) empuja(c1, a, b); } else if (c2 < Infinity) empuja(c2, b, a); };
-  const vis = new Set(); for (let t = 0; t < nT; t++) for (let k = 0; k < 3; k++) { const a = T[t * 3 + k], b = T[t * 3 + (k + 1) % 3], key = a < b ? a * 131072 + b : b * 131072 + a; if (!vis.has(key)) { vis.add(key); arista(a, b); } }
+  const vis = new Set(); for (let t = 0; t < nT; t++) { for (let k = 0; k < 3; k++) { const a = T[t * 3 + k], b = T[t * 3 + (k + 1) % 3], key = a < b ? a * 131072 + b : b * 131072 + a; if (!vis.has(key)) { vis.add(key); arista(a, b); } } if (t % 600 === 599) yield; }
   let vivos = nT, n = 0;
   while (vivos > objetivo && hn > 0) { const [c, u, v, su, sv] = saca(); if (muerto[u] || muerto[v] || su !== ver[u] || sv !== ver[v]) continue;
     // ¿se da la vuelta alguna cara al mover u a v?
@@ -354,7 +354,7 @@ function* poligona(P, T0, fijo, peso, objetivo) {
     for (let z = 0; z < 10; z++) Q[v * 10 + z] += Q[u * 10 + z]; muerto[u] = 1; ver[u]++; ver[v]++; vt.delete(u);
     const vec = new Set(); for (const t of lv) if (vivo[t]) for (let k = 0; k < 3; k++) { const i = T[t * 3 + k]; if (i !== v) vec.add(i); } vt.set(v, lv.filter(t => vivo[t]));
     for (const i of vec) arista(v, i);
-    if (++n % 400 === 0) yield; }
+    if (++n % 120 === 0) yield; }
   const o = []; for (let t = 0; t < nT; t++) if (vivo[t]) o.push(T[t * 3], T[t * 3 + 1], T[t * 3 + 2]); return o; }
 
 // ---------------------------------------------------------------- el cráneo del esqueleto (craneo.bin, en centímetros de la cara canónica de MediaPipe: x a la izquierda de la persona, y arriba, z adelante)
@@ -418,7 +418,7 @@ export class Formas {
     const D = new Float32Array(M.nj), Jp = j => [C.J[j * 3], C.J[j * 3 + 1], C.J[j * 3 + 2]]; for (let j = 1; j < M.nj; j++) D[j] = D[M.par[j]] + len(sub(Jp(j), Jp(M.par[j])));
     const camJ = (j, p) => D[j] + Math.max(0, len(sub(p, Jp(j))) * .7);
     if (tipo === 'piezas') { const md = mide(M2, C.P, H); yield; const B = new Malla(), Z = new Piezas(B, camJ, azar(k * 977));
-      if (k === 2) androide(Z, md, M); else esqueleto(Z, md, M); yield; sube(B, B.n > 65000);
+      if (k === 2) androide(Z, md, M); else esqueleto(Z, md, M); yield; sube(B, B.n > 65000); yield;
       if (k === 3) { // la cabeza del esqueleto: mientras se prepara el cráneo de Rayos X (Babylon.js Assets, CC BY 4.0), la de Google de hueso
         cabezaGNM(30); const yo = this; g.pend = (function* () { if (!yo.crAB) { let ab = null, er = null; fetch(new URL('./craneo.bin', import.meta.url)).then(r => r.arrayBuffer()).then(b => { ab = b; }).catch(e => { er = e; }); while (!ab && !er) yield; if (!ab) return; yo.crAB = ab; }
           const K = yield* craneo(yo, C, M, camJ); yo.bis = K.bis; yo.jaw = M.ex.findIndex(e => e.nom === 'jaw_drop'); const dc = { tri: [], lin: [], pts: [] }; sube(K, K.n > 65000, dc); g.cab = dc; })(); } }
