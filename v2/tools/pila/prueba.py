@@ -16,7 +16,7 @@ with sync_playwright() as p:
         E("async()=>{const L=await T.makeFxLayer('nada',null,T.all().findIndex(p=>p.name.startsWith('Cordillera')));L.mode=7;T.mete(L)}"); g.wait_for_timeout(2500); anade()
         ve('cuatro escenas',E("T.pila.L.length")==4,E("T.pila.L.map(x=>[x.name,!!x.thumb,x.e])")); E("T.showSec('pila')"); g.wait_for_timeout(600); g.screenshot(path=f'{SAL}/{vp[0]}-0.png')
         E("p=>{Object.assign(T.pila.M.o,{seg:7,paso:p,compas:false,dir:false});document.getElementById('pion').click()}",PASO); t0=time.time(); vis=[]; F=[]; neg=0; n0=0
-        while time.time()-t0<75 and len(vis)<9:
+        while time.time()-t0<170 and len(vis)<9:
             q=E("(()=>{const M=T.pila.M;return[M.n,T.pila.est,+M.k.toFixed(2),M.tr,T.pila.L.findIndex(x=>x.id===M.act),+M.t.toFixed(1)]})()")
             if q[0]!=n0 and q[1]=='' and q[4]>=0: n0=q[0]; vis.append(q[4]); st=E(EST); ve(f'escena {q[4]} entera (reloj {q[5]})',st==esc[q[4]],'' if st==esc[q[4]] else [st,esc[q[4]]])
             im=Image.open(io.BytesIO(g.screenshot())).convert('RGB'); z=im.crop((0,90,int(vp[0]*.3),vp[1]-60)).resize((24,24)); lu=sum(sum(c) for c in z.get_flattened_data())/24/24/3

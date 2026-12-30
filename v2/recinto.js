@@ -5,6 +5,7 @@
 //  · Las piezas nunca son fijas: se recogen y vuelven a crecer con otra medida, la luz corre por ellas y el sonido las ensancha desde el centro hacia fuera.
 //  · El mundo es un árbol de recintos: cada uno se reparte en casillas de 1/4 de tamaño. Al acercarse a un sitio nacen recintos nuevos en las casillas que
 //    se miran; al alejarse, el de ahora pasa a ser la casilla central de otro mayor. Nada se guarda: sale de la semilla de cada casilla.
+import { hija } from './mandos.js';
 import { compile, FULLSCREEN_VS } from './depth.js';
 import { Compas, lim, mez, suave, dado, TAU } from './trazo.js';
 import { tex, cierra } from './nuevos.js';
@@ -140,5 +141,5 @@ export class Recinto {
   camino(h) { let q = this.n0; for (let i = 0; q && i < 8; i++) { if (q === h) return true; q = q.pa; } return false; }
   // el suelo de cada recinto: oscurece lo que tiene debajo sin borrarlo (se borra con tijera: no hace falta otro programa)
   placa(x, y, e, a, W, H, s, cx, cy) { const gl = this.gl, R = 4 / 3 * e, x0 = Math.max(0, Math.round((x - R - cx) * s + W / 2)), x1 = Math.min(W, Math.round((x + R - cx) * s + W / 2)), y0 = Math.max(0, Math.round(H / 2 - (y + R - cy) * s)), y1 = Math.min(H, Math.round(H / 2 - (y - R - cy) * s)); if (x1 <= x0 || y1 <= y0) return; this.pp ||= compile(gl, FULLSCREEN_VS, `#version 300 es\nprecision highp float; uniform float a; out vec4 o; void main(){ o = vec4(0., 0., 0., a); }`); gl.enable(gl.SCISSOR_TEST); gl.scissor(x0, y0, x1 - x0, y1 - y0); gl.useProgram(this.pp.p); gl.uniform1f(this.pp.u.a, a); gl.bindVertexArray(this.vao0); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(this.vao); gl.disable(gl.SCISSOR_TEST); }
-  estalla(P, C) { if (this.drop > 0.6) return; this.drop = 1; this.onda = 0; this.cambia(this.n0, this.r() * 8 | 0, { ...P, reMorph: 0, reForma: [1, 3, 6][this.r() * 3 | 0] }, 1.1); this.n0.pausa = 0; for (const [, h] of this.n0.hi) if (h.rev > 0) { h.rev = 0; h.modo = 1; h.dur = 1.6; } if (this.fluido?.L.v0) for (let i = 0; i < 4; i++) this.fluido.empuja((0.25 + 0.5 * (i & 1)) * (this.fluido.L.v0.w / this.fluido.L.v0.h), 0.3 + 0.4 * (i >> 1), 0.3, 0, 0, 0.5, i % 2 ? 0.4 : -0.4); }
+  estalla(P, C) { if (this.drop > 0.6) return; this.drop = 1; this.onda = 0; this.cambia(this.n0, this.r() * 8 | 0, hija(P, { reMorph: 0, reForma: [1, 3, 6][this.r() * 3 | 0] }), 1.1); this.n0.pausa = 0; for (const [, h] of this.n0.hi) if (h.rev > 0) { h.rev = 0; h.modo = 1; h.dur = 1.6; } if (this.fluido?.L.v0) for (let i = 0; i < 4; i++) this.fluido.empuja((0.25 + 0.5 * (i & 1)) * (this.fluido.L.v0.w / this.fluido.L.v0.h), 0.3 + 0.4 * (i >> 1), 0.3, 0, 0, 0.5, i % 2 ? 0.4 : -0.4); }
 }

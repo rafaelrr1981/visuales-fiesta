@@ -114,7 +114,7 @@ export function normales(M, P, N, tris = null, verts = null) { const T = M.tri;
   for (let u = 0; u < nt; u++) { const t = tris ? tris[u] : u, a = T[t * 3] * 3, b = T[t * 3 + 1] * 3, c = T[t * 3 + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     N[a] += nx; N[a + 1] += ny; N[a + 2] += nz; N[b] += nx; N[b + 1] += ny; N[b + 2] += nz; N[c] += nx; N[c + 1] += ny; N[c + 2] += nz; }
   const L = verts || null, n = L ? L.length : M.nv;
-  for (let u = 0; u < n; u++) { const i = L ? L[u] : u, o = i * 3, l = Math.hypot(N[o], N[o + 1], N[o + 2]) || 1; N[o] /= l; N[o + 1] /= l; N[o + 2] /= l; }
+  for (let u = 0; u < n; u++) { const i = L ? L[u] : u, o = i * 3, l = Math.sqrt(N[o] * N[o] + N[o + 1] * N[o + 1] + N[o + 2] * N[o + 2]) || 1; N[o] /= l; N[o + 1] /= l; N[o + 2] /= l; }
 }
 // giro de Google (eje-ángulo en el marco del hueso, si el modelo lo usa) → cuaternión en ejes del mundo
 export function deHueso(M, j, r) { if (!M.boneBone) return qAA(r); const o = j * 9, B = M.ori; return qAA([B[o] * r[0] + B[o + 1] * r[1] + B[o + 2] * r[2], B[o + 3] * r[0] + B[o + 4] * r[1] + B[o + 5] * r[2], B[o + 6] * r[0] + B[o + 7] * r[1] + B[o + 8] * r[2]]); }

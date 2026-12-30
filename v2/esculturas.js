@@ -5,6 +5,7 @@
 //   3 granos quieto → se suelta por láminas → lo lleva el aire → vuelve a casa y se posa (posición y velocidad en texturas)
 //   4 luz    mapa de sombra de la luz principal y sombra dentro de la nube (la densidad del aire, recorrida hacia cada luz)
 //   5 dibujo cuerpo sólido (piedra, metal o su propio color) y granos opacos con volumen; brasas en coma flotante, resplandor y revelado
+import { hija } from './mandos.js';
 import { compile, FULLSCREEN_VS } from './depth.js';
 import { Compas, lienzo, pasa, dado, lim, mez, hex } from './trazo.js';
 import { SUA } from './motionfx.js';
@@ -237,7 +238,7 @@ export class Esculturas {
     const S = Math.round(Math.sqrt(v('euN', 200) * 1000) / 8) * 8, F32 = gl.RGBA32F, F16 = gl.RGBA16F; for (const k of ['aA', 'aB', 'pA', 'pB', 'den', 'nub']) lienzo(gl, q, k, GW, GH_, 'RGBA16F');
     if (this.N !== S) { this.N = S; for (const k of ['cP', 'gP0', 'gP1']) this.tx(k, F32, S, S); for (const k of ['cN', 'gV0', 'gV1']) this.tx(k, F16, S, S); this.tx('cC', gl.RGBA8, S, S); this.reparte(); this.nace = true; this.gi = 0; this.cambio = true; }
     // cambio de figura con la música: los granos se van volando de una a otra
-    const cad = Math.round(v('euCambia', 0)); if (cad && golpe && co.kn % (cad * 4) === 0) this.salta = (this.salta || 0) + 1; const PF = cad && this.salta ? { ...P, ...this.otra(P, this.salta) } : P; this.quienN = this.quien; const mov = this.figuraDe(PF, t, dt) || this.cambio || this.quienU !== v('euUrna', 0); if (!this.quien) return this.negro(out, W, Hh);
+    const cad = Math.round(v('euCambia', 0)); if (cad && golpe && co.kn % (cad * 4) === 0) this.salta = (this.salta || 0) + 1; const PF = cad && this.salta ? hija(P, { ...this.otra(P, this.salta) }) : P; this.quienN = this.quien; const mov = this.figuraDe(PF, t, dt) || this.cambio || this.quienU !== v('euUrna', 0); if (!this.quien) return this.negro(out, W, Hh);
     // la urna respira con los graves
     const ut = Math.round(v('euUrna', 0)), ur = [ut, ut ? mez(1.12, 0.42, lim(v('euPrieta', 0.4) * (0.55 + 0.75 * ba * mus))) : 9, 0, 0]; this.ur = this.ur ? [ut, mez(this.ur[1], ur[1], this.ur[0] === ut ? 1 - Math.exp(-dt * 12) : 1), 0, 0] : ur; this.quienU = ut;
     // 1 · casa
