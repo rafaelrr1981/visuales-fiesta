@@ -3,7 +3,7 @@
 // Si va justo, las manos y el recorte se turnan. Redes: MediaPipe (Google, Apache 2.0), las mismas de Cuerpo 3D y de las máscaras de gente.
 import { mp, crea, base } from './mpbase.js';
 import { Cerca } from './cerca.js';
-let T = {}, ultimo = 0, np = 1, ms = 30, turno = 0, multi = false, lz = null, cx = null, tP = 0, vuelta = 0; const ce = new Cerca();
+let T = {}, ultimo = 0, np = 1, ms = 30, turno = 0, multi = false, lz = {}, tP = 0, vuelta = 0; const ce = new Cerca();
 // de cerca, en la casilla de uno asoma el de al lado y también ocupa plaza
 const plazas = () => np > 1 ? np + 2 : 1;
 async function arranca(m) { if (m.dlg) mp.dlg = m.dlg; const n = m.np || 1; if (T.pose) { if (n !== np) { np = n; T.pose.setOptions({ numPoses: plazas() }); T.manos?.setOptions({ numHands: Math.min(8, np * 2) }); } } else { np = n; postMessage({ tipo: 'va', v: .05 }); await base(); postMessage({ tipo: 'va', v: .35 });
@@ -14,7 +14,7 @@ const plano = (L, k) => { const o = new Float32Array(L.length * 4); L.forEach((p
 // persona en un canal, pelo y cara en otro. Q = las casillas de la gente, si se está mirando de cerca; S = las siluetas de la red de cuerpos y de quién es cada una (sin la de partes)
 const PELO = [0, 255, 0, 255, 0, 255];   // qué partes son pelo, cara y lo que se lleva puesto en ella
 // la red de partes sobre una imagen, a 256 puntos de lado: usa(partes, ancho, alto)
-function partes(bm, usa) { const W = bm.displayWidth || bm.width, H = bm.displayHeight || bm.height, k = 256 / Math.max(W, H), w = Math.max(8, Math.round(W * k / 4) * 4), h = Math.max(8, Math.round(H * k / 4) * 4); if (!lz || lz.width !== w || lz.height !== h) { lz = new OffscreenCanvas(w, h); cx = lz.getContext('2d'); } cx.drawImage(bm, 0, 0, w, h); const r = T.seg.segmentForVideo(lz, tP = Math.max(tP + 1, ultimo)), c = r.categoryMask, o = c ? usa(c.getAsUint8Array(), c.width, c.height) : null; r.close?.(); return o; }
+function partes(bm, usa) { const W = bm.displayWidth || bm.width, H = bm.displayHeight || bm.height, k = 256 / Math.max(W, H), w = Math.max(8, Math.round(W * k / 4) * 4), h = Math.max(8, Math.round(H * k / 4) * 4); const z = lz[w + 'x' + h] ||= new OffscreenCanvas(w, h), cx = z.cx ||= z.getContext('2d'); cx.drawImage(bm, 0, 0, w, h); const r = T.seg.segmentForVideo(z, tP = Math.max(tP + 1, ultimo)), c = r.categoryMask, o = c ? usa(c.getAsUint8Array(), c.width, c.height) : null; r.close?.(); return o; }
 const lector = (a, w, h, q = [0, 0]) => (x, y) => { const v = a[Math.min(h - 1, y * h | 0) * w + Math.min(w - 1, x * w | 0)]; q[0] = v ? 255 : 0; q[1] = PELO[v] || 0; return q; };
 function recorte(bm, im, S, Q, val) { if (T.seg) { if (Q) { if (!ce.base || ++vuelta % 4 === 0) partes(bm, (a, w, h) => ce.todos(lector(a, w, h))); return partes(im, (a, w, h) => ({ ...ce.mascara(lector(a, w, h), Q), multi: true })); }
     return partes(bm, (a, w, h) => { const d = new Uint8Array(a.length * 2); for (let i = 0; i < a.length; i++) { const v = a[i]; if (v) { d[i * 2] = 255; d[i * 2 + 1] = PELO[v] || 0; } } return { d, w, h, multi: true }; }); }
