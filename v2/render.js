@@ -169,20 +169,9 @@ void main(){ ivec2 f = ivec2(gl_FragCoord.xy);
   float d = texture(D, uv).r;
   float p = clamp((range.y - d) / max(range.y - range.x, 1e-3), 0.0, 1.0);
   p = pow(p, gamma);
-  if (bandOn > 0.5 && (d < range.x || d > range.y)) p = 0.0;   // franja de enfoque: lo de fuera desaparece
-  float prev = texelFetch(P, f, 0).r;
-  o = vec4(mix(p, prev, keep), 0.0, 0.0, 1.0); }`;
-
-// FRANJA DE ENFOQUE: con el enfoque manual de la cámara a una distancia d, solo queda lo que está entre d·0,8 y d·1,2
-// (metros de la red de profundidad); lo demás se apaga en la imagen de la cámara, así ningún efecto lo usa.
-const FS_BAND = HEAD + `
-uniform sampler2D V, D; uniform vec2 size, band; uniform vec4 crop; uniform float mirror;
-out vec4 o;
-void main(){ vec2 uv = gl_FragCoord.xy / size; vec3 c = texture(V, uv).rgb;
-  vec2 du = uv; if (mirror > 0.5) du.x = 1.0 - du.x; du = (du - crop.xy) / crop.zw;
-  float d = texture(D, du).r, e = band.x * 0.04;
-  float k = smoothstep(band.x - e, band.x + e, d) * (1.0 - smoothstep(band.y - e, band.y + e, d));
-  o = vec4(c * k, 1.0); }`;
+  float prev = texelFetch(P, f, 0).r, k = keep;
+  if (bandOn > 0.5) { if (d < range.x || d > range.y) p = 0.0; if (p < 0.01 || prev < 0.01) k = 0.0; }   // foco de la cámara (foco.js): lo recortado viene a 99 m y desaparece de golpe, sin estela
+  o = vec4(mix(p, prev, k), 0.0, 0.0, 1.0); }`;
 
 // miniatura 32×32 de la profundidad para calcular el rango (lectura barata en CPU)
 const FS_SMALL = HEAD + `
@@ -271,10 +260,10 @@ vec3 palette(float t){ t = clamp(t, 0.0, 1.0) * 3.0;
 void main(){
   vec2 uv = gl_FragCoord.xy / res;
   vec3 c;
-  if (mode == 1) { // mapa de profundidad 2D
+  if (mode == 1 || mode == 4) { // mapa de profundidad 2D (4: con el foco de la cámara puesto, lo recortado es negro)
     vec2 q = (uv - fit.xy) / fit.zw; q.y = 1.0 - q.y;
     if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) { o = vec4(0, 0, 0, 1); return; }
-    c = palette(texture(G, q).r);
+    float p = texture(G, q).r; c = palette(p); if (mode == 4) c *= smoothstep(0.004, 0.02, p);
   } else if (mode == 2) { // cámara sin efecto
     vec2 q = (uv - fit.xy) / fit.zw; q.y = 1.0 - q.y; if (mirror > 0.5) q.x = 1.0 - q.x;
     if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) { o = vec4(0, 0, 0, 1); return; }
@@ -371,11 +360,10 @@ export class Renderer {
   // el preset que se va a dibujar: al cambiar se vuelve a empezar la cuenta (y se recuerda lo aprendido del que se deja)
   toca(P) { const k = P.view + '|' + P.name, n = performance.now(); this.bg = (P.bgReal || 0) > 0; if (k !== this.kP) { const S = Renderer.sabe; if (this.kP && n - this.tK > 2 * OCIO) S.set(this.kP, n - this.tHon < OCIO); this.kP = k; this.tK = n; const v = P.view || 'cloud', h = S.has(k) ? S.get(k) : P.mesa && P.keyOn !== false || (HONDO_SI[v] ? HONDO_SI[v](P) : !(SOLOS.has(v) || SIN_HONDO.has(v))); this.sup = h; this.tHon = h ? n : -1e9; this.tVid = h || !SOLOS.has(v) ? n : -1e9; }
     if (this.sup && (!this._g || !this.net.lista) && !this.depthOverride) this.tHon = n;   // aún no ha podido mirarla: se está cargando
-    if (n - this.tHon < OCIO || P.focusBand && n - this.tVid < OCIO) { this.hon = true; if (!this.depthOverride && !(P.useDetail && this.hasDetail)) this.net.pide(); } else this.hon = false; this.vid = this.hon || this.bg || n - this.tVid < OCIO; return this.hon; }
+    if (n - this.tHon < OCIO) { this.hon = true; if (!this.depthOverride && !(P.useDetail && this.hasDetail)) this.net.pide(); } else this.hon = false; this.vid = this.hon || this.bg || n - this.tVid < OCIO; return this.hon; }
   static sabe = new Map();
   // programas que solo usan algunos presets: se preparan la primera vez que hacen falta, no al abrir la app
   get pProx() { return this._pProx ||= this.mem.sin(() => { const gl = this.gl; return compile(gl, FULLSCREEN_VS, FS_PROX); }); }
-  get pBand() { return this._pBand ||= this.mem.sin(() => { const gl = this.gl; return compile(gl, FULLSCREEN_VS, FS_BAND); }); }
   get pSmall() { return this._pSmall ||= this.mem.sin(() => { const gl = this.gl; return compile(gl, FULLSCREEN_VS, FS_SMALL); }); }
   get pUps() { return this._pUps ||= this.mem.sin(() => { const gl = this.gl; return compile(gl, FULLSCREEN_VS, FS_UPS); }); }
   get pPts() { return this._pPts ||= this.mem.sin(() => { const gl = this.gl; return compile(gl, VS_POINTS, FS_POINTS); }); }
@@ -399,7 +387,7 @@ export class Renderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
-    this.vidRaw = this.video;   // imagen de la cámara tal cual (this.video puede ser la versión recortada por la franja de enfoque)
+    this.vidRaw = this.video;
     this.vw = 16; this.vh = 9; this.grid = null; this.scene = null; this.si = 0;
     this.vao = gl.createVertexArray();
             this.atlas = makeGlyphAtlas(gl);
@@ -407,7 +395,7 @@ export class Renderer {
   }
   // guardado para la próxima capa: sin las imágenes del tamaño de la pantalla (se vuelven a crear solas)
   // lo que Renderer guarda para unos pocos presets también se suelta: la escena acumulada (dos imágenes grandes) y la rejilla de la distancia
-  ocio(n, ms) { if (this.vidB && !this.hon && n - this.tHon > ms) { this.gl.deleteTexture(this.vidB); this.vidB = null; this.enB = false; this.medio = null; } if (this.scene && n - (this.tEsc || 0) > ms) { for (const x of this.scene) this.free(x); this.scene = null; } if (this._g && !this.hon && n - this.tHon > ms) { this.free(this._g); this._g = null; if (this.vband) { this.free(this.vband); this.vband = null; } } }
+  ocio(n, ms) { if (this.vidB && !this.hon && n - this.tHon > ms) { this.gl.deleteTexture(this.vidB); this.vidB = null; this.enB = false; this.medio = null; } if (this.scene && n - (this.tEsc || 0) > ms) { for (const x of this.scene) this.free(x); this.scene = null; } if (this._g && !this.hon && n - this.tHon > ms) { this.free(this._g); this._g = null; } }
   adelgaza() { for (const k of ['outT', 'lay', '_g']) { if (this[k]) this.free(this[k]); this[k] = null; } for (const x of this.scene || []) this.free(x); this.scene = null; this.mem.limpia(0); this.net.cierra(); }
   ensureOut(W, H) {
     if (this.outT && this.outT.w === W && this.outT.h === H) return;
@@ -504,8 +492,11 @@ export class Renderer {
 precision highp float; uniform sampler2D T; uniform vec2 res; out vec4 o;
 void main(){ o = vec4(texture(T, gl_FragCoord.xy / res).rgb, 1.0); }`);
     const u = this.pCopyN.u; gl.useProgram(this.pCopyN.p); gl.disable(gl.BLEND); this.bind(0, srcT.t, u.T); gl.uniform2f(u.res, W, H); this.quad(this.pCopyN, dst, W, H); }
+  // la cámara recortada por el foco (foco.js), con su distancia. Se usa su textura tal cual, sin copiarla; quitaFoco() devuelve la de siempre antes de que nadie escriba en ella
+  ponFoco(t, w, h, d, rango) { this.quitaFoco(); this.enB = false; this.medio = null; this._vrP = this._vr; this._vr = this._v = t; this.vw = w; this.vh = h; this._vidOwner = 'cam'; this.depthOverride = this._dt = d; this.rangoF = rango; this.vidN = (this.vidN || 0) + 1; this.vidFijo = false; }
+  quitaFoco() { if (!this._vrP) return; this._vr = this._v = this._vrP; this._vrP = null; this.rangoF = null; this.depthOverride = null; }
   uploadTex(tex, W, H) {
-    const gl = this.gl; this.enB = false; this.medio = null; if (this.vid === false) { this.vw = W; this.vh = H; this._vidOwner = 'cam'; this.depthOverride = null; this.vidN = (this.vidN || 0) + 1; this.vidFijo = false; return; }
+    this.quitaFoco(); const gl = this.gl; this.enB = false; this.medio = null; if (this.vid === false) { this.vw = W; this.vh = H; this._vidOwner = 'cam'; this.depthOverride = null; this.vidN = (this.vidN || 0) + 1; this.vidFijo = false; return; }
     if (!this.pCopyF) this.pCopyF = compile(gl, FULLSCREEN_VS, `#version 300 es
 precision highp float; uniform sampler2D T; uniform vec2 res; out vec4 o;
 void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0 - uv.y)).rgb, 1.0); }`);
@@ -520,7 +511,7 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
   // la cámara va a 30 y el dibujo a 60: la red entera caía en uno de cada dos fotogramas, que tardaba el doble (se nota como tembleque). Se reparte: media red en este fotograma y media en
   // el siguiente. La imagen nueva espera en otra textura hasta que su distancia está lista, para que nunca se vea una con la distancia de otra. Si el dibujo no va más deprisa que la cámara, entera
   uploadVideo(el, w, h) {
-    const gl = this.gl, parte = this.hon && this.net.lista && !(performance.now() < (this.entera || 0)) && !this.hasDetail; if (this.medio) this.remata(true); this.enB = parte; if (parte && !this.vidB) { this.vidB = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.vidB); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
+    this.quitaFoco(); const gl = this.gl, parte = this.hon && this.net.lista && !(performance.now() < (this.entera || 0)) && !this.hasDetail; if (this.medio) this.remata(true); this.enB = parte; if (parte && !this.vidB) { this.vidB = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.vidB); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
     if (!parte) this.video = this.vidRaw;
     if (this.vid !== false) { if (!parte) this.vidFbW = 0; gl.bindTexture(gl.TEXTURE_2D, parte ? this.vidB : this.vidRaw); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, el); }   // si nadie mira la imagen, no se sube
     this.vw = w; this.vh = h; this._vidOwner = 'cam'; this.depthOverride = null; this.vidN = (this.vidN || 0) + 1; this.vidFijo = !!el.naturalWidth;   // foto: no hay movimiento que medir
@@ -588,7 +579,8 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
           const k = 0.25; this.range[0] += (lo - this.range[0]) * k; this.range[1] += (Math.max(hi, lo + 0.05) - this.range[1]) * k; }
       }
     }
-    if (this.justRead) this.justRead = false;
+    if (this.rangoF) { this.range[0] = this.rangoF[0]; this.range[1] = this.rangoF[1]; }   // lo que está enfocado se reparte todo el relieve
+    else if (this.justRead) this.justRead = false;
     else if (!this.fence && this.frame++ % 2 === 0) {
       gl.useProgram(this.pSmall.p); this.bind(0, dTex, this.pSmall.u.D); this.quad(this.pSmall, this.small, 32, 32);
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.small.fb); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo);
@@ -599,16 +591,9 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
     const u = this.pProx.u; gl.useProgram(this.pProx.p);
     this.bind(0, dTex, u.D); this.bind(1, src.t, u.P);
     const span = this.range[1] - this.range[0];
-    // con franja de enfoque, el relieve se reparte solo dentro de la franja (más detalle donde está el foco)
-    const fb = P.focusBand && this._vidOwner === 'cam' && !this.depthOverride ? P.focusBand : null;
-    if (fb) gl.uniform2f(u.range, fb[0], fb[1]); else gl.uniform2f(u.range, this.range[0] + span * P.near, this.range[1] - span * P.far * 0.5); gl.uniform1f(u.bandOn, fb ? 1 : 0);
+    const fb = this.rangoF; if (fb) gl.uniform2f(u.range, fb[0], fb[1]); else gl.uniform2f(u.range, this.range[0] + span * P.near, this.range[1] - span * P.far * 0.5); gl.uniform1f(u.bandOn, fb ? 1 : 0);
     gl.uniform1f(u.keep, P.smooth * 0.92); gl.uniform1f(u.gamma, P.gamma); gl.uniform4fv(u.crop, this.crop);
     this.quad(this.pProx, dst, 224, 224);
-    if (P.focusBand && this._vidOwner === 'cam' && !this.depthOverride) {
-      const W = this.vw, H = this.vh; if (!this.vband || this.vband.w !== W || this.vband.h !== H) { if (this.vband) this.free(this.vband); this.vband = makeTarget(gl, W, H, 'RGBA8', gl.LINEAR); this.vband.w = W; this.vband.h = H; }
-      const ub = this.pBand.u; gl.useProgram(this.pBand.p); this.bind(0, this.vidRaw, ub.V); this.bind(1, dTex, ub.D);
-      gl.uniform2f(ub.size, W, H); gl.uniform2f(ub.band, P.focusBand[0], P.focusBand[1]); gl.uniform4fv(ub.crop, this.crop); gl.uniform1f(ub.mirror, mirror);
-      this.quad(this.pBand, this.vband, W, H); this.video = this.vband.t; }
     this.ensureGrid(P.density);
     const g = this.grid, uu = this.pUps.u; gl.useProgram(this.pUps.p);
     this.bind(0, dst.t, uu.P); this.bind(1, this.net.tex.input.t, uu.C); this.bind(2, this.video, uu.V);
@@ -813,7 +798,7 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
       gl.uniform1f(u.cell, P.cell * dpr); gl.uniform1f(u.amt, P.sep); gl.uniform1f(u.cut, P.cut); gl.uniform1f(u.sparkle, P.sparkle);
       gl.uniform1f(u.flow, P.swirl + 0.5); gl.uniform1f(u.expl, P.expl + 0.0); gl.uniform1f(u.bright, P.bright); gl.uniform1f(u.realMix, P.realMix);
       gl.uniform1f(u.detail, P.detail); gl.uniform1f(u.scan, P.scan); gl.uniform1f(u.edgeGlow, P.edgeGlow); gl.uniform1f(u.exposure, P.exposure);
-      gl.uniform1f(u.wave, P.wave); gl.uniform1f(u.waveFreq, P.waveFreq); gl.uniform1f(u.jitter, P.jitter);
+      gl.uniform1f(u.wave, P.wave); gl.uniform1f(u.waveFreq, P.waveFreq); gl.uniform1f(u.jitter, P.jitter); gl.uniform1f(u.corta, this.rangoF ? 1 : 0);
       this.quad(this.pFx, this.outT, W, H); return;
     }
     if (P.view === 'depth' || P.view === 'camera') {
@@ -821,7 +806,7 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
       const G = P.view === 'depth' ? this.grid.t : this.video; this.bind(0, G, u.G); this.bind(1, this.video, u.V); this.bind(2, G, u.S);   // la cámara tal cual no mira la distancia
       let fw = 1, fh = 1; if (vAsp > cAsp) fh = cAsp / vAsp; else fw = vAsp / cAsp;
       gl.uniform4f(u.fit, (1 - fw) / 2, (1 - fh) / 2, fw, fh); gl.uniform2f(u.res, W, H);
-      gl.uniform1i(u.mode, P.view === 'depth' ? 1 : 2); gl.uniform3fv(u.pal, pal); gl.uniform1f(u.mirror, P.mirror ? 1 : 0);
+      gl.uniform1i(u.mode, P.view === 'depth' ? this.rangoF ? 4 : 1 : 2); gl.uniform3fv(u.pal, pal); gl.uniform1f(u.mirror, P.mirror ? 1 : 0);
       this.quad(this.pPresent, this.outT, W, H); return;
     }
     this.ensureScene(W, H);

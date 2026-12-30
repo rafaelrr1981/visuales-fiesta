@@ -1,6 +1,6 @@
 # Cuánto acierta el foco de la cámara (v2/foco.js) contra vídeos con la distancia medida por un sensor (TUM RGB-D, CC BY 4.0). A mano, si se cambia la red, su tamaño o foco-corta.js
 name: Mide el foco
-on: { workflow_dispatch: { inputs: { secuencias: { default: 'walking_static walking_halfsphere sitting_static' }, datos: { description: '«datos»: también los datos en bruto, al registro', default: '' } } } }
+on: { workflow_dispatch: { inputs: { secuencias: { default: 'walking_static walking_halfsphere sitting_static' }, datos: { description: '«datos»: también los datos en bruto, al registro', default: '' }, app: { description: 'presets separados por |: solo mira el foco dentro de la app, con las redes de verdad', default: '' } } } }
 permissions: { contents: read }
 jobs:
   mide:
@@ -10,14 +10,27 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.11' }
-      - run: pip install -q numpy pillow onnxruntime mediapipe && sudo apt-get install -y -q libegl1 libgles2 >/dev/null
-      - run: |
+      - if: inputs.app == ''
+        run: pip install -q numpy pillow onnxruntime mediapipe && sudo apt-get install -y -q libegl1 libgles2 >/dev/null
+      - if: inputs.app == ''
+        run: |
           mkdir -p /tmp/foco/m /tmp/m && cd /tmp/m && npm pack com.bonjour-lab.monoculardepth@1.0.8-preview --silent && tar xzf *.tgz && cd /tmp/foco
           curl -fsSL --retry 3 -o seg.tflite https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite
           curl -fsSL --retry 3 -o pose.task https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task
           for f in model.onnx model_fp16.onnx model_quantized.onnx; do curl -fsSL --retry 3 -o m/$f https://huggingface.co/Rishabh12j/depth-anything-v2-metric-indoor-small-ONNX/resolve/main/onnx/$f; done; sha256sum m/*
           for s in ${{ inputs.secuencias }}; do curl -fsSL --retry 3 https://cvg.cit.tum.de/rgbd/dataset/freiburg3/rgbd_dataset_freiburg3_$s.tgz | tar xz; done; ls
-      - run: python -I v2/tools/foco/prepara.py /tmp/foco/sal /tmp/foco/rgbd_dataset_*
-      - run: node v2/tools/foco/mide.mjs /tmp/foco/sal ${{ inputs.datos }}
-      - run: python -I v2/tools/foco/pinta.py /tmp/foco/sal /tmp/foco/hoja.jpg
+      - if: inputs.app == ''
+        run: python -I v2/tools/foco/prepara.py /tmp/foco/sal /tmp/foco/rgbd_dataset_*
+      - if: inputs.app == ''
+        run: node v2/tools/foco/mide.mjs /tmp/foco/sal ${{ inputs.datos }}
+      - if: inputs.app == ''
+        run: python -I v2/tools/foco/pinta.py /tmp/foco/sal /tmp/foco/hoja.jpg
+      - if: inputs.app != ''
+        env: { APP: '${{ inputs.app }}', SEQ: '${{ inputs.secuencias }}' }
+        run: |
+          pip install -q playwright pillow && playwright install --with-deps chromium >/dev/null && sudo apt-get install -y -q ffmpeg >/dev/null; mkdir -p /tmp/foco && cd /tmp/foco; W=https://rafaelrr1981.github.io/visuales-fiesta; V="$GITHUB_WORKSPACE/v2"
+          mkdir -p $V/lib/mpt/wasm $V/lib/pose $V/lib/foco; for f in mpt/vision_bundle.mjs mpt/wasm/vision_wasm_internal.js mpt/wasm/vision_wasm_internal.wasm mpt/pose_landmarker_lite.task mpt/selfie_multiclass_256x256.tflite pose/ort.webgpu.min.mjs pose/ort-wasm-simd-threaded.asyncify.mjs pose/ort-wasm-simd-threaded.asyncify.wasm; do curl -fsSL --retry 3 -o $V/lib/$f $W/lib/$f; done
+          curl -fsSL --retry 3 -o $V/lib/foco/model_quantized.onnx https://huggingface.co/Rishabh12j/depth-anything-v2-metric-indoor-small-ONNX/resolve/main/onnx/model_quantized.onnx
+          s=${SEQ%% *}; curl -fsSL --retry 3 https://cvg.cit.tum.de/rgbd/dataset/freiburg3/rgbd_dataset_freiburg3_$s.tgz | tar xz; ls rgbd*/rgb/*.png | awk 'NR>60 && NR%3==0' | head -90 | sed "s/^/file '/;s/$/'/" > l.txt; ffmpeg -v error -y -r 10 -f concat -safe 0 -i l.txt -vf 'crop=640:360:0:60,scale=960:540,fps=30' -c:v mjpeg -pix_fmt yuvj420p -q:v 3 c.mjpeg; ls -la l.txt c.mjpeg; head -2 l.txt; for f in model.json weights.js; do curl -fsSL -o $V/$f $W/$f; done
+          cd "$GITHUB_WORKSPACE"; ANCHO=1 VERDAD=25 python3 v2/tools/foco/app.py /tmp/foco/c.mjpeg /tmp/foco/hoja.jpg "$APP"
       - run: python3 -c "import base64;s=base64.b64encode(open('/tmp/foco/hoja.jpg','rb').read()).decode();[print('IMG:'+s[i:i+900]) for i in range(0,len(s),900)]"
