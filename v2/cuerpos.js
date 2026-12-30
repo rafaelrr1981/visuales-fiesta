@@ -116,8 +116,9 @@ void main(){ if (sombra > 0.5) { o = vec4(0.0, 0.0, 0.0, alfa); return; }
     q.em += cR * pow(1. - nv, 4.) * (.4 + 1.2 * w) * luz + acc * w * .5 * fr; }
   else if (m >= 70. && m < 80.) { // VÓXEL: cubos de plástico con el canto oscuro; color por altura en cuatro escalones
     vec3 lc = (vR - vX.xyz) / max(vL, 1e-4); vec3 aq = abs(lc); float s1 = max(aq.x, max(aq.y, aq.z)), s3 = min(aq.x, min(aq.y, aq.z)), s2 = aq.x + aq.y + aq.z - s1 - s3, ca = smoothstep(.80, .93, s2);
-    float e = floor(alt * 4. + .5 * fract(vX.x * 37. + vX.z * 17.)) / 4.; q.c = mix(mix(cB * 1.1 + .05, cA, e), cR, step(.99, e)) * (.85 + .15 * fract(vX.y * 113.)); q.ru = .55; q.pi = .1;
-    q.c *= 1. - .78 * ca; q.em = acc * w * (1.2 - ca) + q.c * pul * mus.x * .15; }
+    float hc = ch3(floor(vX.xyz * 157. + .5) + 7.), e = floor(alt * 5. + .9 * hc - .45) / 4.;   // degradado en escalones, con los bordes mezclados como un dibujo de píxeles
+    q.c = mix(cA, cR, clamp(e, 0., 1.)) * (floor(hc * 3.) / 3. * .35 + .72); if (hc > .93) q.c = mix(q.c, vec3(1.), .6); if (hc < .07) q.c = cB * 1.4 + .04; q.ru = .5; q.pi = .1;
+    q.c *= 1. - .78 * ca; q.em = acc * w * (1.2 - ca) + q.c * pul * mus.x * step(.85, hc) * .9; }
   Ka = vec3(1., .93, .82) * luz * .95; Ra = cR * cR * 1.5 * luz;
   if (forma == 4) Ka = vec3(1., .90, .93) * luz * .95;   // la estatua, con luz rosa de vaporwave
   vec3 nn = q.h != 0. ? relieve(n, vP, q.h) : n;
