@@ -182,8 +182,9 @@ function mide(M, P, H) {
   for (let i = 0; i < M.nv; i++) { let b = 0; for (let k = 1; k < 4; k++) if (M.ww[i * 4 + k] > M.ww[i * 4 + b]) b = k; top[i] = M.ci[M.wi[i * 4 + b]]; }
   const hijo = j => { const h = M.hijos[j].filter(k => !/eye/.test(M.juntas[k])); return h.find(k => /middle_1$/.test(M.juntas[k])) ?? h[0]; };
   const R = {}, NB = 8;
-  for (let j = 0; j < nj; j++) { const k = hijo(j); if (k === undefined) continue; const a = J(j), b = J(k), u = nor(sub(b, a)), L = len(sub(b, a)) || 1, e1 = perp(u, [0, 0, 1]), e2 = cross(u, e1), rx = new Float32Array(NB), ry = new Float32Array(NB), cu = new Float32Array(NB);
-    for (let i = 0; i < M.nv; i++) { if (top[i] !== j || H[i] || M.mat[i]) continue; const d = sub([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], a), s = dot(d, u) / L; if (s < -0.1 || s > 1.1) continue; const bi = Math.min(NB - 1, Math.max(0, Math.floor(s * NB))); rx[bi] = Math.max(rx[bi], Math.abs(dot(d, e1))); ry[bi] = Math.max(ry[bi], Math.abs(dot(d, e2))); cu[bi]++; }
+  for (let j = 0; j < nj; j++) { const k = hijo(j); if (k === undefined) continue; const a = J(j), b = J(k), u = nor(sub(b, a)), L = len(sub(b, a)) || 1, e1 = perp(u, [0, 0, 1]), e2 = cross(u, e1), rx = new Float32Array(NB), ry = new Float32Array(NB), cu = new Float32Array(NB), VX = Array.from({ length: NB }, () => []), VY = Array.from({ length: NB }, () => []);
+    for (let i = 0; i < M.nv; i++) { if (top[i] !== j || H[i] || M.mat[i]) continue; const d = sub([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], a), s = dot(d, u) / L; if (s < -0.1 || s > 1.1) continue; const bi = Math.min(NB - 1, Math.max(0, Math.floor(s * NB))); VX[bi].push(Math.abs(dot(d, e1))); VY[bi].push(Math.abs(dot(d, e2))); cu[bi]++; }
+    const q80 = A => { if (!A.length) return 0; A.sort((x, y) => x - y); return A[Math.min(A.length - 1, Math.floor(A.length * .8))] * 1.04; }; for (let bi = 0; bi < NB; bi++) { rx[bi] = q80(VX[bi]); ry[bi] = q80(VY[bi]); }
     // tramos sin puntos: los vecinos
     for (let it = 0; it < NB; it++) for (let bi = 0; bi < NB; bi++) if (!cu[bi]) { const v = [bi - 1, bi + 1].filter(x => x >= 0 && x < NB && cu[x]); if (v.length) { rx[bi] = v.reduce((s, x) => s + rx[x], 0) / v.length; ry[bi] = v.reduce((s, x) => s + ry[x], 0) / v.length; cu[bi] = 0.5; } }
     R[j] = { k, a, b, u, L, e1, e2, rx, ry, r: s => { const f = lim(s) * NB - .5, i = Math.max(0, Math.min(NB - 2, Math.floor(f))), t = lim(f - i); return [rx[i] + (rx[i + 1] - rx[i]) * t, ry[i] + (ry[i + 1] - ry[i]) * t]; } }; }
@@ -202,16 +203,16 @@ function androide(Z, md, M) { const J = md.J, R = md.R, ix = M.ix, cap = (n) => 
   const s = md.alto / 1.72;
   // extremidad: carcasa con los cantos biselados, costura de luz al empezar, núcleo oscuro que asoma por las juntas y una bola en la junta
   const tramo = (n, s0, s1, k = 1.06, o = {}) => { const j = cap(n), r = R[j]; if (!r) return; const rr = x => { const q = r.r(x); return [Math.max(q[0], .018 * s) * k, Math.max(q[1], .018 * s) * k]; };
-    const A = rr(s0 + .03), Bm = rr((s0 + s1) / 2), C = rr(s1 - .03), sec = SEC.cua(o.p ?? 3);
+    const A = rr(s0 + .03), Bm = rr((s0 + s1) / 2), C = rr(s1 - .03), sec = SEC.cua(o.p ?? 2.5);
     Z.tubo(j, r.a, r.b, [[s0, A[0] * .78, A[1] * .78], [s0 + .035, A[0], A[1], 1], [(s0 + s1) / 2, Bm[0] * (o.pan ?? 1.04), Bm[1] * (o.pan ?? 1.04)], [s1 - .05, C[0] * .96, C[1] * .96, 1], [s1, C[0] * .74, C[1] * .74]], { sec, lados: 18, m: 20, tapa: true, e1: o.e1 });
     Z.tubo(j, r.a, r.b, [[s0 + .05, A[0] * 1.012, A[1] * 1.012], [s0 + .065, A[0] * 1.012, A[1] * 1.012]], { sec, lados: 18, m: 22, e1: o.e1 });
     const q0 = rr(0.02); Z.tubo(j, r.a, r.b, [[-.06, q0[0] * .5, q0[1] * .5], [s0 + .06, q0[0] * .5, q0[1] * .5]], { lados: 10, m: 23, tapa: true });
     if (o.bola !== false) Z.bola(j, r.a, Math.min(q0[0], q0[1]) * (o.bola ?? .7), { m: 21 }); };
   for (const L of ['left', 'right']) {
-    tramo(L + '_arm', .12, .9, 1.04, { pan: 1.07 }); tramo(L + '_elbow', .1, .9, 1.03);
-    tramo(L + '_leg', .1, .9, .98, { p: 3.4, pan: 1.03 }); tramo(L + '_knee', .1, .9, 1.0, { p: 3.4, pan: 1.06 });
+    tramo(L + '_arm', .14, .88, .98, { pan: 1.06 }); tramo(L + '_elbow', .1, .9, .98);
+    tramo(L + '_leg', .12, .88, .93, { p: 2.7, pan: 1.02 }); tramo(L + '_knee', .1, .88, .96, { p: 2.7, pan: 1.06 });
     // hombrera: media cáscara sobre el hombro, atada al brazo
-    { const j = cap(L + '_arm'), r = R[j]; if (r) { const q = r.r(.15), rad = Math.max(q[0], q[1]) * 1.28, c = add(r.a, mul([0, 1, 0], rad * .12)); Z.tubo(j, add(c, mul(r.u, -rad * .55)), add(c, mul(r.u, rad * .75)), [[0, rad * .55, rad * .5], [.25, rad * .92, rad * .85, 1], [.7, rad, rad * .9], [1, rad * .7, rad * .6]], { sec: SEC.cua(3), lados: 18, m: 20, ang: [-0.6 * Math.PI, 0.6 * Math.PI], e1: [0, 1, 0], w: 1 }); } }
+    { const j = cap(L + '_arm'), r = R[j]; if (r) { const q = r.r(.15), rad = Math.max(q[0], q[1]) * 1.1, c = add(r.a, mul([0, 1, 0], rad * .12)); Z.tubo(j, add(c, mul(r.u, -rad * .55)), add(c, mul(r.u, rad * .75)), [[0, rad * .55, rad * .5], [.25, rad * .92, rad * .85, 1], [.7, rad, rad * .9], [1, rad * .7, rad * .6]], { sec: SEC.cua(3), lados: 18, m: 20, ang: [-0.6 * Math.PI, 0.6 * Math.PI], e1: [0, 1, 0], w: 1 }); } }
     // rodillera
     { const j = cap(L + '_knee'), r = R[j]; if (r) { const q = r.r(0), rad = Math.max(q[0], q[1]); Z.bola(j, add(r.a, [0, 0, rad * .55]), [rad * .62, rad * .7, rad * .4], { m: 20, lados: 12 }); } }
     // mano: palma redondeada, falanges y nudillos
@@ -229,11 +230,11 @@ function androide(Z, md, M) { const J = md.J, R = md.R, ix = M.ix, cap = (n) => 
   const yH = J(ix.hips)[1], y1 = J(ix.spine_1)[1], y2 = J(ix.spine_2)[1], y3 = J(ix.spine_3)[1], cu = md.cuello, zc = y => { const t = md.tronco(y); return (t.fr + t.at) / 2; };
   const seccion = (y, k = 1.08) => { const t = md.tronco(y); return [t.an * k, (t.fr - t.at) / 2 * k]; };
   const bloque = (j, ya, yb, ys, k, o = {}) => { const pf = ys.map(([f, kk, d]) => { const y = ya + (yb - ya) * f, q = seccion(y, k * kk); return [f, q[0], q[1], d, 0]; }), zm = zc((ya + yb) / 2); Z.tubo(j, [0, ya, zm], [0, yb, zm], pf, { sec: SEC.cua(o.p ?? 3.4), lados: 22, m: o.m ?? 20, tapa: o.tapa ?? true, e1: [1, 0, 0], w: o.w ?? 1 }); };
-  bloque(ix.hips, yH - .11 * s, yH + .045 * s, [[0, .78], [.12, .97, 1], [.6, 1.0], [.88, .98, 1], [1, .86]], 1.06);
+  bloque(ix.hips, yH - .1 * s, yH + .04 * s, [[0, .74], [.12, .93, 1], [.6, .97], [.88, .95, 1], [1, .84]], .97, { p: 2.6 });
   Z.tubo(ix.spine_1, [0, yH, zc(y1)], [0, y3, zc(y2)], [[0, .06 * s, .045 * s], [1, .07 * s, .05 * s]], { lados: 12, m: 23, tapa: true });
-  [[ix.spine_1, yH + .055 * s, y1 + (y2 - y1) * .35], [ix.spine_1, y1 + (y2 - y1) * .4, y2 - .01], [ix.spine_2, y2, y2 + (y3 - y2) * .45]].forEach(([j, a, b], i) => { bloque(j, a, b, [[0, .82], [.2, .93, 1], [.8, .93, 1], [1, .82]], .88 - i * .02); const zm = zc((a + b) / 2), q = seccion((a + b) / 2, .99 - i * .02); Z.tubo(j, [0, a + (b - a) * .19, zm], [0, a + (b - a) * .21, zm], [[0, q[0] * .97, q[1] * .97], [1, q[0] * .97, q[1] * .97]], { sec: SEC.cua(3.4), lados: 22, m: 22, e1: [1, 0, 0] }); });
+  [[ix.spine_1, yH + .055 * s, y1 + (y2 - y1) * .35], [ix.spine_1, y1 + (y2 - y1) * .4, y2 - .01], [ix.spine_2, y2, y2 + (y3 - y2) * .45]].forEach(([j, a, b], i) => { bloque(j, a, b, [[0, .8], [.25, .9, 1], [.75, .9, 1], [1, .8]], .74 - i * .03, { p: 2.6 }); const zm = zc((a + b) / 2), q = seccion((a + b) / 2, (.74 - i * .03) * .92); Z.tubo(j, [0, a + (b - a) * .19, zm], [0, a + (b - a) * .21, zm], [[0, q[0] * .97, q[1] * .97], [1, q[0] * .97, q[1] * .97]], { sec: SEC.cua(3.4), lados: 22, m: 22, e1: [1, 0, 0] }); });
   // pecho: desde la mitad de spine_2-spine_3 hasta tapar la base del cuello de la cabeza
-  const yt = cu.y + .03 * s, yc = y2 + (y3 - y2) * .5; { const pf = [[0, .78], [.08, .9, 1], [.55, 1.04], [.78, 1.0], [.9, .9, 1], [1, .6]].map(([f, kk, d]) => { const y = yc + (yt - yc) * f; let q = seccion(Math.min(y, y3 + .03), 1.02 * kk); if (f >= .9) q = [Math.max(cu.x * 1.22, q[0] * kk), Math.max((cu.f - cu.t) / 2 * 1.25, q[1] * kk)]; return [f, q[0], q[1], d, 0]; }), zm = zc(y3); Z.tubo(ix.spine_3, [0, yc, zm], [0, yt, (cu.f + cu.t) / 2], pf, { sec: SEC.cua(3.2), lados: 26, m: 20, tapa: false, e1: [1, 0, 0], w: 1 }); }
+  const yt = cu.y + .03 * s, yc = y2 + (y3 - y2) * .5; { const pf = [[0, .78], [.08, .9, 1], [.55, 1.04], [.78, 1.0], [.9, .9, 1], [1, .6]].map(([f, kk, d]) => { const y = yc + (yt - yc) * f; let q = seccion(Math.min(y, y3 + .03), .97 * kk); if (f >= .9) q = [Math.max(cu.x * 1.22, q[0] * kk), Math.max((cu.f - cu.t) / 2 * 1.25, q[1] * kk)]; return [f, q[0], q[1], d, 0]; }), zm = zc(y3); Z.tubo(ix.spine_3, [0, yc, zm], [0, yt, (cu.f + cu.t) / 2], pf, { sec: SEC.cua(2.6), lados: 26, m: 20, tapa: false, e1: [1, 0, 0], w: 1 }); }
   // cuello: anillos oscuros y un collar con su costura de luz
   { const nk = ix.neck, c = [(0), cu.y, (cu.f + cu.t) / 2], rx = cu.x * 1.05, rz = (cu.f - cu.t) / 2 * 1.08; Z.tubo(nk, add(c, [0, -.01, 0]), add(c, [0, .035 * s, 0]), [[0, rx * 1.12, rz * 1.12], [.2, rx * 1.12, rz * 1.12, 1], [.25, rx * 1.02, rz * 1.02, 1], [1, rx * .98, rz * .98]], { sec: SEC.cua(2.6), lados: 22, m: 20, e1: [1, 0, 0], w: 1 }); Z.tubo(nk, add(c, [0, .012, 0]), add(c, [0, .016, 0]), [[0, rx * 1.13, rz * 1.13], [1, rx * 1.13, rz * 1.13]], { sec: SEC.cua(2.6), lados: 22, m: 22, e1: [1, 0, 0] }); }
   // la columna de luz de la espalda
