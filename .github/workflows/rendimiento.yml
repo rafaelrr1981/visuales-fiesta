@@ -31,7 +31,7 @@ jobs:
       - if: matrix.parte == 2
         run: python3 v2/tools/rendimiento/enteros.py
       - if: matrix.parte == 3
-        run: python3 v2/tools/cara3d/dentro.py
+        run: pip install -q pillow && python3 v2/tools/cara3d/dentro.py
       - if: matrix.parte == 1
         run: python3 v2/tools/rendimiento/mitades.py
   juzga:
