@@ -69,3 +69,17 @@ En vez de igualar los otros doce a sus tres favoritos (acabarían pareciéndose)
 - **Mejilla rota** (12): la mejilla se reparte en casillas de 1,05 cm (algunas de 2×2) con un muelle por pieza. La casilla que se separa abre su agujero de verdad (`casillas()`, una textura de 32×32); cerrada, la piel está intacta. La cara de delante de cada cubo es la foto; los lados, color.
 - La cabeza inventada se gira un poco hacia el lado roto (`gd` en `doble.js`): de frente, la mitad que se rompe es lo que hay que ver.
 - Las partes de la malla: 0-1 piel, 2-5 ojo, 6 dientes, 7 encías, 8 lengua, 9 boca por dentro, 16 o más piezas de los personajes (y piel del Polígono): trátalas como piel (`pt > 15.5`).
+
+## «Dentro» como capa de Cara 3D (30-dic-2026)
+
+Lo pidió el usuario: las recetas de Dentro, en otro desplegable con miniaturas junto a «Quién es» y «Contorno», «así será una capa más de modificación de los otros presets». Los presets de Doble se quedan donde están.
+
+- **Dónde:** `v2/capa-dentro.js` (`CapaDentro`, hija de `Doble` sin hilo ni cámara). La llama `render.js` después de la cabeza y antes de Contorno. Mandos: los mismos `dlDen…` (`DN_PARAMS` en `presets.js`) y uno nuevo, `dlDenT` «Color del preset». No vale en Coche en llamas (es un vídeo).
+- **La idea:** la persona es el preset. Su imagen acabada se desenrolla sobre la cabeza (mapa: rgb = lo que pinta el preset, a = la luz de tu cara). Donde la receta deja la cara limpia (tratamiento 1) se copia la imagen del preset píxel a píxel; las tramas usan la luz de tu cara y cogen el color del preset; caretas, hojas, cubos y perfiles
+  llevan pegada su piel. El cráneo y el cuello se dejan siempre como están. Por eso vale para cualquiera sin tocar ninguno.
+- **En los sombreadores de Dentro:** `capa` (x encima de otro preset, y color, z la cabeza está en su sitio, w solo una mitad), `lu_()` (la luz), `tinte()` (el color) y `crudo` (este punto está limpio). En Doble `capa` vale 0 y no cambia nada. Una receta nueva tiene que leer la luz con `lA`/`lu_` y teñir con `tinte()`.
+- **La postura:** `head3d.js` y `facefx.js` dejan en `head.mt` las matrices con las que han dibujado la cabeza (y `mt.off` si la han partido en dos); la capa las pasa a metros. Un preset nuevo que dibuje la cabeza de otra manera tiene que dejarlas también.
+- **Lo que no enseña el preset** (el otro lado de la cabeza) sale de su simétrico y, si tampoco, del color de alrededor (`JUNTA`).
+- **Coste:** el mapa se rehace 30 veces por segundo y se reparte entre dos fotogramas; dos muestras por píxel y profundidad de 16 bits. Unos 26 MB más de gráfica a 720p. Aquí, el dibujo cuesta entre el doble y el triple que el preset solo. **Sin medir en el S23.**
+- **Prueba:** `python3 v2/tools/cara3d/dentro.py [carpeta]` (las 18 sobre el oro y una distinta sobre cada preset; también en GitHub).
+

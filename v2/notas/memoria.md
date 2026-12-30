@@ -17,6 +17,7 @@ No incluye la red buena de profundidad (Depth Anything V2 Small), que en el móv
 | Vector 3D | 193 | 37 | 156 |
 | Manos | 192 | 4 | 188 |
 | Cara 3D (30-dic-2026, con la cabeza de Doble; antes 186) | 146-162 | 17-30 | 127-132 |
+| Cara 3D con «Dentro» puesto (30-dic-2026; con Contorno, 10 más) | 172-178 | 43-48 | 125-130 |
 | Pálpito | 159 | 8 | 151 |
 | Apariciones | 148 | 12 | 136 |
 | Partículas | 112 | 82 | 30 |

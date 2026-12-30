@@ -2011,6 +2011,8 @@ export const DL_PARAMS = [
   { g: DLG.a, k: 'dlDrop', l: 'Drop: estalla en rodajas', min: 0, max: 2, d: 1 },
   { g: DLG.a, k: 'dlLate', l: 'La cabeza late', min: 0, max: 2, d: 0.4 },
 ];
+// las mismas recetas, encima de cualquier preset de Cara 3D (capa-dentro.js)
+export const DN_PARAMS = [...DL_PARAMS.filter(q => q.g === DDG && q.k !== 'dlDenP'), { g: DDG, k: 'dlDenT', l: 'Color del preset', min: 0, max: 1, d: 0.8 }];
 // RAYOS X (rayosx.js + craneo.js): lente de escáner que convierte la cabeza en un cráneo de cristal; la pinza de los dedos estira la lente
 const RXG = { l: 'Lente', c: 'Cráneo', h: 'HUD', m: 'Música' };
 export const RX_PARAMS = [
@@ -2190,7 +2192,7 @@ for (const p of TT_PARAMS) BASE[p.k] = p.d;
 Object.assign(BASE, { flKind: 0, flView: 0, flPal: 'Arcoíris' });
 for (const p of MN_PARAMS) BASE[p.k] = p.d;
 for (const p of DL_PARAMS) BASE[p.k] = p.d;
-for (const p of CN_PARAMS) BASE[p.k] = p.d;
+for (const p of [...CN_PARAMS, ...DN_PARAMS]) BASE[p.k] = p.d;
 for (const p of RX_PARAMS) BASE[p.k] = p.d;
 for (const p of MD_PARAMS) BASE[p.k] = p.d;
 for (const p of FO_PARAMS) BASE[p.k] = p.d;

@@ -1012,7 +1012,7 @@ export class FaceFX {
     // tartamudeo (pocos fotogramas por segundo, como el vídeo): se repite la última imagen
     const hold = def.hold && (P.fxGlitch ?? 1) > 0.3 ? Math.floor(this.tt * def.hold) : -1;
     if (hold >= 0 && hold === this.lastHold && this.F) { this.copy(this.F[this.cur], outT, W, H); return; }
-    this.lastHold = hold;
+    this.lastHold = hold; this.head.mt = mt;
     // cabeza partida (Corte de luz): de frente, un hueco estrecho con hilos; de lado, la mitad que queda delante se
     // aparta para que se vea el corte de la otra mitad, encendido
     let offs = [[0, 0, 0], [0, 0, 0]], gap = 0;
@@ -1020,7 +1020,7 @@ export class FaceFX {
       gap = (0.025 + 0.09 * vr) * (1 + this.kenv * 0.3); const far = gap, near = gap + 1.25 * vr * sm;
       const pr0 = this.head.m.pivot, zR = xf(mt.Ma, [pr0[0] + 0.5, pr0[1], pr0[2]])[2], zL = xf(mt.Ma, [pr0[0] - 0.5, pr0[1], pr0[2]])[2];
       offs = zR > zL ? [[-far, 0, 0], [near, -0.12 * near, 0]] : [[-near, -0.12 * near, 0], [far, 0, 0]]; }
-    this.offs = offs;
+    this.offs = offs; mt.off = def.split ? offs : null;
     // TINTA PARTIDA: cortes verticales en la cabeza (en el modelo) y las losas se separan, suben y bajan por escenas
     this.slabs = null;
     if (def.slabs) { const un = 1, tg = S.sl || [[0, 0], [0, 0]], g = (P.fxAmt ?? 1) * (0.6 + 0.4 * (P.fxVar ?? 0.5) * 2);

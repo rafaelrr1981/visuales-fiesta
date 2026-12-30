@@ -416,10 +416,10 @@ export class Head3D {
   // vista propia de la pestaña (con fondo)
   draw(P, W, H, t, outT) {
     // presets de efectos sacados de vídeos (facefx.js): cámara, escenas y acabado propios sobre esta cabeza o la foto fija
-    if (!this.vive(P)) { this.R.aguarda(outT, W, H); return; }
-    this.rideOn = false; if (P.hdFx === 'coche') { if ((this.ride ||= new Ride(this.gl, this.R, this)).draw(P, W, H, t, outT)) { this.rideOn = true; return; } P = hija(P, { hdFx: '' }); }   // sin el vídeo: la cabeza sola
+    if (!this.vive(P)) { this.mt = null; this.R.aguarda(outT, W, H); return; }
+    this.rideOn = false; if (P.hdFx === 'coche') { if ((this.ride ||= new Ride(this.gl, this.R, this)).draw(P, W, H, t, outT)) { this.rideOn = true; this.mt = null; return; } P = hija(P, { hdFx: '' }); }   // sin el vídeo: la cabeza sola
     if (P.hdFx) { const dt = this.step(P, t); (this.fx ||= new FaceFX(this.gl, this.R, this)).draw(P, W, H, t, dt, outT); return; }
-    const lv = P.lv || [0, 0, 0, 0], dt = this.step(P, t), mt = this.matrices(P, W, H, t, dt, lv), bg = hexc(P.hdBg || '#000000');
+    const lv = P.lv || [0, 0, 0, 0], dt = this.step(P, t), mt = this.mt = this.matrices(P, W, H, t, dt, lv), bg = hexc(P.hdBg || '#000000');   // mt: dónde está la cabeza en la imagen (la usa capa-dentro.js)
     const V = this.rt('view', W, H, 'b');   // con búfer de profundidad propio
     this.pinta(V, P, mt, t, 1, [...bg, contornoOn(P) ? 0 : 1]); this.mV = V;
     const gl = this.gl;

@@ -48,6 +48,7 @@ import { Idolo } from './idolo.js';
 import { Trazos } from './trazos.js';
 import { Techotree } from './techotree.js';
 import { Contorno, contornoOn, mate } from './contorno.js';
+import { CapaDentro, dentroOn } from './capa-dentro.js';
 import { Manos } from './manos.js';
 import { Part3 } from './part3.js';
 import { Pulso, BARRE_GL, VIAJA } from './luces.js';
@@ -754,7 +755,8 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
   escena(P, W, H, t) {
     const gl = this.gl;
     if (P.view && P.view.startsWith('ar-')) P = hija(P, { view: 'camera' });
-    if (P.view === 'head') { const h = this.ensureHead(); h.draw(P, W, H, t, this.outT); if (contornoOn(P)) { const m = h.mate(P); if (m) mate(gl, m, W, H, this.outT); else this.sinMate = true; } return; }
+    if (P.view === 'head') { const h = this.ensureHead(); h.draw(P, W, H, t, this.outT); if (contornoOn(P)) { const m = h.mate(P); if (m) mate(gl, m, W, H, this.outT); else this.sinMate = true; }
+      if (dentroOn(P) && h.mt) this.mem.con('capadentro', () => (this.capD ||= this.nace('capadentro', CapaDentro)).pinta(P, W, H, t, this.outT, h.mt)); return; }   // «Dentro», encima de cualquiera de ellos
     if (P.view === 'p3d') { this.drawP3D(P, W, H, t); return; }
     if (P.view === 'skel') { this.drawSkel(P, W, H, t); return; }
     if (P.view === 'rings') { if (!this.rings) this.rings = new Anillos(this.gl, this); this.rings.draw(P, W, H, t, this.outT); return; }

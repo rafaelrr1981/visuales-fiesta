@@ -34,7 +34,7 @@ void fin(vec3 c){ c *= apaga; c += max(suelo - max(c.r, max(c.g, c.b)), 0.) * ve
 `;
 const FS_T = H3 + `in vec3 vS; in vec4 vq; flat in vec4 fi;
 ` + DENTRO_GL + LUZ + `void main(){ vec3 n = normalize(cross(dFdx(vS), dFdy(vS))), v = normalize(-vS); if (dot(n, v) < 0.) n = -n; float se = fi.z, sg = floor(vq.y / (1.3 + 4.6 * d1(se + 9.))), x = d1(se * 3.7 + sg * 7.3), l = con(lA(vec2(fi.x, fi.y - .3 - .5 * mod(sg, 5.)), 1.));
-  vec3 c = x < .26 ? vec3(l > .5 ? .97 : .025) : x < .46 ? vec3(.97) : x < .60 ? vec3(.03) : vec3(l); if (d1(se + 17. + sg * 3.) < COL * .62) c = kk(d1(se + 21. + sg));
+  vec3 c = x < .26 ? vec3(l > .5 ? .97 : .025) : x < .46 ? vec3(.97) : x < .60 ? vec3(.03) : vec3(l); if (d1(se + 17. + sg * 3.) < COL * .62) c = kk(d1(se + 21. + sg)); c = tinte(c, fi.xy);
   bool lat = vq.w > .5; float f = luzD(n, v); c = c * mix(f, 1., .30) + .035 * f; if (lat) c *= .42; float w = fwidth(vq.x); if (!lat) c *= mix(1., .55, smoothstep(w * 1.6, 0., min(vq.x, 1. - vq.x)));
   c += vec3(.95) * smoothstep(.16, .05, vq.y) * step(vq.w, .5) * .8; c *= fi.w; fin(c); }`;
 const VS_C = H3 + `layout(location=0) in vec4 i0; layout(location=1) in vec4 i1; out vec3 vS; out vec3 vu; flat out vec4 fi;
@@ -45,13 +45,14 @@ void main(){ if (i1.x < .0004) { gl_Position = vec4(2., 2., 2., 1.); vS = vu = v
   float s = sin(i1.y), co = cos(i1.y); q = q * co + cross(k, q) * s + k * dot(k, q) * (1. - co); vec3 d = normalize(vec3(sin(ac), .20, cos(ac)) + .75 * (vec3(hc(i1.z + 11.), hc(i1.z + 13.), hc(i1.z + 17.)) - .5)); sale(c + q + d * i1.x, vS); vu = vec3(i0.x + i0.z * e.x, i0.y + i0.z * e.y, float(ca)); fi = vec4(i1.z, i1.w, i0.z, i1.x); }`;
 const FS_C = H3 + `in vec3 vS, vu; flat in vec4 fi;
 ` + DENTRO_GL + LUZ + `void main(){ vec3 n = normalize(cross(dFdx(vS), dFdy(vS))), v = normalize(-vS); if (dot(n, v) < 0.) n = -n; float f = luzD(n, v), h = d1(fi.x + 5.); int ca = int(vu.z + .5); vec3 c;
-  if (ca == 0 && h > .24 * COL) { float l = lA(vu.xy, 0.); c = vec3(con(l)) * (.30 + .80 * f); } else if (ca == 1) c = vec3(.05) * f; else c = mix(vec3(h > .5 ? .92 : .10), kk(d1(fi.x + 21.)), step(d1(fi.x + 2.), COL * 1.05)) * (.10 + .98 * f);
+  if (ca == 0 && h > .24 * COL) { float l = lA(vu.xy, 0.); c = (capa.x > .5 ? cA_(vu.xy, 0.) : vec3(con(l))) * (.30 + .80 * f); } else if (ca == 1) c = vec3(.05) * f; else c = tinte(mix(vec3(h > .5 ? .92 : .10), kk(d1(fi.x + 21.)), step(d1(fi.x + 2.), COL * 1.05)), vu.xy) * (.10 + .98 * f);
   fin(c * fi.y); }`;
 // una capa de la huella: la cabeza entera, agrandada desde dentro, de la que solo se ven las líneas
 export const huellaVS = (COMUN, VERT, ESC) => COMUN + VERT + `uniform vec2 pr; uniform vec4 cap; void main(){ vec3 s = pone(), p = mix(P0, P1, k) * ${ESC.toFixed(3)} - vec3(0., .075, .010), d = G * (A * (p * cap.x + normalize(p) * cap.y)); d.x *= mir; s += d; vS = s; gl_Position = vec4(pr * s.xy, (6.08 * -s.z - 0.96) / 5.92, -s.z); }`;
 export const huellaFS = COMUN => COMUN + `in vec3 vS, vN, vR; in vec4 vE; in float vCu; uniform vec4 cap; uniform float apaga; out vec4 o;
 ` + DENTRO_GL + `void main(){ float pt = vE.y * 255.; if (pt > 1.5 && pt < 15.5 || vCu > .30 || vR.z < -.012 || vR.x < .0004) discard; vec2 A = enA(vR); float s = 1.15 * D2.x, F = dot(vR * 100., vec3(.12, .8, 1.15)) + 1.5 * dv(A * .42 + 2.7) + .5 * dv(A * 1.1); F = F * 1.9 / s - td * .8 - cap.w * .37; float w = fwidth(F), d = abs(fract(F) - .5) / w, g = cap.z * (.75 + .5 * gol), li = smoothstep(g + .7, max(g - .5, 0.), d) * smoothstep(.75, .30, w), nv = max(dot(normalize(vN), normalize(-vS)), 0.), l = con(lA(A, 1.));
-  float e = smoothstep(.0004, .010, vR.x) * mix(.35, 1., smoothstep(.05, .5, nv)) * mix(1., .40, smoothstep(.62, .97, nv)) * mix(.62, 1., l); vec3 c = mix(vec3(1.), kk(fract(cap.w * .31)), smoothstep(.0, .16, cap.y * 10.)) * li * e * apaga; o = vec4(c, max(c.r, max(c.g, c.b))); }`;
+  float e = smoothstep(.0004, .010, vR.x) * mix(.35, 1., smoothstep(.05, .5, nv)) * mix(1., .40, smoothstep(.62, .97, nv)) * mix(.62, 1., l); vec3 q = kk(fract(cap.w * .31)); if (capa.x > .5) { q = cA_(A, 5.); q /= max(max(q.r, max(q.g, q.b)), .05); }   // encima de un preset, las líneas son de su color
+  vec3 c = mix(vec3(1.), q, smoothstep(.0, .16, cap.y * 10.)) * li * e * apaga; o = vec4(c, max(c.r, max(c.g, c.b))); }`;
 // el hueco que se abre en la cabeza de verdad. hue: 1 óvalo o 2 casillas, cuánto está abierto
 export const HUECO_GL = `uniform vec4 hue; uniform sampler2D HU; uniform vec3 oj3[2];
 bool hueco(vec2 A){ if (hue.x < .5) return false; if (hue.x < 1.5) return length((A - ova.xy) / ova.zw) < 1.; ivec2 i = ivec2(floor(A / ${E.toFixed(2)})) + ${NG / 2}; return min(i.x, i.y) >= 0 && max(i.x, i.y) < ${NG} && texelFetch(HU, i, 0).r > .5; }
