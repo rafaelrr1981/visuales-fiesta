@@ -14,7 +14,7 @@ with sync_playwright() as p:
     g.evaluate("m=>{T.selectPreset(T.all().findIndex(p=>p.name==='Cuerpo 3D · Huesos'));Object.assign(T.cur,m)}",man); I=[]
     if man.get('cuQuien')==1: g.wait_for_timeout(6000)
     else:
-     try: g.wait_for_function("T.R.cuer?.hu?.G.some(q=>q.v>.9)",timeout=120000)
+     try: g.wait_for_function("T.R.cuer?.hu?.G.some(q=>q.v>.9)",timeout=20000 if man.get('cuQuien')==2 else 120000)
      except Exception as e: print('sin nadie', g.evaluate("T.R.cuer?.hu?.estado"))
     for k in range(n): g.wait_for_timeout(int(cada*1000)); I.append(Image.open(io.BytesIO(g.screenshot())).convert('RGB')); print(k, g.evaluate("(()=>{const h=T.R.cuer.hu;return [h.estado,h.nB,h.G.length,h.an.length,h.mk.length,+h.dif.toFixed(3),h.h?.multi]})()"),flush=True)
     print('ERRORES',er[:5]); b.close()

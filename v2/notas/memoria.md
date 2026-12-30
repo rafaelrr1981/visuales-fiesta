@@ -59,6 +59,7 @@ Medido con `suelta.py` (MB de gráfica: antes de abrirlo → usándolo → al so
 | Cuerpo 3D · Tu cara (y los demás con tu cara) | 415 | 30 | 385 |
 | Cuerpo 3D con un personaje | 406 | 15 | 391 |
 | Cuerpo 3D · Arcilla, en la misma tanda | 353 | 14 | 339 |
+| Cuerpo 3D · Huesos y Huesos en negro (Arcilla, en su tanda, 378) | 510 | 58 | 452 |
 | Ídolo con un avatar (lisa, con tu cara o personaje) | 197-220 | 25-49 | 148-194 |
 | Doble · Vigía, Custodia y Abisal | 199-205 | 50 | 149-155 |
 | Doble con un personaje | unos 170 | unos 15 | 158 |

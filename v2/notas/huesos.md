@@ -19,6 +19,8 @@ El vídeo parece posproducción: el cuerpo está borrado y el sofá, rehecho. Aq
 - El fondo se aprende donde no hay nadie (color × confianza). Donde se conoce, se borra **todo lo que rodea a los huesos**, no solo el recorte: lo que se pinta es el mismo fondo, así que borrar de más no se nota, y no quedan restos de ropa aunque el recorte llegue tarde.
 - Donde no se ha visto nunca no se inventa: el cuerpo queda a oscuras. Si el móvil se mueve (lo que se ve deja de parecerse a lo aprendido), se tira y se vuelve a empezar.
 - El recorte se mueve con los huesos desde el instante en que se hizo. Con una sola persona, la gente que no lleva huesos se queda como está.
+- Hasta cuatro personas (`cuNum`): cada una con su cabeza, su cuello y su desfase (`cara[4]`, `cue[4]`, `zCab[4]`). Al principio solo se calculaba la primera y a la segunda le desaparecía la cabeza. Hay sitio para 64 tramos (`NCAP`); más no cabe en los uniformes que garantiza WebGL2.
+- Sin nadie delante, «Huesos en negro» no se queda en negro: a los tres segundos baila un esqueleto (`cuQuien` 2) hasta que alguien se ponga.
 - Pelo y cara salen de selfie_multiclass; si no llega, de un óvalo con el cuello.
 
 ## Música

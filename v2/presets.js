@@ -2789,7 +2789,7 @@ export const FACTORY = [
     // Circuito: calco en vectorial del vídeo 1000538503 con nuestro cuerpo. Las otras dos, con la misma esencia, son nuestras (notas/automata.md)
     ['Circuito', { cuEstilo: 4, cuSem: 7, cuPal: 5, cuQuien: 1, cuSuelo: 0, cuHalo: 0.5 }], ['Un solo hilo', { cuEstilo: 5, cuSem: 7, cuPal: 0, cuQuien: 1, cuSuelo: 0, cuHalo: 0.5 }], ['Láminas', { cuEstilo: 6, cuSem: 7, cuPal: 5, cuQuien: 1, cuSuelo: 0, cuHalo: 0.5 }],
     // Huesos: del vídeo 1000538509, con tu cabeza de verdad (huesos.js)
-    ['Huesos', { cuEstilo: 7, cuPal: 0, cuSuelo: 0, cuHalo: 0.3 }], ['Huesos en negro', { cuEstilo: 7, cuPal: 0, cuBorra: 1, cuSuelo: 0, cuHalo: 0.5 }]
+    ['Huesos', { cuEstilo: 7, cuPal: 0, cuSuelo: 0, cuHalo: 0.3 }], ['Huesos en negro', { cuEstilo: 7, cuPal: 0, cuBorra: 1, cuQuien: 2, cuSuelo: 0, cuHalo: 0.5 }]
   ].map(([n, o]) => ({ name: 'Cuerpo 3D · ' + n, ...BASE, view: 'cuer', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // APARICIONES: cinco vídeos de nubes de puntos medidos fotograma a fotograma (notas/apariciones.md)
   ...[['Talla', { apPal: 0, apSolido: 1, apN: 70, apTam: 1.25, apRaya: 1.1, apDesl: 0.85, apVuela: 1, apMarco: 1, apRej: 0, apNegro: 0, apFlash: 0, apBlur: 0, apSalto: 0.25, apPlanos: 0.25, apCorteN: 8, apPelo: 0.05, apCerco: 0, apGrano: 0, apEntre: 0.15, apRel: 1.5, apHalo: 0.5 }],
