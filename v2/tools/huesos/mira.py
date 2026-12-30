@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 from PIL import Image
 with sync_playwright() as p:
     pu=V.sirve(V.RAIZ); ch=glob.glob('/opt/pw-browsers/chromium-*/chrome-linux*/chrome'); b=p.chromium.launch(**({'executable_path':ch[0]} if ch else {}),args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--use-file-for-fake-video-capture='+cam])
-    g=b.new_context(viewport={'width':412,'height':632},is_mobile=True,has_touch=True,service_workers='block').new_page(); er=[]; g.on('pageerror',lambda e:er.append('PE '+str(e)[:600])); g.on('console',lambda m:er.append(m.text[:900]) if m.type in('error','warning') and not re.search('GL Driver|XNNPACK|Feedback|OpenGL error|Failed to load|ERR_',m.text) else None)
+    g=b.new_context(viewport=dict(zip(('width','height'),map(int,os.environ.get('VENTANA','412x632').split('x')))),is_mobile=True,has_touch=True,service_workers='block').new_page(); er=[]; g.on('pageerror',lambda e:er.append('PE '+str(e)[:600])); g.on('console',lambda m:er.append(m.text[:900]) if m.type in('error','warning') and not re.search('GL Driver|XNNPACK|Feedback|OpenGL error|Failed to load|ERR_',m.text) else None)
     s=open(V.RAIZ+'/v2/app.js').read()+"\n;window.T={all,selectPreset,get cur(){return cur},get R(){return R},cam:startCamera,hs:hideStart};"
     L=float(os.environ.get('LENTO','1'))   # aquí la red va unas seis veces más despacio que en un móvil: LENTO=6 frena el reloj (y el vídeo, con cada imagen repetida) para que las cuentas sean las de allí
     if L>1: g.add_init_script('{const p=performance.now.bind(performance);performance.now=()=>p()/%g;}'%L)
