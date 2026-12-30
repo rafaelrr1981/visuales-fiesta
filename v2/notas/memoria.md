@@ -62,6 +62,7 @@ Medido con `suelta.py` (MB de gráfica: antes de abrirlo → usándolo → al so
 | Cuerpo 3D con un personaje | 406 | 15 | 391 |
 | Cuerpo 3D · Arcilla, en la misma tanda | 353 | 14 | 339 |
 | Cuerpo 3D · Huesos y Huesos en negro (Arcilla, en su tanda, 378) | 510 | 58 | 452 |
+| Cuerpos (30-dic; medido aquí con el muñeco de pruebas, a los 14 s, comparado con Arcilla en la misma tanda: Arcilla 172, Vóxel 191, Androide 217, Prisma 230, Esqueleto 241, un personaje 233). Prisma, Androide, Estatua y Neón llevan cabeza de personaje; el cráneo de Esqueleto suma unos 70 MB al abrir, buena parte cuentas que se sueltan después | Arcilla + 20 a 70 | +1 a +4 | |
 | Ídolo con un avatar (lisa, con tu cara o personaje) | 197-220 | 25-49 | 148-194 |
 | Doble · Vigía, Custodia y Abisal | 199-205 | 50 | 149-155 |
 | Doble con un personaje | unos 170 | unos 15 | 158 |

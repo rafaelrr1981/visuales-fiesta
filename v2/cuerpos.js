@@ -104,7 +104,7 @@ void main(){ if (sombra > 0.5) { o = vec4(0.0, 0.0, 0.0, alfa); return; }
   else if (m >= 50. && m < 60.) { // NEÓN: traje negro satinado con una rejilla de luz pegada al cuerpo; placas de armadura con el filo encendido
     float g = max(rej(vR.y, .055, .0011), max(rej(vR.x, .07, .0009), rej(vR.z, .07, .0009)) * .8);
     q.c = vec3(.016, .016, .022); q.me = .35; q.ru = .26;
-    if (m == 51.) { q.c = vec3(.035, .035, .045); q.me = .85; q.ru = .18; float s = vX.x, an = vX.z; g = smoothstep(.06, .0, min(min(s, 1. - s), min(an, 1. - an) * 2.)) * 1.4; }
+    if (m == 51.) { q.c = vec3(.035, .035, .045); q.me = .85; q.ru = .18; float s = vX.x, an = vX.z; g = max(smoothstep(.06, .0, min(min(s, 1. - s), min(an, 1. - an) * 2.)) * 1.4, g * .3); }
     if (m == 55.) { q.c = vec3(.01); q.em = acc * (1. + 2.5 * w); g = 0.; }
     if (m == 56.) g = 0.;
     float run = .5 + .5 * sin(vR.y * 14. - t * 3.);   // la luz sube por las líneas
@@ -254,7 +254,7 @@ function armadura(Z, md, M) { const J = md.J, R = md.R, ix = M.ix, cap = n => ix
   const y2 = J(ix.spine_2)[1], y3 = J(ix.spine_3)[1], cu = md.cuello, zc = y => { const t = md.tronco(y); return (t.fr + t.at) / 2; };
   // el peto en dos láminas (pecho y esternón), pegadas al traje: una sola placa grande se leía como un cartel
   for (const [f0, f1] of [[.42, 1], [.08, .38]]) { const ya = y2 + (y3 - y2) * f0 * 1.6 - .02 * s, yb = f1 === 1 ? cu.y + .01 * s : y2 + (y3 - y2) * .62, pf = [0, .2, .8, 1].map((f, i) => { const y = ya + (yb - ya) * f, t = md.tronco(Math.min(y, y3 + .04)), k = [1.0, 1.04, 1.04, .98][i]; return [f, (t.fr - t.at) / 2 * k, Math.max(t.an * k * .97, f1 === 1 && i === 3 ? cu.x * 1.25 : 0), i === 1 || i === 2 ? 1 : 0]; });
-    Z.tubo(ix.spine_3, [0, ya, zc(ya)], [0, yb, f1 === 1 ? (cu.f + cu.t) / 2 : zc(yb)], pf, { ...O, lados: 22, ang: f1 === 1 ? [-.3 * Math.PI, .3 * Math.PI] : [-.18 * Math.PI, .18 * Math.PI], e1: [0, 0, 1] }); }
+    Z.tubo(ix.spine_3, [0, ya, zc(ya)], [0, yb, f1 === 1 ? (cu.f + cu.t) / 2 : zc(yb)], pf, { ...O, lados: 22, ang: f1 === 1 ? [-.25 * Math.PI, .25 * Math.PI] : [-.15 * Math.PI, .15 * Math.PI], e1: [0, 0, 1] }); }
   { const c = [0, cu.y - .01, (cu.f + cu.t) / 2], rx = cu.x * 1.25, rz = (cu.f - cu.t) / 2 * 1.3; Z.tubo(ix.spine_3, c, add(c, [0, .075 * s, 0]), [[0, rz, rx], [.3, rz * 1.02, rx * 1.02, 1], [1, rz * 1.12, rx * 1.1]], { ...O, lados: 20, ang: [.62 * Math.PI, 1.38 * Math.PI], e1: [0, 0, 1] }); }
   // cinturón con su hebilla de luz
   { const y = J(ix.hips)[1] + .05 * s, t = md.tronco(y), c = [0, y, (t.fr + t.at) / 2]; Z.tubo(ix.hips, c, add(c, [0, .03 * s, 0]), [[0, (t.fr - t.at) / 2 * 1.05, t.an * 1.05], [1, (t.fr - t.at) / 2 * 1.05, t.an * 1.05]], { sec: SEC.cua(3), lados: 22, m: 51, tapa: false, e1: [0, 0, 1], w: 1, ang: [-.98 * Math.PI, .98 * Math.PI] });
@@ -363,8 +363,10 @@ export class Formas {
     const gk = this.g[k]; if (k && (!gk || gk.viejo) && !this.obra) { this.obraK = k; this.obra = this.construye(k); }
     if (this.obra) { const t0 = performance.now(), q = this.obraK; try { while (performance.now() - t0 < 9) { const r = this.obra.next(); if (r.done) { if (this.g[q]) this.borra(this.g[q]); this.g[q] = r.value; this.obra = null; break; } } } catch (e) { console.warn('Cuerpo 3D, cuerpo', e); this.obra = null; if (this.g[q]) this.borra(this.g[q]); this.g[q] = { tri: [], lin: [], pts: [], mal: true }; } }
     const gp = this.g[k]; if (gp && gp.pend && !this.obra) { const t0 = performance.now(); try { while (performance.now() - t0 < 7) { if (gp.pend.next().done) { gp.pend = null; break; } } } catch (e) { console.warn('Cuerpo 3D, cráneo', e); gp.pend = null; } }
-    const ok = k && this.g[k] && !this.g[k].mal ? k : 0, cl = ok ? (cab ? 1 : 2) : 0; if (ok !== this.k || cl !== this.cl) { this.k = ok; this.cl = cl; fx.filF = !cl ? null : cl === 1 ? (t => !this.esCab[t]) : (() => true); fx.ponTri(); }
+    const ok = k && this.g[k] && !this.g[k].mal ? k : 0, cl = ok ? (cab ? 1 : 2) : 0; if (ok !== this.k || cl !== this.cl) { this.k = ok; this.cl = cl; fx.filF = !cl ? null : cl === 1 ? (ok === 3 ? this.sinCuello() : (t => !this.esCab[t])) : (() => true); fx.ponTri(); }
     return this.k; }
+  // el esqueleto con una cabeza (tu cara o un personaje): la cabeza de Google sin el cuello ni los hombros, que flota sobre las cervicales
+  sinCuello() { const fx = this.fx, M = fx.M, C = fx.C, yc = C.J[M.ix.neck * 3 + 1] + 0.035 * (C.J[M.ix.head * 3 + 1] - C.J[M.ix.neck * 3 + 1]) / 0.1, P = C.P; return t => { if (!this.esCab[t]) return true; for (let k = 0; k < 3; k++) { const i = M.tri[t * 3 + k]; if (!M.mat[i] && P[i * 3 + 1] < yc) return true; } return false; }; }
   borra(g) { const gl = this.gl; for (const b of g.bu || []) gl.deleteBuffer(b); for (const v of g.va || []) gl.deleteVertexArray(v); }
   // ---- construir
   *construye(k) { const fx = this.fx, gl = this.gl, M = fx.M, C = fx.C, tipo = TIPO[k], g = { tri: [], lin: [], pts: [], bu: [], va: [], iden: true }, eb = (d, n32) => { const b = gl.createBuffer(); gl.bindVertexArray(null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, n32 ? new Uint32Array(d) : new Uint16Array(d), gl.STATIC_DRAW); g.bu.push(b); return b; };
