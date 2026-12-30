@@ -172,7 +172,7 @@ function detector(kind) {
     const fm = new window.FaceMesh({ locateFile: f => 'third_party/mediapipe-fm/' + f }); fmI = fm;
     fm.setOptions({ maxNumFaces: 1, refineLandmarks: true, minDetectionConfidence: 0.35, minTrackingConfidence: 0.35, selfieMode: false });
     let cb = null; fm.onResults(r => cb && cb(r)); if (fm.initialize) await fm.initialize();
-    return img => withTimeout(new Promise((res, rej) => { cb = r => res(r.multiFaceLandmarks && r.multiFaceLandmarks[0]); try { fm.reset && fm.reset(); } catch {} Promise.resolve(fm.send({ image: img })).catch(rej); }), 25000, 'El detector de caras no responde'); })()   // reset: cada foto es independiente (sin él, Face Mesh «seguía» la cara de la imagen anterior y fallaba).catch(e => { fmP = null; throw e; });
+    return img => withTimeout(new Promise((res, rej) => { cb = r => res(r.multiFaceLandmarks && r.multiFaceLandmarks[0]); try { fm.reset && fm.reset(); } catch {} Promise.resolve(fm.send({ image: img })).catch(rej); }), 25000, 'El detector de caras no responde'); })().catch(e => { fmP = null; throw e; });   // reset: cada foto es independiente (sin él, Face Mesh «seguía» la cara de la imagen anterior y fallaba)
   return ssP ||= (async () => {
     if (!window.SelfieSegmentation) await loadScript('third_party/mediapipe-ss/selfie_segmentation.js');
     const ss = new window.SelfieSegmentation({ locateFile: f => 'third_party/mediapipe-ss/' + f }); ssI = ss;

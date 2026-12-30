@@ -169,5 +169,6 @@ if __name__ == '__main__':
     if O.imprime:   # la referencia, al registro: `gh api …/logs | python3 revisa.py --recoge` la guarda aquí (las máquinas de GitHub son las que comparan luego)
         print('REF ' + json.dumps({r['n']: {k: r[k] for k in CAMPOS} for r in R if not r.get('cae') and r.get('listo', 1)}, ensure_ascii=False, separators=(',', ':')))
     if O.base or O.junta or O.cambios:
-        if resume(R): raise SystemExit(1)
+        falta = O.cambios and O.parte == '0/1' and subprocess.run([sys.executable, AQUI + '/enteros.py']).returncode   # ningún selector vacío ni código detrás de un comentario
+        if resume(R) or falta: raise SystemExit(1)
     elif not (O.guarda or O.sale or O.solo): print('Medido, pero SIN JUZGAR: para comparar con la referencia hay que añadir --base')

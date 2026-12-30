@@ -1045,7 +1045,7 @@ export class FaceFX {
       gl.uniform4f(u.V0, V.V0[0] * (P.fxSpeed ?? 1) * fr, V.V0[1] * fr, V.V0[2] > 0 ? dk : 0, V.V0[3]); gl.uniform4fv(u.V1, V.V1); gl.uniform4fv(u.V2, V.V2); gl.uniform4fv(u.V3, V.V3); }
     const k = S.k || [0, 0, 0, 0], amt = (P.fxAmt ?? 1) * (1 + lv[0] * (P.fxBass ?? 1) * 0.6);
     gl.uniform2f(u.res, W, H); gl.uniform1f(u.t, this.tt); gl.uniform1f(u.px, Math.max(0.5, Math.min(W, H) / 1080)); gl.uniform1f(u.sv, S.v || 0); gl.uniform1f(u.st, this.st);
-    gl.uniform1f(u.amt, amt); gl.uniform1f(u.lines, P.fxLines ?? 1); gl.uniform1f(u.glitch, (P.fxGlitch ?? 1) * (0.5 + 0.7 * this.kenv + lv[2] * 0.2));   // en reposo, la mitad; el golpe lo dispara gl.uniform1f(u.vari, P.fxVar ?? 0.5); gl.uniform1f(u.spd, P.fxSpeed ?? 1);
+    gl.uniform1f(u.amt, amt); gl.uniform1f(u.lines, P.fxLines ?? 1); gl.uniform1f(u.glitch, (P.fxGlitch ?? 1) * (0.5 + 0.7 * this.kenv + lv[2] * 0.2));   /* en reposo, la mitad; el golpe lo dispara */ gl.uniform1f(u.vari, P.fxVar ?? 0.5); gl.uniform1f(u.spd, P.fxSpeed ?? 1);
     gl.uniform1f(u.lo, lv[0]); gl.uniform1f(u.mi, lv[1]); gl.uniform1f(u.hi, lv[2]); gl.uniform1f(u.kick, lv[3]); gl.uniform1f(u.kenv, this.kenv * (P.fxKick ?? 1));
     gl.uniform1f(u.seed, (this.sc * 7.13) % 13); gl.uniform1f(u.txt, (P.fxText ?? 1) > 0.5 ? 1 : 0); gl.uniform4fv(u.K, k);
     const yT = this.head.m.yTop, yB = this.head.m.yBot; gl.uniform1f(u.yTop, yT); gl.uniform1f(u.yBot, yB);

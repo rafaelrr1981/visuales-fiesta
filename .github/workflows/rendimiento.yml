@@ -28,6 +28,8 @@ jobs:
         with: { name: 'parte-${{ matrix.parte }}', path: 'parte-${{ matrix.parte }}.json' }
       - if: matrix.parte == 0
         run: python3 v2/tools/gestos/menu.py
+      - if: matrix.parte == 2
+        run: python3 v2/tools/rendimiento/enteros.py
       - if: matrix.parte == 1
         run: python3 v2/tools/rendimiento/mitades.py
   juzga:
