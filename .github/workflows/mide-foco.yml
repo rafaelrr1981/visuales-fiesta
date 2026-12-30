@@ -14,10 +14,10 @@ jobs:
       - run: |
           mkdir -p /tmp/foco/m /tmp/m && cd /tmp/m && npm pack com.bonjour-lab.monoculardepth@1.0.8-preview --silent && tar xzf *.tgz && cd /tmp/foco
           curl -fsSL --retry 3 -o seg.tflite https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite
+          curl -fsSL --retry 3 -o pose.task https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task
           for f in model.onnx model_fp16.onnx model_quantized.onnx; do curl -fsSL --retry 3 -o m/$f https://huggingface.co/Rishabh12j/depth-anything-v2-metric-indoor-small-ONNX/resolve/main/onnx/$f; done; sha256sum m/*
           for s in ${{ inputs.secuencias }}; do curl -fsSL --retry 3 https://cvg.cit.tum.de/rgbd/dataset/freiburg3/rgbd_dataset_freiburg3_$s.tgz | tar xz; done; ls
       - run: python -I v2/tools/foco/prepara.py /tmp/foco/sal /tmp/foco/rgbd_dataset_*
       - run: node v2/tools/foco/mide.mjs /tmp/foco/sal
       - run: python -I v2/tools/foco/pinta.py /tmp/foco/sal /tmp/foco/hoja.jpg
-      - uses: actions/upload-artifact@v4
-        with: { name: foco, path: /tmp/foco/hoja.jpg, retention-days: 1 }
+      - run: python3 -c "import base64;s=base64.b64encode(open('/tmp/foco/hoja.jpg','rb').read()).decode();[print('IMG:'+s[i:i+900]) for i in range(0,len(s),900)]"

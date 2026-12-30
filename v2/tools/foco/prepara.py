@@ -7,6 +7,7 @@ SM, SS = np.array([0.485, 0.456, 0.406], np.float32), np.array([0.229, 0.224, 0.
 red = {'metros': ort.InferenceSession('/tmp/foco/m/model.onnx', op), 'metros8': ort.InferenceSession('/tmp/foco/m/model_quantized.onnx', op), 'rapida': ort.InferenceSession('/tmp/m/package/ONNX/fastdepth_7.onnx', op)}
 import mediapipe as mp; from mediapipe.tasks import python as T; from mediapipe.tasks.python import vision as V
 seg = V.ImageSegmenter.create_from_options(V.ImageSegmenterOptions(base_options=T.BaseOptions(model_asset_path='/tmp/foco/seg.tflite'), output_category_mask=True))
+pose = V.PoseLandmarker.create_from_options(V.PoseLandmarkerOptions(base_options=T.BaseOptions(model_asset_path='/tmp/foco/pose.task'), num_poses=4, min_pose_detection_confidence=0.45, min_pose_presence_confidence=0.45))
 def lee(d, n): return [(float(a), b) for a, b in (l.split()[:2] for l in open(f'{d}/{n}.txt') if l[0] != '#')]
 def mira(nom, im, w, h):
     s = red[nom]; a = np.asarray(im.resize((w, h), Image.BILINEAR), np.float32) / 255
@@ -17,7 +18,7 @@ def hondo(D, w, h):   # la distancia de verdad al tamaño de la red: cinco muest
     with np.errstate(all='ignore'):
         import warnings; warnings.simplefilter('ignore'); return np.nan_to_num(np.nanmedian(q, 0)).astype(np.float32)
 # forma: (recorte del ancho, proporción). El recorte imita un objetivo más largo; la vertical, el móvil de pie
-FORMAS = {'ancha': (1, 16 / 9), 'cerca': (0.6, 16 / 9), 'pie': (0.42, 9 / 16)}; TAM = [('metros', 224), ('metros', 280), ('metros', 336), ('metros', 392), ('metros8', 280), ('metros8', 196), ('rapida', 224)]
+FORMAS = {'ancha': (1, 16 / 9), 'cerca': (0.6, 16 / 9), 'pie': (0.42, 9 / 16)}; TAM = [('metros', 280), ('metros', 336), ('metros', 392), ('metros', 448), ('metros8', 336), ('rapida', 224)]
 IDX = []
 for q in SEQ:
     R, D = lee(q, 'rgb'), lee(q, 'depth'); td = np.array([a for a, _ in D]); paso = max(1, len(R) // 18)
@@ -29,7 +30,7 @@ for q in SEQ:
             W = 640 * cw; H = min(480, W / as_); W = H * as_; x0, y0 = (640 - W) / 2, (480 - H) / 2; c = tuple(round(v) for v in (x0, y0, x0 + W, y0 + H)); im = im0.crop(c); d = d0[c[1]:c[3], c[0]:c[2]]; largo = max(W, H)
             k = 256 / largo; sw, sh = max(8, round(im.width * k / 4) * 4), max(8, round(im.height * k / 4) * 4); m = seg.segment(mp.Image(image_format=mp.ImageFormat.SRGB, data=np.asarray(im.resize((sw, sh), Image.BILINEAR)).copy())).category_mask.numpy_view().astype(np.uint8).reshape(sh, sw)
             n = f'{len(IDX):04d}'; m.tofile(f'{OUT}/{n}.seg'); im.resize((round(im.width * 480 / largo), round(im.height * 480 / largo)), Image.LANCZOS).save(f'{OUT}/{n}.jpg', quality=85)
-            e = {'n': n, 'seq': os.path.basename(q), 'forma': fo, 'fx': F0 / largo, 'sw': sw, 'sh': sh, 'redes': []}
+            e = {'n': n, 'seq': os.path.basename(q), 'forma': fo, 'fx': F0 / largo, 'sw': sw, 'sh': sh, 'W': im.width, 'H': im.height, 'redes': []}; r = pose.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=np.asarray(im).copy())); e['P'] = [{'il': [{'x': q.x, 'y': q.y, 'visibility': q.visibility} for q in a], 'wl': [{'x': q.x, 'y': q.y, 'z': q.z} for q in b]} for a, b in zip(r.pose_landmarks, r.pose_world_landmarks)]
             for nom, L in TAM:
                 if nom == 'rapida': w = h = 224
                 else: w, h = (L, max(14, round(L * H / W / 14) * 14)) if W >= H else (max(14, round(L * W / H / 14) * 14), L)

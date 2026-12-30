@@ -11,4 +11,4 @@ for e in L:
     A.append(t)
 W = max(a.width for a in A); H = Image.new('RGB', (W * 2, sum(a.height for a in A[::2]) + 10)); y = [0, 0]
 for i, a in enumerate(A): c = i % 2; H.paste(a, (c * W, y[c])); y[c] += a.height
-H.crop((0, 0, W * 2, max(y))).save(S, quality=80)
+H.crop((0, 0, W * 2, max(y))).save(S, quality=62)
