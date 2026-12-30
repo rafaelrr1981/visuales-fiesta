@@ -42,3 +42,7 @@ El usuario: «los cuerpos son una masa amorfa sin mucha gracia»; pidió un sele
 - **Memoria:** las piezas pesan muy poco (unas decenas de miles de vértices). Prisma, Androide, Estatua y Neón llevan cabeza de personaje: cuentan como «Cuerpo 3D con un personaje».
 - **Probar aquí:** `python3 tools/automata/mira.py <salida.jpg> '{"cuForma":2,"cuQuien":1}' 5` (el muñeco de tubos de `sintetico.py`: las proporciones de verdad solo se ven con el cuerpo de Google, `mira-cuerpo.yml`). Sin gráfica: `cuerpos.js` exporta `_prueba` (medidas, piezas y el poligonado).
 - Regla: después de dibujar un cuerpo, `cuerpofx.js` vuelve a poner su programa (`gl.useProgram(p.p)`): un uniforme suelto con otro programa puesto da INVALID_OPERATION (pasó con el suelo de espejo).
+- **Con el cuerpo de Google de verdad (mira-cuerpo.yml):** los ocho salen bien. Lo que cambió al verlo: los radios de cada hueso se miden con el 80 % de los puntos de la piel (con el máximo, las nalgas y la ingle inflaban el muslo y el Androide parecía un muñeco de neumáticos); el peto de Neón va en dos láminas estrechas (una sola placa se leía como un cartel).
+- **El esqueleto con tu cara o un personaje** lleva la cabeza sin cuello ni hombros (`sinCuello()`): flota sobre las cervicales. Con el cuello de Google parecía un busto puesto encima.
+- **Miniaturas:** `tools/cuerpo/minis_cuerpos.py` (lee la cabecera) con las imágenes de `mira-cuerpo.yml`; luego `tools/miniaturas/lista.py`.
+
