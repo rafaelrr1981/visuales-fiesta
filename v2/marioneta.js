@@ -56,13 +56,14 @@ export class Marioneta {
     if (k !== this.hK) { this.hK = k; this.hEst = 'carga'; this.hT = now; this.w.postMessage({ tipo: 'arranca', ...cfg }); return; }
     if (this.ocupado && now - this.ocT < 3000) return;
     const vid = typeof src.currentTime === 'number', vt = vid ? src.currentTime : now; if (vid && vt === this.srcT && now - this.at < 250) return; if (now - (this.at || 0) < 1000 / (op.ritmo || 30) - 4) return;
-    this.srcT = vt; this.at = now; this.vw = src.videoWidth || src.naturalWidth || src.width; this.vh = src.videoHeight || src.naturalHeight || src.height; this.ocupado = true; this.ocT = now; this.mandada = (this.mandada || 0) + 1;
-    createImageBitmap(src).then(bm => this.w.postMessage({ tipo: 'mira', bm, ts: now, manos: op.manos, cara: op.cara, piel: op.piel, n: this.mandada }, [bm])).catch(() => { this.ocupado = false; }); }
+    this.srcT = vt; this.at = now; this.vw = src.videoWidth || src.naturalWidth || src.width; this.vh = src.videoHeight || src.naturalHeight || src.height; this.ocupado = true; this.ocT = now; const n = this.mandada = (this.mandada || 0) + 1;
+    createImageBitmap(src).then(bm => this.w.postMessage({ tipo: 'mira', bm, ts: now, manos: op.manos, cara: op.cara, piel: op.piel, n }, [bm])).catch(() => { this.ocupado = false; }); }
   oye(d) { const now = performance.now();
     if (d.tipo === 'listo') { this.hEst = 'listo'; this.hDlg = d.dlg; this.hMod = d.modelo; return; }
     if (d.tipo === 'error') { console.warn('Cuerpo 3D, detector aparte:', d.msg); this.ocupado = false; if (this.hEst === 'carga' || ++this.hErr > 6) this.hiloMal(); return; }
     if (d.tipo === 'pielMolde') { this.pielF = d.f; return; }
-    if (d.tipo !== 'visto') return; if (d.piel) this.piel = { ...d.piel, n: d.n, vez: d.piel.n }; this.ocupado = false; this.coste = (this.coste || 0) * 0.8 + d.ms * 0.2;
+    // solo la respuesta a la última imagen deja mandar otra: si la primera tarda más de 3 s (la gráfica compila las redes), se manda una de repuesto y, sin esto, iba siempre varias por detrás y la piel de «Tu cara» no encajaba nunca con su imagen (30-dic-2026)
+    if (d.tipo !== 'visto') return; if (d.piel) this.piel = { ...d.piel, n: d.n, vez: d.piel.n }; if (d.n === this.mandada) this.ocupado = false; this.coste = (this.coste || 0) * 0.8 + d.ms * 0.2;
     if (d.wl && d.il) { this.wl = d.wl; this.il = d.il; this.pT = now; this.nuevo = true; }
     if (d.hR) { this.hR = d.hR; this.hT = now; }
     if (d.cara) { this.cara = d.cara; this.caraT = now; if (d.gestos) this.gestos = d.gestos; } }
