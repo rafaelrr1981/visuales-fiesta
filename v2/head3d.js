@@ -436,7 +436,7 @@ export class Head3D {
   // como fuente para todos los efectos: pinta en la textura de vídeo (fila 0 = arriba) y deja la distancia exacta
   renderSource(P, t, W, H) { return this.R.mem.con('head', () => this.comoFuente(P, t, W, H)); }
   comoFuente(P, t, W, H) {
-    if (!this.vive(P)) return false; const R = this.R, lv = P.lv || [0, 0, 0, 0], dt = this.step(P, t), w = 720, h = Math.max(360, Math.min(1600, Math.round(720 * H / W)));
+    if (!this.vive(P)) return false; this.R.quitaFoco(); const R = this.R, lv = P.lv || [0, 0, 0, 0], dt = this.step(P, t), w = 720, h = Math.max(360, Math.min(1600, Math.round(720 * H / W)));
     if (R._vidOwner !== 'head' && this.src) { this.gl.deleteFramebuffer(this.src.fb); this.gl.deleteRenderbuffer(this.src.d); this.src = null; }
     R._vidOwner = 'head';
     const S = this.rt('src', w, h, 'video'), Dt = this.rt('dep', 224, 224, 'f'), mt = this.matrices(P, w, h, t, dt, lv);

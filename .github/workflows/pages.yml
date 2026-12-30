@@ -104,6 +104,14 @@ jobs:
           python "$GITHUB_WORKSPACE/v2/tools/palpito/vda/exporta.py" vda.onnx da2.onnx "$GITHUB_WORKSPACE/_site/video/lib/vda"
           cp "$GITHUB_WORKSPACE/v2/tools/palpito/vda/LICENCIA.txt" "$GITHUB_WORKSPACE/_site/video/lib/vda/"
           echo "Con la IA de Pálpito, la web ocupa $(du -sm "$GITHUB_WORKSPACE/_site" | cut -f1) MB de 1000"
+      - name: Foco de la cámara, la IA que mide metros
+        timeout-minutes: 8
+        run: |
+          # Depth Anything V2 Metric Indoor Small (Apache 2.0) en ONNX. Si un día no llega, la app la pide a Hugging Face (v2/foco-worker.js)
+          set +e; mkdir -p /tmp/foco && cd /tmp/foco && R=https://huggingface.co/Rishabh12j/depth-anything-v2-metric-indoor-small-ONNX/resolve/main/onnx
+          for f in model_fp16 model_quantized; do curl -fsSL --retry 5 -o $f.onnx $R/$f.onnx; done
+          printf '%s\n' '1751b81d9546df5601ff3c78e3de99eaf143004d11c505b1b31f0db3d43c0ba7  model_fp16.onnx' '8f2f0517c453c2f92020ba69bd954557d58e318a2aec9bb76dd8bbfd507b386e  model_quantized.onnx' | sha256sum -c - && mkdir -p "$GITHUB_WORKSPACE/_site/v2/lib/foco" && cp model_fp16.onnx model_quantized.onnx "$GITHUB_WORKSPACE/_site/v2/lib/foco/" && cp "$GITHUB_WORKSPACE/v2/tools/foco/LICENCIA.txt" "$GITHUB_WORKSPACE/_site/v2/lib/foco/" || echo "::warning::El foco se ha publicado sin su IA: la app la bajará de Hugging Face"
+          echo "Con la IA del foco, la web ocupa $(du -sm "$GITHUB_WORKSPACE/_site" | cut -f1) MB de 1000"; exit 0
       - name: Cuerpo 3D, el GNM Body de Google
         timeout-minutes: 12
         run: |

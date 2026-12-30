@@ -18,7 +18,7 @@ float luma(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
 import { VIAJA } from './luces.js';
 export const FS_FX = HEAD + COMMON + `
 uniform sampler2D A; uniform vec2 res; uniform vec2 gsz; uniform float t; uniform vec4 fit; uniform int mode;
-uniform vec4 lv; uniform float cell, amt, cut, sparkle, flow, expl, bright, realMix, detail, scan, edgeGlow, exposure, wave, waveFreq, jitter;
+uniform vec4 lv; uniform float cell, amt, cut, sparkle, flow, expl, bright, realMix, detail, scan, edgeGlow, exposure, wave, waveFreq, jitter, corta;
 out vec4 o;
 vec2 toQ(vec2 uv){
   uv.x += sin(uv.y * waveFreq * 6.2832 + t * 3.0) * wave * 0.03;
@@ -123,6 +123,7 @@ void main(){
     c = mix(pal[1], pal[3], clamp(v * m, 0.0, 1.0)) * gl * v * 1.6;
   }
   if (h2(px + t) > 1.0 - sparkle) c *= 3.0;
+  if (corta > 0.5) c *= smoothstep(0.004, 0.02, prox(toQ(uv)));   // con el foco de la cámara puesto, lo recortado es negro (estos presets pintan también lo lejano)
   o = vec4(1.0 - exp(-c * bright * exposure * 1.3), 1.0);
 }`;
 

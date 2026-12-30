@@ -40,6 +40,8 @@ import { montaMateria } from './materia-ui.js';
 import { PP_NOM, muestra } from './palpito.js';
 import { montaPalpito } from './palpito-ui.js';
 import { Fuentes, esFuente } from './fuentes.js';
+import { Foco } from './foco.js';
+import { focusDist, focusDe, focusLabel } from './foco-escala.js';
 import { montaGente } from './gente-ui.js';
 import { montaGenteTab } from './gente-tab.js';
 import { montaMapa } from './mapa-ui.js';
@@ -139,7 +141,7 @@ ready.then(() => Promise.race([document.fonts?.ready, new Promise(r => setTimeou
 const video = document.createElement('video'); video.playsInline = true; video.muted = true; video.loop = true; video.crossOrigin = 'anonymous';
 let image = null, camStream = null, hasSource = false, newFrame = false, fileURL = null, srcKind = 'none', srcFile = null;
 function watchFrames() {
-  if ('requestVideoFrameCallback' in video) { const cb = () => { newFrame = true; video.requestVideoFrameCallback(cb); }; video.requestVideoFrameCallback(cb); }
+  if ('requestVideoFrameCallback' in video) { const cb = () => { newFrame = true; video.nf = (video.nf || 0) + 1; video.requestVideoFrameCallback(cb); }; video.requestVideoFrameCallback(cb); }
 }
 watchFrames();
 function stopCam() { if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; } document.body.classList.remove('cam'); if (RC) RC.own = null; }
@@ -200,14 +202,23 @@ async function camApply(key, cons) {
   catch (e) { toast('La cámara no aceptó el ajuste: ' + e.message); }
   q.busy = false;
 }
-// enfoque: 6 marcas repartidas por igual (0,5 · 1 · 3 · 5 · 10 · ∞); entre marcas se interpola en dioptrías.
-// La misma barra decide la franja del efecto: a d metros solo queda lo que está entre d·0,8 y d·1,2; en ∞, toda la escena
-const FT = [0.5, 1, 3, 5, 10, Infinity];
+// enfoque: la barra va de 0,5 m a ∞ (foco-escala.js)
+// La misma barra decide qué parte de la escena ve el preset (foco.js, notas/foco.md): a d metros, solo lo que está ahí, con un 15 % por delante y por detrás; en AF y en ∞, todo
 let focusPos = store.get('focus3', null);
-function focusDist(p) { const k = Math.min(4, Math.floor(p / 100)), f = p / 100 - k; if (p >= 500) return Infinity;
-  const d0 = 1 / FT[k], d1 = FT[k + 1] === Infinity ? 0 : 1 / FT[k + 1], D = d0 + (d1 - d0) * f; return D <= 1e-4 ? Infinity : 1 / D; }
-function focusLabel(p) { const d = focusDist(p); return d === Infinity ? '∞' : d < 1 ? Math.round(d * 100) + ' cm' : d.toFixed(d < 3 ? 1 : 0).replace('.', ',') + ' m'; }
-function showFocus() { $('focusv').textContent = focusPos === null ? 'AF' : focusLabel(focusPos); $('afbtn').classList.toggle('on', focusPos === null); if (focusPos !== null) $('focus').value = focusPos; }
+// «Frente» y «Fondo» encendidos (de serie) = esa parte se quita; apagado = se ve
+let foco = null, focoFr = store.get('focoFrente', true), focoFo = store.get('focoFondo', true), focoTx = '';
+const focoOn = () => focusPos !== null && focusDist(focusPos) !== Infinity && !!camTrack() && !image && (focoFr || focoFo);
+function showFocus() { const on = focoOn(), F = foco, e = F?.estado; $('focusv').textContent = focusPos === null ? 'AF' : on && e === 'baja' ? Math.round(F.baja * 100) + ' %' : on && e === 'mal' ? 'sin red' : focusLabel(focusPos); $('afbtn').classList.toggle('on', focusPos === null); if (focusPos !== null && +$('focus').value !== focusPos) $('focus').value = focusPos;
+  for (const [k, v] of [['fofre', focoFr], ['fofon', focoFo]]) { $(k).classList.toggle('on', v); $(k).setAttribute('aria-pressed', v); } $('camb').classList.toggle('foco', on);
+  // un punto en la barra por cada persona, a la distancia a la que está; tocarlo la enfoca
+  const G = on && F?.estado === 'va' ? F.gente.filter(g => g.n > 0.004) : [], tx = G.map(g => Math.round(focusDe(g.z) / 3) + (g.si ? '+' : '-')).join(); if (tx !== focoTx) { focoTx = tx; $('fpts').innerHTML = G.map(g => `<i${g.si ? ' class="si"' : ''} style="left:calc(9px + (100% - 18px) * ${(focusDe(g.z) / 500).toFixed(3)})"></i>`).join(''); } }
+// distancia focal de la cámara puesta, en anchos de imagen: sin ella no hay metros. S23 Ultra: 23 mm la principal, 69 mm la de 3×, 26 mm la de delante
+let focoL = { t: -1e9, f: 0.7 };
+function focoFx() { const n = performance.now(); if (n - focoL.t < 600) return focoL.f; focoL.t = n; let s = {}; try { s = camTrack()?.getSettings() || {}; } catch {} const movil = /Android|iPhone|iPad/i.test(navigator.userAgent), del = (s.facingMode || camFacing) === 'user'; focoL.f = +((movil ? del ? 0.75 : 0.664 : 0.72) * (del ? 1 : lens === 3 && teleId && s.deviceId === teleId ? 3 : s.zoom > 0.3 ? s.zoom : 1)).toFixed(3); return focoL.f; }
+const FOCO_EL = new Set(['skel', 'manos', 'mate', 'aura', 'esfera', 'apar', 'v3d', 'cuer']);   // buscan cuerpos o manos en la imagen por su cuenta: que tampoco vean lo recortado
+// la cámara recortada por el foco, una vez por fotograma aunque la usen varias capas. null = sin foco, aún se está preparando, o el preset no mira la cámara
+function focoPaso(el, Rl, P) { if (el !== video || Rl.vid === false && !FOCO_EL.has(P.view) || !focoOn() || !video.videoWidth || video.readyState < 2) return null; foco ||= new Foco(gl, showFocus); if (foco.tF !== tFr) { foco.tF = tFr; const nuevo = video.nf === undefined || foco.nf !== video.nf; foco.nf = video.nf; try { foco.da = foco.paso(video, video.videoWidth, video.videoHeight, { f: focusDist(focusPos), frente: focoFr, fondo: focoFo, fx: focoFx() }, nuevo); } catch (e) { foco.da = null; if (!foco.err) { foco.err = String(e.message || e); console.warn('Foco', e); } } } return foco.da; }
+function focoPon(F, Rl, P, t) { if (Rl.focoN !== F.n || !Rl.rangoF) { Rl.focoN = F.n; F.pon(Rl, P); Rl.updateDepth(P); } if (FOCO_EL.has(P.view)) P.srcEl = F.lienzo(t) || P.srcEl; }
 function applyFocus() {
   const c = camCaps(); if (!c.focusDistance) return;
   if (focusPos === null) { camApply('focus', { focusMode: 'continuous' }); return; }
@@ -216,10 +227,13 @@ function applyFocus() {
   const raw = fd.min === 0 ? (d === Infinity ? 0 : 1 / d) : (d === Infinity ? fd.max : d);
   camApply('focus', { focusMode: 'manual', focusDistance: Math.min(fd.max, Math.max(fd.min, raw)) });
 }
-$('focus').oninput = () => { focusPos = +$('focus').value; showFocus(); store.set('focus3', focusPos); applyFocus(); };
+// la barra se pega a las personas: cerca de uno de sus puntos, se queda justo en su distancia
+function ponFoco(p) { if (focoOn() && foco?.estado === 'va') for (const g of foco.gente) if (g.n > 0.004) { const q = focusDe(g.z); if (Math.abs(q - p) < 7) { p = Math.round(q); break; } } focusPos = p; showFocus(); store.set('focus3', focusPos); applyFocus(); }
+$('focus').oninput = () => ponFoco(+$('focus').value);
+for (const [k, f] of [['fofre', () => store.set('focoFrente', focoFr = !focoFr)], ['fofon', () => store.set('focoFondo', focoFo = !focoFo)]]) $(k).onclick = () => { f(); showFocus(); };
+// lo mismo desde el mando del otro teléfono
+const focoMando = { vista: () => camTrack() ? { p: focusPos, fr: focoFr, fo: focoFo, e: focoOn() ? foco?.estado === 'baja' ? Math.round(foco.baja * 100) : foco?.estado === 'mal' ? -1 : 100 : 100, G: focoOn() && foco?.estado === 'va' ? foco.gente.filter(g => g.n > 0.004).map(g => Math.round(focusDe(g.z) / 6) * 6).sort((a, b) => a - b) : [] } : null, orden: d => { if (!camTrack()) return; if (d.af) $('afbtn').click(); else if (d.k === 'fr') $('fofre').click(); else if (d.k === 'fo') $('fofon').click(); else if (isFinite(d.p)) ponFoco(Math.min(500, Math.max(0, +d.p))); } };
 $('afbtn').onclick = () => { focusPos = null; showFocus(); store.set('focus3', null); applyFocus(); };
-// franja del efecto según el enfoque (solo con la cámara en directo): null = sin recorte
-function focusBand() { if (focusPos === null || !camTrack()) return null; const d = focusDist(focusPos); return d === Infinity ? 'all' : [d * 0.8, d * 1.2]; }
 // exposición (compensación en EV, manteniendo la exposición automática)
 let expo = store.get('expo', 0);
 function showExpo() { $('expov').textContent = (expo > 0 ? '+' : expo < 0 ? '−' : '') + Math.abs(expo).toFixed(1).replace('.', ',') + ' EV'; $('expo').value = expo; }
@@ -1435,7 +1449,7 @@ for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, e => { if (!e.
 // prepara el siguiente: lo dibuja fuera de la vista para que sus programas estén compilados antes del golpe, y comprueba que se ve algo
 const dirGrupo = v => SOLOS.has(v) || ['circ', 'mosaic', 'cflow', 'strata', 'grow', 'phys', 'flower', 'vec', 'body', 'face'].includes(v) ? v : 'nube';
 function dirElige(tipo) { const L = dirLista().filter(x => x.nombre !== cur.name), x = dir.d.elige(L, tipo, Math.random, cur.view); dir.sig = x && { ...x, tipo, n: 0, lista: dirGrupo(x.vista) === dirGrupo(cur.view || 'cloud') }; dir.prep = performance.now(); return dir.sig; }
-function dirPrepara() { const S = dir.sig, t = performance.now(); if (!S || S.lista || !RM || t - dir.prep < (S.n < 2 ? 260 : 500)) return; dir.prep = t; const [W, H] = escena2D, P = { ...clone(DEFAULTS), ...clone(S.p), fit: FIT, lv: [0.5, 0.4, 0.4, 0], p3T, srcEl: hasSource ? (image || video) : null, focusBand: null }; if (P.view === 'spectro' || P.view === 'part3') P.spec = audio.bandsN(SX_NB, 0.016);
+function dirPrepara() { const S = dir.sig, t = performance.now(); if (!S || S.lista || !RM || t - dir.prep < (S.n < 2 ? 260 : 500)) return; dir.prep = t; const [W, H] = escena2D, P = { ...clone(DEFAULTS), ...clone(S.p), fit: FIT, lv: [0.5, 0.4, 0.4, 0], p3T, srcEl: hasSource ? (image || video) : null }; if (P.view === 'spectro' || P.view === 'part3') P.spec = audio.bandsN(SX_NB, 0.016);
   try { RM.ensureOut(W, H); RM.cargando = 0; RM.drawScene(P, W, H, performance.now() / 1000 + dir.reloj); S.n++; const l = RM.cargando ? 0 : RM.brillo(W, H); if (l > 0.006) S.lista = true; else if (S.n > 14) { dir.malos.add(S.nombre); dirElige(S.tipo); } } catch (e) { console.warn('Director: ' + S.nombre, e); dir.malos.add(S.nombre); dirElige(S.tipo); } }
 // el oído va aparte del dibujo, a 50 veces por segundo: aunque un efecto pesado baje los fotogramas, no pierde el compás
 let dirT0 = performance.now(); setInterval(() => { const t = performance.now(), d = (t - dirT0) / 1000; dirT0 = t; if (!dir.on && !(typeof mcui !== 'undefined' && mcui && mcui.oye()) && !(typeof multi !== 'undefined' && multi && multi.oye()) && !(typeof pila !== 'undefined' && pila && pila.oye()) || !audio.ctx || audio.ctx.state !== 'running') return; const sp = audio.crudo(); if (sp) dir.oi.oye(sp, audio.ctx.sampleRate, d); }, 20);
@@ -1689,7 +1703,7 @@ $('nitchk').checked = nitidez; $('nitchk').onchange = () => { nitidez = $('nitch
 // lo que ha medido Registro en este aparato: los seis que peor van
 function pintaRend() { const L = registro.peores().filter(q => q.v === registro.ver && q.s >= 5).slice(0, 6), B = $('rendl'); B.textContent = ''; for (const q of L) { const k = q.fps / q.m, c = k < 0.75 ? 'mal' : k < 0.92 || q.ti > 6 ? 'reg' : ''; for (const [e, t] of [['b', q.k], ['i', Math.round(q.fps) + ' fps'], ['i', q.ti + ' %']]) { const x = document.createElement(e); x.textContent = t; x.className = c; B.append(x); } } }
 setInterval(() => { if ($('rendcopia').offsetParent) pintaRend(); }, 2500);
-$('rendcopia').onclick = async () => { const n = navigator, g = (() => { try { const x = gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; } catch { return ''; } })(); const t = registro.informe([n.userAgentData?.model || '', g, 'memoria ' + (n.deviceMemory || '?') + ' GB', 'núcleos ' + n.hardwareConcurrency, 'pantalla ' + innerWidth + '×' + innerHeight + ' ×' + devicePixelRatio, 'calidad ' + quality, 'nitidez ' + nitidez, 'límite ' + fpsCap, LF ? 'app Android ' + (LF.version?.() || '') : 'navegador'].join(' · ')); try { await n.clipboard.writeText(t); toast('Informe copiado: pégaselo a Claude'); } catch { toast('No se pudo copiar'); } };
+$('rendcopia').onclick = async () => { const n = navigator, g = (() => { try { const x = gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; } catch { return ''; } })(); const t = registro.informe([n.userAgentData?.model || '', g, 'memoria ' + (n.deviceMemory || '?') + ' GB', 'núcleos ' + n.hardwareConcurrency, 'pantalla ' + innerWidth + '×' + innerHeight + ' ×' + devicePixelRatio, 'calidad ' + quality, 'nitidez ' + nitidez, 'límite ' + fpsCap, foco?.informe() || 'sin foco', LF ? 'app Android ' + (LF.version?.() || '') : 'navegador'].join(' · ')); try { await n.clipboard.writeText(t); toast('Informe copiado: pégaselo a Claude'); } catch { toast('No se pudo copiar'); } };
 $('quality').value = quality; $('qualityv').textContent = Math.round(quality * 100) + '%';
 $('quality').oninput = () => { quality = +$('quality').value; $('qualityv').textContent = Math.round(quality * 100) + '%'; store.set('quality', quality); };
 // proyector por cable (app Android): ⛶ manda los visuales al proyector y el teléfono se queda con los controles
@@ -1960,10 +1974,10 @@ function drawFx(L, P, W, H, now, lmEl) {
   if (i.type === 'layer') { const t = layerSrcTex(L, W, H); if (t) { Rl.uploadTex(t, W, H); Rl.updateDepth(P); c.has = true; } P.srcEl = null; P.mirror = false; if (!c.has && !SOLOS.has(view)) return Rl.clearLayer(W, H); }
   else if (i.type === 'long') { P.mirror = false; if (lmEl) { Rl.uploadVideo(lmEl, lmEl.videoWidth, lmEl.videoHeight); Rl.updateDepth(P); } else if (view !== 'long') return Rl.clearLayer(W, H); }
   else if (esFuente(i.type)) { P.mirror = false; P.srcEl = null; if (fuentes().pon(Rl, i.type, now / 1000, P, W, H)) { P.srcEl = FU.el; Rl.updateDepth(P); c.has = true; } if (!c.has && !SOLOS.has(view)) return Rl.clearLayer(W, H); }
-  else if (i.type !== 'head') { const el = inputEl(c);
-    if (el) { const w = el.videoWidth || el.naturalWidth || el.width, h = el.videoHeight || el.naturalHeight || el.height, sh = el === video || i.type === 'remote' || i.type === 'mc';
+  else if (i.type !== 'head') { const el = inputEl(c), F = focoPaso(el, Rl, P); P.srcEl = el; if (F) { focoPon(F, Rl, P, now / 1000); c.has = true; }
+    else if (el) { const w = el.videoWidth || el.naturalWidth || el.width, h = el.videoHeight || el.naturalHeight || el.height, sh = el === video || i.type === 'remote' || i.type === 'mc';
       if (w && h && (c.fresh || sh || !('requestVideoFrameCallback' in el) && el.tagName === 'VIDEO' || i.type === 'photo' && c.n++ % 3 === 0)) { c.fresh = false; Rl.uploadVideo(el, w, h); Rl.updateDepth(P); c.has = true; } }
-    P.srcEl = el; if (!c.has && !SOLOS.has(view)) return Rl.clearLayer(W, H); }
+    if (!c.has && !SOLOS.has(view)) return Rl.clearLayer(W, H); }
   return Rl.drawLayer(P, W, H, now / 1000);
 }
 // imagen que recibe una capa anidada: la capa elegida tal como se ve (encaje, posición y máscara) o la mezcla de todo lo de debajo
@@ -2406,7 +2420,7 @@ async function longDe(st) {
 // dibuja un fotograma de la escena que viene fuera de la vista, cada vez una pieza (la capa principal o una de efecto), hasta que todas dan imagen
 function templaEscena(S) { const t = performance.now(); if (S.lista || t - S.t < 90) return S.lista; S.t = t; const [W, H] = escena2D; if (!S.cola) { const m = S.capas.find(L => L.kind === 'main'), v = S.cur.view || 'cloud', dep = L => L.visible || S.capas.some(F => F.visible && F.ctx?.input?.src === L.id); S.cola = S.capas.filter(L => L.kind === 'fx' && dep(L)).slice(0, 6).reverse().map(L => ({ L, n: 0 })); if (m && m.visible && !m.removed && dirGrupo(v) !== dirGrupo(cur.view || 'cloud')) S.cola.unshift({ m: 1, n: 0 }); }
   const q = S.cola.find(x => x.n < 2); if (!q) return S.lista = true; if ((q.v = (q.v || 0) + 1) > 24) { q.n = 9; return false; }
-  const Q = { ...clone(DEFAULTS), ...clone(q.m ? S.cur : q.L.ctx.cur) }, antes = layers; try { if (q.m) { const P = { ...Q, fit: FIT, lv: [0.5, 0.4, 0.4, 0], p3T, srcEl: hasSource ? (image || video) : null, focusBand: null }; if (P.view === 'spectro' || P.view === 'part3') P.spec = audio.bandsN(SX_NB, 0.016); RM.ensureOut(W, H); RM.cargando = 0; RM.drawScene(P, W, H, t / 1000 + dir.reloj); if (!RM.cargando) q.n++; } else { layers = S.capas; const R2 = q.L.ctx.R; R2.cargando = 0; q.L.outTex = drawFx(q.L, frameP(paramsFor(q.L.ctx.cur, 0.016)), W, H, t + dir.reloj * 1000, null).t; if (!R2.cargando) q.n++; } } catch (e) { console.warn('Pila', e); q.n = 9; } finally { layers = antes; } return false; }
+  const Q = { ...clone(DEFAULTS), ...clone(q.m ? S.cur : q.L.ctx.cur) }, antes = layers; try { if (q.m) { const P = { ...Q, fit: FIT, lv: [0.5, 0.4, 0.4, 0], p3T, srcEl: hasSource ? (image || video) : null }; if (P.view === 'spectro' || P.view === 'part3') P.spec = audio.bandsN(SX_NB, 0.016); RM.ensureOut(W, H); RM.cargando = 0; RM.drawScene(P, W, H, t / 1000 + dir.reloj); if (!RM.cargando) q.n++; } else { layers = S.capas; const R2 = q.L.ctx.R; R2.cargando = 0; q.L.outTex = drawFx(q.L, frameP(paramsFor(q.L.ctx.cur, 0.016)), W, H, t + dir.reloj * 1000, null).t; if (!R2.cargando) q.n++; } } catch (e) { console.warn('Pila', e); q.n = 9; } finally { layers = antes; } return false; }
 // ¿la escena puesta ya da imagen, o algún motor sigue cargando?
 function escenaDaImagen() { const n = performance.now(), car = x => x?.cargando && n - x.cargando < 150, m = layers.find(L => L.kind === 'main'); if (m?.visible && !m.removed && (car(RM) || !SOLOS.has(cur.view) && !escSrc && srcKind && srcKind !== 'none' && !(image || video.readyState >= 2))) return false; return !layers.some(L => L.kind === 'fx' && L.visible && !L.mcP && car(L.ctx.R)); }
 const USA_CAB = new Set(['head', 'escu', 'doble', 'cuer', 'rx']);
@@ -2602,8 +2616,9 @@ function paramsFor(c, dt) {
   if (cur.view === 'spectro' || cur.view === 'part3' || cur.view === 'cord') P.spec = audio.bandsN(SX_NB, dt);
   dirAplica(P); if (md) md.aplica(P); return P; } finally { cur = keep; }
 }
-function frameP(Q) { Q.fit = FIT; Q.useDetail = false; const fb = focusBand(); Q.focusBand = Array.isArray(fb) ? fb : null;
-  if (fb === 'all') { Q.near = 0; Q.far = 0; Q.cut = 0; } else if (Q.focusBand) Q.cut = Math.max(Q.cut || 0, 0.015); return Q; }
+// con el foco en ∞, toda la escena, sin recortes de fondo; con el foco a una distancia, solo se quita lo recortado (cercanía 0): el corte propio de cada preset se llevaría el fondo cuando el usuario quiere verlo
+function focoP(Q) { if (focusPos === null || !camTrack()) return; if (focusDist(focusPos) === Infinity) { Q.near = 0; Q.far = 0; Q.cut = 0; } else if (focoOn()) Q.cut = 0.015; }
+function frameP(Q) { Q.fit = FIT; Q.useDetail = false; focoP(Q); return Q; }
 let perfT = 0, perfN = 0, perfAcc = 0, cpuAcc = 0, tFr = 0; const guardaR = { lee: (k, d) => store.get(k, d), pon: (k, v) => store.set(k, v) }, ritmo = new Ritmo(guardaR), registro = new Registro(guardaR); registro.ver = 'v?'; fetch('./sw.js').then(r => r.text()).then(t => { const v = /visuales2-app-(v\d+)/.exec(t)?.[1]; if (v) registro.ver = v; }).catch(() => {});   // la versión publicada, para no mezclar medidas de antes y de después de un arreglo
 addEventListener('visibilitychange', () => { if (document.hidden) registro.cierra(); });
 // Pixel 2 y Pálpito con un vídeo procesado no miran la cámara: solo, sin otras capas, no hace falta subir la imagen ni calcular su profundidad
@@ -2641,7 +2656,7 @@ function frame(now) {
   const CW = sal ? Math.max(W, sal.w) : nit ? Math.round(anC * k0) : W, CH = sal ? Math.max(H, sal.h) : nit ? Math.round(alC * k0) : H;   // con mapping el lienzo va siempre a la resolución del proyector: los bordes de las zonas tienen que salir nítidos aunque la escena se dibuje más pequeña
   if (canvas.width !== CW || canvas.height !== CH) { canvas.width = CW; canvas.height = CH; } escena2D = [W, H];
   const P = P0; P.fit = FIT; P.useDetail = cur.model === 'detail' && detail.state === 'ready';
-  { const fb = focusBand(); P.focusBand = Array.isArray(fb) ? fb : null; if (fb === 'all') { P.near = 0; P.far = 0; P.cut = 0; } else if (P.focusBand) P.cut = Math.max(P.cut || 0, 0.015); }   // en ∞: toda la escena, sin recortes de fondo
+  focoP(P);
   if (cur.model === 'detail' && detail.state === 'off' && R.hon) wantDetail();
   const mL = layers.find(L => L.kind === 'main'), mc = mainCur(), Pm = mc === cur ? P : frameP(paramsFor(mc, dt)), RA = RM || R;
   const hon = RA.toca(Pm); P.p3T = p3T; Pm.srcEl = hasSource ? (image || video) : null; Pm.entra = false; rcFrame(P);
@@ -2661,10 +2676,11 @@ function frame(now) {
   else if (escSrc) { Pm.mirror = false; if (fuentes().pon(RA, escSrc, tv, Pm, W, H)) { Pm.srcEl = FU.el || Pm.srcEl; RA.updateDepth(Pm); depthN++; newFrame = true; } }
   else if (headOn) { Pm.espejo = Pm.mirror; Pm.mirror = false; if (RA.ensureHead().renderSource(Pm, tv, W, H)) { RA.updateDepth(Pm); depthN++; newFrame = true; } }
   else if (hasSource && !ligero()) {
-    const el = image || video;
+    const el = image || video, F = focoPaso(el, RA, Pm);
     const ok = image ? image.complete : video.readyState >= 2;
     if (!('requestVideoFrameCallback' in video) && !image) newFrame = true;
-    if (ok && newFrame) {
+    if (F) { newFrame = false; focoPon(F, RA, Pm, tv); depthN++; }
+    else if (ok && newFrame) {
       newFrame = false;
       const w = image ? image.naturalWidth : video.videoWidth, h = image ? image.naturalHeight : video.videoHeight;
       if (w && h) { RA.uploadVideo(el, w, h); if (Pm.useDetail && hon) { detail.uso = now; runDetail(el, w, h); } RA.updateDepth(Pm); depthN++; if (image) newFrame = true; }
@@ -2983,7 +2999,7 @@ function salidaMapa() { if (proj.on) return proj.size(); const a = mapa?.asp() |
 // la escena se guarda, se dibujan los presets propios de las zonas y se reparte todo
 let mapaN = 0; function mapaFrame(W, H, CW, CH, tv, dt, lv, P) { const es = mapa.M.copia(W, H), LZ = layers.filter(L => mapa.usa(L) && L.ctx.R), cada = Math.ceil(LZ.length / 3); mapaN++; for (let j = 0; j < LZ.length; j++) { const L = LZ[j]; L.dtz = (L.dtz || 0) + dt; if (L !== activeL && L.outTex && (j + mapaN) % cada) continue; const Pz = L === activeL ? P : frameP(paramsFor(L.ctx.cur, Math.min(0.1, L.dtz))), Rl = L.ctx.R; let nada = false; Pz.srcEl = null; L.dtz = 0;
     Pz.entra = L.ctx.input.type === 'escena';
-    if (L.ctx.input.type === 'escena') { if (escSrc) { Pz.mirror = false; if (fuentes().pon(Rl, escSrc, tv, Pz, W, H)) { Pz.srcEl = FU.el; Rl.updateDepth(Pz); } else nada = !SOLOS.has(Pz.view); } else { const el = hasSource ? image || video : null, w = el && (el.videoWidth || el.naturalWidth || el.width), h = el && (el.videoHeight || el.naturalHeight || el.height); if (w && h && (el.readyState == null || el.readyState >= 2)) { Rl.uploadVideo(el, w, h); Pz.srcEl = el; } else { Pz.mirror = false; Rl.uploadTex(es, W, H); } Rl.updateDepth(Pz); } }
+    if (L.ctx.input.type === 'escena') { if (escSrc) { Pz.mirror = false; if (fuentes().pon(Rl, escSrc, tv, Pz, W, H)) { Pz.srcEl = FU.el; Rl.updateDepth(Pz); } else nada = !SOLOS.has(Pz.view); } else { const el = hasSource ? image || video : null, F = focoPaso(el, Rl, Pz), w = el && (el.videoWidth || el.naturalWidth || el.width), h = el && (el.videoHeight || el.naturalHeight || el.height); if (F) { Pz.srcEl = el; focoPon(F, Rl, Pz, tv); } else if (w && h && (el.readyState == null || el.readyState >= 2)) { Rl.uploadVideo(el, w, h); Pz.srcEl = el; } else { Pz.mirror = false; Rl.uploadTex(es, W, H); } if (!F) Rl.updateDepth(Pz); } }
     L.outTex = (nada ? Rl.clearLayer(W, H) : Rl.drawLayer(Pz, W, H, tv)).t; }
   mapa.dibuja(W, H, CW, CH, tv, lv); }
 var mapa = montaMapa({ $, store, toast, canvas, gl, kv, sec: mkSec, visible: () => editaSec('map'), abierto, pliega, sube: s => { sheetBody.scrollTop += s.getBoundingClientRect().top - sheetBody.getBoundingClientRect().top - 6; }, seccion: () => curSec, activa: () => activeL, manda: L => activateLayer(L || layers.find(x => x.kind === 'main'), true), deshaz: (m, f) => ltUndo(m, f), salida: salidaMapa, zoom: () => proj.on || !document.fullscreenElement,
@@ -3196,7 +3212,7 @@ function rebuildGL() {
   }
   R = activeL && activeL.kind === 'fx' && activeL.ctx && activeL.ctx.R ? activeL.ctx.R : RM;
   nitP = null; registro.s = null; if (Renderer._pfx) Renderer._pfx.resetGL(); pfxS.key = '';
-  CAB.cae();
+  CAB.cae(); Foco.olvida(foco);
   newFrame = true; console.info('Gráficos recuperados');
 }
 // si los gráficos no vuelven solos en unos segundos con la app a la vista, se recarga y se sigue donde estaba (sin portada)
@@ -3271,7 +3287,7 @@ markIa();
 
 // ---------- mando a distancia (mando.js): otro teléfono o tableta controla la app ----------
 const haySemilla = () => { const p = $(famPane()); return p && [...p.querySelectorAll('[data-semilla]')].find(b => !b.hidden && !/^(coTiro|coVuelve|reTiro|reVuelve|cuTiro)$/.test(b.dataset.semilla)) || null; };
-var mando = montaMando({ $, dmx, gtab: () => gtab, mapa: () => mapa, materia: () => MTU, multi: () => multi, pila: () => pila, store, toast, RC, mcui, audio, canvas, updateAudioLabel, all, corto: shortName, famUI, thumbOf, isFav, dropGroups, famCara, notaReciente, addPresetLayer, selectPreset, curOf, curSpec, gval, syncParam: k => { syncParam(k); try { syncKnobs(); } catch {} dirty(); }, info: k => ALLP[k], mandos: () => snapList().filter(q => q.k[0] !== '@'),
+var mando = montaMando({ $, dmx, foco: focoMando, gtab: () => gtab, mapa: () => mapa, materia: () => MTU, multi: () => multi, pila: () => pila, store, toast, RC, mcui, audio, canvas, updateAudioLabel, all, corto: shortName, famUI, thumbOf, isFav, dropGroups, famCara, notaReciente, addPresetLayer, selectPreset, curOf, curSpec, gval, syncParam: k => { syncParam(k); try { syncKnobs(); } catch {} dirty(); }, info: k => ALLP[k], mandos: () => snapList().filter(q => q.k[0] !== '@'),
   cur: () => cur, layers: () => layers, activa: () => activeL, titulo: L => layerTitle(L), activateLayer: (L, q) => { activateLayer(L, q); renderLayers(); }, removeLayer, renderLayers, syncLayerOp: L => { try { syncLayerOp(L); renderLPanel(); } catch {} }, dir, dirPulsa, dopeFuerza: v => { dir.cfg.fuerza = v; $('dirfz').value = v; $('dirfz').oninput(); }, dopeCambia: v => { if (!!dir.cfg.cambia !== v) $('dircam').click(); },
   hud: () => dz.avi && dz.H.t ? [dz.H.t, dz.H.v || '', dz.H.f ?? '', dz.H.z || 0].join('|') : '', tocando: v => { mandoToca = v; }, top: () => snapTop(), capaSel: () => LT.sel ? LT.tool : '', capaTool: k => ltTool(k), semilla: () => haySemilla()?.click(), haySemilla: () => !!haySemilla(), menus: on => document.body.classList.toggle('hidden', !on), favorito: n => { const i = all().findIndex(p => p.name === n); if (i < 0) return; if (n === cur.name) { toggleFav(); return; } favs = isFav(n) ? favs.filter(x => x !== n) : [n, ...favs]; store.set('favs', favs); },
   lv: () => [...audio.levels, audio.kick], recientes: () => recientes, favs: () => favs, nUser: () => userPresets.map(p => p.name).join('|').length + userPresets.length, caras: () => wItems.filter(i => i.type === 'char' && i.sub === 'person'), quitaCara: id => removeWorldItem(id), cara: async (cv, nombre) => { for (let i = 0; wBusy && i < 60; i++) await new Promise(r => setTimeout(r, 500)); return addWorldItem('char', cv, { quieto: true, persona: true, nombre }); } });

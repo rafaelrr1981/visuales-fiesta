@@ -2,7 +2,9 @@
 // imagen a otra; el cuerpo de una persona, no: MediaPipe da sus 33 puntos en metros y en la imagen, y solo hay una distancia a la que encajan. Sin pantalla: se mide con node (tools/foco/).
 // il: puntos en la imagen (0-1) · wl: los mismos en metros · W, H: tamaño de la imagen · fx: distancia focal / lado largo → { z: metros hasta el tronco, x, y: dónde está (0-1), n: puntos } o null
 const TRONCO = [11, 12, 23, 24];
-export function talla(il, wl, W, H, fx) { if (!il || !wl) return null; const F = fx * Math.max(W, H); let n = 0, sa = 0, sb = 0, sab = 0, w = 0, pa = 0, pb = 0, r = 0, ra = 0, rb = 0;
+// Un cuerpo a medias (piernas sueltas, alguien cortado por el borde) engaña: MediaPipe se inventa el resto y el metro sale al doble. Se reconoce porque los hombros no miden lo que miden
+// unos hombros (menos de 25 cm) o porque la figura ocupa poco. Con ese filtro, el 84 % de las medidas cae a menos de un 15 % de la verdad (tools/foco/).
+export function talla(il, wl, W, H, fx) { if (!il || !wl) return null; const F = fx * Math.max(W, H); let y0 = 2, y1 = -1; for (const p of il) if ((p.visibility ?? 1) > 0.6) { y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); } if ((y1 - y0) * H / Math.max(W, H) < 0.25 || Math.hypot(wl[11].x - wl[12].x, wl[11].y - wl[12].y, wl[11].z - wl[12].z) < 0.25) return null; let n = 0, sa = 0, sb = 0, sab = 0, w = 0, pa = 0, pb = 0, r = 0, ra = 0, rb = 0;
   for (let i = 11; i < 33; i++) { const p = il[i], q = wl[i], v = p?.visibility ?? 1; if (!q || v < 0.6 || p.x < 0.01 || p.x > 0.99 || p.y < 0.01 || p.y > 0.99) continue; const k = v * (i < 13 || i === 23 || i === 24 ? 2 : i > 16 && i < 23 || i > 28 ? 0.4 : 1), a = (p.x - 0.5) * W / F, b = (p.y - 0.5) * H / F, c = a * q.z - q.x, d = b * q.z - q.y;
     // mínimos cuadrados: tx − a·tz = c ; ty − b·tz = d
     n++; w += k; sa += k * a; sb += k * b; sab += k * (a * a + b * b); pa += k * c; pb += k * d; ra += k * a * c + k * b * d; }
