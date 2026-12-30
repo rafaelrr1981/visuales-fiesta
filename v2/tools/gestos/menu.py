@@ -53,9 +53,9 @@ with sync_playwright() as p:
             X, Y = w * px, h * py; en = lambda z: abs(z['x'] - w / 2) < 2 and abs(z['y'] - h / 2) < 2
             g.evaluate("T.selectPreset(T.all().findIndex(p=>p.name==='Recinto · Murallas'))"); g.wait_for_timeout(400)   # si no, el ajuste anterior (Mosh) se queda puesto y ahoga la máquina
             g.evaluate("T.dz.cierra(),T.dz.fin=0"); g.wait_for_timeout(700); [g.evaluate('T.dz.lis') or (toque(X, Y), g.wait_for_timeout(420)) for _ in range(4)]; z = caja(); ve(f'toque en {px},{py}: centro y primera', z['lis'] and en(z) and est()['i'] == 0, (z['x'], z['y'], est()['i']))
-            baja = py < .4; z = medio(X, Y, 3, 100 if baja else -100); n1 = est()['i']; ve(f'  dedo {"abajo" if baja else "arriba"}: baja por la lista', z['lis'] and en(z) and n1 >= 2, n1)
+            baja = py < .4; z = medio(X, Y, 3, 45 if baja else -45); n1 = est()['i']; ve(f'  dedo {"abajo" if baja else "arriba"}: baja por la lista', z['lis'] and en(z) and n1 >= 2, n1)   # la tira corre 2,2 veces lo que el dedo (SENS en deslizar.js): con los 100 px de antes llegaba al final de la lista
             z = medio(X, Y, 60 if px < .5 else -60, 3); ve('  ↔ cambia ese, en el centro', z['on'] and not z['lis'] and en(z) and z['izq'] >= 0 and z['der'] <= w and est()['i'] == n1, z)
-            g.wait_for_timeout(1500); z = medio(X, Y, 3, 60 if baja else -60); ve('  y luego ↕ vuelve la tira', z['lis'] and en(z) and est()['i'] > n1, (est()['i'], z['n'])); z2 = caja(); ve('  al levantar queda el círculo', z2['on'] and not z2['lis'])
+            g.wait_for_timeout(1500); z = medio(X, Y, 3, 27 if baja else -27); ve('  y luego ↕ vuelve la tira', z['lis'] and en(z) and est()['i'] > n1, (est()['i'], z['n'])); z2 = caja(); ve('  al levantar queda el círculo', z2['on'] and not z2['lis'])
             [toque(X, Y), g.wait_for_timeout(420)]; ve('  otro toque: otra vez la primera', est()['i'] == 0 and est()['lis'])
         g.evaluate("T.dz.espera()"); g.wait_for_timeout(6900); ve('a los 6 s se va', not caja()['on'])
         for que, dx, dy in (('menú cerrado, ↔ velocidad', 70, 2), ('menú cerrado, ↕ cantidad', 2, -70)):
