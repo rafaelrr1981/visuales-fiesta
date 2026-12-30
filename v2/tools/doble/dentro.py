@@ -8,7 +8,7 @@ LUZ="(async()=>{const c=document.getElementById('gl');await new Promise(r=>reque
 with sync_playwright() as p:
     for vp,m in(((412,860),True),((1280,720),False)):
         print('---',vp); b,g=abre2(p,vp=vp,movil=m,preset='Doble · Huella'); g.wait_for_timeout(2500)
-        N=g.evaluate("T.all().filter(q=>q.dlDen).map(q=>q.name)"); ve('quince presets',len(N)==15,len(N))
+        N=g.evaluate("T.all().filter(q=>q.dlDen).map(q=>q.name)"); ve('los presets',len(N)==17,len(N))
         for n in(N if m else N[:3]):
             g.evaluate("n=>T.selectPreset(T.all().findIndex(q=>q.name===n))",n); g.wait_for_timeout(1800); l=g.evaluate(LUZ); ve(n,l[1]>200,l)
             if OUT: g.screenshot(path=f'{OUT}/{"m" if m else "e"}-{n.split(" · ")[1]}.png')
@@ -16,6 +16,6 @@ with sync_playwright() as p:
         if OUT: g.screenshot(path=f'{OUT}/{"m" if m else "e"}-panel.png')
         k=g.evaluate(VIS); ve('mandos con Dentro','dlDenA' in k,len(k))
         for v,q in((0,False),(5,True),(16,True)):
-            g.evaluate("v=>[...document.getElementById('dldens').children].filter(x=>!x.id)[v].click()",v); g.wait_for_timeout(1500); a=g.evaluate("[T.cur.dlDen,[...document.querySelectorAll('#p-dl [data-k=dlDenA]')].some(e=>e.offsetParent)]"); ve(f'botón {v}',a==[v,q],a)
+            g.evaluate("v=>[...document.getElementById('dldens').children].filter(x=>!x.id)[v].click()",v); g.wait_for_timeout(1500); a=g.evaluate("[T.cur.dlDen,[...document.querySelectorAll('#p-dl [data-k=dlDenA]')].some(e=>getComputedStyle(e).display!=='none'&&e.closest('.lr').offsetParent)]"); ve(f'botón {v}',a==[v,q],a)
         g.evaluate("T.cur.dlEsc=8;T.sync&&T.sync()"); g.wait_for_timeout(1500); print([e[:200] for e in g.er if e.startswith('ERR')]); ve('sin errores',not [e for e in g.er if e.startswith('ERR')]); b.close()
 print('fallos:',MAL)

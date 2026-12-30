@@ -25,3 +25,8 @@ GNM Head) y sin correcciones por postura (en flexiones fuertes se aplasta un poc
   registro del despliegue imprime las distancias.
 
 **La cabeza (29-dic-2026):** `cuCab` elige la tuya, con tu piel en directo, o uno de los diez personajes (`cuerpo-cara.js`; ver `caras.md`).
+
+**Vista con el cuerpo de Google (30-dic-2026).** Acción «Mira Cuerpo 3D», entrada `caras` (presets separados por `|`): la app entera, con la cámara inventada `tools/cuerpo/cara-inventada.webm`. Aquí, con el de tubos: `tools/cuerpo/cara.py` (`FIJA=1`, sin bajar la resolución). Lo que salió:
+- **La cola del detector se atrasaba.** Si la primera imagen tarda más de 3 s (la gráfica compila las redes) se manda otra, y cada respuesta volvía a dejar paso: iba siempre tres por detrás. El cuerpo respondía tarde y la piel de «Tu cara» no salía nunca. Ahora solo la última respuesta deja mandar otra (`marioneta.js`, `personas.js`).
+- **Puntitos en la costura del cuello:** los puntos del cuerpo llevaban una coordenada de cabeza inventada (−9) y el suavizado de bordes la extrapolaba. Ahora, su sitio de verdad. Regla: nada de valores centinela en un atributo que se interpola.
+- En primer plano no se cargan las manos y el cuerpo va con el detector ligero: no se ven.

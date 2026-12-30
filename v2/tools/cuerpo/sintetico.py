@@ -126,7 +126,7 @@ G = {'skin': (HP == 0) | (HP == 1) | (HP == 5)}
 G = {k: np.concatenate([v, np.zeros(NV - NH, bool)]) for k, v in G.items()}; G['skin'][NH:] = True
 def hg(cond): return np.concatenate([cond, np.zeros(NV - NH, bool)])
 G['head'] = hg(np.ones(NH, bool)); G['left_eye'] = hg(np.isin(HP, [2, 3, 4]) & (HV[:, 0] > 0)); G['right_eye'] = hg(np.isin(HP, [2, 3, 4]) & (HV[:, 0] < 0))
-G['eye_interiors'] = hg(np.isin(HP, [2, 3])); G['eye_exteriors'] = hg(HP == 4); G['upper_teeth_and_gums'] = hg(np.isin(HP, [6, 7]) & (HV[:, 1] > 1.301 + .2)); G['lower_teeth_and_gums'] = hg(np.isin(HP, [6, 7]) & (HV[:, 1] <= 1.301 + .2)); G['tongue'] = hg(HP == 8)
+G['eye_interiors'] = hg(np.isin(HP, [2, 3, 4])); G['eye_exteriors'] = hg(HP == 5); G['upper_teeth_and_gums'] = hg(np.isin(HP, [6, 7]) & (HV[:, 1] > 1.301 + .2)); G['lower_teeth_and_gums'] = hg(np.isin(HP, [6, 7]) & (HV[:, 1] <= 1.301 + .2)); G['tongue'] = hg(HP == 8)
 G['left_hand'] = np.zeros(NV, bool); G['right_hand'] = np.zeros(NV, bool)
 for s in ('left', 'right'): G[f'{s}_hand'] = SWc[[IX[x] for x in sub(f'{s}_hand')]].sum(0) > .5
 GN = list(G); VG = np.array([G[k] for k in GN], np.float32)

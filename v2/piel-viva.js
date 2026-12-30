@@ -9,7 +9,9 @@ const LADO = 1024, HO = 512;
 export const PIEL_UV = `vec2 uvPiel(vec3 r){ float a = atan(r.x, r.z - .012) / 3.14159265, b = 1. - pow(1. - min(abs(a), 1.), 1.7); return vec2(.5 + .5 * sign(a) * b, (r.y + .105) / .31); }
 `;
 // la piel de un punto: color (como la cámara) y cuánto se sabe de él (0-1). m = metros por píxel
-export const PIEL_GL = PIEL_UV + `uniform sampler2D PIEL; vec4 pielDe(vec3 r, float m){ vec2 u = uvPiel(r); float l = max(log2(m * ${(LADO / 0.31).toFixed(1)}), 0.); vec4 a = textureLod(PIEL, u, l); float s = a.a; for (float k = 2.; k < 6.; k += 1.) { if (a.a > .96) break; a += (1. - a.a) * textureLod(PIEL, u, max(l, k)); } if (a.a < .96) { a += (1. - a.a) * textureLod(PIEL, vec2(.5 + (u.x - .5) * .66, u.y), 4.6); for (float k = 6.; k < 11.; k += 1.) a += (1. - a.a) * textureLod(PIEL, u, k); } return a.a > .004 ? vec4(a.rgb / a.a, smoothstep(.0, .12, a.a)) : vec4(0.); }
+export const PIEL_GL = PIEL_UV + `uniform sampler2D PIEL; vec4 piel1(vec2 u, float l){ vec4 a = textureLod(PIEL, u, l); float s = a.a; for (float k = 2.; k < 6.; k += 1.) { if (a.a > .96) break; a += (1. - a.a) * textureLod(PIEL, u, max(l, k)); } if (a.a < .96) { a += (1. - a.a) * textureLod(PIEL, vec2(.5 + (u.x - .5) * .66, u.y), 4.6); for (float k = 6.; k < 11.; k += 1.) a += (1. - a.a) * textureLod(PIEL, u, k); } return a.a > .004 ? vec4(a.rgb / a.a, smoothstep(.0, .12, a.a)) : vec4(0.); }
+// en la nuca se juntan los dos extremos del mapa: ahí se mezcla cada uno con el otro, o se ve un corte vertical
+vec4 pielDe(vec3 r, float m){ vec2 u = uvPiel(r); float l = max(log2(m * ${(LADO / 0.31).toFixed(1)}), 0.); vec4 a = piel1(u, l); float d = abs(u.x - .5) * 2.; if (d > .86) { vec4 b = piel1(vec2(1. - u.x, u.y), l); float k = smoothstep(.86, 1., d) * .5, p = a.a * (1. - k), q = b.a * k; a = vec4((a.rgb * p + b.rgb * q) / max(p + q, 1e-4), p + q); } return a; }
 `;
 const CAB = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;

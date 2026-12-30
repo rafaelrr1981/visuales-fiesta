@@ -13,6 +13,7 @@ async function arranca(m) { const sinCuerpo = !!m.sinCuerpo, np = m.np || 1, nm 
   if (!sinCuerpo && (!T.pose || modelo !== quiere)) { try { T.pose?.close(); } catch {} T.pose = null; try { T.pose = await crea(mp.V.PoseLandmarker, quiere, op); modelo = quiere; }
     catch (e) { if (quiere === 'pose_landmarker_lite.task') throw e; T.pose = await crea(mp.V.PoseLandmarker, 'pose_landmarker_lite.task', op); modelo = 'pose_landmarker_lite.task'; } }
   va(0.75); if (T.manos && nm !== nM) T.manos.setOptions({ numHands: nm }); nM = nm;
+  if (!m.manos && T.manos) { try { T.manos.close(); } catch {} T.manos = null; }
   if (m.manos && !T.manos) T.manos = await crea(mp.V.HandLandmarker, 'hand_landmarker.task', { numHands: nm, minHandDetectionConfidence: 0.45, minHandPresenceConfidence: 0.45, minTrackingConfidence: 0.45 }).catch(() => null);
   const nc = Math.max(1, +m.cara || 1); if (m.cara && T.cara && nc !== nC) T.cara.setOptions({ numFaces: nc }); if (m.cara) nC = nc;
   if (m.cara && !T.cara) T.cara = await crea(mp.V.FaceLandmarker, 'face_landmarker.task', { numFaces: nc, outputFaceBlendshapes: true, minFaceDetectionConfidence: 0.45, minFacePresenceConfidence: 0.45, minTrackingConfidence: 0.45 }).catch(() => null);
