@@ -13,6 +13,7 @@ No incluye la red buena de profundidad (Depth Anything V2 Small), que en el móv
 | Doble · Porcelana, Velo, Látex, Tiempo y Láser | 187-209 | 51-66 | 131-158 |
 | Doble (los demás; con contorno, unos 20 más a 1080p) | 197 | 49 | 148 |
 | Doble · los quince de «Dentro» (29-dic-2026; Arcilla, ese mismo día y con la misma cuenta, 173) | 167-180 | 26 | 141-154 |
+| Doble · Torno y Tríptico (30-dic-2026; Perfiles, en su tanda, 182) | 173-185 | 27 | 147-157 |
 | Vector 3D | 193 | 37 | 156 |
 | Manos | 192 | 4 | 188 |
 | Cara 3D | 186 | 55 | 131 |

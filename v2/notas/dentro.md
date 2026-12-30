@@ -50,3 +50,11 @@ Decidido: una capa «Dentro» (desplegable debajo de Contorno, con sus mandos) y
 **Recetas** (`RECETAS[1..15]`): una por vídeo, en el orden en que llegaron. «La música elige» (16) va pasando por todas. Receta nueva = una fila en `RECETAS`, otra en `HUDS`, su nombre en `dlDen` y su captura (`opts/dldens-…webp`).
 
 Vale en Sola, con rodajas, con ecos y en las seis escenas de multitud; en los actos (`dlEsc` 8-14) no, porque traen su propia piel. Al quitarlo, el mapa se suelta en segundo y medio. Prueba en la app: `python3 v2/tools/doble/dentro.py [carpeta]`.
+
+## Las dos de Jano (29-dic-2026)
+
+Sus favoritos de los quince: **Lágrimas, Perfiles y Franjas** («Perfiles es increíble, crea otros 2 extra con el mismo sistema, pero distinto y sorprendente»). Qué tienen en común: media cara limpia y esculpida contra media rota, y un solo gesto grande que cambia la silueta o cae. Los motores están en `jano.js`.
+
+- **Torno** (`dlDen` 17): la cabeza gira hasta fundirse, como en una foto de larga exposición, y a los dos lados queda siempre tu perfil. Es la forma de verdad: se mide el radio de la piel en cada ángulo y altura (`FS_RAD`, 256×192), se guarda lo más saliente de lo que ha pasado por cada sitio en el último instante (`FS_BAR`) y una malla nueva lo dibuja con luz y sombra propias (`FS_TOR`, sombra andando por el mapa de radios). En el compás frena en seco y vuelves tú. Las tramas no giran con la cabeza: si girasen, parpadearían.
+- **Tríptico** (`dlDen` 18): la cara se parte por el eje y se abre como dos puertas; cada hoja queda de perfil, hueca y con los ojos calados, y dentro hay otra cara. Hasta cinco parejas abiertas. En el drop, tres seguidas; con la tensión se cierran.
+- «Se sale de la cabeza» (`dlDenS`) es aquí cuánto salen los discos o cuánto se abren las hojas. Sin la cámara detrás, la cabeza se aleja lo justo para que quepan. En la multitud no actúan.
