@@ -131,6 +131,7 @@ El usuario pidió integrar diez métodos (23-dic-2026). Se aplican solos: no hac
     atar una textura (usa `R._v` de relleno): una lectura de más enciende la red entera. `SIN_HONDO` y `HONDO_SI` solo afinan el arranque.
   - **Memoria:** nada se carga hasta abrir el preset que lo usa y se borra a los 6 s de dejarlo (`CADUCA` en `v2/memoria.js`; no menos: con Dope! se recargaría a tirones). Motor nuevo que se baste solo = una línea en `SUELTOS`; módulo compartido (cabeza, cuerpo, redes, hilos) = `ocioso(nombre, { hay, uso, suelta })`. Lo que no deba perderse
     lo da `recuerda()` y `ocupado` impide soltarlo (prueba: `suelta_casos.py`).
+  - Un vídeo o un `VideoFrame` se sube con `texImage2D`, nunca con `texSubImage2D` (10 veces más lento: pasa por el procesador).
   - Nada de `readPixels` directo en el bucle de dibujo (usa `v2/lee.js`); mientras un motor carga, `R.aguarda()` en vez de pintar negro. `Ritmo` baja la resolución y la recuerda por preset; `self.__justo` = 1-2 si ni así llega: el motor caro aligera. El lienzo se amplía con `v2/nitidez.js` (SGSR 1 de Qualcomm), así que bajar resolución se nota poco:
     úsalo antes que quitar detalle. Para leer la imagen acabada, `escena2D`, nunca `canvas.width`.
 - **Ningún vídeo suena nunca (lo pidió el usuario):** `v2/mudo.js` va el primero en cada página y silencia todo `<video>`/`<audio>` y el altavoz de Web Audio. No añadas sonido de vídeos ni opciones para ponerlo; la música entra por el micrófono. Prueba: `v2/tools/mudo.py`.

@@ -9,6 +9,8 @@ El usuario: «la veo lenta otra vez, genera un sistema permanente para que tú c
 
 Tiempo por fotograma con cámara, aquí, sin gráfica (vale la proporción, no la cifra): Trazos 626 → 17 ms, IA 622 → 17, Recinto 612 → 43, Mosaico 656 → 65, Circuito 735 → 66, Cordillera 662 → 70, Física 740 → 80. Los que sí usan la distancia (Nube, Humo, Kinect, Cuerpo, Rostro, Long…) siguen pagándola, repartida en dos fotogramas para que no dé tirones.
 
+**Subir un vídeo a la gráfica: siempre `texImage2D`, nunca `texSubImage2D` (30-dic-2026).** Chrome solo pasa la imagen de gráfica a gráfica con la primera; con la otra la baja al procesador, la vuelve a subir y el dibujo espera. Medido aquí con 1280×720: 10,5 ms contra 0,8 con un `VideoFrame`, y 8,3 contra 0,3 con un `<video>`; en las máquinas de GitHub, 85 ms. Por eso la textura de un vídeo no puede crearse con `texStorage2D`. Estaba en «Huesos» y en la película de Ídolo. Se ve en la columna `js` de `revisa.py`: un motor que pase de 20 ahí y no en los demás, casi seguro es esto o un `readPixels`. Con un lienzo da igual.
+
 ## Cómo se vigila
 - **Antes de publicar:** `tools/rendimiento/revisa.py --cambios`. Cuenta el trabajo, que no depende de la máquina: megapíxeles pintados, vértices, megapíxeles subidos, lecturas que paran el dibujo, imágenes y programas creados en marcha, y si la red trabaja sin que nadie la mire. Contra `rendimiento.json`.
 - **Al publicar:** la acción «Rendimiento» repasa todos los presets en seis máquinas, y además el menú de deslizar y la red partida.
