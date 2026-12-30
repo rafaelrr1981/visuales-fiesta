@@ -1,6 +1,6 @@
 # Cuánto acierta el foco de la cámara (v2/foco.js) contra vídeos con la distancia medida por un sensor (TUM RGB-D, CC BY 4.0). A mano, si se cambia la red, su tamaño o foco-corta.js
 name: Mide el foco
-on: { workflow_dispatch: { inputs: { secuencias: { default: 'walking_static walking_halfsphere sitting_static' } } } }
+on: { workflow_dispatch: { inputs: { secuencias: { default: 'walking_static walking_halfsphere sitting_static' }, datos: { description: '«datos»: también los datos en bruto, al registro', default: '' } } } }
 permissions: { contents: read }
 jobs:
   mide:
@@ -18,6 +18,6 @@ jobs:
           for f in model.onnx model_fp16.onnx model_quantized.onnx; do curl -fsSL --retry 3 -o m/$f https://huggingface.co/Rishabh12j/depth-anything-v2-metric-indoor-small-ONNX/resolve/main/onnx/$f; done; sha256sum m/*
           for s in ${{ inputs.secuencias }}; do curl -fsSL --retry 3 https://cvg.cit.tum.de/rgbd/dataset/freiburg3/rgbd_dataset_freiburg3_$s.tgz | tar xz; done; ls
       - run: python -I v2/tools/foco/prepara.py /tmp/foco/sal /tmp/foco/rgbd_dataset_*
-      - run: node v2/tools/foco/mide.mjs /tmp/foco/sal
+      - run: node v2/tools/foco/mide.mjs /tmp/foco/sal ${{ inputs.datos }}
       - run: python -I v2/tools/foco/pinta.py /tmp/foco/sal /tmp/foco/hoja.jpg
       - run: python3 -c "import base64;s=base64.b64encode(open('/tmp/foco/hoja.jpg','rb').read()).decode();[print('IMG:'+s[i:i+900]) for i in range(0,len(s),900)]"
