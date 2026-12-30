@@ -1,7 +1,7 @@
 <!doctype html><meta charset=utf8><body style="margin:0;background:#222"><canvas id=c></canvas><script type=module>
 import { CuerpoFX } from '../../cuerpofx.js'; import { CU_PARAMS } from '../../presets.js';
 const q=new URLSearchParams(location.search),W=+q.get('w')||720,H=+q.get('h')||1280,c=document.getElementById('c');c.width=W;c.height=H;const gl=c.getContext('webgl2',{antialias:false,preserveDrawingBuffer:true});gl.getExtension('EXT_color_buffer_float');
-const fx=window.fx=new CuerpoFX(gl,{});window.gl=gl;const D=Object.fromEntries(CU_PARAMS.map(p=>[p.k,p.d]));let t=0;
+const fx=window.fx=new CuerpoFX(gl,{});fx.pidio=true;fx.carga();/* desde Huesos, el cuerpo se pide al dibujar: aquí se pide ya */window.gl=gl;const D=Object.fromEntries(CU_PARAMS.map(p=>[p.k,p.d]));let t=0;
 // golpe a 120 por minuto, graves, medios y agudos inventados; callado: sin música
 window.lv=(t,calla)=>calla?[0,0,0,0]:[Math.exp(-(t*2%1)*4),.5+.5*Math.sin(t*2.2)*Math.sin(t*.7),Math.exp(-((t*2+.5)%1)*5),Math.exp(-(t*2%1)*6)];
 window.va=(P,seg,o={})=>{const n=Math.round(seg*30);const T=fx.dest;for(let i=0;i<n;i++){t+=1/30;const ult=i===n-1;fx.draw({...D,...P,lv:lv(t,o.calla)},ult?W:64,ult?H:114,t,null)}gl.finish();return gl.getError()};window.listo=()=>fx.listo;

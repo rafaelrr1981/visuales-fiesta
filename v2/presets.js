@@ -1810,6 +1810,7 @@ export const CU_PARAMS = [
   { g: CUG.e, k: 'cuPal', l: 'Colores', min: 0, max: 5, d: 0, step: 1, opts: ['Arcilla', 'Neón', 'Oro', 'Hielo', 'Brasa', 'Arcoíris'] },
   { g: CUG.e, k: 'cuSuelo', l: 'Suelo', min: 0, max: 2, d: 1, step: 1, opts: ['Sin suelo', 'Sombra', 'Espejo'] },
   { g: CUG.c, k: 'cuEnc', l: 'Encuadre', min: 0, max: 3, d: 0, step: 1, opts: ['Automático', 'Cuerpo entero', 'Medio cuerpo', 'Primer plano'] },
+  { g: CUG.e, k: 'cuForma', l: 'Cuerpo', min: 0, max: 7, d: 0, step: 1, opts: ['Humano', 'Prisma', 'Androide', 'Esqueleto', 'Estatua', 'Neón', 'Látex', 'Vóxel'] },
   { g: CUG.e, k: 'cuCab', l: 'Cabeza', min: 0, max: 11, d: 0, step: 1, opts: ['La del cuerpo', 'Tu cara', 'Maniquí 84', 'Apolo pastel', 'Ocaso', 'Polígono 86', 'Cables', 'Visera', 'Oni neón', 'Fibra', 'Chorlito', 'Tocho'] },
   { g: CUG.e, k: 'cuSem', l: 'Persona', min: 0, max: 999, d: 1, step: 1 },
   { g: CUG.e, k: 'cuRaro', l: 'Lo distinta que es la persona', min: 0, max: 2, d: 0.8 },
@@ -2784,6 +2785,9 @@ export const FACTORY = [
   ].map(([n, o]) => ({ name: 'Multicámara · ' + n, ...BASE, view: 'mc', bloom: 0.12, vignette: 0.15, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // CUERPO 3D: el GNM Body de Google hace lo que hace la persona de la cámara; sin nadie, respira y se balancea con la música
   ...[['Tu cara', { cuCab: 1, cuEnc: 2 }], ['Tu cara, de cerca', { cuCab: 1, cuEnc: 3, cuPal: 3, cuSuelo: 0 }], ['Tu cara en puntos', { cuCab: 1, cuEstilo: 3, cuPal: 1, cuEnc: 2, cuSuelo: 0, cuTamP: 1.2, cuHalo: 0.8 }], ['Maniquí 84', { cuCab: 2, cuEnc: 2 }], ['Oni neón', { cuCab: 8, cuEnc: 2, cuPal: 1 }], ['Fibra', { cuCab: 9, cuEnc: 2, cuPal: 3, cuSuelo: 2 }], ['Chorlito', { cuCab: 10 }],
+    // Cuerpos (cuerpos.js): el mismo baile con otro cuerpo; con «La del cuerpo», cada uno trae su cabeza
+    ['Prisma', { cuForma: 1, cuPal: 1, cuSuelo: 2, cuRej: 0.5, cuHalo: 0.8 }], ['Androide', { cuForma: 2, cuPal: 1, cuSuelo: 2, cuRej: 0.3, cuHalo: 0.5 }], ['Esqueleto', { cuForma: 3, cuPal: 3, cuSuelo: 1, cuHalo: 0.5 }], ['Radiografía', { cuForma: 3, cuEstilo: 2, cuPal: 3, cuSuelo: 0, cuHalo: 1.1 }],
+    ['Estatua', { cuForma: 4, cuPal: 3, cuSuelo: 2, cuHalo: 0.6 }], ['Neón', { cuForma: 5, cuPal: 1, cuSuelo: 2, cuRej: 0.6, cuHalo: 1 }], ['Látex', { cuForma: 6, cuPal: 4, cuSuelo: 2, cuHalo: 0.5 }], ['Vóxel', { cuForma: 7, cuPal: 1, cuSuelo: 1, cuHalo: 0.6 }],
     ['Arcilla', {}], ['Malla neón', { cuEstilo: 1, cuPal: 1, cuSuelo: 2, cuRej: 0.6, cuHalo: 0.9 }], ['Cristal', { cuEstilo: 2, cuPal: 3, cuSuelo: 0, cuHalo: 1.1 }], ['Polvo de oro', { cuEstilo: 3, cuPal: 2, cuSuelo: 2, cuTamP: 1.3 }],
     ['Ecos de cristal', { cuEstilo: 2, cuPal: 1, cuEcos: 4, cuEcoT: 0.12, cuSuelo: 0, cuHalo: 1 }], ['Espejo de oro', { cuPal: 2, cuSuelo: 2, cuBrillo: 1.15 }], ['Brasa', { cuPal: 4, cuEcos: 2, cuEcoT: 0.22, cuLuz: 1.4 }],
     // Circuito: calco en vectorial del vídeo 1000538503 con nuestro cuerpo. Las otras dos, con la misma esencia, son nuestras (notas/automata.md)
