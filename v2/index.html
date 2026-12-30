@@ -296,6 +296,14 @@ body.panel .camhud{right:calc(min(380px,88vw) + 10px)}
 .mdg{display:grid;grid-template-columns:1fr minmax(0,1fr);gap:8px;align-items:center;padding:4px 0;font:16px/1.2 var(--tx)}.mdg select{width:100%}
 #mdrut .mod{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px;gap:6px;padding:6px 0;border-bottom:1px dashed #0e3a44}#mdrut .mod>div{grid-column:1/3;grid-row:2;grid-template-columns:1fr 44px!important;align-items:center}#mdrut .mod>button{grid-column:3;grid-row:1/3;align-self:stretch;height:auto}#mdrut select{width:100%;min-width:0}
 #mdmot button{flex:1 1 0;padding-left:4px;padding-right:4px;letter-spacing:.02em}#mdmot button.on{background:var(--acc);color:#000}
+.cab2 button{flex:1 1 44%}
+#cabgal{display:flex;gap:9px;overflow-x:auto;padding:6px 3px 10px;scroll-snap-type:x proximity}
+#cabgal:empty{display:none}
+#cabgal .cabt{position:relative;flex:0 0 92px;height:114px;padding:0;overflow:hidden;background:#000 center/cover no-repeat;box-shadow:var(--pxb);scroll-snap-align:start;touch-action:manipulation}
+#cabgal .cabt.on{outline:3px solid var(--acc);outline-offset:1px}
+#cabgal .cabt span{position:absolute;left:0;right:0;bottom:0;padding:5px 3px;font:15px/1 var(--tx);text-transform:none;background:rgba(0,0,0,.72);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cabgal .cabt u{position:absolute;top:0;right:0;width:32px;height:32px;display:grid;place-items:center;text-decoration:none;background:rgba(0,0,0,.72);color:var(--ink);font:18px var(--tx)}
+#cabtu .cab2{margin-bottom:0}
 </style>
 <style id="skin90">
 /* SKIN «videojuego HD de finales de los 90»: fondo negro, tinta y bordes turquesa / azul neón, tipografía de píxel,
@@ -423,19 +431,6 @@ input[type=color]{box-shadow:var(--pxb)}
 #dlg input{width:100%;padding:9px;margin:6px 0 10px;background:#000;color:var(--ink);border:0;box-shadow:var(--pxb);font:20px var(--tx)}
 #dlg input[hidden]{display:none}#dlg .note:empty{display:none}
 #lmprog{height:8px;background:#000;box-shadow:var(--pxb);margin:8px 0 4px}#lmprog i{display:block;height:100%;width:0;background:var(--acc)}#lmtl{width:100%;height:84px;display:block;background:#000;box-shadow:var(--pxb);margin:6px 0;image-rendering:pixelated}
-.cabgo button{flex:1 1 44%}
-.cabgo #cabcam{flex:1 1 100%;padding:15px 8px}
-#cabgal{display:flex;gap:9px;overflow-x:auto;padding:6px 3px 10px;scroll-snap-type:x proximity}
-#cabgal:empty{display:none}
-#cabgal .cabt{position:relative;flex:0 0 92px;height:114px;padding:0;overflow:hidden;background:#000 center/cover no-repeat;box-shadow:var(--pxb);scroll-snap-align:start;touch-action:manipulation}
-#cabgal .cabt.on{outline:3px solid var(--acc);outline-offset:1px}
-#cabgal .cabt span{position:absolute;left:0;right:0;bottom:0;padding:5px 3px;font:15px/1 var(--tx);text-transform:none;background:rgba(0,0,0,.72);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#cabgal .cabt u{position:absolute;top:0;right:0;width:32px;height:32px;display:grid;place-items:center;text-decoration:none;background:rgba(0,0,0,.72);color:var(--ink);font:18px var(--tx)}
-.cabcol button{flex:0 0 38px;width:38px;height:38px;min-width:0;padding:0}
-.cabcol button.t{flex:0 0 auto;width:auto;padding:0 12px}
-.cabcol label{position:relative;width:38px;height:38px;box-shadow:var(--pxb);background:conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red);overflow:hidden}
-.cabcol label input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
-.cabcol .on{outline:3px solid var(--acc);outline-offset:1px}
 #cabmas{margin:14px 0}
 #cabmas summary{padding:12px 4px;font:20px var(--tx);cursor:pointer}
 #cabscan{position:fixed;inset:0;z-index:9999;background:#000;overflow:hidden;color:#fff}
@@ -863,20 +858,13 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
       <p class="note">Juegos: <b>Batalla libre</b> (puntos por bailar, combos y movimientos), <b>Imita la pose</b>, <b>Congelados</b> (al «¡QUIETOS!» o cuando para la música, quien se mueve pierde una vida), <b>Limbo</b> (una barra de neón que baja nivel a nivel, y desde el quinto arde), <b>Rey de la pista</b> (sin rondas, toda la noche: la corona es de quien más se mueve), <b>Ninja de frutas</b> (cortad la fruta que vuela con las manos; las bombas restan), <b>Duelo de Kamehameha</b> (izquierda contra derecha: cargad moviéndoos y empujad el rayo), <b>Muro imposible</b> (se acerca una pared con un hueco con forma de pose: encajad o ¡PLAF!), <b>Caras locas</b> (imitad la cara de la tarjeta; mejor cerca del móvil), <b>Simón dice</b> (solo si lo dice Simón; si no, ¡te pillé!), <b>Golpes al ritmo</b> (tocad las dianas en el golpe de la música), <b>Tira y afloja</b> (gana la mitad de la pantalla que más se mueve), <b>Esquiva</b> (bolas de pintura: tres manchas y fuera), <b>Foto de grupo</b> (todos a la vez, ¡patata!, y las fotos al Salón de la fama), <b>Pintores de luz</b> (pintad con las manos; la obra va al Salón) y <b>Fiesta automática</b> (una ruleta elige el juego siguiente, uno detrás de otro). Al final de cada ronda: repetición a cámara lenta del mejor momento, premios especiales sorteados con su corona (más rápido, más original, más energía, mejor salto, rey del ritmo, remontada, showman…) que suman puntos y pueden cambiar el podio, y las cartas del podio, que se guardan en el Salón de la fama. Las auras de fuego o electricidad salen alrededor de la silueta real de cada uno. Detecta hasta seis personas a la vez y sus manos con los dedos (MediaPipe de Google, Apache 2.0, funciona en el teléfono; la primera vez descarga unos 30 MB y después va sin internet). Cada persona tiene su número y su color mientras sigue en la imagen. En la Batalla de baile cada persona es un jugador: suma puntos por moverse (manos, pies, codos, rodillas y cabeza), combos por no parar y premios por saltar, girar, bajar al suelo, subir los brazos, abrir las manos y clavar los golpes del bombo. El primero lleva la corona de oro, y al acabar la ronda sale el podio con la foto de los tres mejores. En «Imita la pose» sale una pose de manga en una tarjeta y su silueta encajada en cada jugador (en verde lo que ya coincide); al acabar su tiempo, en el golpe de la música, salta el flash y se puntúa: Perfecto, Genial, Bien o Fallo, con más puntos por llegar antes y multiplicador si se encadenan.</p>
       </div>
       <div id="hdbox">
-      <h3>Tu cabeza 3D</h3>
-      <div class="btns cabgo"><button id="cabcam" class="primary">📷 Escanear con la cámara</button><button id="cabfile">🖼 Foto o vídeo</button><button id="cabinv">🎲 Inventar una cara</button></div><input type="file" id="cabf" accept="image/*,video/*" multiple hidden>
-      <p class="note" id="hdstatus">Escanear: mira a la cámara y gira la cabeza a los lados; tarda unos 10 segundos. También vale una foto de frente, varias o un vídeo.</p>
+      <h3>Quién es</h3>
+      <div class="btns" id="hdcaras"></div>
+      <p class="note" id="hdstatus"></p>
       <div id="cabgal"></div>
-      <div class="btns"><button id="hdsrc">Usar en todos los efectos</button><button id="cabimi">🪞 Que me imite</button><button id="cabojos" aria-pressed="false">👁 Ojos 3D</button></div>
-      <p class="note">Por defecto los ojos son los de la foto, pintados sobre la cara. «Ojos 3D» los cambia por ojos que se mueven, parpadean y brillan.</p>
-      <div id="cabpelo">
-      <h3>Pelo</h3>
-      <div class="btns" id="cabest"></div>
-      <div class="btns cabcol" id="cabcol"></div>
-      <div class="row"><label for="cablar">Largo</label><output id="cablarv"></output><input type="range" id="cablar" min="0.3" max="1.8" step="0.01"></div>
-      <div class="row"><label for="cabvol">Volumen</label><output id="cabvolv"></output><input type="range" id="cabvol" min="0.2" max="2.5" step="0.01"></div>
-      <div class="row"><label for="cabcan">Cantidad</label><output id="cabcanv"></output><input type="range" id="cabcan" min="0.3" max="1.6" step="0.01"></div>
-      </div>
+      <div id="cabtu"><div class="btns cab2"><button id="cabcam">📷 Cámara</button><button id="cabfile">🖼 Foto o vídeo</button><button id="cabfija">📌 Guardar esta cara</button></div><input type="file" id="cabf" accept="image/*,video/*" hidden></div>
+      <p class="note">«La tuya» es la persona que sale en la imagen (la cámara, una foto o un vídeo), con su piel y sus gestos en directo. Gira la cabeza a los lados para que se vea entera. «Guardar esta cara» la añade a la galería, con las demás; se queda en este teléfono hasta que la borres con su ✕. Una cara guardada se lleva puesta como una máscara: la mueve quien esté delante. Los proyectos y tus presets recuerdan con qué cabeza los hiciste. Los personajes hacen tus gestos y, sin nadie delante, se mueven con la música.</p>
+      <div class="btns cab2"><button id="hdsrc">Usar en todos los efectos</button></div>
       <div id="cabaca">
       <h3>Acabado</h3>
       <div class="btns" id="hdmodes"></div>
@@ -886,12 +874,7 @@ body.panel .top,body.panel .camhud{right:calc(var(--pw) + 10px)}
       <div class="btns" id="hdcns"></div>
       <div id="hdcnknobs"></div>
       <div id="hdknobs"></div>
-      <details id="cabmas"><summary>Más formas de poner una cabeza</summary>
-      <p class="note">Foto plana: los efectos de vídeo usan una foto tal cual, con un relieve suave. Sirve para una estatua o una persona de cuerpo entero.</p>
-      <div class="btns"><button id="cabplana">Elegir foto plana</button><button id="cabplanano">Volver a la cabeza 3D</button></div><input type="file" id="cabpf" accept="image/*" hidden>
-      <p class="note" id="fxstatus"></p>
-      </details>
-      <p class="note">La cabeza sale del modelo GNM Head de Google (Apache 2.0), que se ajusta a tu cara con los puntos de MediaPipe. Todo se hace en tu teléfono: las fotos no salen de él.</p>
+      <p class="note">La cabeza es la misma de Doble: el modelo GNM Head de Google (Apache 2.0), que se ajusta a tu cara con los puntos de MediaPipe. Todo se hace en tu teléfono: la imagen no sale de él.</p>
       </div>
     </section>
     <section class="pane" id="p-grow">

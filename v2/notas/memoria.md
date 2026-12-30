@@ -16,7 +16,7 @@ No incluye la red buena de profundidad (Depth Anything V2 Small), que en el móv
 | Doble · Torno y Tríptico (30-dic-2026; Perfiles, en su tanda, 182) | 173-185 | 27 | 147-157 |
 | Vector 3D | 193 | 37 | 156 |
 | Manos | 192 | 4 | 188 |
-| Cara 3D | 186 | 55 | 131 |
+| Cara 3D (30-dic-2026, con la cabeza de Doble; antes 186) | 146-162 | 17-30 | 127-132 |
 | Pálpito | 159 | 8 | 151 |
 | Apariciones | 148 | 12 | 136 |
 | Partículas | 112 | 82 | 30 |
@@ -37,7 +37,7 @@ Medido con `suelta.py` (MB de gráfica: antes de abrirlo → usándolo → al so
 
 | Motor | Antes | Usándolo | Suelto | Al volver |
 |---|---|---|---|---|
-| Cara 3D | 53 | 108 | 53 | al momento |
+| Cara 3D (cabeza antigua) | 53 | 108 | 53 | al momento |
 | Rostro 3D | 53 | 62 (antes 141: reservaba las 120 imágenes del bucle aunque no hubiera clip) | 53 | al momento |
 | Flor | 53 | 82 | 53 | al momento |
 | Vector 3D | 53 | 91, y 84 más de su Worker | 53 | al momento (se guarda la última figura) |

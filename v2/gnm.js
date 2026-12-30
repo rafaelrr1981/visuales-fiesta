@@ -1,5 +1,5 @@
-// EL MODELO DE CABEZA (GNM Head, de Google, Apache 2.0: v2/lib/head/gnm.bin.gz) Y SUS CUENTAS, sin nada de pantalla ni de gráfica: lo usan cabeza.js (la cabeza de Cara 3D)
-// y calca.js (la que se pega a la cara de la cámara), que trabaja en otro hilo. M.v = 17.821 puntos en reposo (metros), M.id = 48 números de identidad, M.ex = 68 gestos.
+// EL MODELO DE CABEZA (GNM Head, de Google, Apache 2.0: v2/lib/head/gnm.bin.gz) Y SUS CUENTAS, sin nada de pantalla ni de gráfica: lo usan molde.js y calca.js (la cabeza de toda la app)
+//, que trabajan en otro hilo. M.v = 17.821 puntos en reposo (metros), M.id = 48 números de identidad, M.ex = 68 gestos.
 const lim = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
 // ligera: sin los vecinos de cada punto ni la base reducida (calca.js hace la suya)
 export async function leeGNM(ligera = false) { const r = await fetch(new URL('./lib/head/gnm.bin.gz', import.meta.url)); if (!r.ok) throw new Error('No se pudo cargar el modelo de cabeza'); let b = await r.arrayBuffer(); const u = new Uint8Array(b); if (u[0] === 31 && u[1] === 139) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();

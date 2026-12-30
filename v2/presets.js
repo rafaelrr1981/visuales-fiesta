@@ -892,8 +892,8 @@ export const HEAD_PARAMS = [
   { g: HDG.l, k: 'hdSpec', l: 'Brillo', min: 0, max: 2, d: 0.4 },
   { g: HDG.l, k: 'hdGloss', l: 'Pulido', min: 0, max: 1, d: 0.5 },
   { g: HDG.l, k: 'hdRim', l: 'Contraluz', min: 0, max: 2, d: 0.5 },
-  { g: HDG.l, k: 'hdRelight', l: 'Reiluminar foto', min: 0, max: 1, d: 0.5 },
-  { g: HDG.c, k: 'hdPhoto', l: 'Color de la foto', min: 0, max: 1, d: 0 },
+  { g: HDG.l, k: 'hdRelight', l: 'Reiluminar', min: 0, max: 1, d: 0.5 },
+  { g: HDG.c, k: 'hdPhoto', l: 'Color de la cara', min: 0, max: 1, d: 0 },
   { g: HDG.c, k: 'hdSat', l: 'Saturación', min: 0, max: 2, d: 1 },
   { g: HDG.c, k: 'hdBands', l: 'Bandas', min: 2, max: 60, d: 12 },
   { g: HDG.c, k: 'hdWire', l: 'Malla', min: 0, max: 1, d: 0 },
@@ -912,10 +912,8 @@ export const HEAD_PARAMS = [
   { g: HDG.v, k: 'hdVida', l: 'Vida (parpadeo, mirada)', min: 0, max: 2, d: 1 },
   { g: HDG.v, k: 'hdGesto', l: 'Canta con los medios', min: 0, max: 1.6, d: 0.6 },
   { g: HDG.v, k: 'hdAsiente', l: 'Asiente con el bombo', min: 0, max: 3, d: 1 },
-  { g: HDG.v, k: 'hdAire', l: 'Movimiento del pelo', min: 0, max: 3, d: 1 },
   { g: HDG.l, k: 'hdDet', l: 'Detalle de la piel', min: 0, max: 3, d: 1 },
   { g: HDG.f, k: 'hdDepth', l: 'Profundidad', min: 0.4, max: 1.8, d: 1 },
-  { g: HDG.f, k: 'hdBust', l: 'Busto y laurel', min: 0, max: 1, d: 1, step: 1 },
   { g: HDG.f, k: 'hdGlass', l: 'Cristal', min: 0, max: 1, d: 0 },
   { g: HDG.f, k: 'hdGlassMv', l: 'Cristal: desliz', min: 0, max: 3, d: 1 },
   { g: HDG.f, k: 'hdGlassSp', l: 'Cristal: velocidad', min: 0, max: 4, d: 1 },
@@ -1299,7 +1297,7 @@ export const FO_PARAMS = [
   { g: FOG.k, k: 'foChispa', l: 'Chispas con los agudos', min: 0, max: 3, d: 1 },
 ];
 // fuerza de cada banda en los presets que la llevan de serie: sale en la tarjeta de Graves, Medios y Agudos del bloque de audio
-export const BANDA_F = { cabi: [['cbGrave', 'Dan luz y cuerpo a lo macizo'], ['cbMedio', 'Encienden las líneas finas'], ['cbAgudo', 'Animan los trazos del horizonte']], idol: [['ioGrave', 'Encienden las grecas anchas'], ['ioMedio', 'Encienden los signos y mueven el color'], ['ioAgudo', 'Chispean en el laberinto']], doble: [['dlGrave', 'Encienden la luz principal'], ['dlMedio', 'Mueven las rodajas del centro'], ['dlAgudo', 'Encienden el contraluz y los destellos']], reci: [['reGrave', 'Empujan los bloques'], ['reMedio', 'Alargan las piezas'], ['reAgudo', 'Saltan las menudas']], cord: [['coGrave', 'Hinchan sus bandas y empujan desde el fondo'], ['coMedio', 'Hacen vibrar sus bandas y correr el color'], ['coAgudo', 'Rizan sus bandas y encienden cuentas']], palp: [['ppGrave', 'Empujan la ola'], ['ppMedio', 'Abren el halo'], ['ppAgudo', 'Sacan los rasgos']], nuev: [['nvGrave', 'Lo grande: abrir, crecer, saltar'], ['nvMedio', 'Lo que fluye'], ['nvAgudo', 'Chispas y detalle']], pix2: [['p2Grave', 'Escena, bandas y cadenas'], ['p2Medio', 'Goteo, cables e interferencias'], ['p2Agudo', 'Cabezas, engranajes y grano']], mate: [['mtGrave', 'Ondas que sueltan los granos'], ['mtMedio', 'Viento y líneas'], ['mtAgudo', 'Chispa']], escu: [['euGraves', 'Láminas, onda y urna'], ['euMedios', 'Luz rasante, aire y boca'], ['euAgudos', 'Brasas y destellos']], head: [['hdAsiente', 'Asiente con el golpe'], ['hdGesto', 'Canta: boca y cejas'], ['hdAire', 'Movimiento del pelo']], iag: [['iaGrave', 'Graves'], ['iaMedio', 'Medios'], ['iaAgudo', 'Agudos']], anem: [['anGrave', 'Abrirse, crecer y onda'], ['anMedio', 'Vaivén y corriente'], ['anAgudo', 'Chispas y bolas']], trazo: [['tzGrave', 'Piezas grandes'], ['tzMedio', 'Trazados finos y tramas'], ['tzAgudo', 'Piezas menudas']] };
+export const BANDA_F = { cabi: [['cbGrave', 'Dan luz y cuerpo a lo macizo'], ['cbMedio', 'Encienden las líneas finas'], ['cbAgudo', 'Animan los trazos del horizonte']], idol: [['ioGrave', 'Encienden las grecas anchas'], ['ioMedio', 'Encienden los signos y mueven el color'], ['ioAgudo', 'Chispean en el laberinto']], doble: [['dlGrave', 'Encienden la luz principal'], ['dlMedio', 'Mueven las rodajas del centro'], ['dlAgudo', 'Encienden el contraluz y los destellos']], reci: [['reGrave', 'Empujan los bloques'], ['reMedio', 'Alargan las piezas'], ['reAgudo', 'Saltan las menudas']], cord: [['coGrave', 'Hinchan sus bandas y empujan desde el fondo'], ['coMedio', 'Hacen vibrar sus bandas y correr el color'], ['coAgudo', 'Rizan sus bandas y encienden cuentas']], palp: [['ppGrave', 'Empujan la ola'], ['ppMedio', 'Abren el halo'], ['ppAgudo', 'Sacan los rasgos']], nuev: [['nvGrave', 'Lo grande: abrir, crecer, saltar'], ['nvMedio', 'Lo que fluye'], ['nvAgudo', 'Chispas y detalle']], pix2: [['p2Grave', 'Escena, bandas y cadenas'], ['p2Medio', 'Goteo, cables e interferencias'], ['p2Agudo', 'Cabezas, engranajes y grano']], mate: [['mtGrave', 'Ondas que sueltan los granos'], ['mtMedio', 'Viento y líneas'], ['mtAgudo', 'Chispa']], escu: [['euGraves', 'Láminas, onda y urna'], ['euMedios', 'Luz rasante, aire y boca'], ['euAgudos', 'Brasas y destellos']], head: [['hdAsiente', 'Asiente con el golpe'], ['hdGesto', 'Canta: boca y cejas'], ['hdVida', 'Mirada, parpadeo y sonrisa']], iag: [['iaGrave', 'Graves'], ['iaMedio', 'Medios'], ['iaAgudo', 'Agudos']], anem: [['anGrave', 'Abrirse, crecer y onda'], ['anMedio', 'Vaivén y corriente'], ['anAgudo', 'Chispas y bolas']], trazo: [['tzGrave', 'Piezas grandes'], ['tzMedio', 'Trazados finos y tramas'], ['tzAgudo', 'Piezas menudas']] };
 // TRAZOS (trazos.js): señal vectorial con línea de barrido, cinco familias de formas y semillas
 const TZG = { a: 'Audio: qué mueve cada banda', c: 'Color', e: 'Composición', s: 'Señal' };
 export const TZ_PARAMS = [
@@ -2381,7 +2379,7 @@ export const FACTORY = [
   // CARA 3D (tu cabeza en 3D a partir de dos fotos; también sirve de fuente para todos los efectos)
   { name: 'Cara · Avatar', ...BASE, view: 'head', hdMode: 'foto', hdSpin: 9, hdSwing: 42, hdRelight: 0.5, hdAmb: 0.12, hdLMv: 60, bloom: 0.15, vignette: 0.2 },
   { name: 'Cara · Escaneo', ...BASE, view: 'head', hdMode: 'scan', hdPal: 'Escáner', hdSpin: 14, hdSwing: 32, hdRelight: 0.35, hdTilt: 2, bloom: 0.2, vignette: 0.15 },
-  { name: 'Cara · Escultura', ...BASE, view: 'head', hdMode: 'liso', hdPal: 'Mármol', hdSpin: 7, hdSwing: 36, hdAmb: 0.04, hdLAz: -60, hdLMv: 70, hdLight: 1.15, hdSpec: 0.25, hdRim: 0.3, bloom: 0.15, vignette: 0.25 },
+  { name: 'Cara · Escultura', ...BASE, view: 'head', hdMode: 'liso', hdPal: 'Mármol', hdSpin: 7, hdSwing: 36, hdAmb: 0.06, hdLAz: -40, hdLMv: 58, hdLight: 1.15, hdSpec: 0.25, hdRim: 0.3, bloom: 0.15, vignette: 0.25 },
   { name: 'Cara · Holograma', ...BASE, view: 'head', hdMode: 'iris', hdPal: 'Holograma', hdSpin: 8, hdSwing: 45, hdAmb: 0.08, hdLight: 0.75, hdWire: 0.35, hdWireN: 50, hdRim: 1.2, hdLMv: 45, bloom: 0.5, vignette: 0.2 },
   { name: 'Cara · Esqueletos', ...BASE, view: 'skel', skCoolFx: 0, skStyle: 0, skBg: 1, skDim: 0.6, skTrail: 0.25, bloom: 0.25, vignette: 0.15 },
   { name: 'Cara · Esqueletos neón', ...BASE, view: 'skel', skCoolFx: 2, skStyle: 1, skBg: 2, skTrail: 0.6, skGlow: 1.3, skLabels: false, bloom: 0.7, vignette: 0.2, palette: PALETTES.Magenta },

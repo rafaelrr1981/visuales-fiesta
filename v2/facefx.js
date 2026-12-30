@@ -11,49 +11,26 @@
 import { Pulso, VIAJA } from './luces.js';
 import { compile, FULLSCREEN_VS } from './depth.js';
 import { ProFX } from './fxpro.js';
-import { PIEL_VS } from './cabeza.js';
+import { CAB, CAB_VS, tezGL } from './cabeza-viva.js';
 
 // ------------------------------------------------------------------ geometría
 const VS_G = `#version 300 es
 precision highp float;
-layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aUF; layout(location=4) in vec3 aG;
-${PIEL_VS}uniform mat4 M, VP; uniform float zs, puff, half_; uniform vec3 offL, offR, soff;
-out vec3 vW; out vec3 vN; out vec3 vMN; out vec2 vUF; out vec3 vG; out vec3 vM;
-void main(){
-  vec3 p = aP; p.z *= zs; vec3 n = normalize(vec3(aN.xy * zs, aN.z)); p += n * puff; hueso(p, n, zs); p += half_ < -0.5 ? offL : half_ > 0.5 ? offR : vec3(0.0); p += soff;
-  vec4 w = M * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(M) * n); vMN = n; vUF = aUF; vG = aG; vM = aP;
-  gl_Position = VP * w; }`;
-// foto fija: rejilla con el relieve leído de una textura (alto en r, máscara en g)
-const VS_P = `#version 300 es
+${CAB_VS}uniform mat4 M, VP; uniform float zs, puff, half_; uniform vec3 offL, offR, soff;
+out vec3 vW; out vec3 vN; out vec3 vM;
+void main(){ vec3 p, n; cabeza(zs, puff, p, n, vM); p += half_ < -0.5 ? offL : half_ > 0.5 ? offR : vec3(0.0); p += soff; vec4 w = M * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(M) * n); gl_Position = VP * w; }`;
+// k = la cara puesta (caras.js; 0 = la tuya): el color sale de su pintura o de tu piel (cabeza-viva.js)
+const FS_G = k => `#version 300 es
 precision highp float;
-layout(location=0) in vec2 aU;
-uniform sampler2D TD; uniform mat4 M, VP; uniform float asp, zs, half_; uniform vec2 dU; uniform vec3 offL, offR, soff;
-out vec3 vW; out vec3 vN; out vec3 vMN; out vec2 vUF; out vec3 vG; out vec3 vM;
-float H(vec2 u){ return textureLod(TD, u, 0.0).r * zs; }
-void main(){
-  vec2 u = aU; float h = H(u);
-  vec3 p = vec3((u.x * 2.0 - 1.0) * asp, 1.0 - u.y * 2.0, h);
-  float hx = H(u + vec2(dU.x, 0.0)) - H(u - vec2(dU.x, 0.0)), hy = H(u + vec2(0.0, dU.y)) - H(u - vec2(0.0, dU.y));
-  vec3 n = normalize(vec3(-hx / (4.0 * asp * dU.x), hy / (4.0 * dU.y), 1.0));
-  vM = p; p += half_ < -0.5 ? offL : half_ > 0.5 ? offR : vec3(0.0); p += soff;
-  vec4 w = M * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(M) * n); vMN = vec3(0.0, 0.0, 1.0); vUF = u; vG = vec3(u, 1.0);
-  gl_Position = VP * w; }`;
-const FS_G = `#version 300 es
-precision highp float;
-in vec3 vW; in vec3 vN; in vec3 vMN; in vec2 vUF; in vec3 vG; in vec3 vM;
-uniform sampler2D TF, TD; uniform float hasF, sat, half_, isPh, slabOn; uniform vec4 slab;
-uniform vec3 L, backCol, skin;
+in vec3 vW; in vec3 vN; in vec3 vM;
+uniform float sat, half_, slabOn, hS; uniform vec4 slab; uniform vec3 L;
 layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2;
+${tezGL(k)}vec3 relieve(vec3 n, vec3 p, float h){ vec3 dx = dFdx(p), dy = dFdy(p), r1 = cross(dy, n), r2 = cross(n, dx); float d = dot(dx, r1); vec3 g = sign(d) * (dFdx(h) * r1 + dFdy(h) * r2); float l = length(g), m = abs(d) * 1.4; if (l > m) g *= m / max(l, 1e-9); return normalize(abs(d) * n - g); }
 void main(){
+  Mate m = tez(); vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; n = relieve(n, vW, m.h * hS);
   if (half_ != 0.0 && vM.x * half_ < 0.0) discard;
   if (slabOn > 0.5 && (vM.x < slab.x || vM.x >= slab.y || vM.y < slab.z || vM.y >= slab.w)) discard;   // losas (Tinta partida): solo el trozo de esta pasada
-  if (isPh > 0.5 && texture(TD, vUF).g < 0.5) discard;
-  vec3 mn = normalize(vMN);
-  float wF = max(vG.z, smoothstep(0.15, 0.6, mn.z));
-  vec3 cf = hasF > 0.5 ? texture(TF, vUF).rgb : skin;
-  vec3 cs = mn.z < -0.1 ? backCol : cf;
-  vec3 ph = mix(cs, cf, wF); float l = dot(ph, vec3(0.299, 0.587, 0.114)); ph = mix(vec3(l), ph, sat);
-  vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
+  vec3 ph = sqrt(clamp(m.c * mix(0.45, 1.0, smoothstep(0.0, 0.7, vE.x)) + m.em * 0.8, 0.0, 1.0)); float l = dot(ph, vec3(0.299, 0.587, 0.114)); ph = mix(vec3(l), ph, sat);
   o0 = vec4(ph, gl_FrontFacing ? 1.0 : 0.5);
   o1 = vec4(vW.z, n.x, n.y, max(dot(n, L), 0.0));
   o2 = vec4(vM, 1.0); }`;
@@ -131,7 +108,7 @@ const PRE = `#version 300 es
 precision highp float;
 uniform sampler2D G0, G1, G2, FB, TX, HT, LN; uniform vec4 V0, V1, V2, V3;
 uniform vec2 res, vc, gapv, toff;
-uniform float t, px, sv, st, amt, lines, glitch, vari, lo, mi, hi, kick, kenv, seed, yTop, yBot, txt, nseg, nwin, isPh, spd, chin;
+uniform float t, px, sv, st, amt, lines, glitch, vari, lo, mi, hi, kick, kenv, seed, yTop, yBot, txt, nseg, nwin, spd, chin;
 uniform vec3 hc; uniform vec4 K, ex;
 uniform vec4 seg[24]; uniform vec2 segz[24]; uniform vec4 win[4]; uniform vec4 wino[4];
 out vec4 o;
@@ -540,7 +517,6 @@ vec3 fx(vec2 f){
   vec3 sal = vec3(1.0, 0.56, 0.48);
   vec3 col = vec3(0.012, 0.006, 0.01) + vec3(0.18, 0.015, 0.02) * smoothstep(0.7, 0.0, uv.y) * 0.25;
   float inner = step(0.3, a.a) * (1.0 - step(0.75, a.a));
-  if (isPh > 0.5 && a.a < 0.25) { float l = 0.0, r = 0.0; for (int k = 1; k <= 4; k++) { l = max(l, msk(g0(f - gapv * float(k) * 0.5))); r = max(r, msk(g0(f + gapv * float(k) * 0.5))); } inner = l * r; }
   float glow = 0.0; for (int i = 0; i < 8; i++) { float an = float(i) * 0.785; vec4 q = g0(f + vec2(cos(an), sin(an)) * 46.0 * px); glow += step(0.3, q.a) * (1.0 - step(0.75, q.a)); }
   if (a.a > 0.75) { vec3 n = nrm(b);
     float rim = pow(clamp(1.0 - n.z, 0.0, 2.0), 3.0) * (0.6 + 0.6 * max(0.0, n.y + 0.3));
@@ -853,7 +829,7 @@ export const FX = {
 };
 // RED DE COLORES (imagen de referencia): primer plano de frente, la cara llena el encuadre. Audio asignable (fmABass…)
 export const FM_AUD = ['Nada', 'Explosión de rayos', 'Densidad de la red', 'Grosor de línea', 'Girar el color', 'Ondular la red', 'Celdas irregulares', 'Acercar la red', 'Brillo', 'Relieve', 'Bandas de color', 'Rayos más largos', 'Fluido (soplo)', 'Partículas (ráfaga)', 'Glitch'];
-FX.mesh = { n: 'Red de colores', mesh: 1, phZ: 0.3, scenes: [
+FX.mesh = { n: 'Red de colores', mesh: 1, scenes: [
   E(14, 0, [0, 0, 0, 0], { yaw: 6, tilt: -4, roll: -6, zoom: 2.5, y: 0.2 }, { ease: 2.5 }),
   E(12, 0, [0, 0, 0, 0], { yaw: -5, tilt: 0, roll: 4, zoom: 2.3, y: 0.18 }, { ease: 2.5 }),
   E(12, 0, [0, 0, 0, 0], { yaw: 12, tilt: -7, roll: -3, zoom: 2.75, y: 0.24 }, { ease: 2.5 })],
@@ -923,29 +899,15 @@ const TXT = { pixel: 'LEA-FAR\nVISUALS', stack: 'LEA FAR VISUALS', neon: 'LEA-FA
 export class FaceFX {
   constructor(gl, R, head) {
     this.gl = gl; this.R = R; this.head = head; gl.getExtension('EXT_color_buffer_float');
-    this.pG = compile(gl, VS_G, FS_G); this.pP = compile(gl, VS_P, FS_G); this.pC = compile(gl, FULLSCREEN_VS, FS_CP); this.pH = null; this.hp = null;
+    this.pG = null; this.pC = compile(gl, FULLSCREEN_VS, FS_CP); this.pH = null; this.hp = null;
     this.progs = {}; this.qv = gl.createVertexArray(); this.cur = 0; this.tt = 0; this.sc = 0; this.st = 0; this.kenv = 0; this.k0 = 0; this.id = null;
-    this.cv = null; this.ang = 0; this.toff = [0, 0]; this.photo = null; this.usePhoto = false; this.mid = null;
+    this.cv = null; this.ang = 0; this.toff = [0, 0]; this.mid = null;
     this.TX = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.TX); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); this.lin();
   }
   lin(f = this.gl.LINEAR) { const gl = this.gl; for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, f], [gl.TEXTURE_MAG_FILTER, f], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
   prog(id) { const look = (FX[id] && FX[id].look) || id; return this.progs[look] ||= compile(this.gl, FULLSCREEN_VS, PRE + LOOK[look]); }
-  // FOTO FIJA: { cv, DW, DH, data, asp, center, unit, eyes } de photoRelief(); null la quita
-  setPhoto(r) {
-    const gl = this.gl; this.photo = r; if (!r) return;
-    if (!this.TP) { this.TP = gl.createTexture(); this.TDp = gl.createTexture(); this.pvao = gl.createVertexArray(); this.pvb = gl.createBuffer(); this.pib = gl.createBuffer(); }
-    gl.bindTexture(gl.TEXTURE_2D, this.TP); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, r.cv); this.lin();
-    gl.bindTexture(gl.TEXTURE_2D, this.TDp); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, r.DW, r.DH, 0, gl.RGBA, gl.FLOAT, r.data); this.lin();
-    const W = r.DW, H = r.DH, v = new Float32Array(W * H * 2), idx = new Uint32Array((W - 1) * (H - 1) * 6); let k = 0;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { v[(y * W + x) * 2] = (x + 0.5) / W; v[(y * W + x) * 2 + 1] = (y + 0.5) / H; }
-    for (let y = 0; y < H - 1; y++) for (let x = 0; x < W - 1; x++) { const a = y * W + x, b = a + 1, c = a + W, d = c + 1; idx.set([a, c, b, b, c, d], k); k += 6; }
-    gl.bindVertexArray(this.pvao); gl.bindBuffer(gl.ARRAY_BUFFER, this.pvb); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.pib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW); gl.bindVertexArray(null); this.pn = idx.length;
-    // hilos del corte: puntos del relieve cerca del eje
-    this.pmid = []; for (let i = 0; i < 60; i++) { const yy = -0.85 + 1.7 * ((i * 0.618) % 1), gy = Math.round((1 - yy) / 2 * (H - 1)), gx = W >> 1, d = r.data[(gy * W + gx) * 4]; if (r.data[(gy * W + gx) * 4 + 1] > 0.5) this.pmid.push([0, yy, d * 0.6]); }
-  }
   // puntos de la línea media de la cabeza (para los hilos que cruzan el corte)
-  midline() { const m = this.head.m; if (this.mid && this.midM === m) return this.mid; this.midM = m; const out = [], p = m.pos, n = p.length / 3;
+  midline() { if (this.mid && this.midM === CAB.ver) return this.mid; const m = CAB.malla(); if (!m) return this.mid; this.midM = CAB.ver; const out = [], p = m.pos, n = p.length / 3;
     let cy = 0, cz = 0, c = 0; for (let i = 0; i < n; i++) if (Math.abs(p[i * 3]) < 0.035) { cy += p[i * 3 + 1]; cz += p[i * 3 + 2]; c++; } cy /= c || 1; cz /= c || 1;
     for (let i = 0; i < n && out.length < 400; i += 3) if (Math.abs(p[i * 3]) < 0.035 && p[i * 3 + 1] > m.yBot + 0.15) out.push([0, cy + (p[i * 3 + 1] - cy) * 0.86, cz + (p[i * 3 + 2] - cz) * 0.86]);
     return (this.mid = out); }
@@ -974,30 +936,28 @@ export class FaceFX {
   }
   go(i) { this.sc = i; this.st = 0; }
   camera(P, def, S, W, H, dt, lv) {
-    const c = S.cam || {}, ph = this.usePhoto, sw = P.hdSwing ?? 0, T = this.tt;
+    const c = S.cam || {}, sw = P.hdSwing ?? 0, T = this.tt;
     this.ang += (P.hdSpin ?? 0) * dt;
     const tgt = { yaw: (P.hdYaw || 0) + (c.yaw || 0) + (c.yawV || 0) * this.st + (sw > 0 ? sw * Math.sin(T * 0.5) : this.ang), tilt: (P.hdTilt ?? 0) + (c.tilt || 0) + 2.5 * Math.sin(T * 0.4) * (P.hdSway ?? 1),
       roll: (P.hdRoll || 0) + (c.roll || 0), zoom: (P.hdZoom ?? 1) * (c.zoom || 1), y: (P.hdY || 0) + (c.y || 0), sx: c.sx || 0, sy: c.sy || 0 };
     if (def.split) { const sp = P.hdSpin ?? 0; tgt.yaw = (P.hdYaw || 0) - 35 + 40 * Math.sin(T * 0.45) + (sp ? this.ang : 0); }
     // Long Movie (Cara 3D): la secuencia de planos manda sobre el giro y las escenas, con cortes secos
-    const sh = P.hdLM && !ph ? this.head.plano(P, dt) : null;
+    const sh = P.hdLM ? this.head.plano(P, dt) : null;
     if (sh) Object.assign(tgt, { yaw: sh.yaw, tilt: sh.tilt + 0.7 * Math.sin(T * 0.4) * (P.hdSway ?? 1), roll: sh.roll, zoom: sh.zoom, y: 0, sx: 0, sy: 0 });
     else if (this.head) this.head.lmOn = false;
     // transición suave (escenas con ease) o corte seco
     if (!this.cv || !S.ease || sh) this.cv = { ...tgt }; else { const k = 1 - Math.exp(-dt / Math.max(0.05, S.ease * 0.4)); for (const q of CAMK) this.cv[q] += (tgt[q] - this.cv[q]) * k; }
-    const v = this.cv; let yaw = v.yaw, tilt = v.tilt;
-    if (ph) { yaw = Math.max(-26, Math.min(26, yaw * 0.3)); tilt = Math.max(-14, Math.min(14, tilt * 0.4)); }
-    const bounce = def.bounce ? this.kenv * 0.06 : 0, sc = v.zoom * (ph && def.phZ ? def.phZ : 1) * (1 + lv[0] * (P.hdBass ?? 1) * 0.015 + this.kenv * 0.012 * (P.fxKick ?? 1));
+    const v = this.cv; const yaw = v.yaw, tilt = v.tilt;
+    const bounce = def.bounce ? this.kenv * 0.06 : 0, sc = v.zoom * (1 + lv[0] * (P.hdBass ?? 1) * 0.015 + this.kenv * 0.012 * (P.fxKick ?? 1));
     const cy = Math.cos(yaw * D2R), sy = Math.sin(yaw * D2R), cx = Math.cos(tilt * D2R), sx = Math.sin(tilt * D2R), cr = Math.cos(v.roll * D2R), sr = Math.sin(v.roll * D2R);
     const Ry = [cy, 0, -sy, 0, 0, 1, 0, 0, sy, 0, cy, 0, 0, 0, 0, 1], Rx = [1, 0, 0, 0, 0, cx, sx, 0, 0, -sx, cx, 0, 0, 0, 0, 1], Rz = [cr, sr, 0, 0, -sr, cr, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
-    const ph0 = this.photo, pv = ph ? [ph0.center[0], ph0.center[1] - 0.12 * ph0.unit, 0] : this.head.m.pivot;
+    const pv = this.head.m.pivot;
     let M = mul4([sc, 0, 0, 0, 0, sc, 0, 0, 0, 0, sc, 0, 0, 0, 0, 1], mul4(Rz, mul4(Rx, Ry))); M = mul4(M, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -pv[0], -pv[1], -pv[2], 1]);
-    M[13] += v.y * 0.6 * (ph && def.phZ ? 0.25 : 1) + bounce;
-    if (sh) { const m = this.head.m, yC = m.yChin ?? (m.yBot + (m.yTop - m.yBot) * 0.3), Hh = Math.max(0.3, m.yTop - yC), q = [sh.fx * Hh, yC + sh.fy * Hh, (m.gnm ? -0.4 : pv[2]) + sh.fz * Hh];
+    M[13] += v.y * 0.6 + bounce + (sh ? 0 : 0.7 * 0.17 * Math.max(0, Math.min(1, (1.9 - v.zoom) / 0.7)));   // sin melena, la figura quedaba baja en los planos abiertos
+    if (sh) { const m = this.head.m, yC = m.yChin ?? (m.yBot + (m.yTop - m.yBot) * 0.3), Hh = Math.max(0.3, m.yTop - yC), q = [sh.fx * Hh, yC + sh.fy * Hh, -0.4 + sh.fz * Hh];
       M[12] -= M[0] * q[0] + M[4] * q[1] + M[8] * q[2] + M[12]; M[13] -= M[1] * q[0] + M[5] * q[1] + M[9] * q[2] + M[13] - 0.05 - bounce; }
     const fov = (P.hdFov ?? 30) * D2R, tn = Math.tan(fov / 2), asp = W / H;
-    // foto fija: encuadre de cabeza y hombros alrededor de la cara (sin salirse de la foto)
-    const hH = ph ? Math.min(1.06, Math.max(0.3, 1.45 * ph0.unit)) : 0, dist = ph ? hH / tn * Math.max(1, 0.62 * (H / W)) : 1.45 / tn * Math.max(1, 0.62 * (H / W)), eye = [0, ph ? 0 : 0.05, dist];
+    const dist = 1.45 / tn * Math.max(1, 0.62 * (H / W)), eye = [0, 0.05, dist];
     const f = 1 / tn, n = 0.05, fa = 30;
     // sx, sy desplazan la cabeza en la pantalla (x' = x + sx·w): van en la columna de z de la proyección
     const Pm = [f / asp, 0, 0, 0, 0, f, 0, 0, -v.sx, -v.sy, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0];
@@ -1006,25 +966,18 @@ export class FaceFX {
   }
   scr(mt, p, W, H, model = true) { const w = model ? xf(mt.Ma, p) : [...p, 1], c = xf(mt.VPa, w); return [(c[0] / c[3] * 0.5 + 0.5) * W, (c[1] / c[3] * 0.5 + 0.5) * H, w[2]]; }
   geometry(P, mt, W, H, split, offs) {
-    const gl = this.gl, ph = this.usePhoto, hd = this.head, p = ph ? this.pP : this.pG, u = p.u;
+    const gl = this.gl, k = CAB.puesta; if (this.gk !== k || !this.pG) { const v = this.pG; this.pG = compile(gl, VS_G, FS_G(k)); this.gk = k; if (v) gl.deleteProgram(v.p); } const p = this.pG, u = p.u;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.G.fb); gl.viewport(0, 0, W, H);
     gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]); gl.clearBufferfv(gl.COLOR, 1, [-9, 0, 0, 0]); gl.clearBufferfv(gl.COLOR, 2, [0, 0, 0, 0]);
     gl.depthMask(true); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
     gl.useProgram(p.p); gl.uniformMatrix4fv(u.M, false, mt.M); gl.uniformMatrix4fv(u.VP, false, mt.VP);
     const pl = P.hdLMv ?? 26, az = ((P.hdLAz ?? -35) + pl * Math.sin(this.tt * 0.27)) * D2R, el = ((P.hdLEl ?? 25) + pl * 0.4 * Math.sin(this.tt * 0.19 + 1)) * D2R; gl.uniform3f(u.L, Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
-    if (!ph) hd.huesos(u); gl.uniform1f(u.zs, (P.hdDepth ?? 1) * (ph ? 1 : 1)); gl.uniform1f(u.puff, (P.hdPuff || 0) * 0.05); gl.uniform1f(u.sat, P.hdSat ?? 1); gl.uniform3fv(u.offL, offs[0]); gl.uniform3fv(u.offR, offs[1]); gl.uniform1f(u.isPh, ph ? 1 : 0);
-    gl.uniform3fv(u.backCol, hd.backCol); gl.uniform3fv(u.skin, hd.skin);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ph ? this.TP : hd.TF); gl.uniform1i(u.TF, 0);
-    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, ph ? this.TDp : hd.TF); gl.uniform1i(u.TD, 2);
-    if (ph) { gl.uniform1f(u.hasF, 1); gl.uniform1f(u.asp, this.photo.asp); gl.uniform2f(u.dU, 1 / this.photo.DW, 1 / this.photo.DH); }
-    else { gl.uniform1f(u.hasF, hd.hasF ? 1 : 0); }
-    if (!ph) hd.detalle();
-    gl.bindVertexArray(ph ? this.pvao : hd.vao);
+    CAB.uni(u, this.tt); gl.uniform1f(u.hS, CAB.en[3] * Math.hypot(mt.M[0], mt.M[1], mt.M[2])); gl.uniform1f(u.zs, P.hdDepth ?? 1); gl.uniform1f(u.puff, (P.hdPuff || 0) * 0.05); gl.uniform1f(u.sat, P.hdSat ?? 1); gl.uniform3fv(u.offL, offs[0]); gl.uniform3fv(u.offR, offs[1]);
     gl.uniform1f(u.slabOn, 0); gl.uniform3f(u.soff, 0, 0, 0);
     // losas: la cabeza cortada en trozos [x0, x1, y0, y1] (en el modelo); cada uno se pinta aparte con su desplazamiento
-    if (this.slabs) { gl.uniform1f(u.half_, 0); gl.uniform1f(u.slabOn, 1); for (const s of this.slabs) { gl.uniform4f(u.slab, s[0], s[1], s[2], s[3]); gl.uniform3f(u.soff, s[4], s[5], s[6]); gl.drawElements(gl.TRIANGLES, ph ? this.pn : hd.nIdx, gl.UNSIGNED_INT, 0); } gl.uniform1f(u.slabOn, 0); gl.uniform3f(u.soff, 0, 0, 0); }
-    else for (const h of split ? [-1, 1] : [0]) { gl.uniform1f(u.half_, h); gl.drawElements(gl.TRIANGLES, ph ? this.pn : hd.nIdx, gl.UNSIGNED_INT, 0); }
+    CAB.pinta(tira => { if (this.slabs) { gl.uniform1f(u.half_, 0); gl.uniform1f(u.slabOn, 1); for (const s of this.slabs) { gl.uniform4f(u.slab, s[0], s[1], s[2], s[3]); gl.uniform3f(u.soff, s[4], s[5], s[6]); tira(); } }
+      else for (const h of split ? [-1, 1] : [0]) { gl.uniform1f(u.half_, h); tira(); } });
     gl.bindVertexArray(null); gl.disable(gl.DEPTH_TEST);
   }
   // rótulo (fósforo, apilado, neón) en una textura a la medida de la salida
@@ -1049,8 +1002,6 @@ export class FaceFX {
     // envolventes propias: entran en el golpe y caen despacio, y empujan menos (el relieve respira, no salta)
     const ev = this.ev ||= [0, 0, 0]; for (let i = 0; i < 3; i++) ev[i] += (lv0[i] - ev[i]) * (1 - Math.exp(-dt / (lv0[i] > ev[i] ? 0.03 : 0.38)));
     const lv = [ev[0] * 0.6, ev[1] * 0.7, ev[2] * 0.7, lv0[3]]; (this.pu ||= new Pulso()).paso(t, lv0, P.fxSpeed ?? 1, P.fxBass ?? 1);
-    const rel = this.head.fxPhotoRel || null; if (rel !== this.photo) this.setPhoto(rel);
-    this.usePhoto = !!(this.head.fxUsePhoto && this.photo);
     if (this.id !== P.hdFx) { this.id = P.hdFx; this.sc = 0; this.st = 0; this.lastSP = Math.round(P.fxScene || 0); this.cv = null; this.ang = 0; if (this.F) this.clearFB(); this.txKey = null; }
     this.targets(W, H);
     const edge = lv[3] > 0.5 && this.k0 <= 0.5; this.k0 = lv[3];
@@ -1065,19 +1016,19 @@ export class FaceFX {
     // cabeza partida (Corte de luz): de frente, un hueco estrecho con hilos; de lado, la mitad que queda delante se
     // aparta para que se vea el corte de la otra mitad, encendido
     let offs = [[0, 0, 0], [0, 0, 0]], gap = 0;
-    if (def.split) { const vr = P.fxVar ?? 0.5, yw = this.usePhoto ? this.cv.yaw * 0.3 : this.cv.yaw, side = Math.min(1, Math.max(0, (Math.abs(yw) - 12) / 45)), sm = side * side * (3 - 2 * side);
-      const un = this.usePhoto ? this.photo.unit : 1; gap = (0.025 + 0.09 * vr) * (1 + this.kenv * 0.3) * un; const far = gap, near = gap + (this.usePhoto ? 0.5 : 1.25) * vr * sm * un;
-      const pr0 = this.usePhoto ? [0, 0, 0] : this.head.m.pivot, zR = xf(mt.Ma, [pr0[0] + 0.5, pr0[1], pr0[2]])[2], zL = xf(mt.Ma, [pr0[0] - 0.5, pr0[1], pr0[2]])[2];
+    if (def.split) { const vr = P.fxVar ?? 0.5, yw = this.cv.yaw, side = Math.min(1, Math.max(0, (Math.abs(yw) - 12) / 45)), sm = side * side * (3 - 2 * side);
+      gap = (0.025 + 0.09 * vr) * (1 + this.kenv * 0.3); const far = gap, near = gap + 1.25 * vr * sm;
+      const pr0 = this.head.m.pivot, zR = xf(mt.Ma, [pr0[0] + 0.5, pr0[1], pr0[2]])[2], zL = xf(mt.Ma, [pr0[0] - 0.5, pr0[1], pr0[2]])[2];
       offs = zR > zL ? [[-far, 0, 0], [near, -0.12 * near, 0]] : [[-near, -0.12 * near, 0], [far, 0, 0]]; }
     this.offs = offs;
     // TINTA PARTIDA: cortes verticales en la cabeza (en el modelo) y las losas se separan, suben y bajan por escenas
     this.slabs = null;
-    if (def.slabs) { const un = this.usePhoto ? this.photo.unit : 1, tg = S.sl || [[0, 0], [0, 0]], g = (P.fxAmt ?? 1) * (0.6 + 0.4 * (P.fxVar ?? 0.5) * 2);
+    if (def.slabs) { const un = 1, tg = S.sl || [[0, 0], [0, 0]], g = (P.fxAmt ?? 1) * (0.6 + 0.4 * (P.fxVar ?? 0.5) * 2);
       const k = 1 - Math.exp(-dt / 0.11), sv = this.slabV || (this.slabV = [[0, 0], [0, 0]]), dr = Math.sin(this.st * 1.1) * 0.018, kk = this.kenv * 0.035;
       for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) sv[i][j] += (tg[i][j] - sv[i][j]) * k;
       // a la derecha, el trozo de arriba (lado de la cabeza y oreja) es el que sube y se aparta; el hombro de debajo se queda
-      const x0 = this.usePhoto ? this.photo.center[0] : 0, cl = x0 + def.cuts[0] * un, cr = x0 + def.cuts[1] * un, gap = 0.012;
-      const yN = this.usePhoto ? this.photo.center[1] - 0.62 * un : (this.head.m.yChin ?? -0.7) + 0.06, sh = Math.min(1, Math.abs(sv[0][1]) * 3);
+      const cl = def.cuts[0], cr = def.cuts[1], gap = 0.012;
+      const yN = this.head.m.yChin + 0.06, sh = Math.min(1, Math.abs(sv[0][1]) * 3);
       this.slabs = [[-99, cl, -99, 99, (sv[1][0] * g - gap) * un, (sv[1][1] * g) * un, 0], [cl, cr, -99, 99, 0, 0, 0],
         [cr, 99, yN, 99, (sv[0][0] * g + gap) * un, (sv[0][1] * g + dr * Math.abs(sv[0][1]) * 4 + kk) * un, 0],
         [cr, 99, -99, yN, (gap + 0.03 * sh * g) * un, 0, 0]]; }
@@ -1092,23 +1043,23 @@ export class FaceFX {
     if (def.vec) { R.bind(6, this.LT.t, u.LN); const V = def.vec, dk = Math.pow(V.V0[2], dt * 60);
       const fr = Math.min(4, dt * 60);   // desplazamiento por fotograma a 60 fps: la estela mide lo mismo a cualquier velocidad de refresco
       gl.uniform4f(u.V0, V.V0[0] * (P.fxSpeed ?? 1) * fr, V.V0[1] * fr, V.V0[2] > 0 ? dk : 0, V.V0[3]); gl.uniform4fv(u.V1, V.V1); gl.uniform4fv(u.V2, V.V2); gl.uniform4fv(u.V3, V.V3); }
-    const k = S.k || [0, 0, 0, 0], amt = (P.fxAmt ?? 1) * (1 + lv[0] * (P.fxBass ?? 1) * 0.6), ph = this.usePhoto;
+    const k = S.k || [0, 0, 0, 0], amt = (P.fxAmt ?? 1) * (1 + lv[0] * (P.fxBass ?? 1) * 0.6);
     gl.uniform2f(u.res, W, H); gl.uniform1f(u.t, this.tt); gl.uniform1f(u.px, Math.max(0.5, Math.min(W, H) / 1080)); gl.uniform1f(u.sv, S.v || 0); gl.uniform1f(u.st, this.st);
     gl.uniform1f(u.amt, amt); gl.uniform1f(u.lines, P.fxLines ?? 1); gl.uniform1f(u.glitch, (P.fxGlitch ?? 1) * (0.5 + 0.7 * this.kenv + lv[2] * 0.2));   // en reposo, la mitad; el golpe lo dispara gl.uniform1f(u.vari, P.fxVar ?? 0.5); gl.uniform1f(u.spd, P.fxSpeed ?? 1);
     gl.uniform1f(u.lo, lv[0]); gl.uniform1f(u.mi, lv[1]); gl.uniform1f(u.hi, lv[2]); gl.uniform1f(u.kick, lv[3]); gl.uniform1f(u.kenv, this.kenv * (P.fxKick ?? 1));
-    gl.uniform1f(u.seed, (this.sc * 7.13) % 13); gl.uniform1f(u.txt, (P.fxText ?? 1) > 0.5 ? 1 : 0); gl.uniform1f(u.isPh, ph ? 1 : 0); gl.uniform4fv(u.K, k);
-    const yT = ph ? 1 : this.head.m.yTop, yB = ph ? -1 : this.head.m.yBot; gl.uniform1f(u.yTop, yT); gl.uniform1f(u.yBot, yB);
-    gl.uniform1f(u.chin, def.hands ? (ph ? this.photo.center[1] - this.photo.unit * 0.58 : (this.head.m.yChin ?? yB) - 0.06) : -99);
+    gl.uniform1f(u.seed, (this.sc * 7.13) % 13); gl.uniform1f(u.txt, (P.fxText ?? 1) > 0.5 ? 1 : 0); gl.uniform4fv(u.K, k);
+    const yT = this.head.m.yTop, yB = this.head.m.yBot; gl.uniform1f(u.yTop, yT); gl.uniform1f(u.yBot, yB);
+    gl.uniform1f(u.chin, def.hands ? this.head.m.yChin - 0.06 : -99);
     // cara en pantalla: centro y escala (1 = de la frente a la barbilla)
-    const cen = ph ? this.photo.center : [0, (this.head.m.yTop + (this.head.m.yChin ?? this.head.m.yBot)) / 2, 0.05], un = ph ? this.photo.unit : 1;
+    const cen = [0, (this.head.m.yTop + this.head.m.yChin) / 2, 0.05], un = 1;
     const c0 = this.scr(mt, cen, W, H), c1 = this.scr(mt, [cen[0], cen[1] + un, cen[2]], W, H);
     const hs = Math.max(20, Math.hypot(c1[0] - c0[0], c1[1] - c0[1])); gl.uniform3f(u.hc, c0[0], c0[1], hs);
-    this.dbg = { hc: [Math.round(c0[0]), Math.round(c0[1]), Math.round(hs)], sc: this.sc, photo: ph, cam: { ...this.cv } };
-    const eyes = ph ? this.photo.eyes : (this.head.m.eyes || [[-0.17, -0.03, -0.08], [0.17, -0.03, -0.08]]);
-    if (def.em) gl.uniform4f(u.em, (eyes[0][0] + eyes[1][0]) / 2, (eyes[0][1] + eyes[1][1]) / 2, ph ? (eyes[0][2] + eyes[1][2]) / 2 : 0, un);
+    this.dbg = { hc: [Math.round(c0[0]), Math.round(c0[1]), Math.round(hs)], sc: this.sc, cam: { ...this.cv } };
+    const eyes = this.head.m.eyes;
+    if (def.em) gl.uniform4f(u.em, (eyes[0][0] + eyes[1][0]) / 2, (eyes[0][1] + eyes[1][1]) / 2, 0, un);
     const e0 = this.scr(mt, eyes[0], W, H), e1 = this.scr(mt, eyes[1], W, H), [eL, eR] = e0[0] < e1[0] ? [e0, e1] : [e1, e0];
     gl.uniform4f(u.ex, eL[0], eL[1], eR[0], eR[1]);
-    let vc = c0; if (S.vc !== undefined) vc = Array.isArray(S.vc) ? this.scr(mt, ph ? [cen[0] + S.vc[0] * un, cen[1] + S.vc[1] * un, cen[2]] : S.vc, W, H) : S.vc === 0 ? eL : eR;
+    let vc = c0; if (S.vc !== undefined) vc = Array.isArray(S.vc) ? this.scr(mt, S.vc, W, H) : S.vc === 0 ? eL : eR;
     gl.uniform2f(u.vc, vc[0], vc[1]);
     // segmentos: marco del vórtice o hilos del corte
     const segs = [], sz = [];
@@ -1116,7 +1067,7 @@ export class FaceFX {
     if (def.frame) { const a = (-5 + 3 * Math.sin(this.tt * 0.3)) * D2R, hw = Math.min(1.1 * hs, 0.42 * W), hh = Math.min(1.25 * hs, 0.42 * H), ks = 0.07 + 0.03 * Math.sin(this.tt * 0.23);
       const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => { const X = x * hw * (1 - ks * y), Y = y * hh + x * hh * 0.06; return [c0[0] + X * Math.cos(a) - Y * Math.sin(a), c0[1] + X * Math.sin(a) + Y * Math.cos(a), 0]; });
       for (let i = 0; i < 4; i++) { const A = pts[i], B = pts[(i + 1) % 4]; segs.push(A[0], A[1], B[0], B[1]); sz.push(0, 0); } }
-    if (def.threads) { const md = ph ? this.pmid : this.midline(), nT = Math.min(24, Math.round(16 * (P.fxLines ?? 1))); let s0 = 12345;
+    if (def.threads) { const md = this.midline(), nT = Math.min(24, Math.round(16 * (P.fxLines ?? 1))); let s0 = 12345;
       const rnd = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
       if (md && md.length > 4) for (let i = 0; i < nT; i++) { const A = md[(rnd() * md.length) | 0], B0 = md[(rnd() * md.length) | 0]; let B = B0;
         if (Math.abs(B0[1] - A[1]) > 0.55) B = md.find(q => Math.abs(q[1] - A[1]) < 0.45) || B0;
@@ -1175,7 +1126,7 @@ export class FaceFX {
     gl.uniform4f(u.V2, Math.max(0.2, keep), 0, ray, rr); gl.uniform4f(u.V3, wave, bands, zoomN, 0);
   }
   // centro y escala de la cara en pantalla (1 = de la frente a la barbilla)
-  faceScr(mt, W, H) { const ph = this.usePhoto, cen = ph ? this.photo.center : [0, (this.head.m.yTop + (this.head.m.yChin ?? this.head.m.yBot)) / 2, 0.05], un = ph ? this.photo.unit : 1;
+  faceScr(mt, W, H) { const cen = [0, (this.head.m.yTop + this.head.m.yChin) / 2, 0.05], un = 1;
     const c0 = this.scr(mt, cen, W, H), c1 = this.scr(mt, [cen[0], cen[1] + un, cen[2]], W, H); return [c0[0], c0[1], Math.max(20, Math.hypot(c1[0] - c0[0], c1[1] - c0[1]))]; }
   // manos de neón: se deslizan hacia las poses de la escena con una deriva lenta; el bombo abre los dedos y los agudos
   // los mueven; «Variación» decide cuántas (0: ninguna, 2 o 3)

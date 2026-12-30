@@ -1,3 +1,4 @@
+# Las cabezas de aquí las hacía cabeza.js, el generador que se quitó el 30-dic-2026: para volver a hacer el vídeo de ejemplo hay que sacar ese archivo, gnm.js y hair.js del commit f34fa6b
 import sys,time,json,base64,subprocess,urllib.request
 from playwright.sync_api import sync_playwright
 try: urllib.request.urlopen('http://localhost:8765/v2/cabeza.js',timeout=3)

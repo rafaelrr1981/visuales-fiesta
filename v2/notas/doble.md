@@ -1,6 +1,6 @@
 # Doble (29-dic-2026)
 El usuario mandó una captura de b2bk.fr: el modelo de cabeza de Google (GNM Head) en TouchDesigner, una cabeza de arcilla pegada a la cara en directo, con luz cálida a un lado y azul al otro. Pidió llevarlo al S23 y al portátil, «comprobado y optimizado al máximo de fps».
-El modelo ya estaba en Cara 3D, pero allí copia tus gestos; aquí **es tu cabeza, en tu sitio**.
+En Cara 3D la misma cabeza va centrada y gira con cada preset; aquí **es tu cabeza, en tu sitio**.
 
 **Cómo funciona.** Cámara → `doble-worker.js` (MediaPipe, 468 puntos + 52 gestos → `Calca` → `Molde`) → `doble.js` dibuja. Todo el cálculo va en el hilo; el principal solo sube una malla de 17.821 puntos (12 bytes cada uno).
 - *Calca* (`calca.js`): Gauss-Newton por fotograma para postura, cuello y gesto. La forma de la cara se aprende con 12 fotogramas clave bien repartidos y se sigue afinando; si cambia la persona (hueco de más de 0,7 s o error que no baja) vuelve a empezar.
@@ -30,7 +30,7 @@ El modelo ya estaba en Cara 3D, pero allí copia tus gestos; aquí **es tu cabez
 
 **Sin comprobar**: fotogramas por segundo y calor en el S23 y en el Intel Iris del portátil.
 
-**Siguiente paso posible**: usar los puntos corregidos en `ajusta()` (`cabeza.js`): las cabezas de Cara 3D hechas con una foto se parecerían más.
+Desde el 30-dic-2026 esta cabeza es también la de Cara 3D, Esculturas y Vector 3D (`cabeza-viva.js`, `notas/cabeza.md`): si cambias `doble-worker.js`, `molde.js`, `piel-viva.js` o `caras.js`, pasa `tools/cara3d/app.py`.
 
 **Tu cara de verdad (`piel.js`, mando `dlFoto`, 29-dic-2026).** El usuario vio su piel en «Dentro» («me ha gustado mucho») y pidió una casilla para los demás presets de Doble. En «Dentro» ya existía (`dlDenP`, en blanco y negro); aquí va en color y en todo: las cinco materias, la multitud y los siete actos.
 - Un mapa de 1024 por persona (el mismo desplegado de `dentro.js`: ángulo × altura en centímetros). Cada imagen nueva de la cámara pinta en él lo que se ve de frente, con la cabeza de ese mismo instante; lo que se ve de lado conserva lo último bueno, y al girar la cabeza se completa. Detrás y donde no se ha visto, sigue la materia.

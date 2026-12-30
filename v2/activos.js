@@ -36,9 +36,9 @@ const REGLA = {
 const ESC = S('hdScanN hdScanA hdCycle hdFans hdFanSz hdHoles hdPits hdGrade hdGradeSp hdBoxes hdFringe hdHigh');
 function cara(k, P) { const m = P.hdMode || 'foto', tono = ['liso', 'grad', 'iris', 'bands'].includes(m);
   if (P.hdFx && P.hdFx !== 'coche') { const U = fxUses(P.hdFx);
-    if (/^(hdLight|hdAmb|hdSpec|hdGloss|hdRim|hdRelight|hdPhoto|hdBands|hdWire|hdWireN|hdBust|hdKick|hdDet)$/.test(k) || /^hdGlass/.test(k) || ESC.has(k)) return false; if (/^fx/.test(k)) return U.has(k);
+    if (/^(hdLight|hdAmb|hdSpec|hdGloss|hdRim|hdRelight|hdPhoto|hdBands|hdWire|hdWireN|hdKick|hdDet)$/.test(k) || /^hdGlass/.test(k) || ESC.has(k)) return false; if (/^fx/.test(k)) return U.has(k);
     if (/^fp(Flow|Swirl|Fade)$/.test(k)) return on(P, 'fpFluid') || P.hdFx === 'mesh'; if (/^fpPart(N|Sz|Life|Sp)$/.test(k)) return on(P, 'fpPart') || P.hdFx === 'mesh'; if (k === 'fpRGB' || k === 'fpBlocks') return on(P, 'fpGlitch') || P.hdFx === 'mesh'; return true; }
-  if (/^f[xp][A-Z]/.test(k)) return false; if (ESC.has(k)) return m === 'scan' && (!/^(hdFanSz|hdHoles)$/.test(k) || on(P, 'hdFans', 0.25) || on(P, 'hdHigh')); if (k === 'hdBust') return false; if (k === 'hdDet') return m === 'foto' || on(P, 'hdPhoto'); if (k === 'hdBands') return m === 'bands'; if (k === 'hdPhoto') return tono; if (k === 'hdRim') return tono || m === 'busto';
+  if (/^f[xp][A-Z]/.test(k)) return false; if (ESC.has(k)) return m === 'scan' && (!/^(hdFanSz|hdHoles)$/.test(k) || on(P, 'hdFans', 0.25) || on(P, 'hdHigh')); if (k === 'hdDet') return m === 'foto' || on(P, 'hdPhoto'); if (k === 'hdBands') return m === 'bands'; if (k === 'hdPhoto') return tono; if (k === 'hdRim') return tono || m === 'busto';
   if (k === 'hdRelight') return m === 'foto' || m === 'scan' || on(P, 'hdPhoto'); if (k === 'hdSat') return !tono || on(P, 'hdPhoto'); return true; }
 let enCine = false; export const idoloCine = si => { enCine = si; };   // Ídolo: con la película puesta solo actúan el montaje, el golpe y la luz
 // Doble: cada materia, las rodajas y los ecos enseñan solo lo suyo

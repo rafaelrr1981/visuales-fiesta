@@ -7,7 +7,7 @@
 // Sin nadie delante, el cuerpo respira y se balancea con la música. Con «Espejo» (cámara de delante) el cuerpo hace de tu reflejo.
 import { Detector, Euro } from './skel.js';
 import { CANON_V } from './facemodel.js';
-import { COPIA, COPIA1 } from './cabeza.js';
+import { COPIA, COPIA1 } from './gnm.js';
 import { qMul, qInv, qRot, qEje, qNor, qSlerp, qDe, qBase, v3, lim } from './cuerpo.js';
 const { sub, add, k: esc, dot, cr, nor } = v3;
 const ID = [0, 0, 0, 1], sua = (x, a, b) => { const t = lim((x - a) / (b - a)); return t * t * (3 - 2 * t); };
