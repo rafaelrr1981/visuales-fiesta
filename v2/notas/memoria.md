@@ -67,4 +67,17 @@ Medido con `suelta.py` (MB de gráfica: antes de abrirlo → usándolo → al so
 | Doble con un personaje | unos 170 | unos 15 | 158 |
 | Cabina (los tres) | menos de 10 | — | — |
 
+**Las redes ocupan la mitad (30-dic-2026, v143).** La tabla de arriba es de antes de esto. Memoria propia del proceso, sin la gráfica, con alguien delante y antes y después en la misma tanda (`memoria_redes.py`; mediana / máximo en 45 s, MB):
+
+| Preset | Antes | Ahora |
+|---|---|---|
+| Cuerpo 3D · Tu cara | 370 / 385 | 194 / 214 |
+| Cuerpo 3D · Arcilla | 362 / 381 | 162 / 202 |
+| Cuerpo 3D · Huesos, con todas sus redes (en GitHub) | 341 / 385 | 152 / 255 |
+| Doble · Cromo | 145 / 149 | 121 / 143 |
+
+- **Por qué:** cada red de MediaPipe es un motor aparte con su propia memoria, que crece y nunca encoge. Si el modelo entra como bloque (`modelAssetBuffer`), la librería lo copia varias veces ahí dentro; como archivo (`modelAssetPath`), no. Además se compilaba el motor, de 15 MB, una vez por red: ahora, una por hilo (`base()` en `mpbase.js`).
+- **Medir:** entre tandas distintas la cuenta baila un 50 %. Solo vale antes y después seguidos.
+- **La «fuga» de Doble no lo era:** cada vez que se pinta un vídeo en un lienzo o se copia con `createImageBitmap`, Chrome guarda unos 4 MB en su caché de imágenes, hasta unos 460 MB aquí, y ahí se para. Se reconoce por los trozos de memoria compartida de 4100 KB. No la suelta la recogida de basura; la suelta él. `memoria_redes.py` ya no la cuenta.
+
 **Los que más llenan de toda la app son los de Cuerpo 3D con cara**: suman el detector de cuerpo, el de manos y el de cara. Para una fiesta larga, «Seguir las manos: No» quita uno. En Ídolo, «Pasar a vídeo» suelta el avatar entero.
