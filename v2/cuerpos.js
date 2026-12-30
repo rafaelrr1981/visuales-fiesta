@@ -1,20 +1,21 @@
 // VISUALES 2 · CUERPO 3D · LOS CUERPOS (mando «Cuerpo», cuForma). Lee v2/notas/cuerpo.md, apartado «Cuerpos».
 // El mismo baile y otro cuerpo, como los «trajes» de Universal Everything: la marioneta y el esqueleto de Google no cambian, cambia lo que se
 // dibuja encima. Lo que se lee de lejos en una pista es la silueta y la luz, no la anatomía: por eso unos cuerpos cambian la silueta (piezas,
-// caras planas, cubos) y otros el material; la música enciende el cuerpo (costuras, aristas, vetas), no lo deforma.
-//   baja   = Prisma: la malla de Google reducida a caras planas (colapso de medias aristas con error cuadrático), cada cara con sus vértices.
-//   piezas = Androide y Esqueleto: piezas rígidas, cada una atada a una junta de control (el giro entero, sin el reparto de la torsión).
-//   gnm    = Estatua, Neón (más piezas de armadura) y Látex: la misma malla de Google con otro material.
-//   cubos  = Vóxel.
-// La cabeza: con «La del cuerpo» (cuCab 0) cada cuerpo trae la suya (CAB_DE: un personaje de caras.js, o su material sobre la cabeza de Google);
-// con tu cara o un personaje, la cabeza la dibuja cuerpo-cara.js y aquí va solo lo de debajo del cuello.
+// caras planas, figuras) y otros el material; la música enciende el cuerpo (costuras, aristas, destellos), no lo deforma.
+//   baja      = Prisma: la malla de Google reducida a caras planas (colapso de medias aristas con error cuadrático), cada cara con sus vértices.
+//   piezas    = Androide y Esqueleto (de cristal): piezas rígidas, cada una atada a una junta de control (el giro entero, sin el reparto de la torsión).
+//   gnm       = Neón (más piezas de armadura) y Látex: la misma malla de Google con otro material.
+//   cubos, teselas, cristales, poliedros = Vóxel, Espejos, Cristales y Poliedros: el volumen hecho figuras sobre puntos repartidos por la piel (`reparte`).
+// La cabeza: con «La del cuerpo» (cuCab 0) cada cuerpo trae la suya (CAB_DE: un personaje de caras.js, el cráneo, o su material o sus figuras sobre la
+// cabeza de Google); con tu cara o un personaje, la cabeza la dibuja cuerpo-cara.js y aquí va solo lo de debajo del cuello.
 import { compile } from './depth.js';
 import { carasGL, LUZ_GL } from './caras.js';
 
-export const FORMAS = ['Humano', 'Prisma', 'Androide', 'Esqueleto', 'Estatua', 'Neón', 'Látex', 'Vóxel'];
-const TIPO = [null, 'baja', 'piezas', 'piezas', 'gnm', 'gnm', 'gnm', 'cubos'];
+// 30-dic-2026: el usuario quitó Estatua y Humano del selector (Humano sigue siendo el cuerpo de los presets antiguos: valor 0, escondido)
+export const FORMAS = ['Humano', 'Prisma', 'Androide', 'Esqueleto', 'Neón', 'Látex', 'Vóxel', 'Espejos', 'Cristales', 'Poliedros'];
+const TIPO = [null, 'baja', 'piezas', 'piezas', 'gnm', 'gnm', 'cubos', 'teselas', 'cristales', 'poliedros'];
 // con «La del cuerpo»: qué cabeza trae cada cuerpo (índice de cuCab; 0 = la de Google con el material del cuerpo)
-export const CAB_DE = [0, 5, 7, 0, 3, 4, 0, 0];
+export const CAB_DE = [0, 5, 7, 0, 4, 0, 0, 0, 0, 0];
 const ECOS = 5, CTL = 100;   // índices de junta ≥ 100 = juntas de control (textura propia)
 const lim = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
 const azar = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -33,11 +34,16 @@ const VS_F = H + `layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; 
 uniform highp sampler2D B, BJ; uniform int fila, filaJ; uniform mat4 VP; uniform float plano, tamP, alto, golpe, tiro, grave, mand; uniform vec3 Lp, bisagra; uniform vec4 ond[4];
 out vec3 vP, vN, vR; out float vM, vC, vL; out vec4 vX;
 float olasV(float c){ float s = 0.0; for (int i = 0; i < 4; i++) { float x = (c - ond[i].x) / ond[i].z; s += ond[i].y * exp(-x * x); } return s; }
-void main(){ vec3 q = aP;
-  if (aX.w > 2.5) { // cubo: crece con la ola que pasa y sale despedido con el drop
-    float w = olasV(aC); vec3 d = normalize(vec3(aX.x, (aX.y - 1.0) * 0.35, aX.z) + vec3(0.0, 0.0, 1e-4)); q = aX.xyz + (aP - aX.xyz) * (0.84 + 0.55 * min(w, 1.2) + 0.25 * grave) + d * tiro * (0.15 + 0.6 * fract(aX.x * 91.7 + aX.z * 53.3)); }
-  else if (aX.w > 0.5 && aX.w < 1.5) q += aN * (tiro * (0.04 + 0.22 * aX.z) + grave * 0.004 * aX.z);   // cara plana: se separa con el drop
-  vec3 nq = aN; if (aX.w > 4.5 && aX.w < 5.5) { float c = cos(mand), s = sin(mand); vec3 d = q - bisagra; q = bisagra + vec3(d.x, d.y * c - d.z * s, d.y * s + d.z * c); nq = vec3(nq.x, nq.y * c - nq.z * s, nq.y * s + nq.z * c); }   // mandíbula
+float hx3(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+vec3 gira(vec3 v, vec3 k, float a){ float c = cos(a), s = sin(a); return v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c); }
+void main(){ vec3 q = aP, nq = aN; float tp = aX.w;
+  if (tp > 2.5 && tp < 4.5) { // cubo y poliedro: crecen con la ola que pasa y salen despedidos con el drop; el poliedro, además, gira sobre sí
+    float w = olasV(aC), h = hx3(floor(aX.xyz * 157.0 + 0.5)); vec3 d = normalize(vec3(aX.x, (aX.y - 1.0) * 0.35, aX.z) + vec3(0.0, 0.0, 1e-4)), l = (aP - aX.xyz) * (0.84 + 0.55 * min(w, 1.2) + 0.25 * grave);
+    if (tp > 3.5) { vec3 k = normalize(vec3(hx3(floor(aX.xyz * 157.0) + 1.0), hx3(floor(aX.xyz * 157.0) + 2.0), hx3(floor(aX.xyz * 157.0) + 3.0)) - 0.5 + 1e-3); float a = (tiro * (3.0 + 5.0 * h) + min(w, 1.2) * 0.7) * (h > 0.5 ? 1.0 : -1.0); l = gira(l, k, a); nq = gira(nq, k, a); }
+    q = aX.xyz + l + d * tiro * (0.15 + 0.6 * h); }
+  else if (tp > 5.5 && tp < 6.5) q += aN * tiro * (0.02 + 0.14 * hx3(floor(aX.xyz * 157.0 + 0.5)));   // tesela: se levanta con el drop
+  else if (tp > 0.5 && tp < 1.5) q += aN * (tiro * (0.04 + 0.22 * aX.z) + grave * 0.004 * aX.z);   // cara plana: se separa con el drop
+  if (tp > 4.5 && tp < 5.5) { float c = cos(mand), s = sin(mand); vec3 d = q - bisagra; q = bisagra + vec3(d.x, d.y * c - d.z * s, d.y * s + d.z * c); nq = vec3(nq.x, nq.y * c - nq.z * s, nq.y * s + nq.z * c); }   // mandíbula
   vec4 p = vec4(q, 1.0); vec3 o = vec3(0.0), n = vec3(0.0);
   for (int k = 0; k < 4; k++) { float w = aW[k]; if (w <= 0.0) continue; uint id = aI[k]; vec4 r0, r1, r2;
     if (id >= ${CTL}u) { int i = int(id - ${CTL}u) + filaJ; r0 = texelFetch(BJ, ivec2(0, i), 0); r1 = texelFetch(BJ, ivec2(1, i), 0); r2 = texelFetch(BJ, ivec2(2, i), 0); }
@@ -45,7 +51,7 @@ void main(){ vec3 q = aP;
     o += w * vec3(dot(r0, p), dot(r1, p), dot(r2, p)); n += w * vec3(dot(r0.xyz, nq), dot(r1.xyz, nq), dot(r2.xyz, nq)); }
   if (plano > 0.5 && plano < 1.5) { o -= Lp * (o.y / Lp.y); o.y = 0.002; }
   if (plano > 1.5) { o.y = -o.y; n.y = -n.y; }
-  vP = o; vN = n; vR = aX.w > 2.5 ? aP : q; vM = aM; vC = aC; vL = aL; vX = aX; gl_Position = VP * vec4(o, 1.0); gl_PointSize = tamP * alto / max(gl_Position.w, 0.2); }`;
+  vP = o; vN = n; vR = aX.w > 2.5 && (aX.w < 4.5 || aX.w > 5.5) ? aP : q; vM = aM; vC = aC; vL = aL; vX = aX; gl_Position = VP * vec4(o, 1.0); gl_PointSize = tamP * alto / max(gl_Position.w, 0.2); }`;
 
 const FS_F = H + `in vec3 vP, vN, vR; in float vM, vC, vL; in vec4 vX; out vec4 o;
 uniform int est, forma; uniform vec3 eye, Lk, Lr, cB, cA, cR, cF; uniform vec4 ond[4], mus; uniform float luz, amb, t, alfa, sombra, onda, mGNM, tiro;
@@ -53,8 +59,10 @@ ${carasGL(-1)}
 vec3 Ka, Ra;
 // lo que se refleja: un estudio con dos tiras de luz (la principal y el contraluz) y, en Látex, cajas de luz verticales como en una sesión de moda
 vec3 entorno(vec3 r){ float a = dot(r, Lk), b = dot(r, Lr); vec3 e = mix(vec3(.010, .011, .014), vec3(.085, .09, .105), smoothstep(-.2, .9, r.y)) + Ka * (smoothstep(.72, .90, a) * 1.5 + smoothstep(.2, .95, a) * .2) + Ra * (smoothstep(.66, .86, b) * 1.6 + smoothstep(0., .9, b) * .2);
-  if (forma == 6) { float az = atan(r.z, r.x); e = vec3(.004) + Ka * 2.2 * smoothstep(.93, .985, cos(az * 3. + .6)) * smoothstep(-.35, .15, r.y) * smoothstep(.95, .55, r.y) + Ra * 2.6 * smoothstep(.70, .88, b) + vec3(.9, .9, 1.) * .9 * smoothstep(.93, .99, r.y); }
+  if (forma == 5) { float az = atan(r.z, r.x); e = vec3(.004) + Ka * 2.2 * smoothstep(.93, .985, cos(az * 3. + .6)) * smoothstep(-.35, .15, r.y) * smoothstep(.95, .55, r.y) + Ra * 2.6 * smoothstep(.70, .88, b) + vec3(.9, .9, 1.) * .9 * smoothstep(.93, .99, r.y); }
+  if (forma == 7) { e = mix(cB * .05 + vec3(.01), Ka * .16, smoothstep(-.3, .9, r.y)) + Ra * .08 * pow(max(1. - abs(r.y), 0.), 3.); for (int i = 0; i < 14; i++) { float fi = float(i), an = fi * 2.39 + t * (.18 + .04 * mod(fi, 3.)) * (mod(fi, 2.) * 2. - 1.); vec3 d = normalize(vec3(cos(an), sin(fi * 2.3) * .6 + .1, sin(an))); e += mix(Ka, Ra, fract(fi * .37)) * smoothstep(.990, .998, dot(r, d)) * (5. + 3. * fract(fi * .61)); } }   // focos de discoteca que giran
   return e; }
+float hx3(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 ${LUZ_GL}
 float olas(float c){ float s = 0.0; for (int i = 0; i < 4; i++) { float x = (c - ond[i].x) / ond[i].z; s += ond[i].y * exp(-x * x); } return s; }
 float ancho(float x){ return max(fwidth(x), 1e-5); }
@@ -64,7 +72,7 @@ void main(){ if (sombra > 0.5) { o = vec4(0.0, 0.0, 0.0, alfa); return; }
   vec3 v = normalize(eye - vP), n = vN; float ln_ = length(n); n = ln_ > 1e-7 ? n / ln_ : v; if (!gl_FrontFacing) n = -n;
   float m = floor(vM + 0.5); if (m < 9.5) { if (m == 2.0) discard; if (mGNM > 0.5) m = m == 1.0 ? mGNM + 5.0 : m >= 3.0 ? mGNM + 6.0 : mGNM; }
   if (est == 12) { o = vec4(length(vP - eye), 0.0, 0.0, 1.0); return; }
-  float nv = max(dot(n, v), 0.0), fr = pow(1.0 - nv, 3.0), w = olas(vC) * onda, alt = smoothstep(.15, 1.65, vR.y); vec3 acc = mix(cA, cR, forma == 5 ? alt : 0.);
+  float nv = max(dot(n, v), 0.0), fr = pow(1.0 - nv, 3.0), w = olas(vC) * onda, alt = smoothstep(.15, 1.65, vR.y); vec3 acc = mix(cA, cR, forma == 4 ? alt : 0.);
   if (est == 11) { o = vec4(cB * 0.035 * (0.4 + 0.6 * max(dot(n, Lk), 0.0)) + cF, 1.0); return; }
   if (est == 10) { vec3 c = (acc * (0.55 + 0.6 * fr) + cR * 0.25 * max(dot(n, Lr), 0.0)) * luz * (0.65 + 0.35 * nv) + mix(acc, vec3(1.0), 0.6) * w * 2.2; o = vec4(c * alfa * clamp(vL / 0.018, 0.12, 1.0), 1.0); return; }
   if (est == 2) { vec3 c = acc * (0.035 + 1.25 * pow(1.0 - nv, 2.2)) * luz + cR * 0.06 * fr + mix(acc, vec3(1.0), 0.5) * w * (0.35 + 1.4 * fr); if (m == 21. || m == 23.) c *= 0.45; o = vec4(c * alfa, 1.0); return; }
@@ -88,19 +96,16 @@ void main(){ if (sombra > 0.5) { o = vec4(0.0, 0.0, 0.0, alfa); return; }
     else if (m == 23.) { q.c = vec3(.012); q.ru = .55; }
     else if (m == 25.) { q.c = vec3(.02, .02, .025); q.me = .2; q.ru = .06; q.em = acc * .08 * (1. + 3. * w); }   // ojos: cristal oscuro
     else { q.c = vec3(.05); q.ru = .5; } }
-  else if (m >= 30. && m < 40.) { // ESQUELETO: hueso marfil poroso; con la ola, el tuétano se enciende por dentro
-    float po = cfb(vR * 95.), po2 = cn3(vR * 340.); q.c = vec3(.80, .74, .62) * (.82 + .25 * po) * (.93 + .1 * po2); q.ru = .55; q.pi = .55; q.h = .0004 * po2; ao = .75 + .25 * smoothstep(.25, .7, po);
-    if (m == 31.) { q.c = vec3(.66, .72, .78); q.ru = .28; q.pi = .9; }
-    if (m == 35.) discard;   // los ojos de la cabeza de Google: cuencas vacías
-    if (m == 36.) { q.c = vec3(.86, .82, .70); q.ru = .3; }
-    q.em = acc * w * (.12 + .9 * fr) + acc * pul * mus.x * .2 * fr; }
-  else if (m >= 40. && m < 50.) { // ESTATUA: mármol pastel con vetas; con el golpe, las grietas se llenan de oro
-    vec3 p3 = vR * 8.5; float v0 = cfb(p3 + 2.5 * cfb(p3 * .7 + 3.)), ve = pow(1. - abs(v0 * 2. - 1.), 10.), v1 = cfb(p3 * 1.9 + 11. + 2. * v0), vf = pow(1. - abs(v1 * 2. - 1.), 16.);
-    q.c = mix(vec3(.90, .88, .89), vec3(.74, .70, .80), .45 * smoothstep(.35, .75, v0)); q.c = mix(q.c, vec3(.36, .30, .44), ve * .55); q.ru = .30; q.pi = .85;
-    float oro = smoothstep(.45, .85, vf) * smoothstep(.2, .5, cn3(vR * 3.1 + 5.)); q.c = mix(q.c, vec3(1., .78, .40), oro * .85); q.me = oro; q.ru = mix(q.ru, .18, oro); q.h = -.0006 * oro;
-    q.em = vec3(1., .66, .25) * oro * (.06 + 2.6 * w + 1.2 * mus.x * pul);
-    if (m == 45.) { q.c = vec3(.84, .82, .86); q.em = vec3(0.); }   // ojos de estatua, sin pupila
-    if (m == 46.) q.c *= vec3(.85, .72, .78); }
+  else if (m >= 30. && m < 40.) { // ESQUELETO DE CRISTAL (lo pidió el usuario: nada realista). Se suma a lo de detrás: borde que se abre en colores como un prisma, brillo de cristal, cáustica en el centro de cada hueso y orbes de luz en las juntas
+    if (m == 35.) discard;
+    float rim = 1. - nv; vec3 tin = mix(acc, cR, .5 + .5 * sin(vR.y * 7. + vX.z * 6.2832)), rf = reflect(-v, n);
+    vec3 disp = vec3(pow(rim, 1.7), pow(rim, 2.2), pow(rim, 2.8));
+    float sp = pow(max(dot(rf, Lk), 0.), 90.) * 1.5 + pow(max(dot(rf, Lr), 0.), 30.) * .5 + smoothstep(.93, .99, rf.y) * .35, core = pow(nv, 6.) * (.3 + .7 * cn3(vR * 95. + vec3(0., t * .3, 0.))) * smoothstep(.004, .03, length(fwidth(n)));
+    vec3 c = (tin * disp * 1.1 + mix(tin, vec3(1.), .45) * core * .3 + vec3(sp) + cB * .025) * luz;
+    c += mix(tin, vec3(1.), .4) * w * (.3 + 1.7 * rim) + tin * pul * mus.x * .4 * rim;
+    if (m == 31.) c *= .6;
+    if (m == 32.) c = mix(acc, vec3(1.), .5) * (.7 + 2.4 * w + 1.5 * pul * mus.x) * (.35 + .65 * nv);
+    o = vec4(c * alfa, alfa); return; }
   else if (m >= 50. && m < 60.) { // NEÓN: traje negro satinado con una rejilla de luz pegada al cuerpo; placas de armadura con el filo encendido
     float g = max(rej(vR.y, .055, .0011), max(rej(vR.x, .07, .0009), rej(vR.z, .07, .0009)) * .8);
     q.c = vec3(.016, .016, .022); q.me = .35; q.ru = .26;
@@ -119,8 +124,22 @@ void main(){ if (sombra > 0.5) { o = vec4(0.0, 0.0, 0.0, alfa); return; }
     float hc = ch3(floor(vX.xyz * 157. + .5) + 7.), e = floor(alt * 5. + .9 * hc - .45) / 4.;   // degradado en escalones, con los bordes mezclados como un dibujo de píxeles
     q.c = mix(cA, cR, clamp(e, 0., 1.)) * (floor(hc * 3.) / 3. * .35 + .72); if (hc > .93) q.c = mix(q.c, vec3(1.), .6); if (hc < .07) q.c = cB * 1.4 + .04; q.ru = .5; q.pi = .1;
     q.c *= 1. - .78 * ca; q.em = acc * w * (1.2 - ca) + q.c * pul * mus.x * step(.85, hc) * .9; }
+  else if (m >= 80. && m < 90.) { // ESPEJOS: teselas de espejo como una bola de discoteca; destellan cuando un foco cae en su ángulo y con el golpe
+    if (m == 80.) { vec3 nr = normalize(cross(dFdx(vR), dFdy(vR))), tt = abs(nr.y) > .95 ? vec3(1., 0., 0.) : normalize(cross(vec3(0., 1., 0.), nr)), bb = cross(nr, tt), lc = vR - vX.xyz; float h = hx3(floor(vX.xyz * 157. + .5)), bo = smoothstep(.72, .96, max(abs(dot(lc, tt)), abs(dot(lc, bb))) / max(vL, 1e-4));
+      q.c = vec3(.92); q.me = 1.; q.ru = .045 + .05 * h; ao = 1. - .8 * bo;
+      float ch = step(.982 - .03 * mus.z, fract(h * 31.7 + floor(t * 7.) * .173)); q.em = vec3(1.) * ch * (.4 + 1.2 * mus.z) + mix(acc, vec3(1.), .5) * (w * 1.3 + pul * mus.x * step(.75, h) * 1.4) * (1. - bo); }
+    else { q.c = vec3(.012); q.ru = .7; } }
+  else if (m >= 90. && m < 100.) { // CRISTALES: prismas que brotan de la piel; la luz entra por la base y sale por la punta
+    if (m == 90.) { float s = clamp(length(vR - vX.xyz) / max(vL, 1e-4), 0., 1.), h = hx3(floor(vX.xyz * 157. + .5)); vec3 tin = mix(acc, cR, h); float rim = pow(1. - nv, 2.);
+      q.c = mix(tin, vec3(1.), .2) * .1; q.me = .55; q.ru = .035 + .04 * h; q.pi = 0.;
+      q.em = tin * (rim * (.3 + .6 * s) + s * s * (.25 + .5 * mus.y)) + mix(tin, vec3(1.), .5) * w * (.4 + 1.8 * s) + tin * pul * mus.x * step(.65, h) * 1.3; }
+    else { q.c = vec3(.012, .011, .016); q.me = .5; q.ru = .14; } }
+  else if (m >= 100.) { // POLIEDROS: cada cara de un color de la paleta; algunos de espejo
+    vec3 nr = normalize(cross(dFdx(vR), dFdy(vR))), ce = floor(vX.xyz * 157. + .5); float h = hx3(ce), hf = hx3(floor(nr * 4. + .5) * 7.1 + ce); vec3 P0 = mix(cA, cR, h);
+    q.c = hf < .4 ? P0 : hf < .7 ? mix(P0, vec3(1.), .5) : P0 * .3 + cB * .12; q.ru = .3; q.me = .05; if (h > .9) { q.c = vec3(.9); q.me = 1.; q.ru = .07; }
+    q.em = P0 * w * 1.1 + q.c * pul * mus.x * step(.8, hf) * .8; }
   Ka = vec3(1., .93, .82) * luz * .95; Ra = cR * cR * 1.5 * luz;
-  if (forma == 4) Ka = vec3(1., .90, .93) * luz * .95;   // la estatua, con luz rosa de vaporwave
+  if (forma == 7) { Ka = mix(cA, vec3(1.), .35) * luz; Ra = cR * luz * 1.2; }   // espejos: los focos son los colores
   vec3 nn = q.h != 0. ? relieve(n, vP, q.h) : n;
   vec3 c = ilumina(q, nn, v, Lk, Lr, Ka, Ra, 1., ao);
   c = max(c, 0.) * .82; { float x = max(c.r, max(c.g, c.b)); if (x > .36) c *= (.36 + .64 * (1. - exp(-(x - .36) / .64))) / x; } c = sqrt(c);
@@ -301,6 +320,8 @@ function esqueleto(Z, md, M) { const J = md.J, ix = M.ix, cap = n => ix[n], s = 
     Z.curva(j, [ini, add(mix(ini, fin, .35), [0, .006, .012 * s]), add(mix(ini, fin, .7), [0, .01, -.004]), fin], s2 => (.0052 + .0018 * Math.sin(s2 * 3)) * s, { lados: 7 });
     const at = md.tronco(br[1] - .05).at + .012 * s; Z.lamina(j, [[br[0] - sg * .025 * s, br[1] + .01 * s, at + .022 * s], [sg * .05 * s, br[1] + .004 * s, at], [sg * .062 * s, br[1] - .125 * s, at + .006 * s], [sg * (Math.abs(br[0]) - .045 * s), br[1] - .07 * s, at + .012 * s]], [0, 0, -1], .004 * s);
     Z.bola(j, add(br, [-sg * .01 * s, .005, -.012 * s]), .013 * s, { m: 30, lados: 8 }); }
+  // orbes de luz en las juntas grandes (el esqueleto de cristal no quiere ser anatómico: es una lámpara)
+  for (const n of ['neck', 'left_arm', 'right_arm', 'left_elbow', 'right_elbow', 'left_hand', 'right_hand', 'left_leg', 'right_leg', 'left_knee', 'right_knee', 'left_foot', 'right_foot']) { const j = cap(n); if (j !== undefined) Z.bola(j, J(j), (/hand|foot|neck/.test(n) ? .0085 : .011) * s, { m: 32, lados: 10, l: .01 }); }
   // pelvis: las alas abiertas por delante, el sacro, las cavidades de la cadera y el pubis
   { const hp = J(ix.hips), y = hp[1], tr = md.tronco(y), zm = (tr.fr + tr.at) / 2 - .005, an = Math.max(.09, tr.an * .82), fo = (tr.fr - tr.at) / 2 * .78;
     Z.tubo(ix.hips, [0, y - .05 * s, zm], [0, y + .075 * s, zm - .012], [[0, fo * .45, an * .36], [.3, fo * .62, an * .58], [.72, fo * .92, an * 1.0], [1, fo * .86, an * 1.08]], { lados: 24, m: 30, ang: [.42 * Math.PI, 1.58 * Math.PI], e1: [0, 0, 1], w: 1, l: .012 });
@@ -346,6 +367,18 @@ function* craneo(yo, C, M, camJ) { const ab = yo.crAB, dv = new DataView(ab), nV
   const B = new Malla(), map = new Int32Array(nV).fill(-1), jh = M.ix.head; for (let t = 0; t < T.length; t++) { const i = T[t]; if (map[i] < 0) { const p = aB([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]); map[i] = B.v(p, jh, 30, camJ(jh, p), .006, [0, 0, 0, part[i] ? 5 : 0]); } }
   for (let t = 0; t < T.length; t += 3) B.t(map[T[t]], map[T[t + 1]], map[T[t + 2]]); B.normales(0, 0); B.bis = aB([0, .3, -3.6]); return B; }
 
+// ---------------------------------------------------------------- puntos para las figuras: uno por celda de una rejilla del cuerpo en reposo (el vértice más cercano al centro); fino en la cabeza y las manos
+function reparte(M, P, esCab, top, paso, fino) { const usa = new Uint8Array(M.nv); for (let t = 0; t < M.nt; t++) { const a = M.tri[t * 3], b = M.tri[t * 3 + 1], c = M.tri[t * 3 + 2]; if (M.mat[a] || M.mat[b] || M.mat[c]) continue; const d = esCab[t] ? 2 : 1; for (const i of [a, b, c]) usa[i] |= d; }
+  const mejor = [new Map(), new Map()];
+  for (let i = 0; i < M.nv; i++) { if (!usa[i]) continue; const n = M.juntas[top[i]] || '', cab = (usa[i] & 2) && !(usa[i] & 1) ? 1 : 0, fi = cab || /hand/.test(n), c = fi ? fino : paso, g = [0, 1, 2].map(k => Math.floor(P[i * 3 + k] / c)), key = g.join(',') + (fi ? 'f' : ''), d = g.reduce((s, x, k) => s + (P[i * 3 + k] - (x + .5) * c) ** 2, 0), o = mejor[cab].get(key); if (!o || d < o.d) mejor[cab].set(key, { i, d, c, p: [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]] }); }
+  return mejor.map(m => [...m.values()]); }
+function normalesReposo(M, P) { const N = new Float32Array(M.nv * 3); for (let t = 0; t < M.nt; t++) { const a = M.tri[t * 3], b = M.tri[t * 3 + 1], c = M.tri[t * 3 + 2], f = cross([P[b * 3] - P[a * 3], P[b * 3 + 1] - P[a * 3 + 1], P[b * 3 + 2] - P[a * 3 + 2]], [P[c * 3] - P[a * 3], P[c * 3 + 1] - P[a * 3 + 1], P[c * 3 + 2] - P[a * 3 + 2]]); for (const i of [a, b, c]) for (let k = 0; k < 3; k++) N[i * 3 + k] += f[k]; }
+  for (let i = 0; i < M.nv; i++) { const q = nor([N[i * 3], N[i * 3 + 1], N[i * 3 + 2]]); N[i * 3] = q[0]; N[i * 3 + 1] = q[1]; N[i * 3 + 2] = q[2]; } return N; }
+// octaedro, tetraedro e icosaedro (radio 1); las caras se sacan de las aristas más cortas
+const SOLIDOS = (() => { const fi = (1 + Math.sqrt(5)) / 2, sol = V => { V = V.map(nor); let m = 9; for (let a = 0; a < V.length; a++) for (let b = a + 1; b < V.length; b++) m = Math.min(m, len(sub(V[a], V[b]))); const ar = (a, b) => Math.abs(len(sub(V[a], V[b])) - m) < 1e-3, c = [];
+    for (let a = 0; a < V.length; a++) for (let b = a + 1; b < V.length; b++) for (let d = b + 1; d < V.length; d++) if (ar(a, b) && ar(b, d) && ar(a, d)) c.push([a, b, d]); return { v: V, c }; };
+  return [sol([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]), sol([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]]), sol([[0, 1, fi], [0, -1, fi], [0, 1, -fi], [0, -1, -fi], [1, fi, 0], [-1, fi, 0], [1, -fi, 0], [-1, -fi, 0], [fi, 0, 1], [-fi, 0, 1], [fi, 0, -1], [-fi, 0, -1]])]; })();
+
 // ---------------------------------------------------------------- el motor
 export class Formas {
   constructor(fx) { const gl = this.gl = fx.gl; this.fx = fx; this.p = compile(gl, VS_F, FS_F); this.g = {}; this.k = 0; this.cab = -1; this.verI = -1; this.obra = null; this.listoK = 0;
@@ -390,8 +423,8 @@ export class Formas {
         cabezaGNM(30); const yo = this; g.pend = (function* () { if (!yo.crAB) { let ab = null, er = null; fetch(new URL('./craneo.bin', import.meta.url)).then(r => r.arrayBuffer()).then(b => { ab = b; }).catch(e => { er = e; }); while (!ab && !er) yield; if (!ab) return; yo.crAB = ab; }
           const K = yield* craneo(yo, C, M, camJ); yo.bis = K.bis; yo.jaw = M.ex.findIndex(e => e.nom === 'jaw_drop'); const dc = { tri: [], lin: [], pts: [] }; sube(K, K.n > 65000, dc); g.cab = dc; })(); } }
     else if (tipo === 'gnm') { const T = [], E = new Set(), Ls = [], V = new Set(); for (let t = 0; t < M.nt; t++) if (!this.esCab[t]) { const q = [M.tri[t * 3], M.tri[t * 3 + 1], M.tri[t * 3 + 2]]; T.push(...q); for (let a = 0; a < 3; a++) { const x = q[a], y = q[(a + 1) % 3], key = x < y ? x * 65536 + y : y * 65536 + x; V.add(x); if (!E.has(key)) { E.add(key); Ls.push(x, y); } } }
-      const mat = k === 4 ? 40 : k === 5 ? 50 : 60; g.tri.push({ va: fx.va, eb: eb(T), n: T.length, re: fx.bT, mG: mat }); g.lin.push({ va: fx.vaL, eb: eb(Ls), n: Ls.length, re: fx.bL, mG: mat }); g.pts.push({ va: fx.va, eb: eb([...V]), n: V.size, re: fx.bT, mG: mat }); cabezaGNM(mat); g.iden = false;
-      if (k === 5) { yield; const md = mide(M2, C.P, H), B = new Malla(), Z = new Piezas(B, camJ, azar(55)); armadura(Z, md, M); sube(B, B.n > 65000); g.iden = true; } }
+      const mat = k === 4 ? 50 : 60; g.tri.push({ va: fx.va, eb: eb(T), n: T.length, re: fx.bT, mG: mat }); g.lin.push({ va: fx.vaL, eb: eb(Ls), n: Ls.length, re: fx.bL, mG: mat }); g.pts.push({ va: fx.va, eb: eb([...V]), n: V.size, re: fx.bT, mG: mat }); cabezaGNM(mat); g.iden = false;
+      if (k === 4) { yield; const md = mide(M2, C.P, H), B = new Malla(), Z = new Piezas(B, camJ, azar(55)); armadura(Z, md, M); sube(B, B.n > 65000); g.iden = true; } }
     else if (tipo === 'cubos') { // cubos en una rejilla del cuerpo en reposo: cada uno con los pesos de su punto; los de la cabeza y las manos, más pequeños
       const cam = fx.cam01 ? fx.cam01() : null, md = mide(M2, C.P, H), s = md.alto / 1.72, hechos = [new Map(), new Map()], sel = [[], []];
       const usa = new Uint8Array(M.nv); for (let t = 0; t < M.nt; t++) { const a = M.tri[t * 3], b = M.tri[t * 3 + 1], c = M.tri[t * 3 + 2]; if (M.mat[a] || M.mat[b] || M.mat[c]) continue; const d = this.esCab[t] ? 2 : 1; for (const i of [a, b, c]) usa[i] |= d; }
@@ -403,6 +436,26 @@ export class Formas {
           for (let e = 0; e < 4; e++) Ln.push(b0 + e, b0 + (e + 1) % 4); } }
         B.I = I; B.Wt = Wt; B.lin = Ln; return B; };
       sube(hazCubos(sel[0]), true); const dc = g.cab = { tri: [], lin: [], pts: [] }; sube(hazCubos(sel[1]), true, dc); }
+    else if (tipo === 'teselas' || tipo === 'cristales' || tipo === 'poliedros') { // el volumen hecho figuras, como el Vóxel: puntos repartidos por la piel en reposo, cada uno con los pesos de su vértice
+      const cam = fx.cam01 ? fx.cam01() : null, md = mide(M2, C.P, H), s = md.alto / 1.72, rnd = azar(k * 7919), P = C.P;
+      const paso = { teselas: [.024, .013], cristales: [.035, .021], poliedros: [.034, .018] }[tipo], sel = reparte(M, P, this.esCab, md.top, paso[0] * s, paso[1] * s), Nr = normalesReposo(M, P);
+      yield;
+      const haz = lista => { const B = new Malla(), I = [], Wt = [], Ln = [];
+        // una cara plana (polígono convexo en orden) con su normal hacia fuera; todos sus vértices con los pesos del punto i
+        const cara = (pts, i, ce, cod, l, m, nd) => { const b0 = B.n; let nn = nor(cross(sub(pts[1], pts[0]), sub(pts[2], pts[0]))); const fl = nd && dot(nn, nd) < 0; if (fl) nn = mul(nn, -1);
+          for (const p of pts) { const x = B.v(p, 0, m, cam ? cam[i] : 1, l, [ce[0], ce[1], ce[2], cod]); B.N[x * 3] = nn[0]; B.N[x * 3 + 1] = nn[1]; B.N[x * 3 + 2] = nn[2]; for (let z = 0; z < 4; z++) { I.push(M.wi[i * 4 + z]); Wt.push(M.ww[i * 4 + z] / 255); } }
+          for (let k2 = 1; k2 + 1 < pts.length; k2++) fl ? B.t(b0, b0 + k2 + 1, b0 + k2) : B.t(b0, b0 + k2, b0 + k2 + 1); for (let e = 0; e < pts.length; e++) Ln.push(b0 + e, b0 + (e + 1) % pts.length); };
+        for (const { i, p, c } of lista) { const n = [Nr[i * 3], Nr[i * 3 + 1], Nr[i * 3 + 2]];
+          if (tipo === 'teselas') { const t = Math.abs(n[1]) > .95 ? [1, 0, 0] : nor(cross([0, 1, 0], n)), b = cross(n, t), h = c * .43, ce = add(p, mul(n, .0025)); cara([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => add(ce, add(mul(t, u * h), mul(b, v * h)))), i, ce, 6, h, 80, n); }
+          else if (tipo === 'cristales') { const cl = .5 + .5 * Math.sin(p[0] * 23 + p[1] * 9) * Math.sin(p[2] * 19 + p[1] * 13), L = c * (.3 + 1.25 * Math.pow(rnd(), 1.6) * (.3 + .9 * cl)), r = c * (.3 + .17 * rnd()), ax = nor(add(n, mul([rnd() - .5, rnd() - .5, rnd() - .5], .5))), e1 = perp(ax, [0, 1, 0]), e2 = cross(ax, e1), base = sub(p, mul(ax, .004)), top = add(base, mul(ax, L)), pu = add(top, mul(ax, r * 1.15)), a0 = rnd() * 6.283;
+            const ani = o => [0, 1, 2, 3, 4, 5].map(q => { const th = a0 + q * Math.PI / 3; return add(o, add(mul(e1, Math.cos(th) * r), mul(e2, Math.sin(th) * r))); }), A = ani(base), Tp = ani(top), lt = L + r * 1.15;
+            for (let q = 0; q < 6; q++) { const q1 = (q + 1) % 6, mid = mul(add(A[q], A[q1]), .5), out = nor(sub(mid, base)); cara([A[q], A[q1], Tp[q1], Tp[q]], i, base, 7, lt, 90, out); cara([Tp[q], Tp[q1], pu], i, base, 7, lt, 90, nor(add(out, ax))); } }
+          else { const cc = mul(add(p.map((x, z) => Math.floor(x / c) * c + c / 2), mul(n, 0)), 1), r = c * (.5 + .22 * rnd()), qr = nor([rnd() - .5, rnd() - .5, rnd() - .5, rnd() - .5].slice(0, 3)), ang = rnd() * 6.283, rot = v => { const cs = Math.cos(ang), sn = Math.sin(ang); return add(add(mul(v, cs), mul(cross(qr, v), sn)), mul(qr, dot(qr, v) * (1 - cs))); }, F = SOLIDOS[Math.floor(rnd() * 2.999)];
+            for (const fc of F.c) { const pts = fc.map(j => add(cc, mul(rot(F.v[j]), r))), mid = mul(pts.reduce((a2, b2) => add(a2, b2), [0, 0, 0]), 1 / pts.length); cara(pts, i, cc, 4, r, 100, nor(sub(mid, cc))); } } }
+        B.I = Uint8Array.from(I); B.Wt = Float32Array.from(Wt); B.lin = Ln; return B; };
+      // bajo los espejos y los cristales, la piel de Google oscura (la junta de la bola y la obsidiana de la geoda)
+      if (tipo !== 'poliedros') { const mat = tipo === 'teselas' ? 81 : 91, T = []; for (let t = 0; t < M.nt; t++) if (!this.esCab[t]) T.push(M.tri[t * 3], M.tri[t * 3 + 1], M.tri[t * 3 + 2]); g.tri.push({ va: fx.va, eb: eb(T), n: T.length, re: fx.bT, mG: mat }); cabezaGNM(mat); } else g.cab = { tri: [], lin: [], pts: [] };
+      sube(haz(sel[0]), true); yield; sube(haz(sel[1]), true, g.cab); }
     else if (tipo === 'baja') { // caras planas: una vez por sesión (la malla no cambia con la identidad, solo de sitio)
       if (!this.bajaT) { const T = [], fijo = new Uint8Array(M.nv), peso = new Float32Array(M.nv).fill(1); for (let t = 0; t < M.nt; t++) { const q = [M.tri[t * 3], M.tri[t * 3 + 1], M.tri[t * 3 + 2]]; if (this.esCab[t]) { for (const i of q) fijo[i] = 1; continue; } T.push(...q); }
         const md0 = mide(M2, C.P, H); for (let i = 0; i < M.nv; i++) { const n = M.juntas[md0.top[i]] || ''; peso[i] = /hand_/.test(n) ? 40 : /hand$/.test(n) ? 12 : /foot|toe/.test(n) ? 6 : 1; }
@@ -418,10 +471,11 @@ export class Formas {
     gl.uniformMatrix4fv(U.VP, false, S.VP); gl.uniform3fv(U.eye, S.eye); gl.uniform3fv(U.Lk, S.Lk); gl.uniform3fv(U.Lr, S.Lr); gl.uniform3fv(U.Lp, S.Lp); gl.uniform3fv(U.cB, S.pal.b); gl.uniform3fv(U.cA, S.pal.a); gl.uniform3fv(U.cR, S.pal.r); gl.uniform3fv(U.cF, S.pal.f); gl.uniform4fv(U.ond, S.ond); gl.uniform4fv(U.mus, S.mus);
     gl.uniform1f(U.luz, S.luz); gl.uniform1f(U.amb, 1); gl.uniform1f(U.t, S.t); gl.uniform1f(U.onda, S.onda ?? 1); gl.uniform1f(U.alto, S.alto); gl.uniform1f(U.tamP, S.tamP); gl.uniform1f(U.tiro, S.tiro || 0); gl.uniform1f(U.grave, S.mus[0]); gl.uniform1i(U.forma, this.k); const jw = this.jaw ?? -1, gu = fx.C.gu; gl.uniform1f(U.mand, jw >= 0 && gu ? Math.min(0.45, gu[jw] * 0.42) : 0); if (this.bis) gl.uniform3fv(U.bisagra, this.bis);
     gl.uniform1i(U.est, estilo); gl.uniform1f(U.plano, plano); gl.uniform1i(U.fila, fila * M.nd); gl.uniform1i(U.filaJ, fila * M.nj); gl.uniform1f(U.alfa, alfa); gl.uniform1f(U.sombra, plano === 1 ? 1 : 0);
+    const vidrio = this.k === 3 && estilo === 0 && plano !== 1, bs = vidrio ? [gl.isEnabled(gl.BLEND), gl.getParameter(gl.BLEND_SRC_RGB), gl.getParameter(gl.BLEND_DST_RGB), gl.getParameter(gl.BLEND_SRC_ALPHA), gl.getParameter(gl.BLEND_DST_ALPHA)] : null; if (vidrio) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); }
     gl.vertexAttrib4f(9, 0, 0, 0, 0); const lista = modo === gl.LINES ? g.lin : modo === gl.POINTS ? g.pts : g.tri, cab = this.cl === 2 && g.cab ? (modo === gl.LINES ? g.cab.lin : modo === gl.POINTS ? g.cab.pts : g.cab.tri) : null;
     for (const it of cab ? [...lista, ...cab] : lista) { gl.uniform1f(U.mGNM, it.mG || 0); gl.bindVertexArray(it.va); if (it.arr) { gl.drawArrays(gl.POINTS, 0, it.n); continue; } if (it.eb) gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, it.eb); gl.drawElements(modo, it.n, it.tp || gl.UNSIGNED_SHORT, 0); if (it.eb && it.re) gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, it.re); }
-    gl.bindVertexArray(null); }
+    gl.bindVertexArray(null); if (bs) { gl.depthMask(true); if (!bs[0]) gl.disable(gl.BLEND); gl.blendFuncSeparate(bs[1], bs[2], bs[3], bs[4]); } }
   cierra() { for (const g of Object.values(this.g)) if (g) this.borra(g); this.g = {}; this.gl.deleteTexture(this.tJ); }
 }
 // para probar sin gráfica (tools/cuerpo/formas.mjs)
-export const _prueba = { mide, androide, esqueleto, armadura, poligona, Malla, Piezas, azar };
+export const _prueba = { mide, androide, esqueleto, armadura, poligona, Malla, Piezas, azar, reparte, normalesReposo, SOLIDOS };

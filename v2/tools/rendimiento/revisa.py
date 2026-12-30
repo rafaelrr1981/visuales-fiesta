@@ -121,7 +121,7 @@ def cambiados():
     F = {os.path.basename(f)[:-3] for f in g('diff', '--name-only', 'origin/main') + g('ls-files', '-o', '--exclude-standard') if re.match(r'v2/[\w-]+\.js$', f)}; R = open(RAIZ + '/v2/render.js').read()
     de = {c.strip(): m[2] for m in re.finditer(r"import \{([^}]*)\} from '\./([\w-]+)\.js'", R) for c in m[1].split(',')}
     # lo que comparten varios motores (la cabeza, su hilo y su piel) o no se nota en la línea de render.js
-    CAB = ['head', 'escu', 'v3d', 'doble', 'idol', 'cuer']; DE = {'head3d': ['head'], 'facefx': ['head'], 'fxpro': ['head'], 'cabeza-viva': CAB[:3], **{k: CAB for k in ('doble-worker', 'molde', 'calca', 'gnm', 'piel-viva', 'caras', 'caras-forma')}}
+    CAB = ['head', 'escu', 'v3d', 'doble', 'idol', 'cuer']; DE = {'cuerpos': ['cuer'], 'cuerpo-cara': ['cuer'], 'head3d': ['head'], 'facefx': ['head'], 'fxpro': ['head'], 'cabeza-viva': CAB[:3], **{k: CAB for k in ('doble-worker', 'molde', 'calca', 'gnm', 'piel-viva', 'caras', 'caras-forma')}}
     V = {v for v, c in re.findall(r"P\.view === '(\w+)'\) \{[^\n]*?(?:new|nace\('\w+',) ?([A-Z]\w+)", R) if de.get(c) in F} | ({'p3d'} if any(f.startswith('p3d') for f in F) else set()) | {v for k, L in DE.items() if k in F for v in L}; return F, V
 def resume(R):
     ref = lee_ref()['presets']; mal = ojo = 0; T = []

@@ -8,7 +8,7 @@ export function montaCuerpo({ store, toast, fuentes }) {
   const bot = (t, on, f) => { const b = document.createElement('button'); b.type = 'button'; b.className = on ? 'on' : ''; b.textContent = t; b.onclick = f; return b; };
   function fuente() { const d = document.createElement('div'); d.id = 'cufu'; let est = null, tm = 0;
     const pinta = () => { d.innerHTML = ''; est = document.createElement('p'); est.className = 'note'; est.id = 'cufuest';
-      const fila = (t, k, N, val = O[k] ?? CU_PARAMS.find(q => q.k === k)?.d ?? 0) => { const w = document.createElement('div'), h = document.createElement('p'); w.className = 'genf'; h.className = 'srct'; h.textContent = t; const r = document.createElement('div'); r.className = 'btns'; N.forEach((n, i) => r.append(bot(n, Math.round(val) === i, () => { O[k] = i; guarda(); pinta(); }))); w.append(h, r); return w; };
+      const fila = (t, k, N, val = O[k] ?? CU_PARAMS.find(q => q.k === k)?.d ?? 0) => { const w = document.createElement('div'), h = document.createElement('p'); w.className = 'genf'; h.className = 'srct'; h.textContent = t; const r = document.createElement('div'); r.className = 'btns'; N.forEach((n, i) => { if (k === 'cuForma' && i === 0 && Math.round(val) !== 0) return; r.append(bot(n, Math.round(val) === i, () => { O[k] = i; guarda(); pinta(); })); }); w.append(h, r); return w; };
       d.append(est, fila('Cámara que te copia', 'camara', ['Delante', 'Detrás', 'Ninguna']));
       for (const [t, k] of FILAS) d.append(fila(t, k, CU_PARAMS.find(q => q.k === k).opts));
       d.append(fila('Ecos', 'cuEcos', ['0', '1', '2', '3', '4']));
