@@ -63,7 +63,11 @@ with sync_playwright() as p:
             for _ in range(5):   # en una máquina lenta el primer movimiento llega pasado HOLD y eso ya es «mantener y girar», que no saca círculo: se repite, como con el toque
                 g.evaluate("T.dz.cierra()"); g.wait_for_timeout(300); z = medio(X, Y, dx, dy, quieto=1700)
                 if z['on']: break
-            ve(que + ': junto al dedo', z['on'] and abs(z["x"] - X) < 90 and abs(z['y'] - Y) < 80, z['n']); z = caja(); ve('  al soltar no se mueve', not z['on'] or abs(z['x'] - X) < 90 and abs(z['y'] - Y) < 80, (z['x'], z['y'])); g.wait_for_timeout(1500); ve('  y se va solo', not caja()['on'])
+            ve(que + ': junto al dedo', z['on'] and abs(z["x"] - X) < 90 and abs(z['y'] - Y) < 80, z['n']); z = caja(); ve('  al soltar no se mueve', not z['on'] or abs(z['x'] - X) < 90 and abs(z['y'] - Y) < 80, (z['x'], z['y'])); g.wait_for_timeout(1500)
+            for _ in range(40):   # en las máquinas de GitHub los relojes de la página llegan tarde: se espera hasta 8 s más. Si no se fuera nunca, sigue saliendo mal
+                if not caja()['on']: break
+                g.wait_for_timeout(200)
+            ve('  y se va solo', not caja()['on'])
         g.evaluate("T.dz.cierra()"); t('touchStart', [(0, w * .4, h * .5), (1, w * .6, h * .5)]); g.wait_for_timeout(30)
         for i in range(10): t('touchMove', [(0, w * .4, h * .5 - i * 9), (1, w * .6, h * .5 - i * 9)]); g.wait_for_timeout(18)
         z = caja(); t('touchEnd', []); ve('dos dedos ↕: junto a ellos', z['on'] and abs(z['x'] - w * .5) < 75 and abs(z['y'] - h * .5) < 80, z['n'])
