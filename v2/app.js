@@ -22,6 +22,7 @@ import { Oido, Director, ESTADOS } from './director.js';
 import { ENERGIA } from './energia.js';
 import { fxHasText } from './facefx.js';
 import { RIDE_PARAMS } from './presets.js';
+import { mandosDe } from './mandos.js';
 import { FL_KINDS, FL_VIEWS, FL_PALS } from './filamentos.js';
 import { RG_PALS, RG_PAL_NAMES, RG_PATS, RG_WMODES, RG_AUD } from './anillos.js';
 import { FM_AUD } from './facefx.js';
@@ -2609,29 +2610,31 @@ function runDetail(el, w, h) {
   detail.busy = true;
   detail.infer(el, w, h, cur.mirror).then(r => { R.setDetail(r, DSIGN); detailN++; }).catch(e => { console.warn(e); }).finally(() => { detail.busy = false; });
 }
-const meters = [...$('meters').children]; meters.forEach((m, i) => m.style.background = BAND_COLORS[i]);
+const meters = [...$('meters').children]; meters.forEach((m, i) => m.style.background = BAND_COLORS[i]); const kickE = $('kickdot'); let kickOn = null;
 let last = performance.now(), fpsAcc = 0, fpsN = 0, depthN = 0, fpsT = 0;
 function tickParams(dt) {
   audio.update(dt);
   if (!$('sheet').classList.contains('closed') && document.querySelector('#p-audio.on')) spec.draw();
-  const src0 = audio.sources; if (bandas && (curSec === 'pre' || curSec === 'aj' || curSec === 'audio')) bandas.tick(src0); meters.forEach((m, i) => m.style.height = (2 + 20 * audio.levels[i]) + 'px'); $('kickdot').style.background = src0.kick > 0.3 ? '#fff' : '#333';
+  const src0 = audio.sources; if (bandas && (curSec === 'pre' || curSec === 'aj' || curSec === 'audio') && !$('sheet').classList.contains('closed')) bandas.tick(src0); if (!document.body.classList.contains('hidden')) { meters.forEach((m, i) => { const h = Math.round(2 + 20 * audio.levels[i]); if (h !== m.h) { m.h = h; m.style.transform = `scaleY(${(h / 22).toFixed(3)})`; } }); const k = src0.kick > 0.3; if (k !== kickOn) { kickOn = k; kickE.style.background = k ? '#fff' : '#333'; } }   // con transform y solo si cambian: la altura recolocaba la página
   return paramsFor(cur, dt);
 }
 // parámetros de este fotograma para el preset de una capa (la que se edita o cualquier otra capa de efecto)
 function paramsFor(c, dt) {
   const keep = cur; cur = c; try {
   let src = audio.sources; const vu = mando?.vuelo, mv = vu && !vu.quieto; if (mv && window.__lv) { const [low, mid, high, kick] = window.__lv(performance.now() / 1000); src = { ...src, low, mid, high, kick }; } if (vu) src = vu.oido(src);   // moviendo el teléfono que hace de mando (vuelo.js)
-  const P = applyTriggers(evolve(applyMods({ ...DEFAULTS, ...cur }, cur.mods, src), dt, src), dt, src); if (mv) vu.aplica(keep === cur ? cur : null, P); P.lv = window.__lv && !mv ? window.__lv(performance.now() / 1000) : [src.low, src.mid, src.high, src.kick];   // __lv: música simulada en las pruebas automáticas
+  const P = applyTriggers(evolve(applyMods(cur, cur.mods, src, mandosDe(cur, DEFAULTS)), dt, src), dt, src); if (mv) vu.aplica(keep === cur ? cur : null, P); P.lv = window.__lv && !mv ? window.__lv(performance.now() / 1000) : [src.low, src.mid, src.high, src.kick];   // __lv: música simulada en las pruebas automáticas
   if (cur.view === 'spectro' || cur.view === 'part3' || cur.view === 'cord') P.spec = audio.bandsN(SX_NB, dt);
   dirAplica(P); if (md) md.aplica(P); return P; } finally { cur = keep; }
 }
 function frameP(Q) { Q.fit = FIT; Q.useDetail = false; const fb = focusBand(); Q.focusBand = Array.isArray(fb) ? fb : null;
   if (fb === 'all') { Q.near = 0; Q.far = 0; Q.cut = 0; } else if (Q.focusBand) Q.cut = Math.max(Q.cut || 0, 0.015); return Q; }
-let perfT = 0, perfN = 0, perfAcc = 0, cpuAcc = 0, tFr = 0; const guardaR = { lee: (k, d) => store.get(k, d), pon: (k, v) => store.set(k, v) }, ritmo = new Ritmo(guardaR), registro = new Registro(guardaR); registro.ver = 'v118'; try { caches.keys().then(L => { const v = L.map(k => +(/^visuales2-app-v(\d+)$/.exec(k)?.[1] || 0)).sort((a, b) => b - a)[0]; if (v) registro.ver = 'v' + v; }, () => {}); } catch {}   // la versión publicada, para no mezclar medidas de antes y de después de un arreglo
+let perfT = 0, perfN = 0, perfAcc = 0, cpuAcc = 0, tFr = 0; const guardaR = { lee: (k, d) => store.get(k, d), pon: (k, v) => store.set(k, v) }, ritmo = new Ritmo(guardaR), registro = new Registro(guardaR); registro.ver = 'v?'; fetch('./sw.js').then(r => r.text()).then(t => { const v = /visuales2-app-(v\d+)/.exec(t)?.[1]; if (v) registro.ver = v; }).catch(() => {});   // la versión publicada, para no mezclar medidas de antes y de después de un arreglo
 addEventListener('visibilitychange', () => { if (document.hidden) registro.cierra(); });
 // Pixel 2 y Pálpito con un vídeo procesado no miran la cámara: solo, sin otras capas, no hace falta subir la imagen ni calcular su profundidad
 const ligero = () => (cur.view === 'pix2' || cur.view === 'palp' && !Math.round(cur.ppSrc || 0)) && !(cur.bgReal > 0) && layers.length < 2;
 let pixart = false;
+// el tamaño del lienzo se apunta cuando cambia. Preguntarlo en cada fotograma (clientWidth) después de tocar cualquier estilo obligaba a recolocar la página entera 60 veces por segundo (30-dic-2026)
+let anC = canvas.clientWidth, alC = canvas.clientHeight; new ResizeObserver(() => { anC = canvas.clientWidth; alC = canvas.clientHeight; }).observe(canvas);
 function frame(now) {
   requestAnimationFrame(frame);
   if (glDead) { glWatch(now); return; }
@@ -2656,10 +2659,10 @@ function frame(now) {
   const mapOn = !!mapa?.activo(); if (mapOn !== document.body.classList.contains('mapf')) { document.body.classList.toggle('mapf', mapOn); } const sal = mapOn ? salidaMapa() : null; if (mapOn && !proj.on) document.body.style.setProperty('--pa', (sal.w / sal.h).toFixed(4));
   if (mapa?.escanea()) { if (canvas.width !== sal.w || canvas.height !== sal.h) { canvas.width = sal.w; canvas.height = sal.h; } if (mapa.rayas(sal.w, sal.h, performance.now())) { if (proj.on) proj.afterDraw(); mapa.capa(now); return; } }   // el escáner del mapping: la salida entera son sus rayas
   const pz = proj.on ? proj.size() : sal, pk = pz ? (cur.view === 'world' || cur.view === 'circ' ? 1 : Math.min(1, quality * 1.3 * (autoQ ? qAuto : 1))) : 0;
-  const W = pz ? Math.round(pz.w * pk) : Math.max(2, Math.round(canvas.clientWidth * dpr)), H = pz ? Math.round(pz.h * pk) : Math.max(2, Math.round(canvas.clientHeight * dpr));
+  const W = pz ? Math.round(pz.w * pk) : Math.max(2, Math.round(anC * dpr)), H = pz ? Math.round(pz.h * pk) : Math.max(2, Math.round(alC * dpr));
   // nitidez.js: sin proyector ni grabación, el lienzo es más grande que la escena (hasta el doble) y la última pasada la amplía; así el gobernador puede bajar la escena sin que se vea borrosa
-  const k0 = nitidez && !pz && !rec && !inAR && cur.view !== 'world' && !(cur.view === 'pix2') ? Math.min(devicePixelRatio || 1, Math.min(devicePixelRatio || 1, 2) * quality * 2) : 0, nit = k0 && canvas.clientWidth * k0 > W * 1.12;
-  const CW = sal ? Math.max(W, sal.w) : nit ? Math.round(canvas.clientWidth * k0) : W, CH = sal ? Math.max(H, sal.h) : nit ? Math.round(canvas.clientHeight * k0) : H;   // con mapping el lienzo va siempre a la resolución del proyector: los bordes de las zonas tienen que salir nítidos aunque la escena se dibuje más pequeña
+  const k0 = nitidez && !pz && !rec && !inAR && cur.view !== 'world' && !(cur.view === 'pix2') ? Math.min(devicePixelRatio || 1, Math.min(devicePixelRatio || 1, 2) * quality * 2) : 0, nit = k0 && anC * k0 > W * 1.12;
+  const CW = sal ? Math.max(W, sal.w) : nit ? Math.round(anC * k0) : W, CH = sal ? Math.max(H, sal.h) : nit ? Math.round(alC * k0) : H;   // con mapping el lienzo va siempre a la resolución del proyector: los bordes de las zonas tienen que salir nítidos aunque la escena se dibuje más pequeña
   if (canvas.width !== CW || canvas.height !== CH) { canvas.width = CW; canvas.height = CH; } escena2D = [W, H];
   const P = P0; P.fit = FIT; P.useDetail = cur.model === 'detail' && detail.state === 'ready';
   { const fb = focusBand(); P.focusBand = Array.isArray(fb) ? fb : null; if (fb === 'all') { P.near = 0; P.far = 0; P.cut = 0; } else if (P.focusBand) P.cut = Math.max(P.cut || 0, 0.015); }   // en ∞: toda la escena, sin recortes de fondo

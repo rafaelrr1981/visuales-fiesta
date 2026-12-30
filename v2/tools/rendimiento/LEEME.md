@@ -15,3 +15,7 @@ Qué cuenta: `mp` = megapíxeles pintados (con la pantalla a 300×534: vale para
 **Lo aprendido (25-dic-2026).** Un `readPixels` directo en el bucle para la app entera: pídelo con un `PIXEL_PACK_BUFFER` y recógelo en otro fotograma (`mapa.js`, `lienzo.js`, `circuit.js`). Un motor nuevo va en `SUELTOS` (`memoria.js`) o no soltará nunca su memoria.
 `self.__justo` (0, 1 o 2) dice si el aparato no llega: los motores caros aligeran con él.
 - `suelta.py [regex]`: cuánto ocupa cada motor al usarlo, al dejarlo y al volver, cuánto tarda en volver a verse y si la imagen sale parecida. `suelta_casos.py`: los casos difíciles (la cabeza como fuente, un clip de Rostro 3D, partículas a medio cargar, capas, la gráfica perdida); tiene que acabar en 0 fallos.
+
+- `perfil.py 'Preset A|Preset B' [cámara.mjpeg] [segundos]`: en qué función se va el procesador en cada fotograma.
+- `ritmo.mjs [otro ritmo.js]`: el gobernador con aparatos simulados.
+- `enumera.py [regex]`: motores que copian o recorren los mandos enteros (los perderían).

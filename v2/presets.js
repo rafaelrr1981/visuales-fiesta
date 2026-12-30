@@ -2864,8 +2864,7 @@ for (const p of FACTORY) { if (p.view === 'techo' || p.hdFx === 'coche') continu
 
 // parámetros propios de cada efecto que la música puede mover (los registra la app: recorrido = medio rango, con límites)
 export const MOD_INFO = new Map();
-export function applyMods(base, mods, src) {
-  const P = { ...base };
+export function applyMods(base, mods, src, P = { ...base }) {
   for (const m of mods || []) {
     if (!m.s) continue; const T = TARGETS.find(t => t.k === m.t), v = (m.sm && src.sm ? src.sm[m.s] : src[m.s]) || 0;
     if (T) { P[m.t] = (P[m.t] ?? 0) + v * m.a * T.r; continue; }

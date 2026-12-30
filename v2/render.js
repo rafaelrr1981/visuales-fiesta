@@ -1,4 +1,5 @@
 // Render de la nube de puntos de profundidad + estelas + presentación.
+import { hija } from './mandos.js';
 import { Memoria, SUELTOS } from './memoria.js';
 import { Lee } from './lee.js';
 import { Mosh, moshOn } from './mosh.js';
@@ -752,7 +753,7 @@ void main(){ vec2 uv = gl_FragCoord.xy / res; o = vec4(texture(T, vec2(uv.x, 1.0
     catch (e) { if (gl.isContextLost()) return; const n = (q ? Math.min(q.n, 3) : 0) + 1; M.set(v, { n, t: now }); console.warn('Efecto ' + v, e); try { negro(); } catch {} if (n === 3) try { Renderer.fallo?.(v, e); } catch {} } }
   escena(P, W, H, t) {
     const gl = this.gl;
-    if (P.view && P.view.startsWith('ar-')) P = { ...P, view: 'camera' };
+    if (P.view && P.view.startsWith('ar-')) P = hija(P, { view: 'camera' });
     if (P.view === 'head') { const h = this.ensureHead(); h.draw(P, W, H, t, this.outT); if (contornoOn(P)) { const m = h.mate(P); if (m) mate(gl, m, W, H, this.outT); else this.sinMate = true; } return; }
     if (P.view === 'p3d') { this.drawP3D(P, W, H, t); return; }
     if (P.view === 'skel') { this.drawSkel(P, W, H, t); return; }

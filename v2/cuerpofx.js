@@ -149,7 +149,8 @@ export class CuerpoFX {
     this.mar.paso(P, t, dt, hayImg ? src : null, { baile: bai, espejo: !!P.mirror, suave: P.cuSuave ?? 0.5, sigue: P.cuSigue ?? 0, lengua: (P.cuLengua ?? 1) > 0.5, fase: this.pu.ph, energia: this.pu.e, t,
       // en primer plano no se ven ni las manos ni las piernas: sin su detector y con el cuerpo ligero, menos memoria y menos espera
       manos: Math.round(P.cuManos || 0) === 0 && Math.round(P.cuEnc || 0) !== 3, cara: Math.round(P.cuCara || 0) === 0, modelo: Math.round(P.cuModelo || 0) || Math.round(P.cuEnc || 0) === 3 ? 'pose_landmarker_lite.task' : 'pose_landmarker_full.task', ritmo: P.cuRitmo ?? 30, hilo: Math.round(P.cuHilo || 0) === 0, piel: cab_ === 1 });
-    const gw = this.mar.gw; if (gw) { const k = P.cuGestos ?? 1; if (k !== 1) { const w = this.gwk ||= new Float32Array(gw.length); for (let i = 0; i < gw.length; i++) w[i] = gw[i] * k; C.gestos(w); } else C.gestos(gw); }
+    // la cara, a 30 por segundo como mucho: la cámara no da más, y rehacer sus normales en cada fotograma costaba unos 3 ms en el móvil
+    const gw = this.mar.gw; if (gw && t0 - (this.gT || 0) > 28) { this.gT = t0; const k = P.cuGestos ?? 1; if (k !== 1) { const w = this.gwk ||= new Float32Array(gw.length); for (let i = 0; i < gw.length; i++) w[i] = gw[i] * k; C.gestos(w); } else C.gestos(gw); }
     if (C.verP !== this.verP) { const full = C.ver !== this.verV; gl.bindBuffer(gl.ARRAY_BUFFER, this.bP); if (full) gl.bufferSubData(gl.ARRAY_BUFFER, 0, C.P); else gl.bufferSubData(gl.ARRAY_BUFFER, C.gMin * 12, C.P, C.gMin * 3, (C.gMax - C.gMin + 1) * 3);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.bN); if (full) gl.bufferSubData(gl.ARRAY_BUFFER, 0, C.N); else gl.bufferSubData(gl.ARRAY_BUFFER, C.gMin * 12, C.N, C.gMin * 3, (C.gMax - C.gMin + 1) * 3); this.verP = C.verP; this.verV = C.ver; }
     if (kc_) cc.mueve(); C.posa(this.mar.q, this.mar.tr); this.msJS = (this.msJS || 0) * 0.9 + (performance.now() - t0) * 0.1;

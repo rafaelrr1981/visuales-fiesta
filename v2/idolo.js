@@ -4,6 +4,7 @@
 //  · La piel: paleta cíclica que corre con el ángulo de la vista (película fina), filo encendido, ventanas de luz blancas y desenfoque de lente.
 //  · Cámara: PLANOS (idolo-planos.js), medidos de un vídeo de referencia y llevados a las proporciones de cada figura.
 // Pasadas: sombra (una vez) → figura (RGBA16F, alfa = distancia) → lente → FIN (halo, tono, grano).
+import { hija } from './mandos.js';
 import { compile, FULLSCREEN_VS } from './depth.js';
 import { tex, cierra } from './nuevos.js';
 import { Compas, lim, mez, suave, hex } from './trazo.js';
@@ -192,7 +193,7 @@ export class Idolo {
     if (this.ci) { this.ci.cierra(); this.ci = null; this.puesta = null; } if (f?.tipo === 'ava') { if (this.puesta !== k && this.pide !== k) { if (this.mal || this.av) this.suelta3D(); this.traeAva(k, f); } const a = this.puesta === k ? this.av : null; if (a?.paso(P.srcEl, [co.b[0], co.b[1], co.b[2], co.g > 0.8 ? 1 : 0], W, H)) { if (this.mal?.vivo !== a) this.pon(a.m3); this.apunta(a); } if (a && !a.listo && t - this.avT > 45) a.err = new Error('tarda demasiado'); if (a?.err) this.falla(k, a.err); }
     else { if (this.av) this.suelta3D(); if (this.puesta !== k && this.pide !== k) this.trae(k, f); } if (!this.mal) return this.R?.aguarda ? this.R.aguarda(T, W, H, !!this.mal2) : undefined;
     this.pt += dt * vel / DUR[this.pl]; if (corta || this.pt >= 1) { this.pl = this.orden(P)(this.pl); this.pt = 0; } const fijo = Math.round(P.ioPlano ?? 0); if (fijo > 0) this.pl = fijo - 1;
-    this.fase += dt * co.b[1] * 0.12 * (P.ioMedio ?? 1); const j = self.__justo || 0; this.rueda({ ...P, ioFase: this.fase, ioMuestras: j ? 16 : 28 }, W, H, t, this.pl, this.pt, T.fb, j ? 1 : Math.min(2, this.ms)); }
+    this.fase += dt * co.b[1] * 0.12 * (P.ioMedio ?? 1); const j = self.__justo || 0; this.rueda(hija(P, { ioFase: this.fase, ioMuestras: j ? 16 : 28 }), W, H, t, this.pl, this.pt, T.fb, j ? 1 : Math.min(2, this.ms)); }
   // un fotograma de la película en pantalla, llenándola, con la luz del golpe
   // texImage2D y no texSubImage2D: con un vídeo, la segunda baja la imagen al procesador (10 ms contra 1, medido; notas/rendimiento.md)
   proyecta(v, P, W, H, t, T, co) { const gl = this.gl, I = this.L.cin ||= { t: gl.createTexture() }; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, I.t); if (!I.ya) { I.ya = true; for (const [p, x] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, x); } gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v); } catch { gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); return; } gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D);

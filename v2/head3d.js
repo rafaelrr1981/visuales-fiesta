@@ -1,6 +1,7 @@
 // CARA 3D · el dibujo de la cabeza. La cabeza la hace cabeza.js (modelo GNM ajustado a tu cara o inventado); aquí se pinta girando con sus acabados
 // (foto, liso, degradado, iridiscente, bandas, escaneo, busto) y puede hacer de fuente para todos los efectos: va a la textura de vídeo y deja su profundidad exacta.
 // También están aquí los detectores de MediaPipe (468 puntos y silueta) que usan la cabeza, Vectores y la foto plana con relieve.
+import { hija } from './mandos.js';
 import { contornoOn } from './contorno.js';
 import { Ride } from './coche.js';
 import { compile, FULLSCREEN_VS } from './depth.js';
@@ -541,7 +542,7 @@ export class Head3D {
   // vista propia de la pestaña (con fondo)
   draw(P, W, H, t, outT) {
     // presets de efectos sacados de vídeos (facefx.js): cámara, escenas y acabado propios sobre esta cabeza o la foto fija
-    this.rideOn = false; if (P.hdFx === 'coche') { if ((this.ride ||= new Ride(this.gl, this.R, this)).draw(P, W, H, t, outT)) { this.rideOn = true; return; } P = { ...P, hdFx: '' }; }   // sin el vídeo: la cabeza sola
+    this.rideOn = false; if (P.hdFx === 'coche') { if ((this.ride ||= new Ride(this.gl, this.R, this)).draw(P, W, H, t, outT)) { this.rideOn = true; return; } P = hija(P, { hdFx: '' }); }   // sin el vídeo: la cabeza sola
     if (P.hdFx) { const dt = this.step(P, t); (this.fx ||= new FaceFX(this.gl, this.R, this)).draw(P, W, H, t, dt, outT); return; }
     const lv = P.lv || [0, 0, 0, 0], dt = this.step(P, t), mt = this.matrices(P, W, H, t, dt, lv), bg = hexc(P.hdBg || '#000000');
     const V = this.rt('view', W, H, 'b');   // con búfer de profundidad propio
