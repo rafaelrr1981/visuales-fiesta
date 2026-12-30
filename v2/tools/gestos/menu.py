@@ -40,9 +40,9 @@ with sync_playwright() as p:
         prueba('en diagonal', lambda: arrastra(cx, cy, 110, 100))
         prueba('tres empujones seguidos', lambda: [arrastra(cx - 60, cy, 70, 4) for _ in range(3)])
         prueba('Android corta el gesto y sigue', lambda: [arrastra(cx, cy, 90, 3, corta=True), arrastra(cx, cy, 90, 3)])
-        # el sitio y la vuelta (29-dic-2026): un toque donde sea lo abre en el centro con la primera marcada; tras cambiar un valor, otro dedo ↕ vuelve a sacar la tira. Con el menú cerrado, la velocidad y la cantidad salen junto al dedo
+        # el sitio y la vuelta (29-dic-2026): un toque donde sea lo abre en el centro con la primera marcada; tras cambiar un valor, otro dedo ↕ vuelve a sacar la tira
         ve = lambda que, ok, x='': (print('bien' if ok else 'MAL ', nom.ljust(10), que.ljust(34), x, flush=True), ok or MAL.append((nom, que)))
-        caja = lambda: g.evaluate("(()=>{const o=document.querySelector('.dz .dzo').getBoundingClientRect(),n=document.querySelector('.dz .dzn'),s=n.querySelector('span').getBoundingClientRect(),b=n.querySelector('b').getBoundingClientRect();return{on:T.dz.e.classList.contains('on'),lis:T.dz.lis,x:o.x+15,y:o.y+15,n:n.innerText.trim(),izq:Math.min(s.left,b.left),der:Math.max(s.right,b.right),k:T.dz.L[T.dz.i]?.k}})()")
+        caja = lambda: g.evaluate("(()=>{const o=document.querySelector('.dz .dzo').getBoundingClientRect(),n=document.querySelector('.dz .dzn'),s=n.querySelector('span').getBoundingClientRect(),b=n.querySelector('b').getBoundingClientRect();return{on:T.dz.e.classList.contains('on'),lis:T.dz.lis,x:o.x+o.width/2,y:o.y+o.height/2,n:n.innerText.trim(),izq:Math.min(s.left,b.left),der:Math.max(s.right,b.right),k:T.dz.L[T.dz.i]?.k}})()")
         def medio(X, Y, dx, dy, n=10, quieto=0):   # como arrastra, pero mira a mitad del gesto
             t('touchStart', [(0, X, Y)]); g.wait_for_timeout(25)
             for i in range(1, n + 1): t('touchMove', [(0, X + dx * i / n, Y + dy * i / n)]); g.wait_for_timeout(18)
@@ -58,19 +58,39 @@ with sync_playwright() as p:
             g.wait_for_timeout(1500); z = medio(X, Y, 3, 27 if baja else -27); ve('  y luego ↕ vuelve la tira', z['lis'] and en(z) and est()['i'] > n1, (est()['i'], z['n'])); z2 = caja(); ve('  al levantar queda el círculo', z2['on'] and not z2['lis'])
             [toque(X, Y), g.wait_for_timeout(420)]; ve('  otro toque: otra vez la primera', est()['i'] == 0 and est()['lis'])
         g.evaluate("T.dz.espera()"); g.wait_for_timeout(6900); ve('a los 6 s se va', not caja()['on'])
-        for que, dx, dy in (('menú cerrado, ↔ velocidad', 70, 2), ('menú cerrado, ↕ cantidad', 2, -70)):
-            X, Y = w * .6, h * .55
-            for _ in range(5):   # en una máquina lenta el primer movimiento llega pasado HOLD y eso ya es «mantener y girar», que no saca círculo: se repite, como con el toque
-                g.evaluate("T.dz.cierra()"); g.wait_for_timeout(300); z = medio(X, Y, dx, dy, quieto=1700)
-                if z['on']: break
-            ve(que + ': junto al dedo', z['on'] and abs(z["x"] - X) < 90 and abs(z['y'] - Y) < 80, z['n']); z = caja(); ve('  al soltar no se mueve', not z['on'] or abs(z['x'] - X) < 90 and abs(z['y'] - Y) < 80, (z['x'], z['y'])); g.wait_for_timeout(1500)
-            for _ in range(40):   # en las máquinas de GitHub los relojes de la página llegan tarde: se espera hasta 8 s más. Si no se fuera nunca, sigue saliendo mal
-                if not caja()['on']: break
-                g.wait_for_timeout(200)
-            ve('  y se va solo', not caja()['on'])
-        g.evaluate("T.dz.cierra()"); t('touchStart', [(0, w * .4, h * .5), (1, w * .6, h * .5)]); g.wait_for_timeout(30)
-        for i in range(10): t('touchMove', [(0, w * .4, h * .5 - i * 9), (1, w * .6, h * .5 - i * 9)]); g.wait_for_timeout(18)
-        z = caja(); t('touchEnd', []); ve('dos dedos ↕: junto a ellos', z['on'] and abs(z['x'] - w * .5) < 75 and abs(z['y'] - h * .5) < 80, z['n'])
+        # sin menú (30-dic-2026): 1 dedo ↔ gira (o la cantidad si no es 3D), ↕ velocidad; 2 dedos ↔ luz, ↕ aspecto; pellizco, zoom. El aviso, siempre en el mismo sitio, arriba y en el centro, con nombre, número y barra
+        aviso = lambda: g.evaluate("(()=>{const e=T.dz.eh,r=e.getBoundingClientRect(),u=e.querySelector('u').getBoundingClientRect(),i=e.querySelector('i').getBoundingClientRect();return{on:e.classList.contains('on'),x:Math.round(r.x+r.width/2),y:Math.round(r.y),b:Math.round(r.bottom),t:e.innerText.trim().replace(/\\s+/g,' '),barra:+(u.width/i.width).toFixed(2),centro:T.dz.e.classList.contains('on')}})()")
+        vals = lambda: g.evaluate("(()=>{const s=__g.spec(),K=[s.h1?.x||s.h1?.k,s.v1?.k,s.h2?.k,s.v2?.k,s.p2?.k];return[K,K.map(k=>k&&(T.cur[k]??T.ALLP[k].d))]})()")
+        def dedos(P0, P1, n=10):   # de P0 a P1, con uno o dos dedos; mira el aviso a mitad
+            t('touchStart', [(i, *q) for i, q in enumerate(P0)]); g.wait_for_timeout(25)
+            for k in range(1, n + 1): t('touchMove', [(i, a[0] + (b_[0] - a[0]) * k / n, a[1] + (b_[1] - a[1]) * k / n) for i, (a, b_) in enumerate(zip(P0, P1))]); g.wait_for_timeout(18)
+            z = aviso(); t('touchEnd', []); g.wait_for_timeout(150); return z
+        X, Y = w * .5, h * .55; sitios = set()
+        for n in ('Cara · Oro', 'Cuerpo 3D · Tu cara', 'Esculturas · Medusa', 'Recinto · Murallas', 'Mesa · Cebra naranja', 'Nube · Hielo'):
+            if not g.evaluate("n=>{const i=T.all().findIndex(p=>p.name===n);if(i>=0)T.selectPreset(i);return i>=0}", n): MAL.append((nom, 'no existe', n)); continue
+            g.wait_for_timeout(900)
+            for i, que, P0, P1 in ((0, '1 dedo ↔', [(X, Y)], [(X + 80, Y + 3)]), (1, '1 dedo ↕', [(X, Y)], [(X + 2, Y - 80)]), (2, '2 dedos ↔', [(X - 60, Y), (X + 20, Y + 10)], [(X, Y), (X + 80, Y + 10)]), (3, '2 dedos ↕', [(X - 60, Y), (X + 20, Y + 10)], [(X - 60, Y - 80), (X + 20, Y - 70)]), (4, 'pellizco', [(X - 30, Y), (X + 30, Y)], [(X - 75, Y), (X + 75, Y)])):
+                for vez in range(4):   # se repite al revés (ya estaba en el tope) y más largo (los que van de uno en uno), o porque en una máquina lenta el movimiento llega pasado HOLD
+                    g.evaluate("T.dz.cierra(),T.dz.avisaYa()"); g.wait_for_timeout(120); K, a = vals()
+                    if not K[i]: break
+                    f = (1, -1, 2.5, -2.5)[vez] if i < 4 else 1; z = dedos(P0, [(u[0] + (v[0] - u[0]) * f, u[1] + (v[1] - u[1]) * f) for u, v in zip(P0, P1)]); d = vals()[1]; cam = [K[j] for j in range(5) if a[j] != d[j]]
+                    if cam == [K[i]] and z['on']: break
+                if not K[i]: continue
+                ve(f'{n}: {que} = {K[i]}', cam == [K[i]] and z['on'] and not z['centro'] and abs(z['x'] - w / 2) < 2 and z['b'] < h * .25 and len(z['t'].split()) > 1, (z['t'], z['barra'])); sitios.add((z['x'], z['y']))
+        ve('el aviso, siempre en el mismo sitio', len(sitios) == 1, sitios); g.wait_for_timeout(1500)
+        for _ in range(40):   # en las máquinas de GitHub los relojes de la página llegan tarde
+            if not aviso()['on']: break
+            g.wait_for_timeout(200)
+        ve('  y se va solo', not aviso()['on'])
+        # al levantar, el dedo resbala unos píxeles: no puede cambiar la opción en la que estaba parado
+        g.evaluate("T.selectPreset(T.all().findIndex(p=>p.name==='Recinto · Murallas'))"); g.wait_for_timeout(500); g.evaluate("T.dz.cierra(),T.dz.fin=0"); [g.evaluate('T.dz.lis') or (toque(X, Y), g.wait_for_timeout(420)) for _ in range(4)]
+        t('touchStart', [(0, X, Y)]); g.wait_for_timeout(25)
+        for k in range(1, 11): t('touchMove', [(0, X, Y - 8 * k)]); g.wait_for_timeout(18)
+        g.wait_for_timeout(500); n1 = est()['i']; t('touchMove', [(0, X, Y - 86)]); t('touchEnd', []); g.wait_for_timeout(120); ve('al levantar no salta de opción', est()['i'] == n1, (n1, est()['i']))
+        # sensibilidad: a paso lento, 6,8 px de dedo por opción
+        g.evaluate("T.dz.cierra(),T.dz.fin=0"); [g.evaluate('T.dz.lis') or (toque(X, Y), g.wait_for_timeout(420)) for _ in range(4)]; t('touchStart', [(0, X, Y)]); g.wait_for_timeout(25)
+        for k in range(1, 31): t('touchMove', [(0, X, Y - 4 * k)]); g.wait_for_timeout(30)
+        n1 = est()['i']; t('touchEnd', []); ve('sensibilidad: unas 15 opciones en 120 px', 12 <= n1 <= 20, n1)
         if er: MAL.append((nom, 'errores', er[:2])); print(er[:3])
         b.close()
 print('TODO BIEN' if not MAL else f'{len(MAL)} FALLOS'); raise SystemExit(1 if MAL else 0)

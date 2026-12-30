@@ -4,7 +4,7 @@ Lo primero que se lee en un chat nuevo sobre Materia, después de `CLAUDE.md` (c
 Aquí va lo que el código no cuenta: qué se quiere, qué está probado de verdad, qué falta y en qué ya se tropezó.
 **Al terminar cada entrega se pone al día este archivo**, en la misma subida. Repositorio público: nada personal aquí.
 
-Última revisión: 29 de diciembre de 2026 · caché publicada `leafar-materia-v27` (menú de deslizar nuevo, común con Visuales 2: `v2/notas/deslizar.md`; el valor sale junto al dedo y ya no arriba) · web: https://rafaelrr1981.github.io/visuales-fiesta/materia/
+Última revisión: 30 de diciembre de 2026 · caché publicada `leafar-materia-v28` (los mismos gestos que Visuales 2: 1 dedo ↔ gira, ↕ velocidad; el aviso sale siempre arriba y en el centro, el menú de deslizar es un 25 % más pequeño y corre el doble. «Cuánto se suelta» ya no tiene gesto: es la primera opción del menú. `v2/notas/deslizar.md`) · web: https://rafaelrr1981.github.io/visuales-fiesta/materia/
 
 ## Qué es y qué quiere el usuario
 

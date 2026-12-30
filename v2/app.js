@@ -83,7 +83,7 @@ import { setFaceDetector, fileCanvas, canvasOf, makeCharacter, makeObject, makeL
 import { GameInput, mountTouchPad } from './gamepad.js';
 import { analyzeVideo, planMontage, Player } from './montage.js';
 import { projects, media, collectGarbage, exportProject, importProject, storageInfo, askPersist } from './projects.js';
-import { Gestures, gestureSpec, GESTURE_NAMES } from './gestures.js';
+import { Gestures, gestureSpec, GESTURE_NAMES, LUZ_SITIO } from './gestures.js';
 import { IA_FAB } from './ia.js';
 import { iaUI } from './ia-ui.js';
 import { montaMando } from './mando.js';
@@ -1723,7 +1723,7 @@ let idleT; function poke() { document.body.classList.remove('hidden'); clearTime
 const ALLP = {};
 for (const L of [MOSH_PARAMS, CN_PARAMS, DN_PARAMS, Q3_PARAMS, AP_PARAMS, CU_PARAMS, MC_PARAMS, NV_PARAMS, P2_PARAMS, EU_PARAMS, MT_PARAMS, PP_PARAMS, IA_PARAMS, AN_PARAMS, CO_PARAMS, IO_PARAMS, RE_PARAMS, CB_PARAMS, TZ_PARAMS, FO_PARAMS, MD_PARAMS, DL_PARAMS, RX_PARAMS, MN_PARAMS, TT_PARAMS, FL_PARAMS, V3_PARAMS, MESH_PARAMS, RING_PARAMS, DIO_PARAMS, P3D_PARAMS, SKEL_PARAMS, WORLD_PARAMS, CREATE_PARAMS, SPECTRO_PARAMS, SYN_PARAMS, CIRC_PARAMS, MESA_PARAMS, MESA2_PARAMS, VEC_PARAMS, BODY_PARAMS, FLOWER_PARAMS, STRATA_PARAMS, CFLOW_PARAMS, MOSAIC_PARAMS, PHYS_PARAMS, FACE_PARAMS, GROW_PARAMS, HEAD_PARAMS, LONG_PARAMS, PARAMS])
   for (const p of L) if (!ALLP[p.k]) ALLP[p.k] = { ...p, d: p.d ?? DEFAULTS[p.k] };
-ALLP.gYaw = { k: 'gYaw', l: 'Girar', min: -180, max: 180, d: 0 }; ALLP.gPit = { k: 'gPit', l: 'Inclinar', min: -80, max: 80, d: 0 };   // giro con el dedo en los motores que no tenían mando propio
+ALLP.gYaw = { k: 'gYaw', l: 'Girar', min: -180, max: 180, d: 0 }; ALLP.gPit = { k: 'gPit', l: 'Inclinar', min: -80, max: 80, d: 0 }; ALLP.gZoom = { k: 'gZoom', l: 'Zoom', min: 0.4, max: 3, d: 1 };   // giro con el dedo en los motores que no tenían mando propio
 ALLP.tbar = { k: 'tbar', l: 'T-BAR', min: 0, max: 1, d: 1 }; ALLP.m2t = { k: 'm2t', l: 'T-BAR', min: 0, max: 1, d: 0 };
 let gestOn = store.get('gestos3', true);   // clave nueva (22-dic-2026): vuelve a estar encendido para todos
 const gs = { slot: null, base: 0, seekT: 0 };
@@ -1736,7 +1736,7 @@ var dmx = montaDMX({ $, store, toast, canvas, gl, kv, sec: mkSec, visible: () =>
 var md = montaMotion({ $, sec: mkSec, pide: () => typeof layers !== 'undefined' && !!layers && layers.some(L => L.pp && L.visible !== false && !L.removed && (L.kind === 'main' ? escSrc : L.ctx?.input?.type) !== 'gente'), store, slug, toast, cur: () => cur, dirty, info: k => ALLP[k], mandos: () => modTargets(), curSpec: () => curSpec(), hay: () => hasSource || !!escSrc, src: () => (typeof mcui !== 'undefined' && mcui && mcui.srcMD()) || (escSrc ? (Gente.pide = performance.now(), FU?.el || null) : null) || (hasSource ? (image || video) : null), camara: () => startCamera(camFacing || 'environment'), dope: () => dirPulsa(),
   presets: () => all().filter(isMd).map(p => p.name), elige: n => selectPreset(all().findIndex(p => p.name === n)), salta: d => { const f = famOf(cur), L = all(), n = L.length; let i = curIdx; do i = (i + d + n) % n; while (famOf(L[i]) !== f && i !== curIdx); selectPreset(i); },
   vistas: () => { const w = p => p && (p.view === 'escu' && (Math.round(p.euFig || 0) === 1 || p.euManos > 0.01) ? 'apar' : p.view); return typeof layers === 'undefined' || !layers ? [w(cur)] : [w(cur), ...layers.filter(L => L.visible !== false && !L.removed).map(L => L.kind === 'main' ? w(mainCur()) : L.ctx && w(L.ctx.cur))]; }, visible: () => curSec === 'md' && !$('sheet').classList.contains('closed'), aviso: (a, b) => ghud(a || 'Gesto', b || '') });
-const GEN_G = new Set(['gYaw', 'gPit', 'contrast', 'saturation', 'bloom', 'kaleido', 'barreV', 'black', 'hue', 'crLo']);   // valen en cualquier familia
+const GEN_G = new Set(['gYaw', 'gPit', 'gZoom', 'contrast', 'saturation', 'bloom', 'kaleido', 'barre', 'barreV', 'black', 'hue', 'crLo']);   // valen en cualquier familia
 const specOf = p => { const L = new Set(famAll(p).map(q => q.k)); return gestureSpec(isSkel(p) ? 'Esqueletos' : famOf(p), p, p === cur ? vidMode() : null, k => !!ALLP[k] && (L.has(k) || GEN_G.has(k)) && activa(k, p, MESA_K)); };
 let specC = null; const curSpec = () => { const t = performance.now(), v = vidMode(); if (!specC || specC.p !== cur || specC.v !== v || t - specC.t > 400) specC = { p: cur, v, t, s: specOf(cur) }; return specC.s; };
 const gval = k => cur[k] ?? ALLP[k]?.d ?? 0;
@@ -1745,9 +1745,11 @@ function syncParam(k) {
   const r = $('prm-' + k); if (r) { r.value = v; if (r.previousElementSibling) r.previousElementSibling.textContent = fmt(p, v); }
   if (k === 'tbar' || k === 'm2t') $(k).value = v; if (k === 'm2t') take = null;
 }
-// el recuadro de cualquier gesto es el mismo círculo del menú de deslizar y sale junto a los dedos (antes, arriba en el centro: el usuario lo pidió así, 29-dic-2026)
-function ghud(label, value, f) { if (gs.menu) return; const b = gest.b, d = gs.dedo; dz.avisa(label, value, f, ...(gs.live && b ? [b.cx, b.cy] : dz.avi ? [undefined, undefined] : d && performance.now() - d[2] < 1500 ? d.slice(0, 2) : [null, null]), gs.live); }   // al soltar se queda donde estaba
-function showParam(k) { const p = ALLP[k]; ghud(p.l, kfmt(p, cur[k]), (cur[k] - p.min) / (p.max - p.min)); }
+// el aviso de cualquier gesto sin menú: siempre arriba, en el centro de lo que se ve (si el panel está abierto, del trozo que deja libre). Lo pidió el usuario, 30-dic-2026
+function ghud(label, value, f, z) { if (!gs.menu) dz.avisa(label, value, f, z, gs.live); }
+function dzZona(e) { const s = $('sheet'), x = s.classList.contains('closed') ? innerWidth : Math.max(90, innerWidth - s.offsetWidth); e.style.setProperty('--dzx', Math.round(x / 2) + 'px'); e.style.setProperty('--dzw', Math.round(x - 14) + 'px'); }
+const cero = p => p.min < 0 && p.max > 0 ? -p.min / (p.max - p.min) : 0;
+function showParam(k, l) { const p = ALLP[k]; ghud(l || p.l, LUZ_SITIO.has(k) ? Math.round(cur[k]) + '°' : kfmt(p, cur[k]), (cur[k] - p.min) / (p.max - p.min), cero(p)); }
 // Recinto: el pellizco acerca hacia donde están los dedos y mantener y arrastrar mueve el visor, los dos sin topes
 function visor(r, x, y) { const e = R && R.reci; if (!e) return; const z = e.pellizca(r, x, y); ghud('Zoom', z >= 1e4 ? '×10' + [...String(Math.round(Math.log10(z)))].map(d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]).join('') : '×' + (z < 0.1 ? z.toPrecision(1) : z < 10 ? z.toFixed(1) : Math.round(z)).toString().replace('.', ','), Math.max(0, Math.min(1, (Math.log2(z) + 3) / 9))); }
 function gApply(slot, g, d) {
@@ -1757,9 +1759,9 @@ function gApply(slot, g, d) {
   else if (g[0] === 'p') v = slot.mul ? (slot.inv ? b / d : b * d) : b + Math.log2(d) * span * 0.6 * sg;
   else if (slot.st) v = b + Math.trunc(d / slot.st) * sg;                                  // a saltos (escenas)
   else v = b + d * span * (g[1] === '1' && g[0] === 'v' ? 1.1 : 1) * sg;
-  v = slot.wrap ? ((v - p.min) % span + span) % span + p.min : Math.min(p.max, Math.max(p.min, v));
+  v = slot.wrap || LUZ_SITIO.has(slot.k) ? ((v - p.min) % span + span) % span + p.min : Math.min(p.max, Math.max(p.min, v));
   if (p.step >= 1) v = Math.round(v);
-  cur[slot.k] = v; syncParam(slot.k); showParam(slot.k);
+  cur[slot.k] = v; syncParam(slot.k); showParam(slot.k, slot.luz && LUZ_SITIO.has(slot.k) ? 'De dónde viene la luz' : '');
 }
 const tfmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 function scrub(d, end) {
@@ -1777,16 +1779,17 @@ function playPause() {
 function resetGestures() {
   const orig = all()[curIdx] || {}, sp = curSpec();
   for (const g of ['v1', 'h1', 'p2', 'p3', 'v2', 'h2', 'v3', 'r2', 'r3']) { const k = sp[g] && sp[g].k; if (!k) continue; cur[k] = orig[k] ?? ALLP[k]?.d ?? cur[k]; syncParam(k); }
+  if (sp.xy1?.act === 'cam') for (const k of [sp.xy1.x, sp.xy1.y]) if (k) { cur[k] = orig[k] ?? ALLP[k]?.d ?? 0; syncParam(k); }
   if (isRe(cur) && R?.reci) cur.reVuelve = 1 + (Math.random() * 999 | 0); dirty(); ghud('Gestos', 'Valores del preset');
 }
 // leyenda: qué hace cada gesto en el preset abierto (panel y al mantener pulsado)
 function gestRows() {
-  const sp = curSpec(), N = GESTURE_NAMES, lab = s => s.act === 'scrub' ? 'Rebobinar / avanzar' : s.act === 'visor' ? 'Zoom hacia los dedos' : ALLP[s.k]?.l || s.k;
-  const rows = [['Un toque', 'Abre el menú de ajustes; otro toque lo cierra'], ['1 dedo ↕', 'Elegir el ajuste'], ['1 dedo ↔', 'Cambiar su valor']];
+  const sp = curSpec(), N = GESTURE_NAMES, lab = s => s.act === 'cam' ? 'Girar el elemento 3D' : s.act === 'scrub' ? 'Rebobinar / avanzar' : s.act === 'visor' ? 'Zoom hacia los dedos' : ALLP[s.k]?.l || s.k;
+  const rows = [['Un toque', 'Abre el menú de ajustes; otro toque lo cierra'], ['Con el menú, 1 dedo ↕', 'Elegir el ajuste'], ['Con el menú, 1 dedo ↔', 'Cambiar su valor']];
   if (sp.xy1) rows.push(['Mantener 1 s y mover', sp.xy1.act === 'mix' ? 'Mezclador de las 4 esquinas (A·B·C·D)' : sp.xy1.act === 'visor' ? 'Mover el visor: hacia donde vayas, se construye' : sp.xy1.act === 'p3' ? 'Atraer o repeler las partículas' : 'Girar el elemento 3D']);
   if (ltOn) rows.push(['Mantener 3 s', 'Menú de la capa: mover, girar, tamaño, opacidad, fusión y eliminar']);
   rows.push(['Dos toques', 'Mostrar u ocultar los botones']);
-  for (const g of ['v2', 'h2', 'v3', 'r2', 'p2', 'p3', 'r3']) if (sp[g]) rows.push([N[g], lab(sp[g])]);
+  for (const g of ['h1', 'v1', 'h2', 'v2', 'v3', 'r2', 'p2', 'p3', 'r3']) if (sp[g]) rows.push([N[g], lab(sp[g])]);
   rows.push([N.t2, sp.t2 === 'play' ? 'Reproducir / pausa' : 'Volver a los valores del preset']);
   return rows;
 }
@@ -1840,7 +1843,7 @@ const gest = new Gestures(canvas, ev => {
     if (s.act === 'cam') { dz.cierra(); gs.base = [s.x && gval(s.x), s.y && gval(s.y)]; if (s.p3) { const r = gest.el.getBoundingClientRect(); gs.p3 = [(gest.b.cx - r.left) / r.width, (gest.b.cy - r.top) / r.height]; Object.assign(p3T, { x: gs.p3[0], y: gs.p3[1], on: true }); } return; }
     if (s.act === 'p3') { const r = gest.el.getBoundingClientRect(); gs.base = { x: (gest.b.cx - r.left) / r.width, y: (gest.b.cy - r.top) / r.height }; Object.assign(p3T, gs.base, { on: true }); return; }
     if (s.k === 'fxScene' && cur.hdFx && R && R.head && R.head.fx) { cur.fxScene = R.head.fx.lastSP = R.head.fx.sc; }   // las escenas siguen desde la que se ve
-    gs.base = gval(s.k); showParam(s.k); return;
+    gs.base = gval(s.k); if (cur[s.k] === undefined) cur[s.k] = gs.base; showParam(s.k, s.luz && LUZ_SITIO.has(s.k) ? 'De dónde viene la luz' : ''); return;
   }
   if (dz.S) { dz.mueve(ev.dx, ev.dy); if (ev.type === 'end') dz.acaba(); return; }
   const s = gs.slot; if (!s) return;
@@ -1848,8 +1851,8 @@ const gest = new Gestures(canvas, ev => {
   if (s.act === 'p3') { if (ev.type === 'end') { gs.slot = null; p3T.on = false; return; } p3T.x = gs.base.x + ev.d[0]; p3T.y = gs.base.y + ev.d[1]; return; }
   if (s.act === 'visor') { if (ev.type === 'end') { gs.slot = null; return; } if (g === 'p2') { visor(ev.d / gs.base, ...gs.foco); gs.base = ev.d; } else { R?.reci?.mueve(ev.d[0] - gs.base[0], ev.d[1] - gs.base[1]); gs.base = [...ev.d]; } return; }
   if (s.act === 'cam') { if (ev.type === 'end') { gs.slot = null; if (s.p3) p3T.on = false; dirty(); return; } if (s.p3) { p3T.x = gs.p3[0] + ev.d[0]; p3T.y = gs.p3[1] + ev.d[1]; }
-    [s.x, s.y].forEach((k, i) => { if (!k) return; const p = ALLP[k], n = p.max - p.min; let v = gs.base[i] + ev.d[i] * n * (i ? 0.7 : n >= 300 ? 0.75 : 0.9); if (!i && n >= 300) v = p.min + ((v - p.min) % n + n) % n; cur[k] = Math.max(p.min, Math.min(p.max, v)); syncParam(k); });
-    const k = s.x || s.y, q = ALLP[k], gr = v => q.max - q.min > 20 ? Math.round(v) + '°' : (+v).toFixed(2); ghud('Girar', [s.x, s.y].filter(Boolean).map(k => gr(cur[k])).join(' · '), (cur[k] - q.min) / (q.max - q.min)); return; }
+    const D = Array.isArray(ev.d) ? ev.d : [ev.d, 0]; [s.x, s.y].forEach((k, i) => { if (!k) return; const p = ALLP[k], n = p.max - p.min; let v = gs.base[i] + D[i] * n * (i ? 0.7 : n >= 300 ? 0.75 : 0.9); if (!i && n >= 300) v = p.min + ((v - p.min) % n + n) % n; cur[k] = Math.max(p.min, Math.min(p.max, v)); syncParam(k); });
+    const k = s.x || s.y, q = ALLP[k], gr = v => q.max - q.min > 20 ? Math.round(v) + '°' : (+v).toFixed(2); ghud('Girar', [s.x, s.y].filter(Boolean).map(k => gr(cur[k])).join(' · '), (cur[k] - q.min) / (q.max - q.min), cero(q)); return; }
   if (s.act === 'mix') { if (ev.type === 'end') { gs.slot = null; padMix(); return; } syPad = { x: Math.max(0, Math.min(1, gs.base.x + ev.d[0] * 1.3)), y: Math.max(0, Math.min(1, gs.base.y + ev.d[1] * 1.3)) }; padLive(); mixHud(); return; }
   gApply(s, g, ev.d);
   if (ev.type === 'end') { gs.slot = null; dirty(); }
@@ -1857,8 +1860,8 @@ const gest = new Gestures(canvas, ev => {
 gest.freeHold = () => gestOn && !dz.on && !dz.sigue() && !!curSpec().xy1; gest.uno = () => dz.on ? 2 : dz.sigue() ? 1 : 0; gest.lado = () => dz.sigue() ? 1.12 : 1;   // el dedo libre del preset (mezclador, atraer partículas, girar la cámara) es «mantener y arrastrar»
 
 // ---------- menú de deslizar (como Snapseed; deslizar.js, el mismo que usa el mando a distancia) ----------
-// Un toque en la imagen lo abre; dedo ↕ elige el ajuste, ↔ lo cambia y al levantar se cierra. Con el menú cerrado, un dedo ↕ y ↔ son los gestos directos
-// del preset (cantidad y velocidad). Se recuerda el último ajuste de cada familia.
+// Un toque en la imagen lo abre; dedo ↕ elige el ajuste, ↔ lo cambia y al levantar se cierra. Con el menú cerrado, un dedo ↔ gira el objeto y ↕
+// es la velocidad (gestures.js). Se recuerda el último ajuste de cada familia.
 var snapSel = store.get('snapSel', {}) || {};
 // temperatura, tono, saturación y contraste ya no salen en el menú de deslizar (lo pidió el usuario, 30-dic-2026); siguen en el panel
 const SNAP_IMG = ['barre', 'black', 'bloom', 'vignette', 'chroma'], SNAP_FUERA = /^(Tono|Saturación|Contraste|Temperatura)( \(.*\))?$/;
@@ -1874,13 +1877,13 @@ function snapList() {
   return out;
 }
 // los que más cambian el preset (cantidad, velocidad y los dos medidos en imágenes) van los primeros
-const snapTop = () => { const sp = curSpec(); return ['v1', 'h1', 'v2', 'h2'].map(g => sp[g] && sp[g].k).filter(Boolean); };
+const snapTop = () => (curSpec().top || []).filter(Boolean);
 function snapOrden() { const L = snapList(), T = snapTop(), top = T.map(k => L.find(q => q.k === k)).filter(Boolean); return [...L.filter(q => q.rel), ...top, ...L.filter(q => !q.rel && !top.includes(q))]; }
 const dz = new Deslizar($('snap'), { lista: snapOrden, val: gval, texto: (q, v) => kfmt(ALLP[q.k] || q, v), elegido: () => snapSel[snapFam()], elige: k => { if (snapSel[snapFam()] !== k) { snapSel[snapFam()] = k; store.set('snapSel', snapSel); } },
-  pon: (k, v, fin) => { if (cur[k] !== v) { cur[k] = v; syncParam(k); } if (fin) dirty(); }, ancho: () => gest.size()[0], cambia: on => { gs.menu = on; },
+  pon: (k, v, fin) => { if (cur[k] !== v) { cur[k] = v; syncParam(k); } if (fin) dirty(); }, ancho: () => gest.size()[0], zona: dzZona, cambia: on => { gs.menu = on; },
   rel: (q, d, fase) => { if (!fase) { const vm = vidMode(); gs.base = vm === 'montage' ? lm.player.lastTau : video.currentTime; return; } scrub(d, fase === 2); } });
 function menusVe(on = document.body.classList.contains('hidden')) { if (on) poke(); else { document.body.classList.add('hidden'); $('sheet').classList.add('closed'); } }
-canvas.addEventListener('pointerdown', e => { gs.dedo = [e.clientX, e.clientY, performance.now()]; if (gestOn && !dz.on && !LT.sel && !mandoToca) try { dz.prepara(); } catch (e) { console.warn('Menú', e); } });
+canvas.addEventListener('pointerdown', e => { if (gestOn && !dz.on && !LT.sel && !mandoToca) try { dz.prepara(); } catch (e) { console.warn('Menú', e); } });
 // los botones de arrancar de cada efecto (los principales), arriba del todo de su panel: se ven al entrar sin bajar
 for (const t of new Set(Object.values(FXTAB))) (p => { if (!p || t === 'head') return;
   let c = $('pptop')?.parentElement === p ? $('pptop').nextElementSibling : p.firstElementChild, hd = null;
@@ -3270,7 +3273,7 @@ markIa();
 const haySemilla = () => { const p = $(famPane()); return p && [...p.querySelectorAll('[data-semilla]')].find(b => !b.hidden && !/^(coTiro|coVuelve|reTiro|reVuelve|cuTiro)$/.test(b.dataset.semilla)) || null; };
 var mando = montaMando({ $, dmx, gtab: () => gtab, mapa: () => mapa, materia: () => MTU, multi: () => multi, pila: () => pila, store, toast, RC, mcui, audio, canvas, updateAudioLabel, all, corto: shortName, famUI, thumbOf, isFav, dropGroups, famCara, notaReciente, addPresetLayer, selectPreset, curOf, curSpec, gval, syncParam: k => { syncParam(k); try { syncKnobs(); } catch {} dirty(); }, info: k => ALLP[k], mandos: () => snapList().filter(q => q.k[0] !== '@'),
   cur: () => cur, layers: () => layers, activa: () => activeL, titulo: L => layerTitle(L), activateLayer: (L, q) => { activateLayer(L, q); renderLayers(); }, removeLayer, renderLayers, syncLayerOp: L => { try { syncLayerOp(L); renderLPanel(); } catch {} }, dir, dirPulsa, dopeFuerza: v => { dir.cfg.fuerza = v; $('dirfz').value = v; $('dirfz').oninput(); }, dopeCambia: v => { if (!!dir.cfg.cambia !== v) $('dircam').click(); },
-  hud: () => dz.avi && dz.M.t ? [dz.M.t, dz.M.v || '', dz.M.f ?? ''].join('|') : '', tocando: v => { mandoToca = v; }, top: () => snapTop(), capaSel: () => LT.sel ? LT.tool : '', capaTool: k => ltTool(k), semilla: () => haySemilla()?.click(), haySemilla: () => !!haySemilla(), menus: on => document.body.classList.toggle('hidden', !on), favorito: n => { const i = all().findIndex(p => p.name === n); if (i < 0) return; if (n === cur.name) { toggleFav(); return; } favs = isFav(n) ? favs.filter(x => x !== n) : [n, ...favs]; store.set('favs', favs); },
+  hud: () => dz.avi && dz.H.t ? [dz.H.t, dz.H.v || '', dz.H.f ?? '', dz.H.z || 0].join('|') : '', tocando: v => { mandoToca = v; }, top: () => snapTop(), capaSel: () => LT.sel ? LT.tool : '', capaTool: k => ltTool(k), semilla: () => haySemilla()?.click(), haySemilla: () => !!haySemilla(), menus: on => document.body.classList.toggle('hidden', !on), favorito: n => { const i = all().findIndex(p => p.name === n); if (i < 0) return; if (n === cur.name) { toggleFav(); return; } favs = isFav(n) ? favs.filter(x => x !== n) : [n, ...favs]; store.set('favs', favs); },
   lv: () => [...audio.levels, audio.kick], recientes: () => recientes, favs: () => favs, nUser: () => userPresets.map(p => p.name).join('|').length + userPresets.length, caras: () => wItems.filter(i => i.type === 'char' && i.sub === 'person'), quitaCara: id => removeWorldItem(id), cara: async (cv, nombre) => { for (let i = 0; wBusy && i < 60; i++) await new Promise(r => setTimeout(r, 500)); return addWorldItem('char', cv, { quieto: true, persona: true, nombre }); } });
 // ensayo: el mando abre esta misma app dentro, sin menús, para ver un preset antes de lanzarlo
 { const en = new URLSearchParams(location.search).get('ensayo'); if (en) ready.then(() => { try { hideStart(); } catch {} const i = all().findIndex(p => p.name === en); if (i >= 0) selectPreset(i); document.body.classList.add('hidden'); }); }

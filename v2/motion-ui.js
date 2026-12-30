@@ -9,7 +9,7 @@ export function montaMotion(A) {
   for (const k in rutas) { const n = /^Materia · (.+)$/.exec(k), h = n && MT_ANTES[n[1]]; if (h) { rutas['Materia · ' + h] ||= rutas[k]; delete rutas[k]; } }
   const guarda = () => store.set('md', cfg), guardaR = () => store.set('mdRutas', rutas);
   // reparto automático: los mismos mandos que mueven los dedos en la pantalla, ahora con las manos
-  function auto() { const sp = A.curSpec(), k = g => sp[g] && sp[g].k, L = [['my', k('v1') || k('v2'), 0.85], ['mx', sp.h1 && sp.h1.k || sp.h2 && sp.h2.k, 0.8], ['mab', k('v2'), 0.8], ['sep', k('h2'), 0.8], ['mgi', 'hue', 0.5]], u = new Set(), out = []; for (const [s, q, a] of L) { if (!q || u.has(q) || !A.info(q)) continue; u.add(q); out.push({ s, k: q, a }); } return out; }
+  function auto() { const sp = A.curSpec(), [cn, ve, a, b] = sp.top || [], L = [['my', cn || a, 0.85], ['mx', sp.h1?.act === 'scrub' ? b : ve || b, 0.8], ['mab', a, 0.8], ['sep', b, 0.8], ['mgi', 'hue', 0.5]], u = new Set(), out = []; for (const [s, q, a] of L) { if (!q || u.has(q) || !A.info(q)) continue; u.add(q); out.push({ s, k: q, a }); } return out; }
   const deEste = () => rutas[A.cur().name] || auto(), mias = () => rutas[A.cur().name] ||= auto().map(r => ({ ...r }));
   const activo = () => cfg.on || A.pide?.() || A.vistas().some(v => v === 'aura' || v === 'esfera' || v === 'apar');
   // ---------- un paso por fotograma ----------
