@@ -6,7 +6,8 @@
 // La tira se crea una vez y después solo se mueve con transform, una vez por fotograma. a = lo que presta quien lo usa:
 //   lista() → [{ k, l, min, max, step, u, opts }]   val(k)   pon(k, valor, fin)   texto(q, valor)   elegido() / elige(k)
 //   rel(q, fracción, fase)  para los que no tienen valor sino recorrido (rebobinar): q.rel, fase 0 empieza, 1 sigue, 2 acaba
-const FILA = 30, ESPERA = 6000, ESC = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), INI = s => (String(s).match(/[\p{L}\p{N}]/u) || ['·'])[0].toUpperCase();
+const FILA = 30, ESPERA = 6000, SENS = 2.2,   // SENS: la tira corre 2,2 veces lo que el dedo (lo pidió el usuario, 30-dic-2026: «el doble o un poquito más»)
+  ESC = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), INI = s => (String(s).match(/[\p{L}\p{N}]/u) || ['·'])[0].toUpperCase();
 const CSS = `.dz{position:absolute;inset:0;pointer-events:none;visibility:hidden;--lit:#00f0ff;--baja:#ff2bd6;--disco:#0a6fd6;--out:0 0 2px #000,0 0 4px #000,0 1px 8px #000;font-family:var(--tx)}
 .dz.on{visibility:visible}
 .dz .dzp{position:absolute;left:0;top:0;width:34px;height:270px;margin:-135px 0 0 -17px;overflow:hidden;contain:strict;visibility:hidden;-webkit-mask:linear-gradient(transparent,#000 24%,#000 76%,transparent);mask:linear-gradient(transparent,#000 24%,#000 76%,transparent)}
@@ -66,7 +67,7 @@ export class Deslizar {
     if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; if (this.S) this.cuadro(); }); }
   cuadro() { const S = this.S, now = performance.now(), dt = Math.max(1, now - S.t); S.t = now; const ms = dt > 20 ? Math.min(dt, 50) : 0;
     if (S.eje === 'v') { // la tira sigue al dedo (subirlo = bajar por la lista); pero recién abierta, en la primera opción, bajar el dedo también baja por la lista, y ese sentido vale hasta el toque siguiente
-      if (!this.sen) { const a = S.py - S.y; if (Math.abs(a) < 3) return; this.sen = a < 0 && this.selF < 0.5 ? -1 : 1; } const d = (S.py - S.y) * this.sen; S.py = S.y; const v = Math.abs(d) / dt; S.vy += (v - S.vy) * 0.5; this.selF = Math.max(0, Math.min(this.L.length - 1, this.selF + d / FILA * (1 + Math.min(1.8, Math.max(0, S.vy - 0.35) * 1.4)))); this.marca(Math.round(this.selF)); this.pinta(ms); return; }
+      if (!this.sen) { const a = S.py - S.y; if (Math.abs(a) < 3) return; this.sen = a < 0 && this.selF < 0.5 ? -1 : 1; } const d = (S.py - S.y) * this.sen; S.py = S.y; const v = Math.abs(d) / dt; S.vy += (v - S.vy) * 0.5; this.selF = Math.max(0, Math.min(this.L.length - 1, this.selF + d * SENS / FILA * (1 + Math.min(1.8, Math.max(0, S.vy - 0.35) * 1.4)))); this.marca(Math.round(this.selF)); this.pinta(ms); return; }
     const q = this.L[this.i], W = Math.max(200, this.a.ancho?.() || innerWidth); if (q.rel) { this.a.rel(q, (S.x - S.bx) / W, 1); return; }
     const n = q.max - q.min, e = q.step >= 1 && n / q.step <= 40; let v = e ? S.b + Math.trunc((S.x - S.bx) / Math.min(W / (n / q.step), 54)) * q.step : S.b + (S.x - S.bx) / W * n * 1.1; v = Math.max(q.min, Math.min(q.max, v)); if (q.step >= 1) v = Math.round(v); this.a.pon(q.k, v, false); this.pinta(ms); }
   suelta() { const q = this.L[this.i]; if (!q) return; if (q.rel) this.a.rel(q, (this.S.x - this.S.bx) / Math.max(200, this.a.ancho?.() || innerWidth), 2); else this.a.pon(q.k, this.a.val(q.k), true); }

@@ -12,10 +12,10 @@ import { compile } from './depth.js';
 import { carasGL, LUZ_GL } from './caras.js';
 
 // 30-dic-2026: el usuario quitó Estatua y Humano del selector (Humano sigue siendo el cuerpo de los presets antiguos: valor 0, escondido)
-export const FORMAS = ['Humano', 'Prisma', 'Androide', 'Esqueleto', 'Neón', 'Látex', 'Vóxel', 'Espejos', 'Cristales', 'Poliedros'];
-const TIPO = [null, 'baja', 'piezas', 'piezas', 'gnm', 'gnm', 'cubos', 'teselas', 'cristales', 'poliedros'];
+export const FORMAS = ['Humano', 'Prisma', 'Androide', 'Esqueleto', 'Neón', 'Látex', 'Vóxel', 'Espejos', 'Cristales', 'Poliedros', 'Armilar', 'Forja'];
+const TIPO = [null, 'baja', 'piezas', 'piezas', 'gnm', 'gnm', 'cubos', 'teselas', 'cristales', 'poliedros', 'piezas', 'piezas'];
 // con «La del cuerpo»: qué cabeza trae cada cuerpo (índice de cuCab; 0 = la de Google con el material del cuerpo)
-export const CAB_DE = [0, 5, 7, 0, 4, 0, 0, 0, 0, 0];
+export const CAB_DE = [0, 5, 7, 0, 4, 0, 0, 0, 0, 0, 0, 0];
 const ECOS = 5, CTL = 100;   // índices de junta ≥ 100 = juntas de control (textura propia)
 const lim = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
 const azar = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -61,6 +61,7 @@ vec3 Ka, Ra;
 vec3 entorno(vec3 r){ float a = dot(r, Lk), b = dot(r, Lr); vec3 e = mix(vec3(.010, .011, .014), vec3(.085, .09, .105), smoothstep(-.2, .9, r.y)) + Ka * (smoothstep(.72, .90, a) * 1.5 + smoothstep(.2, .95, a) * .2) + Ra * (smoothstep(.66, .86, b) * 1.6 + smoothstep(0., .9, b) * .2);
   if (forma == 5) { float az = atan(r.z, r.x); e = vec3(.004) + Ka * 2.2 * smoothstep(.93, .985, cos(az * 3. + .6)) * smoothstep(-.35, .15, r.y) * smoothstep(.95, .55, r.y) + Ra * 2.6 * smoothstep(.70, .88, b) + vec3(.9, .9, 1.) * .9 * smoothstep(.93, .99, r.y); }
   if (forma == 7) { e = mix(cB * .05 + vec3(.01), Ka * .16, smoothstep(-.3, .9, r.y)) + Ra * .08 * pow(max(1. - abs(r.y), 0.), 3.); for (int i = 0; i < 14; i++) { float fi = float(i), an = fi * 2.39 + t * (.18 + .04 * mod(fi, 3.)) * (mod(fi, 2.) * 2. - 1.); vec3 d = normalize(vec3(cos(an), sin(fi * 2.3) * .6 + .1, sin(an))); e += mix(Ka, Ra, fract(fi * .37)) * smoothstep(.990, .998, dot(r, d)) * (5. + 3. * fract(fi * .61)); } }   // focos de discoteca que giran
+  if (forma == 10) e += vec3(.30, .24, .16) * smoothstep(.15, .95, r.y) * luz + vec3(.10, .085, .06) * smoothstep(.6, -.2, abs(r.y)) * luz;   // armilar: una cúpula cálida y un horizonte, para que el oro se lea como oro
   return e; }
 float hx3(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 ${LUZ_GL}
@@ -134,10 +135,23 @@ void main(){ if (sombra > 0.5) { o = vec4(0.0, 0.0, 0.0, alfa); return; }
       q.c = mix(tin, vec3(1.), .2) * .1; q.me = .55; q.ru = .035 + .04 * h; q.pi = 0.;
       q.em = tin * (rim * (.3 + .6 * s) + s * s * (.25 + .5 * mus.y)) + mix(tin, vec3(1.), .5) * w * (.4 + 1.8 * s) + tin * pul * mus.x * step(.65, h) * 1.3; }
     else { q.c = vec3(.012, .011, .016); q.me = .5; q.ru = .14; } }
-  else if (m >= 100.) { // POLIEDROS: cada cara de un color de la paleta; algunos de espejo
+  else if (m >= 100. && m < 110.) { // POLIEDROS: cada cara de un color de la paleta; algunos de espejo
     vec3 nr = normalize(cross(dFdx(vR), dFdy(vR))), ce = floor(vX.xyz * 157. + .5); float h = hx3(ce), hf = hx3(floor(nr * 4. + .5) * 7.1 + ce); vec3 P0 = mix(cA, cR, h);
     q.c = hf < .4 ? P0 : hf < .7 ? mix(P0, vec3(1.), .5) : P0 * .3 + cB * .12; q.ru = .3; q.me = .05; if (h > .9) { q.c = vec3(.9); q.me = 1.; q.ru = .07; }
     q.em = P0 * w * 1.1 + q.c * pul * mus.x * step(.8, hf) * .8; }
+  else if (m >= 110. && m < 120.) { // ARMILAR: oro pulido; una cuenta de luz corre por cada varilla y cada aro, y la ola de la música los enciende
+    vec3 oro = clamp(cB * 1.3 + .05, 0., 1.); float run = pow(.5 + .5 * sin(vX.x * 12.566 - t * 2.2 + vX.y * 6.2832), 10.);
+    if (m == 110.) { q.c = oro; q.me = 1.; q.ru = .13 + .08 * vX.y; q.em = acc * (w * (.25 + 1.6 * run) + run * (.04 + .22 * mus.y)); }
+    else if (m == 111.) { q.c = mix(oro, vec3(1.), .25); q.me = 1.; q.ru = .05; q.em = acc * w * .3; }
+    else { q.c = vec3(.02); q.em = mix(acc, vec3(1.), .45 * nv * nv) * (.2 + .8 * nv * nv) * (.45 + 2.6 * w + 1.4 * mus.x * pul); } }
+  else if (m >= 120. && m < 130.) { // FORJA: hierro tiznado que arde por los cantos, más por dentro (el calor sale del hueco); las brasas se mueven despacio y suben
+    vec3 hot = mix(cA, vec3(1., .86, .62), .3); float br = cn3(vR * 55. + vec3(0., -t * .6, t * .2)), fl = smoothstep(.25, .85, br);
+    if (m == 120.) { float cara = vX.z, filo = cara > 3.5 ? pow(1. - (cara - 4.), 6.) * .8 + pow(cara - 4., 12.) * .25 : cara > 2.5 ? .7 : cara > 1.5 ? 1. : .45;
+      q.c = vec3(.013, .011, .010) + cB * .02; q.me = .5; q.ru = .5 + .15 * vX.y;
+      q.em = hot * filo * (.03 + 2.4 * fl * fl * fl) * (.45 + 2.2 * w + 1.2 * mus.x * pul) + hot * w * filo * .1; }
+    else if (m == 121.) { q.c = vec3(.02, .018, .017); q.me = .8; q.ru = .34; q.em = cA * fl * fl * .12 * (1. + 4. * w); }
+    else if (m == 122.) { q.c = vec3(.02); q.em = hot * (.35 + .6 * fl + 2.4 * w + 1.5 * mus.x * pul); }
+    else { q.c = vec3(.02); q.em = mix(hot, vec3(1.), .55) * (1.1 + 1.8 * w + 2. * mus.x * pul); } }
   Ka = vec3(1., .93, .82) * luz * .95; Ra = cR * cR * 1.5 * luz;
   if (forma == 7) { Ka = mix(cA, vec3(1.), .35) * luz; Ra = cR * luz * 1.2; }   // espejos: los focos son los colores
   vec3 nn = q.h != 0. ? relieve(n, vP, q.h) : n;
@@ -193,6 +207,25 @@ class Piezas {
     const ca = [B.v(add(c, d), j, m, this.cam(j, c), g * 4, [.5, 0, 0, 1]), B.v(sub(c, d), j, m, this.cam(j, c), g * 4, [.5, 0, 0, 1])], an = [], bn = []; for (const p of pts) { an.push(B.v(add(p, d), j, m, this.cam(j, p), g * 4, [0, 0, 0, 1])); bn.push(B.v(sub(p, d), j, m, this.cam(j, p), g * 4, [0, 0, 0, 1])); }
     for (let i = 0; i < n; i++) { const k = (i + 1) % n; B.t(ca[0], an[i], an[k]); B.t(ca[1], bn[k], bn[i]); B.t(an[i], bn[i], bn[k]); B.t(an[i], bn[k], an[k]); }
     B.normales(i0, t0); }
+  // triángulo con la cara hacia nd: con las dos caras a la vista, el sombreado no se invierte
+  tri(a, b, c, nd) { const P = this.B.P, f = cross([P[b * 3] - P[a * 3], P[b * 3 + 1] - P[a * 3 + 1], P[b * 3 + 2] - P[a * 3 + 2]], [P[c * 3] - P[a * 3], P[c * 3 + 1] - P[a * 3 + 1], P[c * 3 + 2] - P[a * 3 + 2]]); if (dot(f, nd) < 0) this.B.t(a, c, b); else this.B.t(a, b, c); }
+  // varilla recta de a a b
+  varilla(j, a, b, r, o = {}) { if (len(sub(b, a)) < 1e-4) return; return this.tubo(j, a, b, [[0, r, r], [1, r, r]], { lados: o.lados || 6, m: o.m ?? 110, tapa: o.tapa ?? true, e1: o.e1, w: 0, l: o.l ?? r * 4 }); }
+  // aro (toro) alrededor del eje ax: R = radio (o [a lo largo de e1, de e2]); r = [grueso hacia fuera, ancho a lo largo del eje]; p = sección (2 redonda, 5 cinta plana)
+  aro(j, c, ax, R, r, o = {}) { const B = this.B, u = nor(ax), e1 = perp(u, o.e1 || [0, 1, 0]), e2 = cross(u, e1), N = o.n || 32, n = o.lados || 6, m = o.m ?? 110, Ra = Array.isArray(R) ? R : [R, R], rr = Array.isArray(r) ? r : [r, r], p = o.p || 2, r0 = this.rnd(), l = o.l ?? Math.max(rr[0], rr[1]) * 4, base = B.n;
+    const se = x => Math.sign(x) * Math.abs(x) ** (2 / p), gr = x => Math.sign(x) * Math.abs(x) ** (2 - 2 / p);
+    for (let k = 0; k < N; k++) { const th = k / N * 2 * Math.PI, ct = Math.cos(th), st = Math.sin(th), P0 = add(c, add(mul(e1, ct * Ra[0]), mul(e2, st * Ra[1]))), T = nor(add(mul(e1, -st * Ra[0]), mul(e2, ct * Ra[1]))), rd = nor(cross(T, u));
+      for (let i = 0; i < n; i++) { const ph = (i + .5) / n * 2 * Math.PI, cp = Math.cos(ph), sp = Math.sin(ph), q = add(P0, add(mul(rd, se(cp) * rr[0]), mul(u, se(sp) * rr[1]))), nn = nor(add(mul(rd, gr(cp) / rr[0]), mul(u, gr(sp) / rr[1]))), x = B.v(q, j, m, this.cam(j, q), l, [k / N, r0, i / n, 0]); B.N[x * 3] = nn[0]; B.N[x * 3 + 1] = nn[1]; B.N[x * 3 + 2] = nn[2]; } }
+    for (let k = 0; k < N; k++) for (let i = 0; i < n; i++) { const k1 = (k + 1) % N, i1 = (i + 1) % n, a = base + k * n + i, b = base + k1 * n + i, cc = base + k1 * n + i1, d = base + k * n + i1, nd = [B.N[a * 3], B.N[a * 3 + 1], B.N[a * 3 + 2]]; this.tri(a, b, cc, nd); this.tri(a, cc, d, nd); } }
+  // arandela: chapa de grosor g entre un contorno de fuera (A) y otro de dentro (D), con el mismo número de puntos, perpendicular a u. Cada cara con sus vértices (cantos vivos).
+  // o.abierta = arco con tapas en los extremos. aX = [o.s, azar, cara (1 canto de fuera, 2 canto de dentro, 3 tapa; en las caras planas, de 4 junto al hueco a 5 en el borde), 0]
+  arandela(j, A, D, u, g, o = {}) { const B = this.B, m = o.m ?? 120, N = A.length, un = nor(u), h = mul(un, g / 2), dn = mul(un, -1), r0 = this.rnd(), sv = o.s ?? 0, l = o.l ?? g * 3, ab = !!o.abierta, cen = mul(D.reduce((q, p) => add(q, p), [0, 0, 0]), 1 / N);
+    const V = (p, n, cara) => { const i = B.v(p, j, m, this.cam(j, p), l, [sv, r0, cara, 0]); B.N[i * 3] = n[0]; B.N[i * 3 + 1] = n[1]; B.N[i * 3 + 2] = n[2]; return i; };
+    const canto = (C, k, fuera) => { const a = C[ab ? Math.max(0, k - 1) : (k + N - 1) % N], b = C[ab ? Math.min(N - 1, k + 1) : (k + 1) % N]; let n = nor(cross(sub(b, a), un)); if ((dot(n, sub(C[k], cen)) < 0) === fuera) n = mul(n, -1); return n; };
+    const tira = (P1, P2, nf, c1, c2 = c1) => { const i1 = [], i2 = []; for (let k = 0; k < N; k++) { const n1 = nf(k); i1.push(V(P1[k], n1, c1)); i2.push(V(P2[k], n1, c2)); } for (let k = 0; k < (ab ? N - 1 : N); k++) { const k1 = (k + 1) % N, nd = nf(k); this.tri(i1[k], i2[k], i2[k1], nd); this.tri(i1[k], i2[k1], i1[k1], nd); } };
+    const At = A.map(p => add(p, h)), Ab = A.map(p => sub(p, h)), Dt = D.map(p => add(p, h)), Db = D.map(p => sub(p, h));
+    tira(At, Dt, () => un, 5, 4); tira(Ab, Db, () => dn, 5, 4); tira(At, Ab, k => canto(A, k, true), 1); tira(Dt, Db, k => canto(D, k, false), 2);
+    if (ab) for (const [k, sg] of [[0, -1], [N - 1, 1]]) { const t = mul(nor(sub(A[Math.min(N - 1, k + 1)], A[Math.max(0, k - 1)])), sg), q = [V(At[k], t, 3), V(Ab[k], t, 3), V(Db[k], t, 3), V(Dt[k], t, 3)]; this.tri(q[0], q[1], q[2], t); this.tri(q[0], q[2], q[3], t); } }
 }
 
 // ---------------------------------------------------------------- medidas del cuerpo (para que las piezas tengan sus proporciones)
@@ -329,6 +362,124 @@ function esqueleto(Z, md, M) { const J = md.J, ix = M.ix, cap = n => ix[n], s = 
     const ci = J(cap('left_leg')), cd = J(cap('right_leg')); for (const c of [ci, cd]) Z.tubo(ix.hips, add(c, [Math.sign(c[0]) * .004, .022 * s, 0]), add(c, [Math.sign(c[0]) * .022 * s, .022 * s, 0]), [[0, .026 * s, .026 * s], [1, .03 * s, .03 * s]], { lados: 12, m: 30, tapa: false, e1: [0, 1, 0] });
     Z.curva(ix.hips, [add(ci, [-.01 * s, .01 * s, .005]), [.02 * s, y - .06 * s, tr.fr - .03 * s], [-.02 * s, y - .06 * s, tr.fr - .03 * s], add(cd, [.01 * s, .01 * s, .005])], .0075 * s, { lados: 7 }); } }
 
+// ---------------------------------------------------------------- corte horizontal del cuerpo en reposo: el radio de fuera por ángulo alrededor de (cx, cz), sin huecos y suavizado. θ = 0 hacia +x, π/2 hacia delante (+z)
+function contorno(P, usa, y, dy, cx, cz, NB) { const R = new Float32Array(NB);
+  for (const i of usa) { if (Math.abs(P[i * 3 + 1] - y) > dy) continue; const x = P[i * 3] - cx, z = P[i * 3 + 2] - cz, r = Math.hypot(x, z), b = Math.floor((Math.atan2(z, x) / (2 * Math.PI) + 1) * NB) % NB; if (r > R[b]) R[b] = r; }
+  const lle = [...R.keys()].filter(b => R[b] > 0); if (!lle.length) return null;
+  for (let b = 0; b < NB; b++) if (!R[b]) { let a = b, c = b, da = 0, dc = 0; while (!R[a = (a + NB - 1) % NB] && da < NB) da++; while (!R[c = (c + 1) % NB] && dc < NB) dc++; R[b] = (R[a] * (dc + 1) + R[c] * (da + 1)) / (da + dc + 2); }
+  const S = new Float32Array(NB); for (let b = 0; b < NB; b++) S[b] = (R[(b + NB - 1) % NB] + 2 * R[b] + R[(b + 1) % NB]) / 4; return S; }
+// la cabeza de Google en reposo (sin ojos ni dientes, por encima del cuello): sus vértices y su caja
+function cabezaReposo(md, M, P, H) { const usa = []; let lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < M.nv; i++) { if (!H[i] || M.mat[i] || P[i * 3 + 1] < md.cuello.y + .005) continue; usa.push(i); for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], P[i * 3 + k]); hi[k] = Math.max(hi[k], P[i * 3 + k]); } }
+  return { usa, c: mix(lo, hi, .5), r: mul(sub(hi, lo), .5), lo, hi }; }
+
+// ---------------------------------------------------------------- ARMILAR (para Espejo de oro): un esqueleto hueco de instrumento astronómico. Cada tramo es una jaula de varillas de oro que se cruzan en rombos,
+// cada junta un giroscopio de tres aros con su cuenta, el tronco una jaula de farol ceñida en la cintura con la columna de luz dentro y la cabeza, una esfera armilar con un núcleo encendido
+function armilar(Z, Zc, md, M, P, H) { const J = md.J, R = md.R, ix = M.ix, cap = n => ix[n], s = md.alto / 1.72, ORO = 110, CUE = 111, NUC = 112, gS = .0034 * s, BANDA = [.0017 * s, .0052 * s];
+  // jaula de un tramo: varillas en espiral que siguen el volumen del cuerpo y se juntan de dos en dos en los aros; dentro, un hilo de luz
+  const jaula = (n, s0, s1, o = {}) => { const j = cap(n), r = R[j]; if (!r) return; const NS = o.ns || 4, kr = o.k ?? 1, tw = 2 * Math.PI / NS / 2;
+    const pt = (sx, th) => { const q = r.r(sx), rx = Math.max(q[0], .017 * s) * kr, ry = Math.max(q[1], .017 * s) * kr; return add(add(r.a, mul(r.u, sx * r.L)), add(mul(r.e1, Math.cos(th) * rx), mul(r.e2, Math.sin(th) * ry))); };
+    for (let i = 0; i < NS; i++) { const th0 = (i + .5) * 2 * Math.PI / NS, sg = i % 2 ? 1 : -1, pts = []; for (let k = 0; k <= 14; k++) { const f = k / 14; pts.push(pt(s0 + (s1 - s0) * f, th0 + sg * tw * (f * 2 - 1))); } Z.curva(j, pts, gS, { lados: 5, m: ORO }); }
+    for (const [sx, an] of [[s0, 1], [(s0 + s1) / 2, .55], [s1, 1]]) { const q = r.r(sx), rx = Math.max(q[0], .017 * s) * kr, ry = Math.max(q[1], .017 * s) * kr; Z.aro(j, add(r.a, mul(r.u, sx * r.L)), r.u, [rx + gS * .6, ry + gS * .6], [BANDA[0], BANDA[1] * an], { e1: r.e1, p: 5, lados: 6, n: 28, m: ORO }); }
+    Z.varilla(j, add(r.a, mul(r.u, (s0 - .02) * r.L)), add(r.a, mul(r.u, (s1 + .02) * r.L)), .0024 * s, { m: NUC, lados: 6 }); };
+  // giroscopio: tres aros anidados en ejes distintos y una cuenta de espejo en el centro
+  const giro = (j, c, Rg, u, e1) => { if (j === undefined) return; u = nor(u); e1 = perp(u, e1 || [0, 0, 1]); const e2 = cross(u, e1);
+    Z.aro(j, c, u, Rg, BANDA, { e1, p: 5, lados: 6, n: 30, m: ORO }); Z.aro(j, c, e1, Rg * .84, [BANDA[0], BANDA[1] * .8], { e1: u, p: 5, lados: 6, n: 28, m: ORO }); Z.aro(j, c, add(mul(e2, .8), mul(u, .6)), Rg * .68, [BANDA[0] * .9, BANDA[1] * .6], { e1: u, p: 5, lados: 6, n: 26, m: ORO });
+    Z.bola(j, c, Rg * .3, { m: CUE, lados: 12 }); };
+  const rg = (n, s0 = 0, k = 1) => { const r = R[cap(n)]; if (!r) return .03 * s; const q = r.r(s0); return Math.max(q[0], q[1], .015 * s) * k; };
+  for (const L of ['left', 'right']) { const sg = L === 'left' ? 1 : -1;
+    jaula(L + '_arm', .1, .9); jaula(L + '_elbow', .08, .92); jaula(L + '_leg', .12, .92, { ns: 6, k: .96 }); jaula(L + '_knee', .07, .93);
+    for (const [n, k] of [['_arm', 1.12], ['_elbow', 1.08], ['_leg', .78], ['_knee', 1.05]]) { const j = cap(L + n), r = R[j]; if (r) giro(j, r.a, rg(L + n, 0, k), r.u, r.e1); }
+    // muñeca y tobillo, más pequeños
+    { const j = cap(L + '_hand'), r = R[j]; if (r) giro(j, r.a, .024 * s, r.u, r.e1); }
+    { const j = cap(L + '_foot'), f = J(j); giro(j, f, .03 * s, sub(J(cap(L + '_toe_base')), f), [0, 1, 0]); }
+    // mano: marco de la palma, metacarpos, falanges de varilla y un aro en cada nudillo
+    { const j = cap(L + '_hand'), h = J(j), mi = J(cap(L + '_hand_middle_1')), ii = J(cap(L + '_hand_index_1')), pi = J(cap(L + '_hand_pinky_1')), u = nor(sub(mi, h)), ew = perp(u, sub(ii, pi)), an = len(sub(ii, pi)) * .5 + .01 * s;
+      Z.aro(j, mix(h, mi, .55), cross(u, ew), [an, len(sub(mi, h)) * .5], [BANDA[0] * .8, BANDA[1] * .55], { e1: ew, p: 5, lados: 6, n: 28, m: ORO });
+      for (const d of ['index', 'middle', 'ring', 'pinky']) Z.varilla(j, mix(h, J(cap(`${L}_hand_${d}_1`)), .15), J(cap(`${L}_hand_${d}_1`)), .0019 * s, { m: ORO, lados: 5 });
+      for (const d of ['thumb', 'index', 'middle', 'ring', 'pinky']) for (let k = 1; k <= 3; k++) { const a = cap(`${L}_hand_${d}_${k}`), b = cap(`${L}_hand_${d}_${k + 1}`); if (a === undefined || b === undefined) continue; const pa = J(a), pb = J(b), du = sub(pb, pa), rr = (d === 'thumb' ? .0021 : .0018) * s;
+        Z.varilla(a, pa, add(pa, mul(du, .9)), rr, { m: ORO, lados: 5 }); Z.aro(a, pa, du, rr * 2.6, [rr * .55, rr * 1.1], { p: 5, lados: 6, n: 14, m: ORO }); } }
+    // pie: la suela es un aro tumbado; del tobillo bajan cuatro varillas
+    { const j = cap(L + '_foot'), f = J(j), to = J(cap(L + '_toe_base')), y0 = md.pie, ad = nor([to[0] - f[0], 0, to[2] - f[2]]), lat = [ad[2], 0, -ad[0]], ta = add([f[0], y0 + .006 * s, f[2]], mul(ad, -.06 * s)), pu = add([to[0], y0 + .006 * s, to[2]], mul(ad, .07 * s)), c = mix(ta, pu, .5), lg = len(sub(pu, ta)) / 2, an = .042 * s;
+      Z.aro(j, c, [0, 1, 0], [lg, an], [BANDA[0], BANDA[1] * .7], { e1: ad, p: 5, lados: 6, n: 32, m: ORO });
+      for (const q of [ta, add(pu, mul(ad, -.03 * s)), add(c, mul(lat, an * .9)), add(c, mul(lat, -an * .9))]) Z.varilla(j, f, q, .0021 * s, { m: ORO, lados: 5 });
+      Z.aro(cap(L + '_toe_base') ?? j, to, lat, .022 * s, [BANDA[0] * .8, BANDA[1] * .6], { e1: [0, 1, 0], p: 5, lados: 6, n: 22, m: ORO }); } }
+  // tronco: jaula de farol de doce varillas que giran al subir y se cruzan en la cintura; un aro en cada junta de la columna
+  const yH = J(ix.hips)[1], y1 = J(ix.spine_1)[1], y2 = J(ix.spine_2)[1], y3 = J(ix.spine_3)[1], cu = md.cuello, yB = yH - .085 * s, yT = cu.y + .012 * s, zc = y => { const t = md.tronco(y); return (t.fr + t.at) / 2; };
+  const sec = y => { const t = md.tronco(Math.min(y, y3 + .03)), f = lim((y - y3) / Math.max(.01, yT - y3)), cin = 1 - .07 * Math.exp(-(((y - y1) / (.09 * s)) ** 2)); let A = t.an * 1.02 * cin, D = (t.fr - t.at) / 2 * 1.04 * cin; A = A + (cu.x * 1.45 - A) * f * f; D = D + ((cu.f - cu.t) / 2 * 1.5 - D) * f * f; return [A, D, zc(Math.min(y, y3)) + ((cu.f + cu.t) / 2 - zc(Math.min(y, y3))) * f * f]; };
+  const tramos = [[ix.hips, yB, y1], [ix.spine_1, y1, y2], [ix.spine_2, y2, y3], [ix.spine_3, y3, yT]], NM = 12;
+  for (let i = 0; i < NM; i++) { const ph0 = (i + .5) * 2 * Math.PI / NM, sg = i % 2 ? 1 : -1;
+    for (const [j, ya, yb] of tramos) { const pts = []; for (let k = 0; k <= 6; k++) { const y = ya + (yb - ya) * k / 6, [A, D, z] = sec(y), ph = ph0 + sg * (2 * Math.PI / NM) * ((y - yB) / (yT - yB) - .5); pts.push([A * Math.cos(ph), y, z + D * Math.sin(ph)]); } Z.curva(j, pts, gS * .95, { lados: 5, m: ORO }); } }
+  for (const [j, y, an] of [[ix.hips, yB, 1.3], [ix.spine_1, y1, 1], [ix.spine_2, y2, .7], [ix.spine_3, y3, 1], [ix.spine_3, yT, 1.4]]) { const [A, D, z] = sec(y); Z.aro(j, [0, y, z], [0, 1, 0], [A + gS * .5, D + gS * .5], [BANDA[0], BANDA[1] * an], { e1: [1, 0, 0], p: 5, lados: 6, n: 48, m: ORO }); }
+  // la columna: cuentas de espejo ensartadas en un hilo de luz, por la línea de la espalda
+  { const cad = [ix.hips, ix.spine_1, ix.spine_2, ix.spine_3, ix.neck], pj = cad.map(j => J(j)), y0c = yB + .03 * s, y1c = cu.y + .03 * s, NV = 16; let prev = null;
+    for (let k = 0; k < NV; k++) { const y = y0c + (y1c - y0c) * k / (NV - 1), i = Math.max(0, pj.findIndex((p, q) => q + 1 < pj.length && y <= pj[q + 1][1])), j = cad[i < 0 ? 3 : i], t = md.tronco(Math.min(y, y3)), z = y < cu.y ? t.at + (t.fr - t.at) * .3 : (cu.f + cu.t) / 2 - .01 * s, p = [0, y, z];
+      Z.bola(j, p, (.0105 - .004 * k / NV) * s, { m: CUE, lados: 10 }); if (prev) Z.varilla(prev.j, prev.p, p, .0026 * s, { m: NUC, lados: 6 }); prev = { j, p }; } }
+  // clavículas: dos varillas del cuello alto a cada hombro; caderas: del aro de la pelvis a cada giroscopio
+  for (const L of ['left', 'right']) { const sg = L === 'left' ? 1 : -1, j = cap(L + '_shoulder'), br = J(cap(L + '_arm')), [A, D, z] = sec(yT); if (j !== undefined) for (const dz of [-.6, .6]) Z.varilla(j, [sg * A * .8, yT, z + dz * D], add(br, [0, .01 * s, dz * .02 * s]), gS * .9, { m: ORO, lados: 5 });
+    const lg = J(cap(L + '_leg')), [Ap, Dp, zp] = sec(yB); for (const dz of [-.7, .7]) Z.varilla(ix.hips, [sg * Ap * .85, yB, zp + dz * Dp * .7], lg, gS * .9, { m: ORO, lados: 5 }); }
+  // cuello: tres aros pequeños
+  { const nk = ix.neck, c = [0, cu.y, (cu.f + cu.t) / 2]; for (let k = 0; k < 3; k++) Z.aro(nk, add(c, [0, .012 * s * k, 0]), [0, 1, 0], [cu.x * (1.05 - .06 * k), (cu.f - cu.t) / 2 * (1.08 - .06 * k)], [BANDA[0], BANDA[1] * .55], { e1: [1, 0, 0], p: 5, lados: 6, n: 30, m: ORO }); }
+  // CABEZA (solo con «La del cuerpo»): esfera armilar con la forma de la cabeza. Cuatro meridianos, una diadema a la altura de los ojos, una órbita inclinada, el eje y un núcleo de luz
+  const K = cabezaReposo(md, M, P, H), jh = ix.head, hc = K.c, hr = mul(K.r, 1.04);
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 4, ax = [Math.cos(a), 0, Math.sin(a)], d = [-ax[2], 0, ax[0]], rh = 1 / Math.hypot(d[0] / hr[0], d[2] / hr[2]); Zc.aro(jh, hc, ax, [hr[1], rh], [BANDA[0], BANDA[1] * (k % 2 ? .6 : .9)], { e1: [0, 1, 0], p: 5, lados: 6, n: 40, m: ORO }); }
+  { const ye = (J(ix.left_eye)[1] + J(ix.right_eye)[1]) / 2, f = Math.sqrt(Math.max(.2, 1 - ((ye - hc[1]) / hr[1]) ** 2)); Zc.aro(jh, [hc[0], ye, hc[2]], [0, 1, 0], [hr[0] * f * 1.05, hr[2] * f * 1.05], [BANDA[0] * 1.2, BANDA[1] * 2.1], { e1: [1, 0, 0], p: 5, lados: 6, n: 44, m: ORO }); }
+  Zc.aro(jh, hc, [Math.sin(.41), Math.cos(.41), .15], Math.max(hr[0], hr[2]) * 1.28, [BANDA[0] * .8, BANDA[1] * .5], { e1: [1, 0, 0], p: 5, lados: 6, n: 48, m: ORO });
+  Zc.varilla(jh, add(hc, [0, -hr[1] * 1.12, 0]), add(hc, [0, hr[1] * 1.18, 0]), gS * .8, { m: ORO, lados: 6 });
+  Zc.bola(jh, hc, Math.min(hr[0], hr[2]) * .3, { m: NUC, lados: 14 });
+  for (const sgy of [-1, 1]) Zc.bola(jh, add(hc, [0, sgy * hr[1] * 1.18, 0]), gS * 2.2, { m: CUE, lados: 10 }); }
+
+// ---------------------------------------------------------------- FORJA (para Brasa): el cuerpo cortado en láminas de hierro huecas, ensartadas en una columna y unos huesos de hierro con radios, como costillas.
+// Las láminas siguen el contorno de verdad del tronco y de la cabeza; arden por los cantos (más por dentro, como si el calor viniera del hueco) y la ola de la música las enciende una a una
+function forja(Z, Zc, md, M, P, H) { const J = md.J, R = md.R, ix = M.ix, cap = n => ix[n], s = md.alto / 1.72, LAM = 120, HIE = 121, ASC = 122, OJO = 125, rnd = azar(1201);
+  const elipse = (c, e1, e2, rx, ry, N, p = 2.3) => { const out = []; for (let k = 0; k < N; k++) { const th = (k + .5) / N * 2 * Math.PI, ct = Math.cos(th), st = Math.sin(th), x = Math.sign(ct) * Math.abs(ct) ** (2 / p), y = Math.sign(st) * Math.abs(st) ** (2 / p); out.push(add(c, add(mul(e1, x * rx), mul(e2, y * ry)))); } return out; };
+  const radio = (j, a, b, r) => Z.varilla(j, a, b, r, { m: HIE, lados: 4 });
+  // un tramo: hueso de hierro hexagonal y láminas cada 2,6 cm, una de cada cuatro más gruesa; cada lámina sujeta con tres radios que giran en espiral
+  const tramo = (n, s0, s1, o = {}) => { const j = cap(n), r = R[j]; if (!r) return; const nu = (o.nu ?? .0095) * s, paso = .036 * s / r.L, NL = Math.max(2, Math.round((s1 - s0) / paso));
+    Z.varilla(j, add(r.a, mul(r.u, (s0 - .04) * r.L)), add(r.a, mul(r.u, (s1 + .02) * r.L)), nu, { m: HIE, lados: 6 });
+    for (let k = 0; k <= NL; k++) { const sx = s0 + (s1 - s0) * k / NL, may = k % 3 === 0, q = r.r(sx), rx = Math.max(q[0], .016 * s) * (may ? 1.05 : 1), ry = Math.max(q[1], .016 * s) * (may ? 1.05 : 1), c = add(r.a, mul(r.u, sx * r.L)), an = Math.min(.0085 * s, Math.min(rx, ry) * .26) * (may ? 1.3 : 1);
+      Z.arandela(j, elipse(c, r.e1, r.e2, rx, ry, 16), elipse(c, r.e1, r.e2, rx - an, ry - an, 16), r.u, (may ? .0068 : .0042) * s, { m: LAM, s: sx });
+      const a0 = k * .55; for (let z = 0; z < 3; z++) { const th = a0 + z * 2 * Math.PI / 3, d = add(mul(r.e1, Math.cos(th)), mul(r.e2, Math.sin(th))), dr = 1 / Math.hypot(Math.cos(th) / (rx - an), Math.sin(th) / (ry - an)); radio(j, add(c, mul(d, nu * .8)), add(c, mul(d, dr * .98)), .0015 * s); } } };
+  // junta: un nudo de hierro con un aro de brasa
+  const nudo = (j, c, rr, u) => { if (j === undefined) return; Z.bola(j, c, rr, { m: HIE, lados: 10 }); Z.aro(j, c, u, rr * 1.15, [rr * .12, rr * .3], { p: 2, lados: 6, n: 24, m: ASC }); };
+  for (const L of ['left', 'right']) {
+    tramo(L + '_arm', .1, .9); tramo(L + '_elbow', .08, .92, { nu: .0085 }); tramo(L + '_leg', .1, .92, { nu: .012 }); tramo(L + '_knee', .07, .93, { nu: .011 });
+    for (const [n, k] of [['_arm', .021], ['_elbow', .018], ['_hand', .014], ['_leg', .026], ['_knee', .022], ['_foot', .018]]) { const j = cap(L + n), r = R[j]; nudo(j, J(j), k * s, r ? r.u : [0, 1, 0]); }
+    // mano: palma en tres láminas, dedos de hierro con un anillo en cada falange
+    { const j = cap(L + '_hand'), h = J(j), mi = J(cap(L + '_hand_middle_1')), ii = J(cap(L + '_hand_index_1')), pi = J(cap(L + '_hand_pinky_1')), u = nor(sub(mi, h)), ew = perp(u, sub(ii, pi)), nw = cross(u, ew), an = len(sub(ii, pi)) * .5 + .008 * s, gr = .012 * s;
+      for (let k = 0; k < 3; k++) { const c = mix(h, mi, .2 + .3 * k); Z.arandela(j, elipse(c, ew, nw, an, gr, 16), elipse(c, ew, nw, an - .006 * s, gr - .005 * s, 16), u, .0035 * s, { m: LAM, s: k / 3 }); }
+      Z.varilla(j, h, mi, .006 * s, { m: HIE, lados: 6 });
+      for (const d of ['thumb', 'index', 'middle', 'ring', 'pinky']) for (let k = 1; k <= 3; k++) { const a = cap(`${L}_hand_${d}_${k}`), b = cap(`${L}_hand_${d}_${k + 1}`); if (a === undefined || b === undefined) continue; const pa = J(a), pb = J(b), du = nor(sub(pb, pa)), e1 = perp(du, ew), e2 = cross(du, e1), rr = (d === 'thumb' ? .0034 : .003) * s, c = mix(pa, pb, .5);
+        Z.varilla(a, pa, mix(pa, pb, .92), rr * .7, { m: HIE, lados: 5 }); Z.arandela(a, elipse(c, e1, e2, rr * 2.3, rr * 2, 10), elipse(c, e1, e2, rr * 1.3, rr * 1.1, 10), du, .0022 * s, { m: LAM, s: k / 4 }); } }
+    // pie: láminas de talón a punta sobre un hueso de hierro
+    { const j = cap(L + '_foot'), f = J(j), to = J(cap(L + '_toe_base')), y0 = md.pie, ad = nor([to[0] - f[0], 0, to[2] - f[2]]), lat = [ad[2], 0, -ad[0]], ta = add([f[0], y0 + .03 * s, f[2]], mul(ad, -.055 * s)), pu = add([to[0], y0 + .018 * s, to[2]], mul(ad, .07 * s));
+      Z.varilla(j, ta, pu, .007 * s, { m: HIE, lados: 6 }); Z.varilla(j, f, mix(ta, pu, .35), .008 * s, { m: HIE, lados: 6 });
+      for (let k = 0; k <= 7; k++) { const t = k / 7, c = mix(ta, pu, t), al = (.03 - .018 * t) * s, an = (.034 + .012 * Math.sin(t * 3)) * s, cc = add(c, [0, -.004 * s, 0]); Z.arandela(j, elipse(cc, lat, [0, 1, 0], an, al, 16), elipse(cc, lat, [0, 1, 0], an - .008 * s, Math.max(al - .008 * s, al * .4), 16), ad, .0042 * s, { m: LAM, s: t }); } } }
+  // tronco: cortes horizontales con el contorno de verdad; los del vientre se abren por delante y dejan ver la columna
+  const yH = J(ix.hips)[1], y1 = J(ix.spine_1)[1], y2 = J(ix.spine_2)[1], y3 = J(ix.spine_3)[1], cu = md.cuello, yB = yH - .08 * s, yT = cu.y - .004 * s;
+  const TR = new Set(['hips', 'spine_1', 'spine_2', 'spine_3', 'neck', 'left_shoulder', 'right_shoulder'].map(n => ix[n])), usaT = []; for (let i = 0; i < M.nv; i++) if (TR.has(md.top[i]) && !H[i] && !M.mat[i]) usaT.push(i);
+  const junta = y => y < y1 ? ix.hips : y < y2 ? ix.spine_1 : y < y3 ? ix.spine_2 : ix.spine_3, zEsp = y => { const t = md.tronco(Math.min(y, y3)); return t.at + (t.fr - t.at) * .26; }, NB = 32;
+  const NT = Math.round((yT - yB) / (.032 * s)); let prev = null;
+  for (let k = 0; k <= NT; k++) { const y = yB + (yT - yB) * k / NT, t = md.tronco(Math.min(y, y3 + .02)), cz = (t.fr + t.at) / 2, Rr = contorno(P, usaT, y, .012 * s, 0, cz, NB); if (!Rr) continue; const j = junta(y), may = k % 3 === 0, wd = (may ? .024 : .016) * s, vientre = y > yH + .01 * s && y < y2 + (y3 - y2) * .2;
+    const bins = []; for (let b = 0; b < NB; b++) { const th = (b + .5) / NB * 2 * Math.PI, df = Math.abs(((th - Math.PI / 2 + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI); if (vientre && df < .62) continue; bins.push(th); }
+    if (vientre) { const i0 = bins.findIndex((th, q) => q > 0 && th - bins[q - 1] > 2 * Math.PI / NB * 1.5); if (i0 > 0) bins.push(...bins.splice(0, i0).map(th => th + 2 * Math.PI)); }
+    const Rf = th => { const f = (th / (2 * Math.PI) * NB - .5 + NB) % NB, a = Math.floor(f), c = (a + 1) % NB, w = f - a; return Rr[a] * (1 - w) + Rr[c] * w; };
+    const A = bins.map(th => [Math.cos(th) * Rf(th) * 1.02, y, cz + Math.sin(th) * Rf(th) * 1.02]), D = bins.map(th => { const r = Rf(th) * 1.02, ri = Math.max(r - wd, r * .5); return [Math.cos(th) * ri, y, cz + Math.sin(th) * ri]; });
+    Z.arandela(j, A, D, [0, 1, 0], (may ? .0065 : .0042) * s, { m: LAM, s: (y - yB) / (yT - yB), abierta: vientre });
+    // la columna y dos radios hacia atrás, a cada lado
+    const ze = zEsp(y), pe = [0, y, ze]; for (const sg of [-1, 1]) { const th = Math.PI * 1.5 + sg * .75, r = Math.max(Rf(th) * 1.02 - wd, Rf(th) * .5) * .98; radio(j, pe, [Math.cos(th) * r, y, cz + Math.sin(th) * r], .0017 * s); }
+    if (prev) Z.varilla(prev.j, prev.p, pe, .0105 * s, { m: HIE, lados: 6 }); Z.bola(j, pe, .014 * s, { m: HIE, lados: 8 }); prev = { j, p: pe }; }
+  // clavículas y caderas: barras de hierro hasta los nudos
+  for (const L of ['left', 'right']) { const sg = L === 'left' ? 1 : -1, js = cap(L + '_shoulder'); if (js !== undefined) Z.varilla(js, [sg * .02 * s, yT - .01 * s, zEsp(yT) + .02 * s], J(cap(L + '_arm')), .0075 * s, { m: HIE, lados: 6 }); Z.varilla(ix.hips, [0, yH, zEsp(yH)], J(cap(L + '_leg')), .0095 * s, { m: HIE, lados: 6 }); }
+  // cuello: tres anillos y su hueso
+  { const nk = ix.neck, c = [0, cu.y, (cu.f + cu.t) / 2]; Z.varilla(nk, [0, cu.y - .03 * s, zEsp(cu.y)], add(c, [0, .05 * s, -.005 * s]), .0085 * s, { m: HIE, lados: 6 }); for (let k = 0; k < 3; k++) { const cc = add(c, [0, .014 * s * k + .004 * s, 0]), rx = cu.x * (1 - .05 * k), rz = (cu.f - cu.t) / 2 * (1 - .05 * k); Z.arandela(nk, elipse(cc, [1, 0, 0], [0, 0, 1], rx, rz, 24), elipse(cc, [1, 0, 0], [0, 0, 1], rx - .009 * s, rz - .009 * s, 24), [0, 1, 0], .004 * s, { m: LAM, s: 1 }); } }
+  // CABEZA (solo con «La del cuerpo»): tu cabeza cortada en láminas huecas, con dos brasas por ojos
+  const K = cabezaReposo(md, M, P, H), jh = ix.head, NH = 40, y0h = K.lo[1] + .006 * s, y1h = K.hi[1] - .004 * s, NC = Math.max(8, Math.round((y1h - y0h) / (.0125 * s)));
+  for (let k = 0; k <= NC; k++) { const y = y0h + (y1h - y0h) * k / NC, Rr = contorno(P, K.usa, y, .0055 * s, K.c[0], K.c[2], NH); if (!Rr) continue; const mx = Math.max(...Rr); if (mx < .012 * s) continue; const wd = Math.min(.0085 * s, mx * .35);
+    const A = [], D = []; for (let b = 0; b < NH; b++) { const th = (b + .5) / NH * 2 * Math.PI, r = Rr[b] * 1.01, ri = Math.max(r - wd, r * .55); A.push([K.c[0] + Math.cos(th) * r, y, K.c[2] + Math.sin(th) * r]); D.push([K.c[0] + Math.cos(th) * ri, y, K.c[2] + Math.sin(th) * ri]); }
+    Zc.arandela(jh, A, D, [0, 1, 0], .0034 * s, { m: LAM, s: 1 + k / NC }); }
+  for (const e of ['left_eye', 'right_eye']) if (ix[e] !== undefined) Zc.bola(jh, add(J(ix[e]), [0, 0, -.004 * s]), .0062 * s, { m: OJO, lados: 10 });
+  Zc.varilla(jh, [0, cu.y + .02 * s, zEsp(cu.y)], add(K.c, [0, -.01 * s, -.01 * s]), .0075 * s, { m: HIE, lados: 6 }); }
+
 // ---------------------------------------------------------------- PRISMA: colapso de medias aristas con error cuadrático (Garland y Heckbert), sin mover ningún vértice
 // P = posiciones; T = triángulos (índices de P); fijo = vértices que no se mueven (la costura con la cabeza); peso = cuánto cuesta quitar cada uno
 function* poligona(P, T0, fijo, peso, objetivo) {
@@ -397,7 +548,7 @@ export class Formas {
     const gk = this.g[k]; if (k && (!gk || gk.viejo) && !this.obra) { this.obraK = k; this.obra = this.construye(k); }
     if (this.obra) { const t0 = performance.now(), q = this.obraK; try { while (performance.now() - t0 < 9) { const r = this.obra.next(); if (r.done) { if (this.g[q]) this.borra(this.g[q]); this.g[q] = r.value; this.obra = null; break; } } } catch (e) { console.warn('Cuerpo 3D, cuerpo', e); this.obra = null; if (this.g[q]) this.borra(this.g[q]); this.g[q] = { tri: [], lin: [], pts: [], mal: true }; } }
     const gp = this.g[k]; if (gp && gp.pend && !this.obra) { const t0 = performance.now(); try { while (performance.now() - t0 < 7) { if (gp.pend.next().done) { gp.pend = null; break; } } } catch (e) { console.warn('Cuerpo 3D, cráneo', e); gp.pend = null; } }
-    const ok = k && this.g[k] && !this.g[k].mal ? k : 0, cl = ok ? (cab ? 1 : 2) : 0; if (ok !== this.k || cl !== this.cl) { this.k = ok; this.cl = cl; fx.filF = !cl ? null : cl === 1 ? (ok === 3 ? this.sinCuello() : (t => !this.esCab[t])) : (() => true); fx.ponTri(); }
+    const ok = k && this.g[k] && !this.g[k].mal ? k : 0, cl = ok ? (cab ? 1 : 2) : 0; if (ok !== this.k || cl !== this.cl) { this.k = ok; this.cl = cl; fx.filF = !cl ? null : cl === 1 ? (ok === 3 || ok >= 10 ? this.sinCuello() : (t => !this.esCab[t])) : (() => true); fx.ponTri(); }
     return this.k; }
   // el esqueleto con una cabeza (tu cara o un personaje): la cabeza de Google sin el cuello ni los hombros, que flota sobre las cervicales
   sinCuello() { const fx = this.fx, M = fx.M, C = fx.C, yc = C.J[M.ix.neck * 3 + 1] + 0.035 * (C.J[M.ix.head * 3 + 1] - C.J[M.ix.neck * 3 + 1]) / 0.1, P = C.P; return t => { if (!this.esCab[t]) return true; for (let k = 0; k < 3; k++) { const i = M.tri[t * 3 + k]; if (!M.mat[i] && P[i * 3 + 1] < yc) return true; } return false; }; }
@@ -418,7 +569,9 @@ export class Formas {
     const D = new Float32Array(M.nj), Jp = j => [C.J[j * 3], C.J[j * 3 + 1], C.J[j * 3 + 2]]; for (let j = 1; j < M.nj; j++) D[j] = D[M.par[j]] + len(sub(Jp(j), Jp(M.par[j])));
     const camJ = (j, p) => D[j] + Math.max(0, len(sub(p, Jp(j))) * .7);
     if (tipo === 'piezas') { const md = mide(M2, C.P, H); yield; const B = new Malla(), Z = new Piezas(B, camJ, azar(k * 977));
-      if (k === 2) androide(Z, md, M); else esqueleto(Z, md, M); yield; sube(B, B.n > 65000); yield;
+      const Bc = k >= 10 ? new Malla() : null, Zc = Bc && new Piezas(Bc, camJ, azar(k * 131));   // Armilar y Forja traen su cabeza en una malla aparte (solo se dibuja con «La del cuerpo»)
+      if (k === 2) androide(Z, md, M); else if (k === 10) armilar(Z, Zc, md, M, C.P, H); else if (k === 11) forja(Z, Zc, md, M, C.P, H); else esqueleto(Z, md, M); yield; sube(B, B.n > 65000); yield;
+      if (Bc) { const dc = { tri: [], lin: [], pts: [] }; sube(Bc, Bc.n > 65000, dc); g.cab = dc; }
       if (k === 3) { // la cabeza del esqueleto: mientras se prepara el cráneo de Rayos X (Babylon.js Assets, CC BY 4.0), la de Google de hueso
         cabezaGNM(30); const yo = this; g.pend = (function* () { if (!yo.crAB) { let ab = null, er = null; fetch(new URL('./craneo.bin', import.meta.url)).then(r => r.arrayBuffer()).then(b => { ab = b; }).catch(e => { er = e; }); while (!ab && !er) yield; if (!ab) return; yo.crAB = ab; }
           const K = yield* craneo(yo, C, M, camJ); yo.bis = K.bis; yo.jaw = M.ex.findIndex(e => e.nom === 'jaw_drop'); const dc = { tri: [], lin: [], pts: [] }; sube(K, K.n > 65000, dc); g.cab = dc; })(); } }
@@ -479,4 +632,4 @@ export class Formas {
   cierra() { for (const g of Object.values(this.g)) if (g) this.borra(g); this.g = {}; this.gl.deleteTexture(this.tJ); }
 }
 // para probar sin gráfica (tools/cuerpo/formas.mjs)
-export const _prueba = { mide, androide, esqueleto, armadura, poligona, Malla, Piezas, azar, reparte, normalesReposo, SOLIDOS };
+export const _prueba = { mide, androide, esqueleto, armadura, armilar, forja, contorno, cabezaReposo, poligona, Malla, Piezas, azar, reparte, normalesReposo, SOLIDOS };

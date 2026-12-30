@@ -103,7 +103,9 @@ const clone = o => JSON.parse(JSON.stringify(o));
 // ---------- estado ----------
 let userPresets = store.get('presets', []);
 // la lista se crea una vez: antes copiaba los 350 presets en cada llamada (unos 100 ms en un móvil). Quien vaya a cambiar uno, que use clone()
-const FAB = FACTORY.map(p => ({ ...clone(p), factory: true })); let allC = null, allU = null, allN = -1;
+const FAB0 = FACTORY.map(p => ({ ...clone(p), factory: true })); let allC = null, allU = null, allN = -1;
+// ajustes guardados en un preset de fábrica (disquete → «Guardar preset»; lo pidió el usuario, 30-dic-2026): solo lo que cambia, por nombre. all() ya los trae puestos, así valen igual en la capa, en Dope!, en Multi y en la Pila
+let ajPre = store.get('ajPre', {}) || {}; const fabCon = () => FAB0.map(p => ajPre[p.name] ? { ...p, ...clone(ajPre[p.name]), ajus: true } : p); let FAB = fabCon();
 if (new URLSearchParams(location.search).has('test')) for (const p of FAB) Object.freeze(p);   // en las pruebas, un cambio por error salta a la vista
 const all = () => { if (allU !== userPresets || allN !== userPresets.length) { allC = [...FAB, ...userPresets]; allU = userPresets; allN = userPresets.length; } return allC; };
 let cur = clone(all()[0]); let curIdx = 0;
@@ -366,7 +368,7 @@ const FAM_ICO = { 'Ídolo': 'fIo', 'Doble': 'fDl', 'Recinto': 'fRe', 'Cabina': '
 // lo que se ve en el índice. famOf es la familia de dentro (panel, mandos, gestos); famUI, la categoría: «Rostro 3D» no existe como categoría, sus presets van en «Crecer» (lo pidió el usuario, 29-dic-2026)
 function famUI(p) { return isSkel(p) ? 'Fiesta' : isFace(p) ? 'Crecer' : famOf(p); }
 // la cara de cada familia en el índice mientras no se haya usado ninguno de sus presets
-const FAM_CARA = ['Cuerpo 3D · Arcilla', 'Pálpito · Magenta', 'Nuevos · Estallido polar', 'Pixel 2 · Fábrica', 'Neón escaneado', 'Mesa · Relieve iridiscente', 'Long · Cebra térmica', 'Cara · Líneas · Arcoíris líquido', 'Cara · Esqueletos neón', 'Crecer · Neuronas', 'Física · Coral', 'Mosaico · Neón', 'Sinte · Barras de neón', 'Flujo · Ártico',
+const FAM_CARA = ['Cuerpo 3D · Vóxel', 'Pálpito · Magenta', 'Nuevos · Estallido polar', 'Pixel 2 · Fábrica', 'Neón escaneado', 'Mesa · Relieve iridiscente', 'Long · Cebra térmica', 'Cara · Líneas · Arcoíris líquido', 'Cara · Esqueletos neón', 'Crecer · Neuronas', 'Física · Coral', 'Mosaico · Neón', 'Sinte · Barras de neón', 'Flujo · Ártico',
   'Cuerpo · Ola de tiempo radial', 'Vec · Campo eléctrico', 'Mundo · Templo synthwave', 'Create · Vaporwave', 'Circuito · Laberinto neón', 'Partículas · Galaxia', 'Lugares · Aurora', 'Motion Detect · Esfera', 'Foto 3D · Dentro de la foto', 'Trazos · Alhambra',
   'Anémonas · Orquídea', 'Cordillera · Marejada', 'Doble · Arcilla', 'Recinto · Murallas', 'Cabina · Basalto', 'Ídolo · Xochipilli', 'IA · Metal líquido', 'Materia · Brasas', 'Esculturas · Pan de oro', 'Multicámara · Mosaico', 'Apariciones · Exposición múltiple', 'Filamentos · Planeta de oro', 'Partículas3 · Cinta plegada'];
 let famUlt = store.get('famUlt', {}) || {}; if (famUlt.Materia) famUlt.Materia = nomHoy(famUlt.Materia);
@@ -445,6 +447,12 @@ $('psave').onclick = () => {
   p.name = (cur.factory ? cur.name.replace(/ \(\d+\)$/, '') : cur.name.replace(/ \(\d+\)$/, '')) + ' (' + (userPresets.length + 1) + ')';
   if (usaCab(p)) p.cab = cabDe(); userPresets.push(p); store.set('presets', userPresets); selectPreset(FACTORY.length + userPresets.length - 1); toast('Guardado como «' + p.name + '»');
 };
+// «Guardar preset»: en uno de fábrica guarda lo que has cambiado y se abrirá así a partir de ahora; en uno tuyo, lo actualiza. «Volver al original» lo deja como venía
+function guardaPreset() { if (!cur.factory) { $('pupd').click(); return; } const b = FAB0.find(p => p.name === cur.name); if (!b) return; const base = { ...clone(DEFAULTS), ...clone(b) }, d = {};
+  for (const k of Object.keys(cur)) { if (['name', 'factory', 'dirty', 'ajus'].includes(k)) continue; if (JSON.stringify(cur[k]) !== JSON.stringify(base[k])) d[k] = clone(cur[k]); }
+  if (usaCab(cur)) d.cab = cabDe(); if (Object.keys(d).length) ajPre[cur.name] = d; else delete ajPre[cur.name]; store.set('ajPre', ajPre); FAB = fabCon(); allN = -1; cur.dirty = false; cur.ajus = !!ajPre[cur.name]; presetName();
+  toast(ajPre[cur.name] ? 'Guardado: «' + shortName(cur) + '» se abrirá así a partir de ahora' : '«' + shortName(cur) + '» ya estaba como venía'); }
+function presetOriginal() { if (!cur.factory || !ajPre[cur.name]) return; const n = cur.name; delete ajPre[n]; store.set('ajPre', ajPre); FAB = fabCon(); allN = -1; const i = all().findIndex(p => p.name === n); if (i >= 0) selectPreset(i); toast('«' + shortName({ name: n }) + '» vuelve a estar como venía'); }
 $('pupd').onclick = () => {
   if (cur.factory) { toast('Los presets de fábrica no se sobrescriben: usa «Guardar como nuevo»'); return; }
   const i = curIdx - FACTORY.length; const p = clone(cur); delete p.dirty; if (usaCab(p)) p.cab = cabDe(); userPresets[i] = p; allN = -1; store.set('presets', userPresets); cur.dirty = false; presetName(); toast('Preset actualizado');
@@ -1852,12 +1860,13 @@ gest.freeHold = () => gestOn && !dz.on && !dz.sigue() && !!curSpec().xy1; gest.u
 // Un toque en la imagen lo abre; dedo ↕ elige el ajuste, ↔ lo cambia y al levantar se cierra. Con el menú cerrado, un dedo ↕ y ↔ son los gestos directos
 // del preset (cantidad y velocidad). Se recuerda el último ajuste de cada familia.
 var snapSel = store.get('snapSel', {}) || {};
-const SNAP_IMG = ['barre', 'black', 'contrast', 'saturation', 'hue', 'temp', 'bloom', 'vignette', 'chroma'];
+// temperatura, tono, saturación y contraste ya no salen en el menú de deslizar (lo pidió el usuario, 30-dic-2026); siguen en el panel
+const SNAP_IMG = ['barre', 'black', 'bloom', 'vignette', 'chroma'], SNAP_FUERA = /^(Tono|Saturación|Contraste|Temperatura)( \(.*\))?$/;
 const PIMG = Object.fromEntries(PARAMS.filter(q => SNAP_IMG.includes(q.k)).map(q => [q.k, q]));
 const snapFam = () => isSkel(cur) ? 'Esqueletos' : famOf(cur);
 function snapList() {
   const out = [], seen = new Set(), sp = curSpec(), eng = isP3D(cur) ? (P3_ENGINES[Math.round(cur.p3Engine || 0)] || P3_ENGINES[0]).id : null;
-  const add = q => { if (!q || seen.has(q.k)) return; seen.add(q.k); out.push(q); };
+  const add = q => { if (!q || seen.has(q.k) || SNAP_FUERA.test(q.l || '')) return; seen.add(q.k); out.push(q); };
   if (sp.h1 && sp.h1.act === 'scrub') add({ k: '@scrub', l: 'Rebobinar / avanzar', rel: true });
   for (const q of famParams()) if ((!q.eng || q.eng === eng) && (!q.sys || q.sys.includes(Math.round(cur.q3Sys || 0)))) add(q);
   for (const q of moshLista()) add(q);
@@ -2463,7 +2472,8 @@ for (const id of ['save2']) { const b = $(id); let t = null, long = false;
   b.addEventListener('pointerdown', () => { long = false; t = setTimeout(() => { long = true; saveProject(true); }, 550); });
   const clear = () => clearTimeout(t); b.addEventListener('pointerup', clear); b.addEventListener('pointerleave', clear); b.addEventListener('pointercancel', clear);
   b.addEventListener('contextmenu', e => { e.preventDefault(); clear(); if (!long) { long = true; saveProject(true); } });
-  b.onclick = e => { e.stopPropagation(); if (long) { long = false; return; } const m = $('savemenu'); m.hidden = !m.hidden; }; }
+  b.onclick = e => { e.stopPropagation(); if (long) { long = false; return; } const m = $('savemenu'); $('smorig').hidden = !(cur.factory && ajPre[cur.name]); m.hidden = !m.hidden; }; }
+$('smpre').onclick = () => { $('savemenu').hidden = true; guardaPreset(); }; $('smorig').onclick = () => { $('savemenu').hidden = true; presetOriginal(); };
 $('smguarda').onclick = () => { $('savemenu').hidden = true; saveProject(false); }; $('smpila').onclick = () => { $('savemenu').hidden = true; pila.anade(); };
 addEventListener('pointerdown', e => { if (!$('savemenu').hidden && !e.target.closest('#savemenu,#save2')) $('savemenu').hidden = true; }, true);
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveProject(e.shiftKey); } });

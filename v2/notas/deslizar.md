@@ -25,3 +25,6 @@ Vídeo 1000530106 del usuario (Snapseed, herramienta de puntos; 848×480, 30 s, 
 Mientras el menú está a la espera (`sigue()`), un pellizco con dos dedos funciona: solo se descarta el dedo que lleva medio segundo quieto o está en el borde (la mano que sujeta el móvil).
 
 Prueba con dedos de verdad, en vertical y horizontal: `python3 v2/tools/gestos/menu.py`.
+
+## Sensibilidad y lo que no sale (30-dic-2026)
+El usuario pidió el doble «o un poquito más» al subir y bajar el dedo: la tira corre 2,2 veces lo que el dedo (`SENS` en `deslizar.js`; vale para la app, el mando y Materia). También quitó del menú temperatura, tono, saturación y contraste, en todos los presets: los de la imagen salen de `SNAP_IMG` y los de cada familia con esos nombres los quita `SNAP_FUERA` (`app.js`). Los que solo se parecen («Tono de estela», «Contraste de profundidad») se quedan. En el panel siguen todos.

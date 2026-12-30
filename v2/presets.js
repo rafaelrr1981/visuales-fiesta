@@ -1808,7 +1808,7 @@ export const CU_PARAMS = [
   { g: CUG.e, k: 'cuPal', l: 'Colores', min: 0, max: 5, d: 0, step: 1, opts: ['Arcilla', 'Neón', 'Oro', 'Hielo', 'Brasa', 'Arcoíris'] },
   { g: CUG.e, k: 'cuSuelo', l: 'Suelo', min: 0, max: 2, d: 1, step: 1, opts: ['Sin suelo', 'Sombra', 'Espejo'] },
   { g: CUG.c, k: 'cuEnc', l: 'Encuadre', min: 0, max: 3, d: 0, step: 1, opts: ['Automático', 'Cuerpo entero', 'Medio cuerpo', 'Primer plano'] },
-  { g: CUG.e, k: 'cuForma', l: 'Cuerpo', min: 0, max: 9, d: 0, step: 1, opts: ['Humano', 'Prisma', 'Androide', 'Esqueleto', 'Neón', 'Látex', 'Vóxel', 'Espejos', 'Cristales', 'Poliedros'] },   // Humano no sale en el selector (lo quitó el usuario): es el de los presets antiguos
+  { g: CUG.e, k: 'cuForma', l: 'Cuerpo', min: 0, max: 11, d: 0, step: 1, opts: ['Humano', 'Prisma', 'Androide', 'Esqueleto', 'Neón', 'Látex', 'Vóxel', 'Espejos', 'Cristales', 'Poliedros', 'Armilar', 'Forja'] },   // Humano no sale en el selector (lo quitó el usuario): es el de los presets antiguos
   { g: CUG.e, k: 'cuCab', l: 'Cabeza', min: 0, max: 11, d: 0, step: 1, opts: ['La del cuerpo', 'Tu cara', 'Maniquí 84', 'Apolo pastel', 'Ocaso', 'Polígono 86', 'Cables', 'Visera', 'Oni neón', 'Fibra', 'Chorlito', 'Tocho'] },
   { g: CUG.e, k: 'cuSem', l: 'Persona', min: 0, max: 999, d: 1, step: 1 },
   { g: CUG.e, k: 'cuRaro', l: 'Lo distinta que es la persona', min: 0, max: 2, d: 0.8 },
@@ -2789,8 +2789,8 @@ export const FACTORY = [
     ['Prisma', { cuForma: 1, cuPal: 1, cuSuelo: 2, cuRej: 0.5, cuHalo: 0.8 }], ['Androide', { cuForma: 2, cuPal: 1, cuSuelo: 2, cuRej: 0.3, cuHalo: 0.5 }], ['Esqueleto', { cuForma: 3, cuPal: 3, cuSuelo: 2, cuHalo: 0.9 }], ['Radiografía', { cuForma: 3, cuEstilo: 2, cuPal: 3, cuSuelo: 0, cuHalo: 1.1 }],
     ['Neón', { cuForma: 4, cuPal: 1, cuSuelo: 2, cuRej: 0.6, cuHalo: 1 }], ['Látex', { cuForma: 5, cuPal: 4, cuSuelo: 2, cuHalo: 0.5 }], ['Vóxel', { cuForma: 6, cuPal: 1, cuSuelo: 1, cuHalo: 0.6 }],
     ['Espejos', { cuForma: 7, cuPal: 0, cuSuelo: 2, cuHalo: 0.8 }], ['Cristales', { cuForma: 8, cuPal: 1, cuSuelo: 2, cuHalo: 0.9 }], ['Poliedros', { cuForma: 9, cuPal: 5, cuSuelo: 1, cuHalo: 0.6 }],
-    ['Arcilla', {}], ['Malla neón', { cuEstilo: 1, cuPal: 1, cuSuelo: 2, cuRej: 0.6, cuHalo: 0.9 }], ['Cristal', { cuEstilo: 2, cuPal: 3, cuSuelo: 0, cuHalo: 1.1 }], ['Polvo de oro', { cuEstilo: 3, cuPal: 2, cuSuelo: 2, cuTamP: 1.3 }],
-    ['Ecos de cristal', { cuEstilo: 2, cuPal: 1, cuEcos: 4, cuEcoT: 0.12, cuSuelo: 0, cuHalo: 1 }], ['Espejo de oro', { cuPal: 2, cuSuelo: 2, cuBrillo: 1.15 }], ['Brasa', { cuPal: 4, cuEcos: 2, cuEcoT: 0.22, cuLuz: 1.4 }],
+    // del cuerpo humano solo quedan estos dos, cada uno con su esqueleto hueco (lo pidió el usuario, 30-dic-2026: Arcilla, Malla neón, Cristal, Polvo de oro y Ecos de cristal, fuera)
+    ['Espejo de oro', { cuForma: 10, cuPal: 2, cuSuelo: 2, cuBrillo: 1.15 }], ['Brasa', { cuForma: 11, cuPal: 4, cuEcos: 2, cuEcoT: 0.22, cuLuz: 1.4 }],
     // Circuito: calco en vectorial del vídeo 1000538503 con nuestro cuerpo. Las otras dos, con la misma esencia, son nuestras (notas/automata.md)
     ['Circuito', { cuEstilo: 4, cuSem: 7, cuPal: 5, cuQuien: 1, cuSuelo: 0, cuHalo: 0.5 }], ['Un solo hilo', { cuEstilo: 5, cuSem: 7, cuPal: 0, cuQuien: 1, cuSuelo: 0, cuHalo: 0.5 }], ['Láminas', { cuEstilo: 6, cuSem: 7, cuPal: 5, cuQuien: 1, cuSuelo: 0, cuHalo: 0.5 }],
     // Huesos: del vídeo 1000538509, con tu cabeza de verdad (huesos.js)
