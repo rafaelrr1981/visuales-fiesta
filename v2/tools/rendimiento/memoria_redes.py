@@ -16,6 +16,7 @@ def ram():   # sin la caché de imágenes de Chrome (bloques compartidos de 4 MB
                 elif not fuera and l.startswith(('Private_Dirty','Private_Clean')): t+=int(l.split()[1])/1024
         except Exception: pass
     return t
+L=float(os.environ.get('LENTO','1'))   # como en huesos/mira.py: sin frenar el reloj, en una máquina sin gráfica el detector se rinde por lento
 APP=open(V.RAIZ+'/v2/app.js').read()+"\n;window.T={all,selectPreset,get cur(){return cur},get R(){return R},cam:startCamera,hs:hideStart};"
 VIEJO=subprocess.check_output(['git','-C',V.RAIZ,'show',REF+':v2/mpbase.js'],text=True) if REF else None
 with sync_playwright() as p:
@@ -24,6 +25,7 @@ with sync_playwright() as p:
         for nom,mb in ([('antes',VIEJO)] if VIEJO else [])+[('ahora',None)]:
             b=p.chromium.launch(**({'executable_path':ch[0]} if ch else {}),args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']+(['--use-file-for-fake-video-capture='+os.path.abspath(CAM)] if CAM else []))
             g=b.new_context(viewport={'width':1280,'height':720},service_workers='block').new_page(); er=[]; g.on('pageerror',lambda e:er.append(str(e)[:200]))
+            if L>1: g.add_init_script('{const p=performance.now.bind(performance);performance.now=()=>p()/%g;}'%L)
             def ruta(r):
                 u=r.request.url.split('?')[0]
                 if u.endswith('/v2/app.js'): r.fulfill(body=APP,content_type='text/javascript')

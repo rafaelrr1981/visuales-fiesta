@@ -22,6 +22,6 @@ jobs:
           for i in range(0,len(s),900): print('IMG:'+s[i:i+900])"
       # memoria con las redes de verdad, contra la versión publicada: memoria = presets separados por comas
       - if: ${{ inputs.memoria != '' }}
-        env: { QUE: '${{ inputs.memoria }}' }
+        env: { QUE: '${{ inputs.memoria }}', LENTO: '${{ inputs.lento }}' }
         run: |
           git fetch -q --depth 1 origin main && python3 v2/tools/rendimiento/memoria_redes.py "$QUE" FETCH_HEAD /tmp/b6.mjpeg
