@@ -43,3 +43,5 @@ extremos, con proporción 0,87 en vez de 0,8) y el cuarto se une por siete punto
   `tools/idolo/figura-video.mjs` (node, guarda los mapas), `figura-real.mjs` (fotos con cámara conocida), `prueba-video.py` (la app entera). **Sin probar:** un vídeo suyo de verdad, cuánto tarda en su S23, y la red de apoyo (aquí no se puede bajar), que ayuda en lo liso.
 
 **Avatares (29-dic-2026):** además de lo escaneado, la figura puede ser la cabeza de Google, viva (`avatar.js`; ver `caras.md`). No se hornea en la malla: el sombreador lleva la variante `VIVO`.
+
+**Los avatares se quedaban en negro (30-dic-2026).** Al pasar de un avatar a otro se cerraba el nuevo en vez del viejo y, como `pide` seguía puesto, nadie lo volvía a pedir. `suelta3D()` olvida también lo pedido, y se suelta lo viejo **antes** de pedir lo nuevo. Si algo no carga, `falla()` prueba dos veces más y luego avisa y vuelve la calavera. Ayer se probó cada uno solo desde la calavera: **las cargas se prueban de cualquiera a cualquiera**, pulsando el menú (`tools/idolo/avatares.py`, sin y con cámara).
