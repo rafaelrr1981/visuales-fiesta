@@ -29,10 +29,10 @@ La red encoge la imagen a 224 puntos y **por debajo del 28 % del lado largo no v
 - **Busca:** sin nadie, recorre la imagen por ventanas ampliadas, dos miradas en cada una. Alguien nuevo cuenta si se repite y su tamaño es creíble: al cambiar de ventana la red arrastra lo que recordaba de la anterior y se inventa personas diminutas.
 - **Cerca:** cada persona va ampliada en su casilla (sola, o en un mosaico de 2 × 2) y las casillas libres siguen buscando. El encuadre se desliza hacia ella; de un salto, la red la pierde. Entonces no se buscan manos ni cara: no se distinguen.
 
-| Persona al 40 % del alto, en horizontal | antes | ahora |
+| En horizontal | antes | ahora |
 |---|---|---|
-| una sola | nunca | a la sexta mirada y sin perderla; a un 1 % de su altura de lo que saldría de cerca |
-| cuatro | nunca | tres enseguida, las cuatro en 41 miradas y luego en el 96 % de ellas; a un 1-2 % |
+| una sola, al 30 % del alto | nunca | a la sexta mirada y sin perderla; a un 1 % de su altura de lo que saldría de cerca |
+| cuatro, al 37 % | nunca | tres enseguida, las cuatro en 41 miradas y luego en el 96 % de ellas; a un 1-2 % |
 
 Se mide con `tools/huesos/lejos.py`, imagen a imagen y sin reloj. Holgura del encuadre: 1,35 veces la persona (con 1,54 perdía a la cuarta; con 1,22 tardaba más). Motion Detect y las máscaras no lo usan todavía.
 
