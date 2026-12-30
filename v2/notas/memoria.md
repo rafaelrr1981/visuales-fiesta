@@ -58,6 +58,7 @@ Medido con `suelta.py` (MB de gráfica: antes de abrirlo → usándolo → al so
 | Preset | Total | Gráfica | Proceso |
 |---|---|---|---|
 | Cuerpo 3D · Tu cara (y los demás con tu cara) | 415 | 30 | 385 |
+| Cuerpo 3D · Tu cara, de cerca, sin detector de manos (v141) | 319 | 33 | 286 |
 | Cuerpo 3D con un personaje | 406 | 15 | 391 |
 | Cuerpo 3D · Arcilla, en la misma tanda | 353 | 14 | 339 |
 | Cuerpo 3D · Huesos y Huesos en negro (Arcilla, en su tanda, 378) | 510 | 58 | 452 |
