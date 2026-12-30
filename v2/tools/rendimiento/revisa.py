@@ -169,3 +169,4 @@ if __name__ == '__main__':
         print('REF ' + json.dumps({r['n']: {k: r[k] for k in CAMPOS} for r in R if not r.get('cae') and r.get('listo', 1)}, ensure_ascii=False, separators=(',', ':')))
     if O.base or O.junta or O.cambios:
         if resume(R): raise SystemExit(1)
+    elif not (O.guarda or O.sale or O.solo): print('Medido, pero SIN JUZGAR: para comparar con la referencia hay que añadir --base')
