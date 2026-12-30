@@ -252,8 +252,9 @@ function armadura(Z, md, M) { const J = md.J, R = md.R, ix = M.ix, cap = n => ix
   }
   // peto: la parte de delante del pecho, en dos láminas; y el cuello alto por detrás
   const y2 = J(ix.spine_2)[1], y3 = J(ix.spine_3)[1], cu = md.cuello, zc = y => { const t = md.tronco(y); return (t.fr + t.at) / 2; };
-  const ya = y2 + (y3 - y2) * .15, yb = cu.y + .02 * s, pf = [0, .18, .5, .82, 1].map((f, i) => { const y = ya + (yb - ya) * f, t = md.tronco(Math.min(y, y3 + .04)), k = [1.05, 1.12, 1.14, 1.1, 1.0][i]; return [f, (t.fr - t.at) / 2 * k, Math.max(t.an * k, i === 4 ? cu.x * 1.35 : 0), i > 0 && i < 4 ? 1 : 0]; });
-  Z.tubo(ix.spine_3, [0, ya, zc(ya)], [0, yb, (cu.f + cu.t) / 2], pf, { ...O, lados: 22, ang: [-.38 * Math.PI, .38 * Math.PI], e1: [0, 0, 1] });
+  // el peto en dos láminas (pecho y esternón), pegadas al traje: una sola placa grande se leía como un cartel
+  for (const [f0, f1] of [[.42, 1], [.08, .38]]) { const ya = y2 + (y3 - y2) * f0 * 1.6 - .02 * s, yb = f1 === 1 ? cu.y + .01 * s : y2 + (y3 - y2) * .62, pf = [0, .2, .8, 1].map((f, i) => { const y = ya + (yb - ya) * f, t = md.tronco(Math.min(y, y3 + .04)), k = [1.0, 1.04, 1.04, .98][i]; return [f, (t.fr - t.at) / 2 * k, Math.max(t.an * k * .97, f1 === 1 && i === 3 ? cu.x * 1.25 : 0), i === 1 || i === 2 ? 1 : 0]; });
+    Z.tubo(ix.spine_3, [0, ya, zc(ya)], [0, yb, f1 === 1 ? (cu.f + cu.t) / 2 : zc(yb)], pf, { ...O, lados: 22, ang: f1 === 1 ? [-.3 * Math.PI, .3 * Math.PI] : [-.18 * Math.PI, .18 * Math.PI], e1: [0, 0, 1] }); }
   { const c = [0, cu.y - .01, (cu.f + cu.t) / 2], rx = cu.x * 1.25, rz = (cu.f - cu.t) / 2 * 1.3; Z.tubo(ix.spine_3, c, add(c, [0, .075 * s, 0]), [[0, rz, rx], [.3, rz * 1.02, rx * 1.02, 1], [1, rz * 1.12, rx * 1.1]], { ...O, lados: 20, ang: [.62 * Math.PI, 1.38 * Math.PI], e1: [0, 0, 1] }); }
   // cinturón con su hebilla de luz
   { const y = J(ix.hips)[1] + .05 * s, t = md.tronco(y), c = [0, y, (t.fr + t.at) / 2]; Z.tubo(ix.hips, c, add(c, [0, .03 * s, 0]), [[0, (t.fr - t.at) / 2 * 1.05, t.an * 1.05], [1, (t.fr - t.at) / 2 * 1.05, t.an * 1.05]], { sec: SEC.cua(3), lados: 22, m: 51, tapa: false, e1: [0, 0, 1], w: 1, ang: [-.98 * Math.PI, .98 * Math.PI] });
