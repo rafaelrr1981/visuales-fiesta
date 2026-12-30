@@ -93,7 +93,7 @@ export class Detector {
       this.prog = 1;
       if (!this.wasmUrl) this.wasmUrl = URL.createObjectURL(new Blob([bytes['wasm/vision_wasm_internal.wasm']], { type: 'application/wasm' }));
       const fs = this.fs = { wasmLoaderPath: base + 'wasm/vision_wasm_internal.js', wasmBinaryPath: this.wasmUrl };
-      const mk = this.mk = (Cls, model, o, delegate) => tarea(() => Cls.createFromOptions(fs, { baseOptions: { modelAssetBuffer: (bytes[model] || null), modelAssetPath: bytes[model] ? undefined : abs(MPT + model), delegate }, runningMode: 'VIDEO', ...o }));
+      const mk = this.mk = (Cls, model, o, delegate) => tarea(async () => { const u = bytes[model] ? URL.createObjectURL(new Blob([bytes[model]])) : null; try { return await Cls.createFromOptions(fs, { baseOptions: { modelAssetPath: u || abs(MPT + model), delegate }, runningMode: 'VIDEO', ...o }); } finally { if (u) URL.revokeObjectURL(u); } });   // como archivo, no como bloque: ocupa la mitad (mpbase.js)
       const po = { numPoses: maxP, minPoseDetectionConfidence: 0.45, minPosePresenceConfidence: 0.45, minTrackingConfidence: 0.45, outputSegmentationMasks: masks };
       const ho = { numHands: Math.min(8, maxP * 2), minHandDetectionConfidence: 0.45, minHandPresenceConfidence: 0.45, minTrackingConfidence: 0.45 };
       let dlg = force || lsGet(DLG_KEY) || (navigator.webdriver ? 'CPU' : 'GPU');

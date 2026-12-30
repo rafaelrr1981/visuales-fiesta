@@ -24,11 +24,11 @@ export class DetectorHilo {
   puede() { this.uso = performance.now(); return !this.ocupado && performance.now() >= (this.libre || 0); }
   mira(que, c, cb) { if (this.state !== 'ready' || this.ocupado) return; this.cb = cb; this.envia(c, { que, cada: this.op.cada, ts: performance.now() }); }
   // Un vídeo o la cámara viajan como VideoFrame: es la misma imagen que ya tiene la gráfica, sin copiarla. createImageBitmap paraba el hilo del dibujo unos 2,4 ms por fotograma (medido aquí, 1280×720).
-  // Si así no ve a nadie en 40 miradas, se prueba con la copia, por si en algún móvil llega girada; en cuanto ve a alguien, se queda el modo con el que lo vio
+  // Si así no ve a nadie en 40 miradas, se prueba con la copia, por si en algún móvil llega girada; en cuanto ve a alguien, se queda el modo con el que lo vio. Solo 6 miradas seguidas: cada copia de un vídeo deja unos 4 MB en una caché de Chrome (con tope), y con la pista vacía se llenaba sin servir de nada
   envia(c, m) { const n = ++this.n, an = c.videoWidth || c.naturalWidth || c.width, al = c.videoHeight || c.naturalHeight || c.height; this.ocupado = true; this.tO = performance.now(); m = { tipo: 'mira', ...m, n };
     if (this.vf !== false && c.videoWidth && self.VideoFrame) { let f = null; try { f = new VideoFrame(c, { timestamp: Math.round(m.ts * 1000) }); if (f.displayWidth !== an || f.displayHeight !== al) throw 0; this.w.postMessage({ ...m, bm: f }, [f]); return; } catch { try { f?.close(); } catch {} this.vf = false; this.fijo = true; } }
     const k = this.op.tope ? Math.min(1, this.op.tope / Math.max(an, al)) : 1; createImageBitmap(c, k < 1 ? { resizeWidth: Math.round(an * k), resizeHeight: Math.round(al * k), resizeQuality: 'medium' } : undefined).then(bm => { if (this.w) this.w.postMessage({ ...m, bm }, [bm]); else bm.close(); }).catch(() => { this.ocupado = false; }); }
-  vio(alguien) { if (this.fijo) return; if (alguien) this.fijo = true; else if ((this.nadie = (this.nadie || 0) + 1) > 40) { this.nadie = 0; this.vf = this.vf === false; } }
+  vio(alguien) { if (this.fijo) return; if (alguien) this.fijo = true; else if ((this.nadie = (this.nadie || 0) + 1) > (this.vf === false ? 6 : 40)) { this.nadie = 0; this.vf = this.vf === false; } }
   cuerpo(c, cb) { this.mira('cuerpo', c, cb); } verManos(c, cb) { this.mira('manos', c, cb); }
   // la misma cara que «Detector» para quien pregunta en cada fotograma (Esqueletos, Manos, Rayos X): se pide y devuelve null; lo que haya llegado se recoge con toma()
   guarda(k, r, t) { const n = performance.now(); this.lle[k] = r; this.lle.dt = Math.min(0.25, (n - (this.tl[k] || n - 33)) / 1000); this.lle.t = t; this.tl[k] = n; }

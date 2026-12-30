@@ -27,10 +27,10 @@ export class Personas {
       const fs = { wasmLoaderPath: base + 'wasm/vision_wasm_internal.js', wasmBinaryPath: URL.createObjectURL(new Blob([wasm], { type: 'application/wasm' })) };
       // la tarjeta gráfica con tiempo límite (en algunos móviles nunca arranca); si no, el procesador
       const mk = async f => { const g = d => tarea(() => f(d)); if (navigator.webdriver) return g('CPU'); try { return await tmo(g('GPU'), 15000); } catch (e) { console.warn('Personas: uso el procesador', e); return g('CPU'); } };
-      const seg = await bytesOf([abs(MPT + SEG), SEG_CDN]);
-      if (seg) { this.S = await mk(d => V.ImageSegmenter.createFromOptions(fs, { baseOptions: { modelAssetBuffer: seg, delegate: d }, runningMode: 'VIDEO', outputCategoryMask: true, outputConfidenceMasks: false })); this.multi = true; }
+      const deBlob = b => URL.createObjectURL(new Blob([b])), seg = await bytesOf([abs(MPT + SEG), SEG_CDN]);   // el modelo, como archivo y no como bloque: ocupa la mitad (mpbase.js)
+      if (seg) { const u = deBlob(seg); this.S = await mk(d => V.ImageSegmenter.createFromOptions(fs, { baseOptions: { modelAssetPath: u, delegate: d }, runningMode: 'VIDEO', outputCategoryMask: true, outputConfidenceMasks: false })); URL.revokeObjectURL(u); this.multi = true; }
       else { const pose = await bytesOf([abs(MPT + POSE), POSE_CDN]); if (!pose) throw new Error('no se pudo descargar el modelo de personas: sin conexión');
-        this.S = await mk(d => V.PoseLandmarker.createFromOptions(fs, { baseOptions: { modelAssetBuffer: pose, delegate: d }, runningMode: 'VIDEO', numPoses: 6, minPoseDetectionConfidence: 0.4, minPosePresenceConfidence: 0.4, outputSegmentationMasks: true })); this.multi = false; }
+        const u = deBlob(pose); this.S = await mk(d => V.PoseLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: u, delegate: d }, runningMode: 'VIDEO', numPoses: 6, minPoseDetectionConfidence: 0.4, minPosePresenceConfidence: 0.4, outputSegmentationMasks: true })); URL.revokeObjectURL(u); this.multi = false; }
       this.state = 'ready';
     } catch (e) { this.state = 'error'; this.err = e.message || String(e); console.warn('Personas', e); }
   }
