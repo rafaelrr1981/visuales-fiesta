@@ -2,7 +2,9 @@
 // ella. Recibe una imagen (ImageBitmap) y devuelve el cuerpo (33 puntos en metros y en la imagen), las manos (21 puntos) y la cara (478 puntos y 52
 // gestos). Las mismas redes y archivos que skel.js (lib/mpt/, y si no están, sus sitios oficiales).
 import { mp, crea, base } from './mpbase.js';
+import { Cerca } from './cerca.js';
 let calco = null;   // piel-hilo.js, solo si Cuerpo 3D lleva tu cara. Se carga al arrancar: con el detector en marcha no le quedaba un hueco y tardaba medio minuto
+const ce = new Cerca();   // quien está lejos se mira ampliado (Cuerpo 3D)
 let T = {}, modelo = '', ultimo = 0, nP = 1, nM = 2, nC = 1, sil = false;
 const va = v => postMessage({ tipo: 'va', v });
 // solo la máscara de gente (personas.js): por partes si llega su modelo; si no, la silueta entera con el detector de cuerpos
@@ -38,9 +40,10 @@ onmessage = async e => { const m = e.data;
         bm.close(); out.ms = performance.now() - t0; postMessage(out, out.seg ? [out.seg.a.buffer] : []); return; }
       if (m.que) { if (m.que === 'cuerpo' && T.pose) { const r = T.pose.detectForVideo(bm, ts); out.P = (r.landmarks || []).map(pts); try { out.ap = ropa(bm, out.P); } catch {} const s = r.segmentationMasks || []; if (m.cada) out.cada = s.map(encoge); else out.mask = junta(s); for (const x of s) try { x.close(); } catch {} } else if (m.que === 'manos' && T.manos) { const r = T.manos.detectForVideo(bm, ts); out.H = { landmarks: (r.landmarks || []).map(pts), handedness: (r.handedness || []).map(h => h.map(c => ({ categoryName: c.categoryName }))) }; } else if (m.que === 'cara' && T.cara) { const r = T.cara.detectForVideo(bm, ts); out.F = { faceLandmarks: (r.faceLandmarks || []).map(L => L.map(p => ({ x: p.x, y: p.y, z: p.z }))), faceBlendshapes: (r.faceBlendshapes || []).map(b => ({ categories: b.categories.map(c => ({ categoryName: c.categoryName, score: c.score })) })) }; }
         bm.close(); out.ms = performance.now() - t0; postMessage(out, out.mask ? [out.mask.d.buffer] : out.cada ? out.cada.map(c => c.d.buffer) : []); return; }
-      if (T.pose) { const r = T.pose.detectForVideo(bm, ts); out.wl = pts(r.worldLandmarks?.[0]); out.il = pts(r.landmarks?.[0]); }
-      if (m.manos && T.manos) { const r = T.manos.detectForVideo(bm, ts); out.hR = { landmarks: (r.landmarks || []).map(pts), worldLandmarks: (r.worldLandmarks || []).map(pts) }; }
-      if (m.cara && T.cara) { const r = T.cara.detectForVideo(bm, ts), L = r.faceLandmarks?.[0]; if (L) { out.cara = L.map(p => ({ x: p.x, y: p.y, z: p.z })); const bs = r.faceBlendshapes?.[0]; if (bs) { const g = {}; for (const c of bs.categories) g[c.categoryName] = c.score; out.gestos = g; if (m.piel && calco) out.piel = calco(L, g, bm.displayWidth || bm.width, bm.displayHeight || bm.height, ts); } } }
+      // de lejos, ni las manos ni la cara se distinguen: no se gasta tiempo en buscarlas
+      let lejos = false; if (T.pose) { const im = ce.prepara(bm, bm.displayWidth || bm.width, bm.displayHeight || bm.height, 1), r = T.pose.detectForVideo(im, ts), q = ce.recoge(r.landmarks || [], m.ts)[0]; lejos = im !== bm && !!q; if (q) { out.wl = pts(r.worldLandmarks[q.i]); out.il = pts(r.landmarks[q.i]); } }
+      if (m.manos && T.manos && !lejos) { const r = T.manos.detectForVideo(bm, ts); out.hR = { landmarks: (r.landmarks || []).map(pts), worldLandmarks: (r.worldLandmarks || []).map(pts) }; }
+      if (m.cara && T.cara && !lejos) { const r = T.cara.detectForVideo(bm, ts), L = r.faceLandmarks?.[0]; if (L) { out.cara = L.map(p => ({ x: p.x, y: p.y, z: p.z })); const bs = r.faceBlendshapes?.[0]; if (bs) { const g = {}; for (const c of bs.categories) g[c.categoryName] = c.score; out.gestos = g; if (m.piel && calco) out.piel = calco(L, g, bm.displayWidth || bm.width, bm.displayHeight || bm.height, ts); } } }
       bm.close(); out.ms = performance.now() - t0; postMessage(out, out.piel ? [out.piel.buf] : []); return; }
     if (m.tipo === 'cierra') { for (const k in T) try { T[k]?.close(); } catch {} T = {}; close(); }
   } catch (x) { try { m.bm?.close(); } catch {} postMessage({ tipo: 'error', msg: String(x && x.message || x) }); } };
