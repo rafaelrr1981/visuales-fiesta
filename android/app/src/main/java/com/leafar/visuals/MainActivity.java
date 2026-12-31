@@ -352,8 +352,17 @@ public class MainActivity extends Activity {
     }
 
     // ---------- puente con la web del teléfono ----------
+    // mando sin internet (Lan.java): se enciende al abrir el panel del mando; los mensajes para la app entran en la web por self.__lanLlega(tema, texto)
+    final Lan lan = new Lan(r -> getAssets().open("mando/" + r));
     class Bridge {
         @JavascriptInterface public String displays() { return displaysJson(); }
+
+        @JavascriptInterface public String lan() {
+            if (lan.oido == null) lan.oido = (t, m) -> ui.post(() -> { if (web != null) web.evaluateJavascript("self.__lanLlega&&self.__lanLlega(" + org.json.JSONObject.quote(t) + "," + org.json.JSONObject.quote(m) + ")", null); });
+            boolean ok = lan.arranca(); return "{\"ok\":" + ok + ",\"ip\":" + org.json.JSONObject.quote(Lan.ip()) + ",\"puerto\":" + Lan.PUERTO + "}";
+        }
+        @JavascriptInterface public void lanSub(String t) { lan.mios.add(t); }
+        @JavascriptInterface public void lanPub(String t, String m) { lan.publica(t, m); }
 
         @JavascriptInterface
         public void present(final boolean on, final int id) { ui.post(() -> { if (on) showOut(id); else hideOut(false); }); }
@@ -486,6 +495,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (isFinishing()) KeepAlive.stop(this);
+        if (isFinishing()) lan.para();
         if (dm != null) dm.unregisterDisplayListener(displays);
         hideOut(false);
         if (web != null) {

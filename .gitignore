@@ -12,3 +12,4 @@ video/lib/vda/
 v2/lib/body/cuerpo.bin.gz
 __pycache__/
 v2/lib/mapa/*.onnx
+android/app/src/main/assets/mando/

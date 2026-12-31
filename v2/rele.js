@@ -5,8 +5,11 @@
 // `Linea` imita lo que usan mando.js y mando-ui.js de una conexión de PeerJS (open, send, on, close, metadata, label), así el resto no cambia.
 // Para probar en local: ?rele=ws://127.0.0.1:8883 en las dos páginas, y ?solorele en el mando para saltarse el camino directo.
 const P = new URLSearchParams(location.search), PROPIO = P.get('rele');
-export const BROKERS = PROPIO ? [PROPIO] : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
-export const SOLO_RELE = P.has('solorele');
+// SIN INTERNET (31-dic-2026): la app Android (Lan.java) sirve el mando desde el propio teléfono, en el puerto 8765, y hace de MQTT mínimo. El mando que se abre desde ahí
+// solo usa ese camino («lan:»); la app de ese teléfono entra por su puente («puente:», LeaFar.lanSub/lanPub) además de por internet.
+const EN_S23 = location.port === '8765', PUENTE = !!self.LeaFar?.lanPub;
+export const BROKERS = PROPIO ? [PROPIO] : EN_S23 ? ['lan:ws://' + location.host + '/ws'] : [...(PUENTE ? ['puente:'] : []), 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+export const SOLO_RELE = P.has('solorele') || EN_S23;
 let lib = null; const carga = () => lib ||= import('./lib/mqtt/mqtt.esm.js').then(m => m.default || m).catch(e => { lib = null; throw e; });
 const rnd = () => Math.random().toString(36).slice(2, 10);
 
@@ -18,7 +21,18 @@ function abre_(v) { if (typeof v === 'string' && v.startsWith(B64)) { const s = 
   if (Array.isArray(v)) return v.map(abre_); if (v && typeof v === 'object') { const o = {}; for (const k in v) o[k] = abre_(v[k]); return o; } return v; }
 
 // un cliente con un servidor; `alLlegar(tema, mensaje)`
-async function cliente(url, temas, alLlegar) { const mqtt = await carga(), c = mqtt.connect(url, { clientId: 'vf2-' + rnd(), clean: true, connectTimeout: 7000, reconnectPeriod: 3000, keepalive: 30, protocolVersion: 4 });
+/* el MQTT mínimo del teléfono (Lan.java): por WebSocket ("s\n<tema>", "p\n<tema>\n<texto>"; llega "<tema>\n<texto>") o, en la propia app, por el puente */
+function mini(url) {
+  const H = {}, c = { connected: false, on(k, f) { (H[k] ||= []).push({ f }); return c; }, once(k, f) { (H[k] ||= []).push({ f, una: 1 }); return c; } };
+  const emite = (k, ...a) => { const l = H[k] || []; H[k] = l.filter(x => !x.una); for (const x of l) try { x.f(...a); } catch {} }, llega = (t, m) => emite('message', t, new TextEncoder().encode(m));
+  if (url === 'puente:') { const L = self.LeaFar, S = self.__lanS ||= new Set(); S.add(llega); self.__lanLlega = (t, m) => { for (const f of S) f(t, m); };
+    c.subscribe = ts => { for (const t of [].concat(ts)) L.lanSub(t); }; c.publish = (t, m) => L.lanPub(t, m); c.end = () => S.delete(llega); setTimeout(() => { c.connected = true; emite('connect'); }, 0); return c; }
+  let ws = null; const temas = [], abre = () => { ws = new WebSocket(url.slice(4)); ws.onopen = () => { c.connected = true; for (const t of temas) ws.send('s\n' + t); emite('connect'); };
+    ws.onmessage = e => { const i = String(e.data).indexOf('\n'); if (i > 0) llega(e.data.slice(0, i), e.data.slice(i + 1)); }; ws.onclose = () => { c.connected = false; if (!c.fin) setTimeout(abre, 1500); }; };
+  c.subscribe = ts => { for (const t of [].concat(ts)) { if (!temas.includes(t)) temas.push(t); if (c.connected) ws.send('s\n' + t); } }; c.publish = (t, m) => { if (c.connected) ws.send('p\n' + t + '\n' + m); }; c.end = () => { c.fin = true; try { ws.close(); } catch {} };
+  abre(); return c;
+}
+async function cliente(url, temas, alLlegar) { const c = /^(puente|lan):/.test(url) ? mini(url) : (await carga()).connect(url, { clientId: 'vf2-' + rnd(), clean: true, connectTimeout: 7000, reconnectPeriod: 3000, keepalive: 30, protocolVersion: 4 });
   c.on('connect', () => c.subscribe(temas, { qos: 0 })); c.on('message', (t, b) => { let m; try { m = JSON.parse(new TextDecoder().decode(b)); } catch { return; } alLlegar(t, m); }); c.on('error', () => {}); return c; }
 const pub = (c, t, m) => { try { if (c && c.connected) c.publish(t, JSON.stringify(m), { qos: 0 }); } catch {} };
 

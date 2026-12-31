@@ -44,6 +44,9 @@ jobs:
         if: github.event_name != 'schedule'
         with:
           gradle-version: '8.9'
+      - name: Mando sin internet (sus páginas van dentro del APK, Lan.java las sirve)
+        if: github.event_name != 'schedule'
+        run: python3 android/app/herramientas/mando.py
       - name: Compilar el APK
         if: github.event_name != 'schedule'
         # Maven Central a veces responde «demasiadas peticiones»: hasta tres intentos
