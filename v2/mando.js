@@ -56,6 +56,7 @@ export function montaMando(A) {
     case 'dmx': if (d.n != null) A.dmx.negro(!!d.n); if (typeof d.m === 'number' && isFinite(d.m)) A.dmx.master(d.m); break;
     case 'fav': A.favorito(d.n); break;
     case 'ui': A.menus(!!d.on); break;
+    case 'dom': { const M = await import('./espejo.js'); if (d.ev === 'hola') { A.menus(false); manda(c, { t: 'esp', ...M.foto() }); } else M.repite(d); break; }   /* el mando avanzado (espejo.js); al entrar se esconden los botones de aquí, que van al proyector */
     case 'rec': $('rec').click(); break;
     case 'capa': { const L = capa(d.id); if (!L) break; if (d.o != null) { L.opacity = Math.min(1, Math.max(0, d.o)); A.syncLayerOp(L); } if (d.v != null) { L.visible = !!d.v; A.renderLayers(); } if (d.a) A.activateLayer(L, true); if (d.x) A.removeLayer(L); break; }
     case 'ver': d.on ? c.ver.add(d.q) : c.ver.delete(d.q); if (d.q === 'cam') c.s.rc = null; break;

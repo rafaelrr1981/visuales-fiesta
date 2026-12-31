@@ -54,6 +54,31 @@
     background: var(--red); padding: 2px 16px; border-radius: 8px; box-shadow: 0 4px 18px #ff2d5588; display: none; }
   body.live #onair { display: block; }
   #stats { font-size: 12px; color: #ccc; }
+  /* el mismo estilo que la app (azul pixelado, Silkscreen, VT323 y Press Start 2P), por encima del anterior */
+  @font-face { font-family: "Silkscreen"; src: url(fonts/silkscreen-latin-400-normal.woff2) format("woff2"); font-display: swap; }
+  @font-face { font-family: "VT323"; src: url(fonts/vt323-latin-400-normal.woff2) format("woff2"); font-display: swap; }
+  @font-face { font-family: "Press Start 2P"; src: url(fonts/press-start-2p-latin-400-normal.woff2) format("woff2"); font-display: swap; }
+  :root { --ink: #9ffbff; --dim: #3fa9bb; --acc: #00f0ff; --acc2: #2f74ff; --line: #0a8fa8; --cy: #00f0ff; --mag: #00f0ff; --bg: #000;
+    --px: "Silkscreen", "VT323", ui-monospace, monospace; --tx: "VT323", ui-monospace, monospace; --ttl: "Press Start 2P", "Silkscreen", monospace; --glow: 0 0 6px rgba(0, 240, 255, .55);
+    --pxb: 0 -2px 0 0 var(--line), 0 2px 0 0 var(--line), -2px 0 0 0 var(--line), 2px 0 0 0 var(--line);
+    --pxa: 0 -2px 0 0 var(--acc), 0 2px 0 0 var(--acc), -2px 0 0 0 var(--acc), 2px 0 0 0 var(--acc), 0 0 14px rgba(0, 240, 255, .55); }
+  html, body { font: 20px/1.2 var(--tx); color: var(--ink); letter-spacing: .02em; -webkit-font-smoothing: none; }
+  #start { background: #000 repeating-linear-gradient(0deg, rgba(0, 240, 255, .045) 0 1px, transparent 1px 3px); }
+  h1 { font: 400 26px/1.3 var(--ttl); color: var(--acc); text-shadow: var(--glow); transform: none; letter-spacing: .04em; }
+  h1 small { font: 400 12px/1.4 var(--px); color: var(--ink); text-shadow: var(--glow); margin-top: 10px; letter-spacing: .08em; }
+  p { color: var(--ink); } .small { color: var(--dim); font-size: 17px; }
+  .seg button, #go, .rb { font: 400 12px/1 var(--px); text-transform: uppercase; letter-spacing: .06em; color: var(--ink); background: #000; border: 0; border-radius: 0;
+    box-shadow: var(--pxb), inset 2px 2px 0 0 rgba(0, 240, 255, .14), inset -2px -2px 0 0 rgba(0, 0, 0, .6); text-shadow: var(--glow); padding: 12px 14px; }
+  .seg button.on { background: var(--acc); color: #001016; font-weight: 700; text-shadow: none; box-shadow: var(--pxa), inset -2px -2px 0 0 rgba(0, 60, 80, .55); }
+  #go { background: var(--acc2); color: #e9fbff; font: 400 16px/1 var(--ttl); padding: 18px 30px; box-shadow: 0 -2px 0 0 #7fb0ff, 0 2px 0 0 #7fb0ff, -2px 0 0 0 #7fb0ff, 2px 0 0 0 #7fb0ff, 0 0 14px rgba(47, 116, 255, .6), inset -2px -2px 0 0 rgba(0, 0, 40, .45); }
+  input { font: 20px var(--tx); color: var(--ink); background: #000; border: 0; border-radius: 0; box-shadow: var(--pxb); }
+  input::placeholder { color: var(--dim); }
+  .rb { width: 58px; height: 58px; padding: 0; } .rb svg { stroke: var(--acc); } .rb.on { background: var(--acc); } .rb.on svg { stroke: #001016; }
+  .pill, #msg { font: 400 11px/1.3 var(--px); text-transform: uppercase; color: var(--acc); background: #000; border: 0; border-radius: 0; box-shadow: var(--pxb), 0 0 12px rgba(0, 240, 255, .2); text-shadow: var(--glow); }
+  #msg { font: 20px/1.25 var(--tx); text-transform: none; color: var(--ink); }
+  #num { font: 400 16px var(--ttl); color: var(--acc); text-shadow: var(--glow); }
+  #zv { font: 400 11px var(--px); border-radius: 0; background: #000; box-shadow: var(--pxb); }
+  #onair { font: 400 16px/1.4 var(--ttl); transform: translateX(-50%); border-radius: 0; padding: 6px 14px; }
 </style>
 </head>
 <body>
