@@ -9,7 +9,7 @@
 //   rel(q, fracción, fase)  para los que no tienen valor sino recorrido (rebobinar): q.rel, fase 0 empieza, 1 sigue, 2 acaba
 const FILA = 22.5, ESPERA = 6000, PASO = 6.8,   // PASO: cuántos píxeles de dedo pasan una opción. El usuario pidió dos veces el doble de sensibilidad (30-dic-2026): 30 → 13,6 → 6,8. Todo el menú es un 25 % más pequeño que el original (también lo pidió ese día)
   ESC = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), INI = s => (String(s).match(/[\p{L}\p{N}]/u) || ['·'])[0].toUpperCase();
-const CSS = `.dz,.dzh{--lit:#00f0ff;--baja:#ff2bd6;--disco:#0a6fd6;--out:0 0 2px #000,0 0 4px #000,0 1px 8px #000;font-family:var(--tx);pointer-events:none}.dz{position:absolute;inset:0;visibility:hidden}
+const CSS = `.dz,.dzh{--lit:#00f0ff;--baja:#ff2bd6;--disco:transparent;--out:0 0 2px #000,0 0 4px #000,0 1px 8px #000;font-family:var(--tx);pointer-events:none}.dz{position:absolute;inset:0;visibility:hidden}
 .dz.on{visibility:visible}
 .dz .dzp{position:absolute;left:0;top:0;width:26px;height:203px;margin:-101.5px 0 0 -13px;overflow:hidden;contain:strict;visibility:hidden;-webkit-mask:linear-gradient(transparent,#000 24%,#000 76%,transparent);mask:linear-gradient(transparent,#000 24%,#000 76%,transparent)}
 .dz.on.lis .dzp{visibility:visible}
@@ -17,7 +17,7 @@ const CSS = `.dz,.dzh{--lit:#00f0ff;--baja:#ff2bd6;--disco:#0a6fd6;--out:0 0 2px
 .dz .it{height:${FILA}px;display:flex;align-items:center;justify-content:center}.dz .it b{width:15px;height:15px;border-radius:50%;background:rgba(222,230,233,.86);color:#11181c;font:700 9px/15px system-ui,sans-serif;text-align:center}
 .dz .it.sel b{visibility:hidden}
 .dz .dzo{position:absolute;left:0;top:0;width:22.5px;height:22.5px;margin:-11.25px 0 0 -11.25px;transition:opacity .25s}.dz .dzo svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 3px rgba(0,0,0,.8))}
-.dz .dzo b{position:absolute;inset:0;font:700 10px/22.5px system-ui,sans-serif;text-align:center;color:#fff}
+.dz .dzo b{position:absolute;inset:0;font:700 10px/22.5px system-ui,sans-serif;text-align:center;color:#fff;text-shadow:var(--out)}
 .dz .dzn{position:absolute;left:0;top:0;width:200px;height:0;display:flex;align-items:center;gap:7px;color:#fff;text-shadow:var(--out);font-size:16px;line-height:15px;transition:opacity .12s}.dz .dzn.izq{justify-content:flex-end;text-align:right}
 .dz .dzn span{min-width:0;overflow-wrap:anywhere}.dz .dzn b{flex:none;font-weight:400;color:var(--lit)}
 .dz.esp .dzn{opacity:0;transition:opacity .35s 1.1s}.dz.adios .dzo,.dz.adios .dzn{opacity:0;transition:opacity .25s}
