@@ -115,8 +115,10 @@ const all = () => { if (allU !== userPresets || allN !== userPresets.length) { a
 let cur = clone(all()[0]); let curIdx = 0;
 const audio = new AudioEngine();
 audio.bands = store.get('bands', audio.bands); audio.sens = store.get('sens', 1);
-const isPhone = matchMedia('(pointer: coarse)').matches;
-let quality = store.get('quality', isPhone ? 0.7 : 1);
+/* calidad de serie: la misma cantidad de píxeles en cualquier aparato, la del S23 a 0,7 (unos 0,65 megapíxeles de escena). Antes era 0,7 en el móvil y 1 en el ordenador: con una pantalla de portátil
+   eran casi tres veces más píxeles para una gráfica integrada, y en el portátil iba más lento que en el teléfono (31-dic-2026). El gobernador baja desde aquí si hace falta */
+const qSerie = () => { const d = Math.min(devicePixelRatio || 1, 2), px = Math.max(screen.width * screen.height, innerWidth * innerHeight) * d * d; return Math.max(0.3, Math.min(1, Math.round(Math.sqrt(0.65e6 / px) * 20) / 20)); };
+let quality = store.get('quality', qSerie());
 let fpsCap = store.get('fpsCap', 60), autoQ = store.get('autoQ', true), qAuto = 1, nitidez = store.get('nitidez', true), nitP = null;
 
 // ---------- WebGL ----------
