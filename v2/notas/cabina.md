@@ -21,3 +21,21 @@ desplegable · muchos fundidos · un **horizonte** en vez de la simetría eviden
 - Un mundo nuevo = una lista en `GUION`.
 
 **Pruebas:** `tools/cabina/mira.py` (capturas del motor solo), `calma.py` (despacio y sin saltos) y `prueba.py` (dentro de la app).
+
+## Horizonte retro (cbModo 3, `v2/cabina-retro.js`; lo pidió el usuario el 31-dic-2026)
+
+**Lo que pidió:** a partir de ocho imágenes de synthwave y seis miniaturas, poder cambiar en el mismo preset la forma del horizonte, el tipo de línea, su color, las líneas múltiples, el ángulo, la altura del horizonte, el cielo, los degradados, varios soles que se arrastran con el dedo, la niebla del fondo y su color, filtros encima (CRT…), todos los colores sueltos; el suelo animado con mandos finos; los hexágonos de Basalto integrados de seis maneras con miniaturas; seis presets de las imágenes y cuatro para una fiesta dark wave / dark techno de gente con mucho gusto.
+
+**Cómo está hecho**
+- Cámara de verdad (altura, inclinación, zoom, balanceo) y la línea del horizonte siempre en `cbHor`: `shift = h − tan(inclinación)·foco`.
+- Dos mallas regulares (cerca: 80 × 40 m cada 0,5; lejos: 400 × 200 m cada 2,5) y un plano que llega al horizonte. El suelo avanza por filas enteras y el relieve se lee en el mismo sitio del mundo: no tiembla al avanzar.
+- Ocho formas (`cbForma`): llano, ondas, bloques (escalones de 2 m), cordillera (triángulos lisos de la rejilla simplex: las aristas salen de las coordenadas baricéntricas), colinas, pasillo, sala y mar. «Cambia de forma cada» las recorre con fundido.
+- Ocho tipos de línea (`cbTipo`). Las líneas se apagan antes de juntarse (sin moiré) y el halo nunca pasa del 9 % de la casilla: si no, las casillas lejanas se llenan de velo.
+- El cielo se degrada a la vista (en raíz, no en luz lineal); si no, casi todo el cielo sale del color del horizonte.
+- Siete soles (`cbSol`). `Retro.sol` dice dónde está y `solEn()` si un dedo lo toca: `app.js` lo arrastra (`solDrag`) y el resto de gestos esperan. Dos dedos de lado también lo mueven (`LUZ`).
+- Hexágonos (`cbHex`): Basalto (las voces de siempre, con su propio estado: `Cabina.basaltoEn`), panal en el cielo (un techo trazado en perspectiva), sol hexagonal, enjambre, suelo de panal y muralla (las celdas dejan ver el sol apagado; las aristas tapan).
+- Seis filtros (`cbFiltro`) en la última pasada: CRT, VHS, fósforo, LED, cine y señal.
+- Colores: once paletas (`cbRPal`) de diez colores y cada color suelto (`cbcRejA`… texto `#rrggbb`, vacío = el de la paleta). Elegir paleta los vacía.
+- Los mandos del modo antiguo no salen aquí ni los del retro allí (`cbRetro` en `activos.js`).
+
+**Presets:** de las imágenes, Neón doble, Valle, Cañón, Sol de píxeles, Cordillera violeta y Atardecer; para la fiesta, Eclipse (muralla de panal delante de un sol negro, CRT suave), Ceniza (luna, cine), Búnker (pasillo bajo un panal, CRT) y Marea negra (mar de líneas, anillo y enjambre). La imagen 7 (colinas azules y cielo rojo) es la paleta «Rojo y añil» con la forma «Colinas».

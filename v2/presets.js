@@ -1327,7 +1327,7 @@ export const TZ_PARAMS = [
   { g: TZG.s, k: 'tzHalo', l: 'Resplandor', min: 0, max: 2, d: 0 },
 ];
 // CABINA (cabina.js): fondos lentos para detrás de un DJ. Un horizonte, figuras que entran y salen en compases y como mucho dos colores
-const CBG = { r: 'Ritmo', t: 'Transiciones', e: 'Escena', h: 'Horizonte y reflejo', x: 'Lo propio de este mundo', l: 'Luz', a: 'Audio por bandas' };
+const CBG = { r: 'Ritmo', t: 'Transiciones', e: 'Escena', h: 'Horizonte y reflejo', x: 'Lo propio de este mundo', l: 'Luz', a: 'Audio por bandas', f: 'Suelo y líneas', m: 'Movimiento', c: 'Cámara', s: 'Cielo y niebla', o: 'Sol', k: 'Hexágonos', i: 'Filtro' };
 export const CB_PARAMS = [
   { g: CBG.l, k: 'cbPal', l: 'Colores', min: 0, max: 7, d: 0, step: 1, opts: ['Rojo y hielo', 'Ámbar y noche', 'Magenta y cian', 'Cobre y verdín', 'Ácido y violeta', 'Ultravioleta', 'Rojo solo', 'Hueso solo'] },
   { g: CBG.r, k: 'cbLento', l: 'Velocidad respecto al tempo', min: 0, max: 3, d: 0, step: 1, opts: ['A tempo', 'A la mitad', 'A un cuarto', 'A un octavo'] },
@@ -1366,6 +1366,52 @@ export const CB_PARAMS = [
   { g: CBG.a, k: 'cbMedio', l: 'Medios · líneas finas', min: 0, max: 2, d: 0.8 },
   { g: CBG.a, k: 'cbAgudo', l: 'Agudos · trazos menudos', min: 0, max: 2, d: 0.8 },
   { g: CBG.a, k: 'cbGolpe', l: 'Golpe · línea del horizonte', min: 0, max: 2, d: 0.5 },
+  // el horizonte retro (cbModo 3, cabina-retro.js)
+  { g: CBG.f, k: 'cbForma', l: 'Forma del horizonte', min: 0, max: 7, d: 0, step: 1, opts: ['Llano', 'Ondas', 'Bloques', 'Cordillera', 'Colinas', 'Pasillo', 'Sala', 'Mar'] },
+  { g: CBG.f, k: 'cbTipo', l: 'Tipo de línea', min: 0, max: 7, d: 1, step: 1, opts: ['Fina', 'Neón', 'Doble', 'Mayor y menor', 'Solo hacia el fondo', 'Solo de lado', 'Puntos', 'Discontinua'] },
+  { g: CBG.o, k: 'cbSol', l: 'Sol', min: 0, max: 7, d: 1, step: 1, opts: ['Sin sol', 'Franjas', 'Liso', 'Píxeles', 'Eclipse', 'Anillo', 'Luna', 'Partido'] },
+  { g: CBG.k, k: 'cbHex', l: 'Hexágonos', min: 0, max: 6, d: 0, step: 1, opts: ['Sin hexágonos', 'Basalto', 'Panal en el cielo', 'Sol hexagonal', 'Enjambre', 'Suelo de panal', 'Muralla de panal'] },
+  { g: CBG.i, k: 'cbFiltro', l: 'Filtro', min: 0, max: 6, d: 0, step: 1, opts: ['Sin filtro', 'CRT', 'VHS', 'Fósforo', 'LED', 'Cine', 'Señal'] },
+  { g: CBG.l, k: 'cbRPal', l: 'Colores', min: 0, max: 10, d: 0, step: 1, opts: ['Neón doble', 'Valle magenta', 'Cañón', 'Píxel rosa', 'Violeta', 'Atardecer', 'Rojo y añil', 'Eclipse', 'Ceniza', 'Búnker', 'Marea negra'] },
+  { g: CBG.f, k: 'cbCelda', l: 'Tamaño de las casillas', min: 0.3, max: 3, d: 1 },
+  { g: CBG.f, k: 'cbTrazo', l: 'Grosor de las líneas', min: 0.3, max: 3, d: 1 },
+  { g: CBG.f, k: 'cbNeon', l: 'Resplandor de las líneas', min: 0, max: 2, d: 1 },
+  { g: CBG.f, k: 'cbMezcla', l: 'Mezcla de los dos colores', min: 0, max: 1, d: 0.5 },
+  { g: CBG.f, k: 'cbLuzL', l: 'Brillo de las líneas', min: 0, max: 3, d: 1 },
+  { g: CBG.f, k: 'cbMonte', l: 'Altura del relieve', min: 0, max: 12, d: 4 },
+  { g: CBG.f, k: 'cbCalle', l: 'Ancho del valle', min: 0, max: 20, d: 4 },
+  { g: CBG.f, k: 'cbAncho', l: 'Ancho del pasillo', min: 2, max: 20, d: 8 },
+  { g: CBG.f, k: 'cbTecho', l: 'Alto de las paredes', min: 1, max: 20, d: 7 },
+  { g: CBG.f, k: 'cbViaje', l: 'Cambia de forma cada (compases, 0 = nunca)', min: 0, max: 64, d: 0, step: 1 },
+  { g: CBG.f, k: 'cbMorph', l: 'Lo que tarda en cambiar (compases)', min: 0.25, max: 16, d: 4 },
+  { g: CBG.m, k: 'cbAvance', l: 'Avance (casillas por pulso)', min: 0, max: 2, d: 0.5 },
+  { g: CBG.m, k: 'cbDeriva', l: 'Deriva de lado', min: -1, max: 1, d: 0 },
+  { g: CBG.m, k: 'cbRespira', l: 'El relieve respira', min: 0, max: 2, d: 0.3 },
+  { g: CBG.m, k: 'cbPulso', l: 'Ola del golpe', min: 0, max: 2, d: 0.6 },
+  { g: CBG.m, k: 'cbBaldosa', l: 'Casillas que se encienden', min: 0, max: 2, d: 0 },
+  { g: CBG.c, k: 'cbAltura', l: 'Altura de la cámara', min: 0.2, max: 12, d: 2 },
+  { g: CBG.c, k: 'cbIncl', l: 'Inclinación (grados)', min: -10, max: 40, d: 6 },
+  { g: CBG.c, k: 'cbFoco', l: 'Zoom', min: 0.5, max: 2.5, d: 1 },
+  { g: CBG.c, k: 'cbBalanceo', l: 'Balanceo', min: 0, max: 2, d: 0.3 },
+  { g: CBG.s, k: 'cbCurva', l: 'Degradado del cielo', min: 0.2, max: 3, d: 1 },
+  { g: CBG.s, k: 'cbBrilloH', l: 'Resplandor del horizonte', min: 0, max: 3, d: 1 },
+  { g: CBG.s, k: 'cbBanda', l: 'Alto del resplandor', min: 0.01, max: 0.3, d: 0.08 },
+  { g: CBG.s, k: 'cbNiebla', l: 'Niebla del fondo', min: 0, max: 1.5, d: 0.7 },
+  { g: CBG.s, k: 'cbNieblaD', l: 'Distancia de la niebla', min: 10, max: 250, d: 60 },
+  { g: CBG.s, k: 'cbEstrellas', l: 'Estrellas', min: 0, max: 2, d: 0.6 },
+  { g: CBG.s, k: 'cbRayas', l: 'Rayas del cielo', min: 0, max: 2, d: 0 },
+  { g: CBG.s, k: 'cbNubes', l: 'Nubes', min: 0, max: 2, d: 0 },
+  { g: CBG.o, k: 'cbSolT', l: 'Tamaño del sol', min: 0.04, max: 0.45, d: 0.16 },
+  { g: CBG.o, k: 'cbSolX', l: 'Sol a izquierda o derecha', min: -1, max: 1, d: 0 },
+  { g: CBG.o, k: 'cbSolY', l: 'Altura del sol', min: -0.2, max: 0.5, d: 0.08 },
+  { g: CBG.o, k: 'cbSolHalo', l: 'Halo del sol', min: 0, max: 3, d: 1 },
+  { g: CBG.o, k: 'cbFranjas', l: 'Franjas del sol', min: 2, max: 24, d: 8 },
+  { g: CBG.o, k: 'cbSolRef', l: 'Reflejo del sol en el suelo', min: 0, max: 2, d: 0.5 },
+  { g: CBG.k, k: 'cbHexN', l: 'Cantidad de hexágonos', min: 0.2, max: 2, d: 1 },
+  { g: CBG.k, k: 'cbHexT', l: 'Tamaño de los hexágonos', min: 0.4, max: 2.5, d: 1 },
+  { g: CBG.k, k: 'cbHexV', l: 'Velocidad de los hexágonos', min: 0, max: 3, d: 1 },
+  { g: CBG.k, k: 'cbHexB', l: 'Brillo de los hexágonos', min: 0, max: 3, d: 1 },
+  { g: CBG.i, k: 'cbFiltroF', l: 'Fuerza del filtro', min: 0, max: 1.5, d: 1 },
 ];
 // RECINTO (recinto.js): arquitectura cuadrada que se construye sola, sin fin hacia dentro y hacia fuera. Ocho composiciones calcadas en vectorial
 const REG = { v: 'Visor', c: 'Composición', d: 'Dimensión', f: 'Forma', p: 'Aparición', a: 'Audio por bandas', u: 'Agua', l: 'Luz y color' };
@@ -2207,7 +2253,7 @@ for (const p of EU_PARAMS) BASE[p.k] = p.d;
 for (const p of IA_PARAMS) BASE[p.k] = p.d;
 for (const p of RE_PARAMS) BASE[p.k] = p.d; BASE.reSem = 1; BASE.reTiro = 0; BASE.reVuelve = 0;   // reSem = qué recintos nacen dentro; los otros dos son botones
 for (const p of IO_PARAMS) BASE[p.k] = p.d; Object.assign(BASE, { ioId: '', ioSim: 1, ioSuelo: 1 });
-for (const p of CB_PARAMS) BASE[p.k] = p.d; BASE.cbModo = 0; BASE.cbSem = 0; BASE.cbA = ''; BASE.cbB = '';
+for (const p of CB_PARAMS) BASE[p.k] = p.d; BASE.cbModo = 0; BASE.cbSem = 0; BASE.cbA = ''; BASE.cbB = ''; for (const c of ['RejA', 'RejB', 'CieA', 'CieB', 'Hor', 'SolA', 'SolB', 'Nie', 'Rell', 'Hex']) BASE['cbc' + c] = '';
 for (const p of CO_PARAMS) BASE[p.k] = p.d; BASE.coTiro = 0; BASE.coVuelve = 0;   // los dos últimos son botones: cada número nuevo dispara
 for (const p of AN_PARAMS) BASE[p.k] = p.d;
 for (const p of TZ_PARAMS) BASE[p.k] = p.d;
@@ -2729,7 +2775,18 @@ export const FACTORY = [
   ].map(([n, o]) => ({ name: 'Ídolo · ' + n, ...BASE, view: 'idol', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // CORDILLERA: el viaje entero, los seis paisajes (calcados en vectorial de las imágenes 1000537226 a 231) y tres que nacen de sus mandos
   // Cabina: del vídeo 1000538505 (Horizonte) y dos hermanos; el segundo, de hexágonos
-  ...[['Horizonte', {}], ['Basalto', { cbModo: 1 }], ['Faro', { cbModo: 2, cbPal: 3 }]].map(([n, o]) => ({ name: 'Cabina · ' + n, ...BASE, view: 'cabi', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
+  ...[['Horizonte', {}], ['Basalto', { cbModo: 1 }], ['Faro', { cbModo: 2, cbPal: 3 }],
+    // el horizonte retro (cabina-retro.js): seis de las imágenes que mandó el usuario y cuatro para una fiesta dark wave
+    ['Neón doble', { cbModo: 3, cbForma: 0, cbTipo: 2, cbRPal: 0, cbSol: 0, cbHor: -0.05, cbAltura: 1.6, cbIncl: 4, cbEstrellas: 1.2, cbBrilloH: 1, cbBanda: 0.035, cbNiebla: 0.4, cbNeon: 1.2, cbAvance: 0.5 }],
+    ['Valle', { cbModo: 3, cbForma: 1, cbTipo: 0, cbRPal: 1, cbSol: 0, cbHor: 0, cbMonte: 6, cbCalle: 3, cbRespira: 0.4, cbEstrellas: 0.9, cbNubes: 0.4, cbNeon: 0.8, cbAvance: 0.4 }],
+    ['Cañón', { cbModo: 3, cbForma: 2, cbTipo: 0, cbRPal: 2, cbSol: 0, cbHor: 0, cbMonte: 6, cbCalle: 2.5, cbEstrellas: 0.8, cbNeon: 0.9, cbAvance: 0.4 }],
+    ['Sol de píxeles', { cbModo: 3, cbForma: 0, cbTipo: 4, cbRPal: 3, cbSol: 3, cbSolT: 0.24, cbSolY: 0.05, cbHor: -0.06, cbNeon: 1.4, cbRayas: 0.5, cbEstrellas: 0.6, cbAvance: 0.5 }],
+    ['Cordillera violeta', { cbModo: 3, cbForma: 3, cbTipo: 1, cbRPal: 4, cbSol: 2, cbSolT: 0.17, cbHor: -0.02, cbMonte: 7, cbCalle: 5, cbRayas: 1, cbEstrellas: 0.7, cbAvance: 0.4 }],
+    ['Atardecer', { cbModo: 3, cbForma: 3, cbTipo: 0, cbRPal: 5, cbSol: 1, cbFranjas: 9, cbSolT: 0.19, cbHor: -0.02, cbMonte: 6, cbCalle: 4, cbEstrellas: 0.8, cbNeon: 0.9, cbAvance: 0.4 }],
+    ['Eclipse', { cbModo: 3, cbForma: 3, cbTipo: 0, cbTrazo: 0.7, cbRPal: 7, cbSol: 4, cbSolT: 0.2, cbSolY: 0.12, cbHor: -0.04, cbMonte: 3, cbCalle: 6, cbHex: 6, cbHexB: 0.7, cbHexV: 0.5, cbNiebla: 1, cbNieblaD: 45, cbEstrellas: 0.3, cbNeon: 0.5, cbBrilloH: 0.8, cbLento: 1, cbAvance: 0.25, cbFiltro: 1, cbFiltroF: 0.45, cbGrano: 0.8 }],
+    ['Ceniza', { cbModo: 3, cbForma: 3, cbTipo: 0, cbRPal: 8, cbSol: 6, cbSolX: 0.45, cbSolY: 0.2, cbSolT: 0.12, cbHor: -0.03, cbMonte: 5, cbCalle: 5, cbNubes: 0.8, cbNiebla: 1.1, cbNieblaD: 40, cbNeon: 0.3, cbLuzL: 0.7, cbEstrellas: 0.4, cbLento: 1, cbAvance: 0.25, cbFiltro: 5, cbFiltroF: 0.6, cbGrano: 1.2 }],
+    ['Búnker', { cbModo: 3, cbForma: 5, cbTipo: 3, cbRPal: 9, cbSol: 0, cbHor: -0.04, cbAncho: 7, cbTecho: 9, cbHex: 2, cbHexB: 0.8, cbBaldosa: 0.6, cbNeon: 0.6, cbLuzL: 0.75, cbBrilloH: 1.6, cbBanda: 0.03, cbEstrellas: 0, cbHalo: 0.7, cbAvance: 0.5, cbFiltro: 1, cbFiltroF: 0.8 }],
+    ['Marea negra', { cbModo: 3, cbForma: 7, cbTipo: 5, cbRPal: 10, cbSol: 5, cbSolX: 0.5, cbSolY: 0.04, cbSolT: 0.13, cbHor: -0.03, cbMonte: 5, cbRespira: 0.5, cbHex: 4, cbHexN: 0.5, cbHexB: 0.6, cbHexV: 0.6, cbNiebla: 1, cbNieblaD: 50, cbEstrellas: 0.8, cbNeon: 0.8, cbLento: 1, cbAvance: 0.3 }]].map(([n, o]) => ({ name: 'Cabina · ' + n, ...BASE, view: 'cabi', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   ...[['Viaje', { coAuto: 16, coRec: 0 }], ['Cumbre', { coPais: 0 }], ['Estrato', { coPais: 1, coViento: 0.8, coFluido: 1.2 }], ['Marejada', { coPais: 2, coCresta: 0.5 }], ['Pizarra', { coPais: 3, coReposo: 0.9, coCorre: 1.6 }], ['Litoral', { coPais: 4 }], ['Velos', { coPais: 5, coFluido: 1.3, coRemol: 1.6 }],
     ['Sonograma', { coPais: 4, coSono: 1.25, coRel: 0.45, coDesp: 0.7, coEco: 0.8, coHincha: 0.5, coRec: 0, coPal: 0, coReposo: 0.6 }], ['Falla', { coPais: 0, coFalla: 1, coEsca: 0.3, coViento: 0, coRec: 0, coHaz: 0.4 }], ['Terreno', { coPais: 2, coPersp: 0.75, coRel: 1.25, coSol: 0.9, coPal: 3, coRec: 0, coAuto: 24, coDeriva: 1 }]
   ].map(([n, o]) => ({ name: 'Cordillera · ' + n, ...BASE, view: 'cord', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),

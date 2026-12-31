@@ -69,6 +69,7 @@ Medido con `suelta.py` (MB de gráfica: antes de abrirlo → usándolo → al so
 | Doble · Vigía, Custodia y Abisal | 199-205 | 50 | 149-155 |
 | Doble con un personaje | unos 170 | unos 15 | 158 |
 | Cabina (los tres) | menos de 10 | — | — |
+| Cabina · horizonte retro (diez) | unos 30 a 1080p (escena RGBA16F con mipmaps y profundidad; las mallas, 0,5) | — | — |
 
 **Las redes ocupan la mitad (30-dic-2026, v143).** La tabla de arriba es de antes de esto. Memoria propia del proceso, sin la gráfica, con alguien delante y antes y después en la misma tanda (`memoria_redes.py`; mediana / máximo en 45 s, MB):
 
