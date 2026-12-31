@@ -1268,9 +1268,11 @@ export const FL_PARAMS = [
   { g: FLG.a, k: 'flKick', l: 'Bombo → trazos nuevos', min: 0, max: 3, d: 1 },
 ];
 // FOTO 3D (foto3d.js): fotos o cámara levantadas en puntos por su profundidad
-const FOG = { e: 'Escena', p: 'Puntos', m: 'Movimiento', l: 'Luz', k: 'Música' };
+const FOG = { e: 'Escena', p: 'Puntos', m: 'Movimiento', l: 'Luz', k: 'Música', v: 'Vela', t: 'Kintsugi', c: 'El cuadro' };
 export const FO_PARAMS = [
-  { g: FOG.e, k: 'foMode', l: 'Qué se ve', min: 0, max: 4, d: 4, step: 1, opts: ['Muro de fotos', 'Dentro de una foto', 'Esfera', 'Alrededor (360°)', 'Viaje: todo seguido'] },
+  { g: FOG.e, k: 'foMode', l: 'Qué se ve', min: 0, max: 6, d: 4, step: 1, opts: ['Muro de fotos', 'Dentro de una foto', 'Esfera', 'Alrededor (360°)', 'Viaje: todo seguido', 'Vela', 'Kintsugi'] },
+  { g: FOG.v, k: 'foMat', l: 'Materia donde no da la luz', min: 0, max: 4, d: 1, step: 1, opts: ['El cuadro', 'Yeso', 'Mármol', 'Oro', 'Bronce'] },
+  { g: FOG.t, k: 'foFrac', l: 'Teselas', min: 0, max: 2, d: 0, step: 1, opts: ['Grietas', 'Estrellas nazaríes', 'Panal'] },
   { g: FOG.e, k: 'foSrc', l: 'De dónde salen', min: 0, max: 1, d: 0, step: 1, opts: ['Mis fotos', 'Cámara o vídeo'] },
   { g: FOG.e, k: 'foCols', l: 'Columnas del muro (0 = según la pantalla)', min: 0, max: 8, d: 0, step: 1 },
   { g: FOG.e, k: 'foCambio', l: 'Cambiar de foto cada (s)', min: 2, max: 40, d: 8 },
@@ -1295,6 +1297,23 @@ export const FO_PARAMS = [
   { g: FOG.k, k: 'foRompe', l: 'El bombo rompe la foto en puntos', min: 0, max: 1.2, d: 0.6 },
   { g: FOG.k, k: 'foOnda', l: 'Onda del bombo por la profundidad', min: 0, max: 2.5, d: 1 },
   { g: FOG.k, k: 'foChispa', l: 'Chispas con los agudos', min: 0, max: 3, d: 1 },
+  // vela y kintsugi (retablo.js): para cuadros antiguos y fotos de arquitectura
+  { g: FOG.c, k: 'foEncaje', l: 'Cuadro entero ↔ llenar la pantalla', min: 0, max: 1, d: 0 },
+  { g: FOG.c, k: 'foZoom', l: 'Acercar', min: 0.6, max: 2.5, d: 1 },
+  { g: FOG.v, k: 'foEmpaste', l: 'Brillo de las pinceladas', min: 0, max: 3, d: 0.6 },
+  { g: FOG.c, k: 'foBarniz', l: 'Brillo del barniz', min: 0, max: 2, d: 1 },
+  { g: FOG.c, k: 'foGrano', l: 'Grano', min: 0, max: 2, d: 0.6 },
+  { g: FOG.v, k: 'foLuzR', l: 'Tamaño de la luz', min: 0.3, max: 2.5, d: 1 },
+  { g: FOG.v, k: 'foMem', l: 'El color se queda (s)', min: 0.5, max: 40, d: 9 },
+  { g: FOG.v, k: 'foColor', l: 'Color donde no da la luz', min: 0, max: 1, d: 0 },
+  { g: FOG.v, k: 'foAmb', l: 'Luz de la capilla', min: 0, max: 2, d: 0.5 },
+  { g: FOG.v, k: 'foVentana', l: 'Luz de ventana en cada frase', min: 0, max: 2, d: 1 },
+  { g: FOG.t, k: 'foTesela', l: 'Tamaño de las teselas', min: 0.04, max: 0.4, d: 0.18 },
+  { g: FOG.t, k: 'foOro', l: 'Grosor del oro', min: 0.3, max: 3, d: 1 },
+  { g: FOG.t, k: 'foVierte', l: 'Oro que corre', min: 0, max: 3, d: 1 },
+  { g: FOG.t, k: 'foSepara', l: 'Cuánto se separan', min: 0, max: 2, d: 1 },
+  { g: FOG.t, k: 'foGira', l: 'Se dan la vuelta (siguiente cuadro)', min: 0, max: 1, d: 1, step: 1 },
+  { g: FOG.k, k: 'foCada', l: 'Una frase cada (golpes)', min: 4, max: 64, d: 16, step: 4 },
 ];
 // fuerza de cada banda en los presets que la llevan de serie: sale en la tarjeta de Graves, Medios y Agudos del bloque de audio
 export const BANDA_F = { cabi: [['cbGrave', 'Dan luz y cuerpo a lo macizo'], ['cbMedio', 'Encienden las líneas finas'], ['cbAgudo', 'Animan los trazos del horizonte']], idol: [['ioGrave', 'Encienden las grecas anchas'], ['ioMedio', 'Encienden los signos y mueven el color'], ['ioAgudo', 'Chispean en el laberinto']], doble: [['dlGrave', 'Encienden la luz principal'], ['dlMedio', 'Mueven las rodajas del centro'], ['dlAgudo', 'Encienden el contraluz y los destellos']], reci: [['reGrave', 'Empujan los bloques'], ['reMedio', 'Alargan las piezas'], ['reAgudo', 'Saltan las menudas']], cord: [['coGrave', 'Hinchan sus bandas y empujan desde el fondo'], ['coMedio', 'Hacen vibrar sus bandas y correr el color'], ['coAgudo', 'Rizan sus bandas y encienden cuentas']], palp: [['ppGrave', 'Empujan la ola'], ['ppMedio', 'Abren el halo'], ['ppAgudo', 'Sacan los rasgos']], nuev: [['nvGrave', 'Lo grande: abrir, crecer, saltar'], ['nvMedio', 'Lo que fluye'], ['nvAgudo', 'Chispas y detalle']], pix2: [['p2Grave', 'Escena, bandas y cadenas'], ['p2Medio', 'Goteo, cables e interferencias'], ['p2Agudo', 'Cabezas, engranajes y grano']], mate: [['mtGrave', 'Ondas que sueltan los granos'], ['mtMedio', 'Viento y líneas'], ['mtAgudo', 'Chispa']], escu: [['euGraves', 'Láminas, onda y urna'], ['euMedios', 'Luz rasante, aire y boca'], ['euAgudos', 'Brasas y destellos']], head: [['hdAsiente', 'Asiente con el golpe'], ['hdGesto', 'Canta: boca y cejas'], ['hdVida', 'Mirada, parpadeo y sonrisa']], iag: [['iaGrave', 'Graves'], ['iaMedio', 'Medios'], ['iaAgudo', 'Agudos']], anem: [['anGrave', 'Abrirse, crecer y onda'], ['anMedio', 'Vaivén y corriente'], ['anAgudo', 'Chispas y bolas']], trazo: [['tzGrave', 'Piezas grandes'], ['tzMedio', 'Trazados finos y tramas'], ['tzAgudo', 'Piezas menudas']] };
@@ -2761,7 +2780,9 @@ export const FACTORY = [
   ].map(([n, o]) => ({ name: 'Rayos X · ' + n, ...BASE, view: 'rx', bloom: 0.32, vignette: 0.08, grain: 0, chroma: 0.15, camShake: 0, camZoom: 0, mods: [], ...o })),
   // FOTO 3D: tus fotos en puntos con su profundidad (sin fotos propias, escenas de muestra dibujadas por código)
   ...[['Viaje', { foMode: 4 }], ['Muro de recuerdos', { foMode: 0, foVel: 0.9 }], ['Dentro de la foto', { foMode: 1, foLleno: 1, foRompe: 0.75, foRel: 1.15 }], ['Esfera', { foMode: 2, foLleno: 1, foRompe: 0.7, foHalo: 0.8 }],
-    ['Alrededor', { foMode: 3, foLleno: 0.35, foN: 120, foRompe: 0.3 }], ['Cámara viva', { foMode: 0, foSrc: 1, foN: 120, foMomento: 0.9 }]
+    ['Alrededor', { foMode: 3, foLleno: 0.35, foN: 120, foRompe: 0.3 }], ['Cámara viva', { foMode: 0, foSrc: 1, foN: 120, foMomento: 0.9 }],
+    // para cuadros antiguos y fotos de arquitectura (lo pidió el usuario el 31-dic-2026; sin fotos suyas salen un bodegón y una yesería)
+    ['Vela', { foMode: 5, foMat: 1, foVel: 1, foCam: 1, foHalo: 0.7, foVin: 0.6, foCambio: 45 }], ['Kintsugi', { foMode: 6, foFrac: 0, foHalo: 0.8, foVin: 0.5, foRel: 0.8 }]
   ].map(([n, o]) => ({ name: 'Foto 3D · ' + n, ...BASE, view: 'foto', bloom: 0, vignette: 0, grain: 0, chroma: 0, camShake: 0, camZoom: 0, mods: [], ...o })),
   // TRAZOS: el del vídeo 1000531916 y cuatro lenguajes más con la misma señal
   ...[['Circuito', {}], ['Catedral', { tzTrazado: 1, tzPal: 3, tzSeed: 12, tzRgb: 0.7 }], ['Herbario', { tzTrazado: 2, tzPal: 4, tzSeed: 31, tzEscalera: 0.7 }], ['Alhambra', { tzTrazado: 3, tzPal: 2, tzSeed: 5 }], ['Módulos', { tzTrazado: 4, tzPal: 1, tzSeed: 21, tzEsc: 1.15 }]
