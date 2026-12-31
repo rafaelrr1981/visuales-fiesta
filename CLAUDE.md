@@ -56,7 +56,7 @@ El usuario pidió integrar diez métodos (23-dic-2026). Se aplican solos: no hac
   preset, el modo y los valores puestos. Un mando nuevo que dependa de otro o de un modo necesita su regla ahí (`PADRE`, `REGLA`…) y, si
   es un botón o un texto, en `OPC` de `v2/app.js`. Pixel FX y su galería solo salen en Mundos y en Lugares (`pfxHere`).
 - Cara · Coche en llamas (`v2/coche.js`): el vídeo no va en el repositorio; lo elige el usuario y se guarda en IndexedDB (`leafar2-coche`).
-- **Criterio artístico: lee `ARTE.md` antes de crear o cambiar un preset** (lo pidió el usuario para toda la app).
+- **Criterio artístico: lee `ARTE.md` antes de crear o cambiar un preset** (lo pidió el usuario para toda la app). **Nada de efectos encima de una foto plana** (relieve, foco que la recorre, vidriera, teselas que voltean): el 31-dic-2026 el usuario mandó borrar Foto 3D · Vela y Kintsugi por parecer «presets de los años 2000 de un PC antiguo». No los vuelvas a crear; lee «Lo que nunca» en `ARTE.md`.
 - **Luces viajeras** (`v2/luces.js`): la receta de Techotree para cualquier efecto. La estructura se queda casi quieta y lo que se mueve es la luz.
   `viaja()` (GLSL) y `cuentas()`/`Luces` (JS) reparten cuentas por un camino, cada una con su velocidad, tamaño y brillo; `Pulso` es la fase que
   los graves empujan (ataque rápido, caída lenta) y la onda del bombo; `barre()` es el frente de luz del posprocesado (mando «Luz que barre»).
@@ -160,7 +160,6 @@ El usuario pidió integrar diez métodos (23-dic-2026). Se aplican solos: no hac
   profundidad afinada + huecos; fondo rellenado) y un solo programa dibuja los puntos (`gl.POINTS`), que al abrirse (`foLleno`) vuelven a ser la foto entera. Modos: muro,
   dentro, esfera, alrededor y viaje. Las fotos del usuario están en IndexedDB `visuales2-fotos` (nunca en el repositorio); sin fotos salen escenas dibujadas por código
   (`v2/fotodemo.js`, trazado de distancias con profundidad exacta). La profundidad la da `dioDepth` (Depth Anything V2 Small si se puede bajar; si no, la red rápida).
-  **Vela y Kintsugi** (`foMode` 5 y 6, `v2/retablo.js`; lee `v2/notas/retablo.md`): para cuadros antiguos y fotos de arquitectura (lo pidió el usuario, 31-dic-2026). La cámara casi no se mueve y se mueve la luz. Vela: relieve de la profundidad, la materia donde no da la luz y una vela que descubre los colores. Kintsugi: oro en las juntas de las teselas (grietas, estrellas nazaríes o panal) y, en cada frase, se rompe, se da la vuelta y vuelve como el siguiente cuadro. Sin fotos suyas salen dos muestras propias (Bodegón y Yesería, `fotodemo.js` 8 y 9).
 - **Apariciones** (`v2/apariciones.js`, vista `apar`, mandos `AP_PARAMS`, prefijo `ap`): nube de puntos de la persona con la luz mandada por el golpe. Lee antes
   `v2/notas/apariciones.md` (qué se midió en los cinco vídeos). Sujeto: silueta de Motion Detect (`P.motion.mask`) + profundidad de la cámara; sin cámara, una figura
   trazada por distancias (`FS_FIG`). Escena en RGBA16F (r = luz, g = luz × cercanía, b = cobertura normalizada) y el color, los cercos y el grano salen en `FS_FIN`.

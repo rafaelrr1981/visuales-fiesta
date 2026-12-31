@@ -10,8 +10,7 @@
 import { compile, FULLSCREEN_VS } from './depth.js';
 import { Pulso, azar } from './luces.js';
 import { SUA } from './motionfx.js';
-import { DEMOS, FS_DEMO, demoRT } from './fotodemo.js';
-import { Retablo } from './retablo.js';
+import { DEMOS, FS_DEMO } from './fotodemo.js';
 const H = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 `;
@@ -81,7 +80,7 @@ export class Foto3D {
   constructor(gl, R) { this.gl = gl; this.R = R; gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear'); const c = (v, f) => compile(gl, v, f), Q = FULLSCREEN_VS;
     this.p = { copia: c(Q, FS_COPIA), fina: c(Q, FS_FINA), afila: c(Q, FS_AFILA), min: c(Q, FS_MIN), geo: c(Q, FS_GEO), peso: c(Q, FS_PESO), pesoz: c(Q, FS_PESOZ), rellena: c(Q, FS_RELLENA), pt: c(VS_P, FS_P), fin: c(Q, FS_FIN) }; this.va = gl.createVertexArray(); this.pu = new Pulso(); this.S = new Map(); this.tmp = new Map(); this.demo = null;
     this.sc = 0; this.sv = 0; this.z = 0; this.esf = 0; this.ani = 0; this.ll = 0; this.foco = 0; this.prev = null; this.paso = 1; this.t0 = 0; this.fase = 0; this.tf = 0; this.cam = 0; this.yaw = 0; this.lt = null; this.nk = 0; this.vivo = null; this.rec = []; this.piV = -1; }
-  dispose() { this.rt?.dispose(); this.rt = null; for (const s of this.S.values()) this.suelta(s); for (const s of this.rec) this.suelta(s); if (this.vivo) this.suelta(this.vivo); for (const x of this.tmp.values()) this.libre(x); this.S.clear(); }
+  dispose() { for (const s of this.S.values()) this.suelta(s); for (const s of this.rec) this.suelta(s); if (this.vivo) this.suelta(this.vivo); for (const x of this.tmp.values()) this.libre(x); this.S.clear(); }
   // ---- texturas
   tex(w, h, f, mip) { const gl = this.gl, t = gl.createTexture(), n = mip ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1; gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, n, f, w, h); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return { t, fb, w, h, mip }; }
@@ -101,7 +100,7 @@ export class Foto3D {
   subeFoto(f) { const gl = this.gl, cv = f.cv, up = (img, w, h, i, fo, ty, d) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); if (d) gl.texImage2D(gl.TEXTURE_2D, 0, i, w, h, 0, fo, ty, d); else gl.texImage2D(gl.TEXTURE_2D, 0, i, fo, ty, img); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
     const src = up(cv, 0, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE), D = f.dep, v = Float32Array.from(D.data).sort(), lo = v[Math.floor(v.length * 0.015)], hi = v[Math.floor(v.length * 0.985)], k = 1 / Math.max(1e-6, hi - lo), n = new Float32Array(D.data.length); for (let i = 0; i < n.length; i++) n[i] = lim((D.data[i] - lo) * k);
     const dep = up(null, D.w, D.h, gl.R16F, gl.RED, gl.FLOAT, n), s = this.prepara({}, src, dep, [1, 0, 0], 0, cv.width / cv.height); gl.deleteTexture(src); gl.deleteTexture(dep); return s; }
-  subeDemo(i) { const gl = this.gl, a = DEMOS[i].a, L = 720, W = a >= 1 ? L : Math.round(L * a), Hh = Math.round(W / a), rt = i >= 8 ? 1 : 0; this.demoP ||= []; this.demo = this.demoP[rt] ||= compile(gl, FULLSCREEN_VS, rt ? demoRT() : FS_DEMO); this.limpio(); /* las muestras de Vela y Kintsugi van en otro programa: así las de siempre no pesan más */ const c = this.tex(W, Hh, gl.RGBA8), d = this.tex(W >> 1, Hh >> 1, gl.RGBA16F); for (const [x, sal] of [[c, 0], [d, 1]]) { gl.useProgram(this.demo.p); gl.uniform1i(this.demo.u.esc, i); gl.uniform1i(this.demo.u.sal, sal); this.pasa(this.demo, x, {}); }
+  subeDemo(i) { const gl = this.gl, a = DEMOS[i].a, L = 720, W = a >= 1 ? L : Math.round(L * a), Hh = Math.round(W / a); if (!this.demo) this.demo = compile(gl, FULLSCREEN_VS, FS_DEMO); this.limpio(); const c = this.tex(W, Hh, gl.RGBA8), d = this.tex(W >> 1, Hh >> 1, gl.RGBA16F); for (const [x, sal] of [[c, 0], [d, 1]]) { gl.useProgram(this.demo.p); gl.uniform1i(this.demo.u.esc, i); gl.uniform1i(this.demo.u.sal, sal); this.pasa(this.demo, x, {}); }
     const px = new Float32Array((W >> 1) * (Hh >> 1) * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, d.fb); gl.readPixels(0, 0, W >> 1, Hh >> 1, gl.RGBA, gl.FLOAT, px); gl.bindFramebuffer(gl.FRAMEBUFFER, null); const v = []; for (let j = 0; j < px.length; j += 28) v.push(1 / Math.max(0.02, px[j])); v.sort((x, y) => x - y); const lo = v[Math.floor(v.length * 0.02)], hi = v[Math.floor(v.length * 0.97)], k = 1 / Math.max(1e-4, hi - lo);
     const s = this.prepara({}, c.t, d.t, [k, -lo * k, 1], 0, W / Hh); this.libre(c); this.libre(d); return s; }
   // lista de fotos que tocan ahora; prepara como mucho una por fotograma
@@ -109,13 +108,12 @@ export class Foto3D {
       this.piV = R.pi; const a = lim(R.vw / R.vh, 0.5, 2.2); if (!this.vivo) this.vivo = {}; this.prepara(this.vivo, R.video, R.prox[R.pi].t, [1, 0, 0], P.mirror ? 1 : 0, a, 768); const cada = Math.max(0.3, (P.foMomento ?? 1.2));
       if (this.rec.length < 12 || t - (this.tr || 0) > cada) { if (t - (this.tr || 0) > Math.min(cada, 0.4) || !this.rec.length) { this.tr = t; const s = this.rec.length < 12 ? {} : this.rec.pop(); this.prepara(s, R.video, R.prox[R.pi].t, [1, 0, 0], P.mirror ? 1 : 0, a, 512); s.nac = t; this.rec.unshift(s); this.sc0 = 1; } } }
     if (vivo && this.vivo) return { L: this.rec.length ? this.rec : [this.vivo], F: this.vivo };
-    const F = Foto3D.fotos, rt = Math.round(P.foMode || 0) >= 5, ids = F.length ? F.map(f => 'f' + f.id) : DEMOS.map((_, i) => i).filter(i => rt ? i >= 8 : i < 8).map(i => 'd' + i); if (this.ver !== Foto3D.ver) { this.ver = Foto3D.ver; for (const [k, s] of this.S) if (!ids.includes(k)) { this.suelta(s); this.S.delete(k); } this.foco = 0; }
-    const falta = ids.findIndex(k => !this.S.has(k)); if (falta >= 0) try { this.S.set(ids[falta], F.length ? this.subeFoto(F[falta]) : this.subeDemo(+ids[falta].slice(1))); } catch (e) { console.warn('Foto 3D', e); this.S.set(ids[falta], null); }
+    const F = Foto3D.fotos, ids = F.length ? F.map(f => 'f' + f.id) : DEMOS.map((_, i) => 'd' + i); if (this.ver !== Foto3D.ver) { this.ver = Foto3D.ver; for (const [k, s] of this.S) if (!ids.includes(k)) { this.suelta(s); this.S.delete(k); } this.foco = 0; }
+    const falta = ids.findIndex(k => !this.S.has(k)); if (falta >= 0) try { this.S.set(ids[falta], F.length ? this.subeFoto(F[falta]) : this.subeDemo(falta)); } catch (e) { console.warn('Foto 3D', e); this.S.set(ids[falta], null); }
     return { L: ids.map(k => this.S.get(k)).filter(Boolean), F: null }; }
   // ---- fotograma
   draw(P, W, Hh, t, out) { const gl = this.gl, dt = this.lt == null ? 1 / 60 : lim(t - this.lt, 0.001, 0.08); this.lt = t; const asp = W / Hh, lv = P.lv || [0, 0, 0, 0], mus = P.foMus ?? 1, vel = P.foVel ?? 1, k01 = (x, y, r) => x + (y - x) * (1 - Math.exp(-dt * r)); this.pu.paso(t, lv, 1, 1); const golpe = this.pu.r <= dt * 1.01; if (golpe) this.nk++;
     const { L, F } = this.lista(P, t); this.limpio(); const modo = Math.round(P.foMode || 0), hayMus = this.pu.r < 3;
-    if (modo >= 5) { (this.rt ||= new Retablo(gl)).draw(P, W, Hh, t, out, F ? [F] : L, golpe, hayMus); return; }   // vela y kintsugi (retablo.js)
     // el guion: a qué distancia, cuánta bola, cuánto alrededor
     let oz = modo === 0 ? 0 : 1, oe = modo === 2 ? 1 : 0, oa = modo === 3 ? 1 : 0, lle = P.foLleno ?? 0; const dur = [7, 7, 5.5, 10][this.fase] / Math.max(0.2, vel);
     if (modo === 4) { if (t - this.tf > dur && (golpe || !hayMus || t - this.tf > dur + 2)) { this.fase = (this.fase + 1) % 4; this.tf = t; if (this.fase === 0) this.elige(L); } if (t < this.tf) this.tf = t; oz = this.fase ? 1 : 0; oe = this.fase === 2 ? 1 : 0; oa = this.fase === 3 ? 1 : 0; lle = this.fase === 0 ? 0 : 1; }

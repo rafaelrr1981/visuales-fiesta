@@ -12,6 +12,14 @@ El usuario vio **Ídolo · Xochipilli** e **Ídolo · Obsidiana** sobre un busto
 - **Paleta corta con un color que manda** (piedra cálida con un irisado que se cuela; o solo azules eléctricos), y los blancos guardados para los filos.
 - **Lo digital nace de la forma:** las grecas y las vetas siguen el relieve y se encienden con la música; no tapan.
 
+## Lo que nunca (31-dic-2026)
+El usuario mandó borrar **Foto 3D · Vela y Kintsugi** nada más verlos: «una vergüenza, parecen presets de los años 2000 de un PC antiguo». Lo que salió mal, para no repetirlo:
+- **Eran filtros encima de una foto plana.** Una foto con un relieve de iluminación, un foco de luz que la recorre, líneas de oro sobre teselas o piezas que se dan la vuelta. Se parece a «Efectos de iluminación», «Craquelado» o «Vidriera» de un programa de fotos antiguo, o a una transición de diapositivas. Da igual lo bien hecho que esté: se reconoce como plantilla.
+- **El cuadro no se convirtió en nada.** Siguió siendo una foto con algo pegado. En Ídolo la foto o el vídeo solo son la entrada de un volumen de verdad, con su propia materia, sus planos de cámara y una causa física.
+- **Me fié de mis capturas** y no lo puse al lado de Ídolo · Xochipilli y Obsidiana.
+
+Regla: **nada de efectos sobre una imagen plana** (relieve o emboss, focos o linternas, vidrieras, mosaicos, craquelados, teselas que voltean, marcos o viñetas como protagonista). Una foto o un cuadro entra para construir algo nuevo con volumen y materia, como Ídolo, Materia o Esculturas, o no entra. Si el resultado recuerda a un filtro de fotos, a una transición o a un salvapantallas, se tira antes de enseñarlo.
+
 ## 1. La idea manda
 - El efecto tiene que valer la pena **en silencio y en una foto fija**. Si lo único que dice es «reacciono al audio», no está terminado [1].
 - Un motivo reconocible por preset, y se protege: se quita lo que lo tapa, aunque sea vistoso [2].
@@ -49,6 +57,7 @@ El usuario vio **Ídolo · Xochipilli** e **Ídolo · Obsidiana** sobre un busto
 ## 6. Antes de dar un preset por bueno
 1. ¿Se entiende en una foto a tamaño de miniatura? 2. ¿Aguanta cinco minutos? 3. ¿Con los ojos en la imagen adivinas dónde cae el bombo?
 4. ¿Respira en las partes tranquilas? 5. ¿Vertical, horizontal y proyector? 6. ¿Qué sobra?
+7. ¿Podría ser un filtro de un programa de fotos, una transición o un salvapantallas de los 2000? Si sí, fuera (ver «Lo que nunca»). 8. ¿Aguanta al lado de Ídolo · Xochipilli?
 
 ## La receta, en números (aplicada a todos los presets)
 
