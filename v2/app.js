@@ -1638,7 +1638,7 @@ lrify($('p-projects'), 'Proyectos'); lrify($('p-source'), 'Opciones', 'p-source'
   for (const s of [...src.querySelectorAll(':scope > .lr')]) { const k = s.dataset.key || ''; if (/Proyector/.test(k)) sal.appendChild(s); else if (!/\/Opciones$/.test(k)) ap.appendChild(s); }
   for (const s of [...sal.querySelectorAll('.lr'), ...ap.querySelectorAll(':scope > .lr')]) if (!s.classList.contains('open')) s.setOpen?.(true);
   mkPane('p-multi'); mkPane('p-pila'); const s2 = document.createElement('section'); s2.className = 'pane'; s2.id = 'p-src2'; src.before(s2); }
-const MODS = { mando: ['p-mando'], pila: ['p-pila'], proy: ['p-projects'], audio: ['p-audio'], salida: ['p-salida'], app: ['p-app'] };
+const MODS = { mando: ['p-mando'], local: ['p-local'], pila: ['p-pila'], proy: ['p-projects'], audio: ['p-audio'], salida: ['p-salida'], app: ['p-app'] };
 const famPane = () => 'p-' + (FXTAB[famOf(cur)] || 'cloud');
 let curSec = null, lastFamPane = null; const secScroll = {};
 function paneIds(sec) { if (sec === 'fx') return [...paneIds('pre'), ...paneIds('aj')];   // todo lo del efecto (Preset y Ajustes)
@@ -3308,6 +3308,7 @@ var mando = montaMando({ $, dmx, foco: focoMando, gtab: () => gtab, mapa: () => 
   hud: () => dz.avi && dz.H.t ? [dz.H.t, dz.H.v || '', dz.H.f ?? '', dz.H.z || 0].join('|') : '', tocando: v => { mandoToca = v; }, top: () => snapTop(), capaSel: () => LT.sel ? LT.tool : '', capaTool: k => ltTool(k), semilla: () => haySemilla()?.click(), haySemilla: () => !!haySemilla(), menus: on => document.body.classList.toggle('hidden', !on), favorito: n => { const i = all().findIndex(p => p.name === n); if (i < 0) return; if (n === cur.name) { toggleFav(); return; } favs = isFav(n) ? favs.filter(x => x !== n) : [n, ...favs]; store.set('favs', favs); },
   lv: () => [...audio.levels, audio.kick], recientes: () => recientes, favs: () => favs, nUser: () => userPresets.map(p => p.name).join('|').length + userPresets.length, caras: () => wItems.filter(i => i.type === 'char' && i.sub === 'person'), quitaCara: id => removeWorldItem(id), cara: async (cv, nombre) => { for (let i = 0; wBusy && i < 60; i++) await new Promise(r => setTimeout(r, 500)); return addWorldItem('char', cv, { quieto: true, persona: true, nombre }); } });
 // ensayo: el mando abre esta misma app dentro, sin menús, para ver un preset antes de lanzarlo
+import('./sincon.js').then(m => m.monta()).catch(() => {});   /* ☰ → Sin internet: guardar todo */
 if (ESPEJO) ready.then(() => { try { hideStart(); } catch {} import('./espejo.js').then(m => { const E = m.montaEspejo({ all, cur: () => cur, selectPreset, syncParam, info: k => ALLP[k], toast, dope: () => dir.on, dirPulsa }); const ap = addPresetLayer, sp = selectPreset; addPresetLayer = i => { ap(i); E.elige(all()[i].name, 'capa'); }; selectPreset = i => { sp(i); E.elige(cur.name); }; }); });
 { const en = new URLSearchParams(location.search).get('ensayo'); if (en) ready.then(() => { try { hideStart(); } catch {} const i = all().findIndex(p => p.name === en); if (i >= 0) selectPreset(i); document.body.classList.add('hidden'); }); }
 

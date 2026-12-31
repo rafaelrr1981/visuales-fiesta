@@ -117,6 +117,8 @@ jobs:
         run: |
           bash v2/tools/cuerpo/publica.sh "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/_site"
           echo "Con el cuerpo, la web ocupa $(du -sm "$GITHUB_WORKSPACE/_site" | cut -f1) MB de 1000"
+      - name: Lista de «Guardar todo» (para usar la app sin internet)
+        run: python3 v2/tools/todo.py _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
