@@ -118,7 +118,8 @@ audio.bands = store.get('bands', audio.bands); audio.sens = store.get('sens', 1)
 /* calidad de serie: la misma cantidad de píxeles en cualquier aparato, la del S23 a 0,7 (unos 0,65 megapíxeles de escena). Antes era 0,7 en el móvil y 1 en el ordenador: con una pantalla de portátil
    eran casi tres veces más píxeles para una gráfica integrada, y en el portátil iba más lento que en el teléfono (31-dic-2026). El gobernador baja desde aquí si hace falta */
 const qSerie = () => { const d = Math.min(devicePixelRatio || 1, 2), px = Math.max(screen.width * screen.height, innerWidth * innerHeight) * d * d; return Math.max(0.3, Math.min(1, Math.round(Math.sqrt(0.65e6 / px) * 20) / 20)); };
-let quality = store.get('quality', matchMedia('(pointer: coarse)').matches ? 0.7 : qSerie());   /* el teléfono, exactamente como siempre */
+const PC = !matchMedia('(pointer: coarse)').matches;   /* ordenador: la salida, en HD como mucho (lo pidió el usuario, 31-dic-2026: su Intel Iris Xe es más floja que la gráfica del S23) */
+let quality = store.get('quality', PC ? qSerie() : 0.7);   /* el teléfono, exactamente como siempre */
 let fpsCap = store.get('fpsCap', 60), autoQ = store.get('autoQ', true), qAuto = 1, nitidez = store.get('nitidez', true), nitP = null;
 
 // ---------- WebGL ----------
@@ -2657,14 +2658,14 @@ function frame(now) {
   try { segFrame(now); } catch (e) { if (!window.__segErr) { window.__segErr = 1; console.warn('Máscara de personas', e); } }
   try { tinteFrame(escena2D[0], escena2D[1], dt); } catch (e) { if (!window.__ppErr) { window.__ppErr = 1; console.warn('Color por persona', e); } }
   // Mundos y Circuito siempre a la resolución nativa de la pantalla (píxeles y trazos nítidos); el resto, hasta 3× con la calidad elegida
-  /* tope de 3,2 megapíxeles para el lienzo y la escena en cualquier aparato (31-dic-2026): en un portátil 4K con escala 200 % el lienzo salía a 3840×2012 (7,7 MP) y, aunque el gobernador bajara la escena, ese lienzo
+  /* tope para el lienzo y la escena (31-dic-2026): en un ordenador, HD (0,92 MP); en el teléfono, 3,2 MP, que el S23 no alcanza. en un portátil 4K con escala 200 % el lienzo salía a 3840×2012 (7,7 MP) y, aunque el gobernador bajara la escena, ese lienzo
      se seguía pintando y componiendo entero: la Intel Iris no llegaba ni a 40 imágenes. El S23 tiene unos 3 MP y no cambia */
-  const lim = Math.sqrt(3.2e6 / Math.max(1, anC * alC)), dpr = Math.min(lim, cur.view === 'world' ? (devicePixelRatio || 1) : cur.view === 'circ' ? Math.min(devicePixelRatio || 1, 3) * (autoQ ? qAuto : 1) : ligero() && cur.p2Modo === 4 ? Math.min(devicePixelRatio || 1, 3) * (autoQ ? qAuto : 1) : Math.min(devicePixelRatio || 1, 2) * quality * (autoQ ? qAuto : 1));
+  const lim = Math.sqrt((PC ? 0.92e6 : 3.2e6) / Math.max(1, anC * alC)), dpr = Math.min(lim, cur.view === 'world' ? (devicePixelRatio || 1) : cur.view === 'circ' ? Math.min(devicePixelRatio || 1, 3) * (autoQ ? qAuto : 1) : ligero() && cur.p2Modo === 4 ? Math.min(devicePixelRatio || 1, 3) * (autoQ ? qAuto : 1) : Math.min(devicePixelRatio || 1, 2) * quality * (autoQ ? qAuto : 1));
   if (pixart !== (cur.view === 'world')) document.body.classList.toggle('pixelart', pixart = cur.view === 'world');
   // proyectando: la imagen se dibuja al tamaño y forma del proyector (el teléfono enseña una vista previa)
   const mapOn = !!mapa?.activo(); if (mapOn !== document.body.classList.contains('mapf')) { document.body.classList.toggle('mapf', mapOn); } const sal = mapOn ? salidaMapa() : null; if (mapOn && !proj.on) document.body.style.setProperty('--pa', (sal.w / sal.h).toFixed(4));
   if (mapa?.escanea()) { if (canvas.width !== sal.w || canvas.height !== sal.h) { canvas.width = sal.w; canvas.height = sal.h; } if (mapa.rayas(sal.w, sal.h, performance.now())) { if (proj.on) proj.afterDraw(); mapa.capa(now); return; } }   // el escáner del mapping: la salida entera son sus rayas
-  const pz = proj.on ? proj.size() : sal, pk = pz ? (cur.view === 'world' || cur.view === 'circ' ? 1 : Math.min(1, Math.max(quality, 0.7) * 1.3 * (autoQ ? qAuto : 1))   /* al proyector, nunca por debajo de lo del S23 aunque la calidad de serie sea menor en una pantalla grande */) : 0;
+  const pz = proj.on ? proj.size() : sal, hd = PC && proj.on ? Math.min(1, Math.sqrt(0.92e6 / (pz.w * pz.h))) : 1, pk = pz ? (cur.view === 'world' || cur.view === 'circ' ? hd : Math.min(hd, Math.max(quality, 0.7) * 1.3 * (autoQ ? qAuto : 1))   /* al proyector, nunca por debajo de lo del S23 aunque la calidad de serie sea menor en una pantalla grande */) : 0;
   const W = pz ? Math.round(pz.w * pk) : Math.max(2, Math.round(anC * dpr)), H = pz ? Math.round(pz.h * pk) : Math.max(2, Math.round(alC * dpr));
   // nitidez.js: sin proyector ni grabación, el lienzo es más grande que la escena (hasta el doble) y la última pasada la amplía; así el gobernador puede bajar la escena sin que se vea borrosa
   const k0 = nitidez && !pz && !rec && !inAR && cur.view !== 'world' && !(cur.view === 'pix2') ? Math.min(lim, devicePixelRatio || 1, Math.min(devicePixelRatio || 1, 2) * quality * 2) : 0, nit = k0 && anC * k0 > W * 1.12;
