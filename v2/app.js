@@ -110,6 +110,7 @@ const FAB0 = FACTORY.map(p => ({ ...clone(p), factory: true })); let allC = null
 // ajustes guardados en un preset de fábrica (disquete → «Guardar preset»; lo pidió el usuario, 30-dic-2026): solo lo que cambia, por nombre. all() ya los trae puestos, así valen igual en la capa, en Dope!, en Multi y en la Pila
 let ajPre = store.get('ajPre', {}) || {}; const fabCon = () => FAB0.map(p => ajPre[p.name] ? { ...p, ...clone(ajPre[p.name]), ajus: true } : p); let FAB = fabCon();
 if (new URLSearchParams(location.search).has('test')) for (const p of FAB) Object.freeze(p);   // en las pruebas, un cambio por error salta a la vista
+const ESPEJO = new URLSearchParams(location.search).has('espejo');   /* mando avanzado: la app sin dibujar nada (espejo.js) */
 const all = () => { if (allU !== userPresets || allN !== userPresets.length) { allC = [...FAB, ...userPresets]; allU = userPresets; allN = userPresets.length; } return allC; };
 let cur = clone(all()[0]); let curIdx = 0;
 const audio = new AudioEngine();
@@ -2736,7 +2737,7 @@ function frame(now) {
   if (now - fpsT > 1000) { $('fps').textContent = Math.round(fpsN / fpsAcc) + ' fps · ' + (P.useDetail ? 'detalle ' + (detailN / fpsAcc).toFixed(1) : 'rápido ' + Math.round(depthN / fpsAcc)) + '/s · ' + W + '×' + H + (window.__perf ? ' · CPU ' + window.__perf.cpu.toFixed(1) + ' ms' : ''); fpsAcc = 0; fpsN = 0; depthN = 0; detailN = 0; fpsT = now; }
   window.__dbg = { lv: audio.levels.map(v => +v.toFixed(2)).concat(+audio.kick.toFixed(2)), fps: $('fps').textContent, range: R.range, grid: R.grid && [R.grid.w, R.grid.h] };
 }
-requestAnimationFrame(frame);
+if (!ESPEJO) requestAnimationFrame(frame);
 
 // arranque
 try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {}); } catch {}
@@ -3252,7 +3253,7 @@ async function resumeMedia() {
 // 4) arranque: si la app se cerró hace poco mientras se usaba, se reanuda sin portada, con su preset y su fuente
 async function autoResume() {
   const s = store.get('session', null), Q = new URLSearchParams(location.search);
-  if (!s || !s.started || Date.now() - s.t > 4 * 3600e3 || !$('start') || Q.has('test') || Q.has('lm') || Q.has('fresh')) return;
+  if (!s || !s.started || Date.now() - s.t > 4 * 3600e3 || !$('start') || Q.has('test') || Q.has('lm') || Q.has('fresh') || ESPEJO) return;
   const own = s.src === 'camera' || s.src === 'remote' || s.head || s.project;
   try {
     if (s.project) await openProject(s.project);
@@ -3302,6 +3303,7 @@ var mando = montaMando({ $, dmx, foco: focoMando, gtab: () => gtab, mapa: () => 
   hud: () => dz.avi && dz.H.t ? [dz.H.t, dz.H.v || '', dz.H.f ?? '', dz.H.z || 0].join('|') : '', tocando: v => { mandoToca = v; }, top: () => snapTop(), capaSel: () => LT.sel ? LT.tool : '', capaTool: k => ltTool(k), semilla: () => haySemilla()?.click(), haySemilla: () => !!haySemilla(), menus: on => document.body.classList.toggle('hidden', !on), favorito: n => { const i = all().findIndex(p => p.name === n); if (i < 0) return; if (n === cur.name) { toggleFav(); return; } favs = isFav(n) ? favs.filter(x => x !== n) : [n, ...favs]; store.set('favs', favs); },
   lv: () => [...audio.levels, audio.kick], recientes: () => recientes, favs: () => favs, nUser: () => userPresets.map(p => p.name).join('|').length + userPresets.length, caras: () => wItems.filter(i => i.type === 'char' && i.sub === 'person'), quitaCara: id => removeWorldItem(id), cara: async (cv, nombre) => { for (let i = 0; wBusy && i < 60; i++) await new Promise(r => setTimeout(r, 500)); return addWorldItem('char', cv, { quieto: true, persona: true, nombre }); } });
 // ensayo: el mando abre esta misma app dentro, sin menús, para ver un preset antes de lanzarlo
+if (ESPEJO) ready.then(() => { try { hideStart(); } catch {} import('./espejo.js').then(m => m.montaEspejo({ all, cur: () => cur, selectPreset, syncParam, info: k => ALLP[k] })); });
 { const en = new URLSearchParams(location.search).get('ensayo'); if (en) ready.then(() => { try { hideStart(); } catch {} const i = all().findIndex(p => p.name === en); if (i >= 0) selectPreset(i); document.body.classList.add('hidden'); }); }
 
 // ---------- arranque terminado ----------
