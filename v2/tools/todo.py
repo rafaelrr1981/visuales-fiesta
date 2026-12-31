@@ -16,6 +16,7 @@ def lista(base, extra):
     for raiz, pref in extra: os.path.isdir(raiz) and mete(raiz, pref, ('tools',))
     return out
 for base, pref in ((S, ''), (S + '/v2', '../')):
-    L = lista(base, [(S + '/video/lib', pref + 'video/lib'), (S + '/materia', pref + 'materia')])
+    # las redes del foco y del mapping solo están en v2/lib (una copia para toda la web): la app de la raíz las pide ahí
+    L = lista(base, [(S + '/video/lib', pref + 'video/lib'), (S + '/materia', pref + 'materia')] + ([(S + '/v2/lib/foco', 'v2/lib/foco'), (S + '/v2/lib/mapa', 'v2/lib/mapa')] if not pref else []))
     json.dump({'f': L}, open(base + '/todo.json', 'w'), separators=(',', ':'))
     print(base, len(L), 'archivos,', sum(x[1] for x in L) // 1048576, 'MB')

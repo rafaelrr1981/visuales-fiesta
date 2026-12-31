@@ -1,5 +1,5 @@
 // Guarda la app para que funcione sin conexión en la fiesta y se actualice sola cuando hay red.
-const C = 'visuales2-app-v182';
+const C = 'visuales2-app-v183';
 // «Guardar todo» (☰ → Sin internet, sincon.js): todo lo de la app en el teléfono. No se borra al actualizar: cada archivo lleva su huella (todo.json) y al
 // llegar una versión nueva se quitan los que cambiaron (poda), que se vuelven a bajar solos la próxima vez que haya red
 const T = 'visuales2-todo';
@@ -30,7 +30,7 @@ self.addEventListener('fetch', e => {
   if (!same) { if (!/(^|\.)(cdn\.jsdelivr\.net|storage\.googleapis\.com|huggingface\.co|hf\.co)$/.test(u.host)) return;
     e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(m => m || fetch(e.request).then(r => { if (r.ok) { const cp = r.clone(); caches.open(T).then(c => c.put(e.request, cp)).catch(() => {}); } return r; }))); return; }
   if (/\/video\/lib\/(vda|rife)\//.test(u.pathname) || /\/lib\/(mapa|foco)\/.*\.onnx$/.test(u.pathname)) {   // los modelos grandes los guarda quien los usa (o «Guardar todo»)
-    e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(m => m || fetch(e.request))); return; }   // los modelos grandes de Pálpito los guarda quien los usa (palpito-ia.js, rife-worker.js, foco-worker.js): aquí se guardarían dos veces
+    e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(m => m || Promise.race([fetch(e.request), new Promise(ok => setTimeout(() => ok(new Response('', { status: 504 })), 6000))]))); return; }   /* sin respuesta en 6 s: el que la pide prueba la siguiente copia */   // los modelos grandes de Pálpito los guarda quien los usa (palpito-ia.js, rife-worker.js, foco-worker.js): aquí se guardarían dos veces
   if (same && u.pathname.includes('/lib/mpt/')) {   // Esqueletos: primero lo guardado (no cambia nunca dentro de una versión)
     e.respondWith(caches.open(MP).then(c => c.match(e.request, { ignoreSearch: true }).then(m => m || fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()).catch(() => {}); return r; })))); return; }
   if (same && u.pathname.includes('/opts/')) { e.respondWith(caches.open(OP).then(c => c.match(e.request, { ignoreSearch: true }).then(m => m || fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()).catch(() => {}); return r; })))); return; }
