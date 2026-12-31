@@ -1,8 +1,9 @@
 // VISUALES 2 · MANDO A DISTANCIA (el lado de la app). Otro teléfono o una tableta escanea el QR, abre mando.html y se conecta directamente a esta app
-// por la wifi (WebRTC, cifrado; el servidor de PeerJS solo presenta a los dos aparatos). Llega por dos caminos: uno seguro para las órdenes y otro sin
+// directo si se ven (WebRTC, cifrado; el servidor de PeerJS solo presenta a los dos aparatos) y, si no, por internet (rele.js: no hace falta la misma wifi). Llega por dos caminos: uno seguro para las órdenes y otro sin
 // repetir envíos para los dedos y los niveles de audio, que así no se atascan. El enlace lleva la sala y una llave: sin la llave no se entra.
 // Los dedos del mando se convierten en toques sobre la imagen, así que valen los mismos gestos de siempre. A = lo que presta app.js.
 import { loadPeer, SIG, pintaQR } from './remote.js';
+import { ReleApp } from './rele.js';
 import { MC, MC_VIS, MC_PASO } from './multicam.js';
 import { Vuelo } from './vuelo.js';
 
@@ -13,11 +14,12 @@ export function montaMando(A) {
   const url = () => { const u = new URL('./mando.html', location.href); u.search = SIG ? '?sig=' + encodeURIComponent(new URLSearchParams(location.search).get('sig')) : ''; u.hash = sala + '.' + llave; return u.href; };
 
   // ---------- conexión ----------
-  async function abre() { if (peer && !peer.destroyed) return; store.set('mandoOn', true); estado = 'connecting'; pinta(); let Peer; try { Peer = await loadPeer(); } catch (e) { estado = 'error'; fallo = e.message; pinta(); return; } const p = peer = new Peer(sala, { debug: 1, ...(SIG || {}) }); let int = 0;
+  let rele = null; /* por internet, para cuando el mando no ve a la app directamente (rele.js) */
+  async function abre() { if (!rele || rele.sala !== sala || rele.llave !== llave) { rele?.cierra(); rele = new ReleApp(sala, llave, entra); } if (peer && !peer.destroyed) return; store.set('mandoOn', true); estado = 'connecting'; pinta(); let Peer; try { Peer = await loadPeer(); } catch (e) { estado = 'error'; fallo = e.message; pinta(); return; } const p = peer = new Peer(sala, { debug: 1, ...(SIG || {}) }); let int = 0;
     p.on('open', () => { estado = 'ready'; fallo = ''; pinta(); }); p.on('connection', entra); p.on('call', llamada);
     p.on('disconnected', () => { if (p.destroyed) return; estado = 'reconnecting'; pinta(); clearTimeout(rt); rt = setTimeout(() => { try { if (!p.destroyed && p.disconnected) p.reconnect(); } catch {} }, 2000); });
     p.on('error', e => { if (e.type === 'peer-unavailable') return; console.warn('Mando', e.type, e); if (peer !== p) return; fallo = e.type === 'unavailable-id' ? 'liberando el código anterior' : /network|server|socket/.test(e.type) ? 'no hay internet o el servidor de enlace no responde' : e.type; if (e.type === 'unavailable-id' && ++int > 8) nueva(); if (p.destroyed || /unavailable-id|network|server|socket/.test(e.type)) { estado = 'error'; pinta(); clearTimeout(rt); rt = setTimeout(() => { if (peer !== p) return; try { p.destroy(); } catch {} peer = null; abre(); }, 4000); } }); }
-  function cierra() { store.set('mandoOn', false); clearTimeout(rt); for (const c of C.values()) { manda(c, { t: 'adios' }); setTimeout(() => { try { c.o.close(); } catch {} }, 150); } C.clear(); const p = peer; peer = null; estado = 'off'; setTimeout(() => { try { p?.destroy(); } catch {} }, 250); pinta(); }
+  function cierra() { store.set('mandoOn', false); clearTimeout(rt); const r = rele; rele = null; setTimeout(() => r?.cierra(), 200); for (const c of C.values()) { manda(c, { t: 'adios' }); setTimeout(() => { try { c.o.close(); } catch {} }, 150); } C.clear(); const p = peer; peer = null; estado = 'off'; setTimeout(() => { try { p?.destroy(); } catch {} }, 250); pinta(); }
   function entra(o) { const m = o.metadata || {}; if (m.k !== llave || !m.id) { o.on('open', () => { try { o.send({ t: 'no' }); } catch {} setTimeout(() => o.close(), 200); }); return; } const id = String(m.id).slice(0, 24);
     if (o.label === 'dedos') { o.on('open', () => { const c = C.get(id); if (c) c.d = o; }); o.on('data', d => { try { if (C.has(id)) rapido(d, C.get(id)); } catch (e) { console.warn(e); } }); return; }
     o.on('open', () => { const v = C.get(id); if (v && v.o !== o) { suelta(v); try { v.o.close(); } catch {} } const c = { id, o, d: v?.d, nombre: String(m.nombre || 'Mando').slice(0, 24), ver: new Set(), s: {}, dedos: new Map() }; C.set(id, c); pinta(); toast(c.nombre + ' conectado como mando'); });
