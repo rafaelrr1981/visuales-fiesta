@@ -72,7 +72,7 @@ void main(){ vec2 s = (gl_FragCoord.xy / res - .5) * vec2(asp, 1.); vec4 pz = ve
       if (length(w.xy - c.xy) > 1e-4) continue; float z = a + abs(sin(x)) * .3; if (z > best) { best = z; pz = w; su = a; an = b; dr = e; th = x; p = q; hay = true; } } }
   float cs = cos(th), ba = 0.; vec3 col = vec3(0), N = vec3(0, 0, 1); float dn = 0., gr = 0.;
   if (hay) { bool atras = cs < 0.; vec2 pb = atras ? (eje < .5 ? vec2(2. * pz.x - p.x, p.y) : vec2(p.x, 2. * pz.y - p.y)) : p; if (atras) col = cuadro(A2, G2, pl2, pb, dn, gr, N); else col = cuadro(A, G, pl, pb, dn, gr, N); /* sin ?: con parámetros de salida: algún traductor los calcula mal */
-    vec3 L = normalize(vec3(cos(luzA), sin(luzA), 1.15)); float df = max(dot(N, L), 0.); col *= mix(1., .45 + .85 * df, min(rel, 1.)); col *= 1. + su * .35;
+    vec3 L = normalize(vec3(cos(luzA), sin(luzA), 1.15)); float df = max(dot(N, L), 0.); col *= mix(1., .38 + .7 * df, min(rel, 1.)); col *= 1. + su * .3;
     ba = pz.w; }
   /* el oro: la junta, las grietas del barniz, el canto de la tesela al levantarse y lo que se ve por las rendijas */
   float w = ancho * (.75 + .5 * fract(pz.z * 9.1)), junta = hay ? 1. - smoothstep(w * .5, w, ba) : 0.; vec2 gd = vec2(dFdx(ba), dFdy(ba)); float gl0 = length(gd); vec2 gn = gl0 > 1e-6 ? gd / gl0 : vec2(0);
@@ -124,6 +124,6 @@ export class Retablo {
       this.anillo += dt * vel * (.18 + 1.1 * this.g); const A = this.est === 2 ? L[this.i % M] : s, B = this.est === 2 ? A : s2;
       gl.bindFramebuffer(gl.FRAMEBUFFER, S.fb); gl.viewport(0, 0, W, Hh); this.u(this.p.kin, { A: A.A, G: A.G, A2: B.A, G2: B.G, pl: this.sitio(A, asp, P, t), pl2: this.sitio(B, asp, P, t), res: [W, Hh], vi: this.vi, asp, S: 1 / Math.max(.02, (P.foTesela ?? .18)), frac: P.foFrac ?? 0, sep: this.sep * (P.foSepara ?? 1), fp: this.fp, eje: this.eje, ancho: (P.foOro ?? 1) * .0024, oro: P.foVierte ?? 1, barniz: P.foBarniz ?? .5, rel: P.foRel ?? 1, imp: P.foEmpaste ?? 1, anillo: this.anillo, luzA: 2.2 + .35 * Math.sin(t * .05), t, golpe: this.g, brillo: 1 }); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.t); gl.generateMipmap(gl.TEXTURE_2D); gl.bindFramebuffer(gl.FRAMEBUFFER, out ? out.fb : null); gl.viewport(0, 0, W, Hh);
-    this.u(this.p.fin, { T: S, res: [W, Hh], halo: (P.foHalo ?? .6) * (modo === 5 ? .5 : .38), grano: P.foGrano ?? .6, vin: P.foVin ?? .7, t, calor: modo === 5 ? .5 : .2, bri: P.foBri ?? 1 }); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); }
+    this.u(this.p.fin, { T: S, res: [W, Hh], halo: (P.foHalo ?? .6) * (modo === 5 ? .5 : .3), grano: P.foGrano ?? .6, vin: P.foVin ?? .7, t, calor: modo === 5 ? .5 : .2, bri: P.foBri ?? 1 }); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); }
   dispose() { const gl = this.gl; for (const k in this.L) { gl.deleteTexture(this.L[k].t); gl.deleteFramebuffer(this.L[k].fb); } gl.deleteVertexArray(this.vacio); for (const k in this.p) gl.deleteProgram(this.p[k].p); }
 }

@@ -10,7 +10,7 @@
 import { compile, FULLSCREEN_VS } from './depth.js';
 import { Pulso, azar } from './luces.js';
 import { SUA } from './motionfx.js';
-import { DEMOS, FS_DEMO } from './fotodemo.js';
+import { DEMOS, FS_DEMO, demoRT } from './fotodemo.js';
 import { Retablo } from './retablo.js';
 const H = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
@@ -101,7 +101,7 @@ export class Foto3D {
   subeFoto(f) { const gl = this.gl, cv = f.cv, up = (img, w, h, i, fo, ty, d) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); if (d) gl.texImage2D(gl.TEXTURE_2D, 0, i, w, h, 0, fo, ty, d); else gl.texImage2D(gl.TEXTURE_2D, 0, i, fo, ty, img); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
     const src = up(cv, 0, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE), D = f.dep, v = Float32Array.from(D.data).sort(), lo = v[Math.floor(v.length * 0.015)], hi = v[Math.floor(v.length * 0.985)], k = 1 / Math.max(1e-6, hi - lo), n = new Float32Array(D.data.length); for (let i = 0; i < n.length; i++) n[i] = lim((D.data[i] - lo) * k);
     const dep = up(null, D.w, D.h, gl.R16F, gl.RED, gl.FLOAT, n), s = this.prepara({}, src, dep, [1, 0, 0], 0, cv.width / cv.height); gl.deleteTexture(src); gl.deleteTexture(dep); return s; }
-  subeDemo(i) { const gl = this.gl, a = DEMOS[i].a, L = 720, W = a >= 1 ? L : Math.round(L * a), Hh = Math.round(W / a); if (!this.demo) this.demo = compile(gl, FULLSCREEN_VS, FS_DEMO); this.limpio(); const c = this.tex(W, Hh, gl.RGBA8), d = this.tex(W >> 1, Hh >> 1, gl.RGBA16F); for (const [x, sal] of [[c, 0], [d, 1]]) { gl.useProgram(this.demo.p); gl.uniform1i(this.demo.u.esc, i); gl.uniform1i(this.demo.u.sal, sal); this.pasa(this.demo, x, {}); }
+  subeDemo(i) { const gl = this.gl, a = DEMOS[i].a, L = 720, W = a >= 1 ? L : Math.round(L * a), Hh = Math.round(W / a), rt = i >= 8 ? 1 : 0; this.demoP ||= []; this.demo = this.demoP[rt] ||= compile(gl, FULLSCREEN_VS, rt ? demoRT() : FS_DEMO); this.limpio(); /* las muestras de Vela y Kintsugi van en otro programa: así las de siempre no pesan más */ const c = this.tex(W, Hh, gl.RGBA8), d = this.tex(W >> 1, Hh >> 1, gl.RGBA16F); for (const [x, sal] of [[c, 0], [d, 1]]) { gl.useProgram(this.demo.p); gl.uniform1i(this.demo.u.esc, i); gl.uniform1i(this.demo.u.sal, sal); this.pasa(this.demo, x, {}); }
     const px = new Float32Array((W >> 1) * (Hh >> 1) * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, d.fb); gl.readPixels(0, 0, W >> 1, Hh >> 1, gl.RGBA, gl.FLOAT, px); gl.bindFramebuffer(gl.FRAMEBUFFER, null); const v = []; for (let j = 0; j < px.length; j += 28) v.push(1 / Math.max(0.02, px[j])); v.sort((x, y) => x - y); const lo = v[Math.floor(v.length * 0.02)], hi = v[Math.floor(v.length * 0.97)], k = 1 / Math.max(1e-4, hi - lo);
     const s = this.prepara({}, c.t, d.t, [k, -lo * k, 1], 0, W / Hh); this.libre(c); this.libre(d); return s; }
   // lista de fotos que tocan ahora; prepara como mucho una por fotograma

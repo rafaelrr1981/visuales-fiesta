@@ -1,8 +1,8 @@
 <!doctype html><meta charset="utf-8"><canvas id="c" width="480" height="600"></canvas>
 <script type="module">
 // dibuja una escena de muestra de Foto 3D (fotodemo.js): ?esc=9&sal=0 (0 = color, 1 = distancia)
-import { FS_DEMO, DEMOS } from '../../fotodemo.js'; import { compile, FULLSCREEN_VS } from '../../depth.js';
+import { FS_DEMO, DEMOS, demoRT } from '../../fotodemo.js'; import { compile, FULLSCREEN_VS } from '../../depth.js';
 const q = new URLSearchParams(location.search), esc = +(q.get('esc') || 9), sal = +(q.get('sal') || 0), c = document.getElementById('c'), a = DEMOS[esc].a; c.width = Math.round(600 * a); c.height = 600;
-const gl = c.getContext('webgl2'); gl.getExtension('EXT_color_buffer_float'); const p = compile(gl, FULLSCREEN_VS, FS_DEMO); gl.useProgram(p.p); gl.uniform2f(p.u.res, c.width, c.height); gl.uniform1i(p.u.esc, esc); gl.uniform1i(p.u.sal, sal);
+const gl = c.getContext('webgl2'); gl.getExtension('EXT_color_buffer_float'); const p = compile(gl, FULLSCREEN_VS, esc >= 8 ? demoRT() : FS_DEMO); gl.useProgram(p.p); gl.uniform2f(p.u.res, c.width, c.height); gl.uniform1i(p.u.esc, esc); gl.uniform1i(p.u.sal, sal);
 gl.bindVertexArray(gl.createVertexArray()); gl.viewport(0, 0, c.width, c.height); gl.drawArrays(gl.TRIANGLES, 0, 3); window.listo = true;
 </script>

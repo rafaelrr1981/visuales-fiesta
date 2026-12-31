@@ -19,7 +19,7 @@
 - Cada píxel busca qué tesela le cubre: mira la de su sitio y ocho alrededor, deshace su movimiento y comprueba que el punto cae dentro. En reposo, una sola consulta.
 
 ## Muestras sin fotos del usuario
-`fotodemo.js` tiene dos nuevas solo para estos modos: **Bodegón** (8: jarra, peltre, limones, naranja, taza y paño contra un muro oscuro, luz de ventana alta) y **Yesería** (9: estrellas de ocho con lacería, ataurique, pigmento azul y almagra en los fondos y un marco). Los demás modos siguen con las ocho de siempre. Se ven con `tools/retablo/demo.html?esc=8`.
+`fotodemo.js` tiene dos nuevas solo para estos modos: **Bodegón** (8: jarra, peltre, limones, naranja, taza y paño contra un muro oscuro, luz de ventana alta) y **Yesería** (9: estrellas de ocho con lacería, ataurique, pigmento azul y almagra en los fondos y un marco). Los demás modos siguen con las ocho de siempre, y en su mismo programa de antes: las dos nuevas van en otro (`demoRT()`, el mismo texto con `#define RT`), para que preparar las de siempre no cueste más. (Que las de siempre tarden 6-18 s en prepararse con SwiftShader ya pasaba antes: en las pruebas sale como «medida a medias».) Se ven con `tools/retablo/demo.html?esc=8`.
 
 ## Trampas que salieron
 - **`pow` con base negativa da NaN** también aquí (la ola del oro): y un NaN en `mix(a, b, 0)` sigue siendo NaN. Las teselas salían negras.
